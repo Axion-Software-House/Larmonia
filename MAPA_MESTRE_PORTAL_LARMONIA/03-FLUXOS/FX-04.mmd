@@ -1,0 +1,23 @@
+%% FX-04 · Nivelamento e MISA (MMA-01). Fonte dos passos: 03-FLUXOS/FLUXOS.md
+flowchart LR
+  subgraph Professor["Professor"]
+    s2["2 · P-08<br/>Revisa o mapa de nivelamento por critério"]
+    s6["6 · P-16<br/>Jornadas IM1 a IM3: observação MISA (único local de criação)"]
+  end
+  subgraph Coordenao["Coordenação"]
+    s1["1 · C-06<br/>Abre o ciclo e cria tarefas por Jornada elegível"]
+    s3["3 · C-08<br/>Valida ou devolve a leitura (com dimensão) e orienta"]
+    s4["4 · C-08<br/>Valida ou devolve exceção Não aplicável"]
+    s7["7 · C-08<br/>Consulta a leitura MISA da P-16"]
+    s8["8 · C-06<br/>Atualiza prazo, encerra ou reabre o ciclo"]
+  end
+  subgraph ServiosdoPortal["Serviços do Portal"]
+    s5["5 · P-13<br/>Marco consolidado gerado pela validação formal (um por validação)"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+  s5 --> s6
+  s6 --> s7
+  s7 --> s8

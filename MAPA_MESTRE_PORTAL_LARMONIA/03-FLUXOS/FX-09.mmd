@@ -1,0 +1,23 @@
+%% FX-09 · Encontros e Sessões Musicais (MMA-01). Fonte dos passos: 03-FLUXOS/FLUXOS.md
+flowchart LR
+  subgraph Professor["Professor"]
+    s4["4 · P-07<br/>Informa e altera a disponibilidade por data"]
+    s7["7 · P-07<br/>Depois da confirmação, só sinaliza mudança"]
+  end
+  subgraph Coordenao["Coordenação"]
+    s1["1 · C-13<br/>Propõe oferta para um, vários ou todos os núcleos"]
+    s2["2 · C-13<br/>Coordenadores dos núcleos convidados confirmam ou recusam"]
+    s3["3 · C-13<br/>Publica para os núcleos confirmados"]
+    s5["5 · C-13<br/>Acompanha as respostas dos professores"]
+    s6["6 · C-13<br/>Confirma a participação; retorno ao professor na P-07"]
+    s8["8 · C-13<br/>Decide sobre a sinalização"]
+    s9["9 · C-13<br/>Registra presença e altera situação, vagas ou data"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+  s5 --> s6
+  s6 --> s7
+  s7 --> s8
+  s8 --> s9

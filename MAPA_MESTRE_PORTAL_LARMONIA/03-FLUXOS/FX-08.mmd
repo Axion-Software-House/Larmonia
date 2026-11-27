@@ -1,0 +1,23 @@
+%% FX-08 · Recital Larmonia (MMA-01). Fonte dos passos: 03-FLUXOS/FLUXOS.md
+flowchart LR
+  subgraph Professor["Professor"]
+    s2["2 · P-07<br/>Indica e registra apresentação (repertório)"]
+  end
+  subgraph Coordenao["Coordenação"]
+    s1["1 · C-12<br/>Cria a edição do Recital"]
+    s3["3 · C-12<br/>Decide a indicação e organiza apresentações"]
+    s4["4 · C-12<br/>Registra a realização da apresentação"]
+    s5["5 · C-12<br/>Exporta listas do Recital"]
+    s6["6 · C-12<br/>Encerra a edição"]
+    s7["7 · C-12<br/>Retifica edição encerrada, com justificativa, sem reabrir"]
+  end
+  subgraph Direo["Direção"]
+    s8["8 · C-12<br/>Visão institucional da edição (leitura)"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+  s5 --> s6
+  s6 --> s7
+  s7 --> s8

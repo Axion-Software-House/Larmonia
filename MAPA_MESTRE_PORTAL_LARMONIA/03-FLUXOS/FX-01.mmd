@@ -1,0 +1,27 @@
+%% FX-01 · Jornada Musical (MMA-01). Fonte dos passos: 03-FLUXOS/FLUXOS.md
+flowchart LR
+  subgraph Professor["Professor"]
+    s4["4 · P-02<br/>Encontra os vínculos sob sua responsabilidade"]
+    s5["5 · P-03<br/>Abre a Jornada do aluno e registra a leitura de orientação"]
+    s7["7 · P-13<br/>Linha do tempo reúne os eventos da Jornada"]
+  end
+  subgraph Coordenao["Coordenação"]
+    s6["6 · C-05<br/>Consulta a Jornada e publica orientação geral (vista Jornada completa)"]
+  end
+  subgraph Direo["Direção"]
+    s8["8 · D-01<br/>Visão institucional de todos os núcleos"]
+  end
+  subgraph ServiosdoPortal["Serviços do Portal"]
+    s2["2<br/>Núcleo e etapa da Jornada pelo mapeamento institucional disciplina → núcleo e etapa (nunca por idade ou nome)"]
+    s3["3<br/>Titularidade oficial do Portal: carga inicial conferida ou C-14"]
+  end
+  subgraph Emusys["Emusys"]
+    s1["1<br/>Matrícula vigente, disciplina e modalidade lidas pelo conector (somente leitura)"]
+  end
+  s1 --> s2
+  s2 --> s3
+  s3 --> s4
+  s4 --> s5
+  s5 --> s6
+  s6 --> s7
+  s7 --> s8
