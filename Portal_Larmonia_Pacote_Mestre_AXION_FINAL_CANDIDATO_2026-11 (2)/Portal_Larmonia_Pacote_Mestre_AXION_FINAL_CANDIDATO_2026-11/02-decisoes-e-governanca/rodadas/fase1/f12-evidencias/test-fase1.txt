@@ -1,0 +1,21 @@
+exit=0
+ok 1 - Coordenador com dois núcleos (KIDS e Base Musical) acompanha só as Jornadas desses núcleos
+ok 2 - Coordenador com os três núcleos; uma única conta, sem conta por núcleo
+ok 3 - Vigência e histórico: atribuição encerrada deixa de valer, continua registrada e não muda mais
+ok 4 - Atribuição exige decisor diferente do atribuído (autoatribuição recusada) e núcleo existente
+ok 5 - Migrações aplicam do zero, registram como o Prisma e não reaplicam
+ok 6 - Núcleos de formação: exatamente KIDS, Base Musical e Formação Musical 7+ (Singular não é núcleo)
+ok 7 - Carga fictícia: Jornadas com núcleo; homônimos são Jornadas distintas da mesma pessoa, com identificadores estáveis
+ok 8 - Transação: erro no meio desfaz tudo
+ok 9 - Papel da aplicação: não apaga nada e não acessa a auditoria diretamente
+ok 10 - Auditoria: só pela função, com hora do servidor; nem o dono das tabelas altera ou apaga
+ok 11 - Histórico de titularidade: período encerrado não muda; aberto só recebe o fim
+ok 12 - Um único titular em aberto por Jornada (restrição do banco)
+ok 13 - ESC-36 servidor · troca definitiva: encerra o titular anterior, cria o novo, incrementa a versão e audita sem conteúdo
+ok 14 - DV-03 servidor · tela antiga (versão esperada desatualizada) é recusada com E-VER e nada é gravado
+ok 15 - DV-03 servidor · duas gravações simultâneas com a mesma versão: só uma vence
+ok 16 - E-DUP servidor · repetir a mesma chave devolve o resultado anterior sem gravar de novo
+ok 17 - ESC-36 servidor · validações no servidor (E-VAL): mesmo titular, vigência, sobreposição, troca anterior a outra
+# tests 17
+# pass 17
+# fail 0

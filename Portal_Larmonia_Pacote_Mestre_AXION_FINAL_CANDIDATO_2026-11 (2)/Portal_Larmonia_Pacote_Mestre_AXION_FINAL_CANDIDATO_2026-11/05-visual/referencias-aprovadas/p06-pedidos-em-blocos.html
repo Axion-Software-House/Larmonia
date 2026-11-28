@@ -1,0 +1,106 @@
+<div id="p06-pedidos-em-blocos">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+#p06-pedidos-em-blocos #a-list{padding:0;background:transparent;border:0}
+#p06-pedidos-em-blocos #a-request-list{display:grid;gap:16px;margin:20px 0 16px}
+#p06-pedidos-em-blocos #a-request-list>article{padding:20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--teal);border-radius:12px;min-width:0}
+@container moment (max-width:500px){#p06-pedidos-em-blocos #a-request-list>article{padding:16px}}
+#p06-pedidos-em-blocos .m-frame{container:moment / inline-size;width:100%;max-width:100%;margin:16px auto 0}
+#p06-pedidos-em-blocos:has(#m-mobile:checked) .m-frame{width:390px}
+#p06-pedidos-em-blocos .m-app{color-scheme:light dark;--bg:light-dark(#f7f9fd,#171e2a);--paper:light-dark(#ffffff,#202a39);--ink:light-dark(#182b45,#edf2fb);--muted:light-dark(#596b81,#b4c1d4);--line:light-dark(#e3e9f2,#39475c);--soft:light-dark(#f2f5fa,#293548);--accent:light-dark(#2545a2,#c0d0ff);--blue:light-dark(#a9bfed,#617bab);--teal:light-dark(#9ac9bd,#527f74);background:var(--bg);color:var(--ink);font:14px/1.55 Manrope,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#p06-pedidos-em-blocos .m-app *{box-sizing:border-box}
+#p06-pedidos-em-blocos header{padding:18px 24px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#p06-pedidos-em-blocos .m-brand{font-size:17px;font-weight:600;letter-spacing:.08em}
+#p06-pedidos-em-blocos .m-shell{display:grid;grid-template-columns:160px minmax(0,1fr)}
+#p06-pedidos-em-blocos nav{background:var(--paper);border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:6px}
+#p06-pedidos-em-blocos nav span{padding:12px;display:flex;align-items:center;gap:10px;color:var(--muted);border-radius:8px}
+#p06-pedidos-em-blocos nav .m-active{color:var(--accent);background:var(--soft)}
+#p06-pedidos-em-blocos svg{width:18px;height:18px;flex-shrink:0}
+#p06-pedidos-em-blocos main{padding:28px 32px;min-width:0}
+#p06-pedidos-em-blocos h1{font-size:25px;line-height:1.3;letter-spacing:-.025em;margin:8px 0;font-weight:600}
+#p06-pedidos-em-blocos h2{font-size:16px;margin:0 0 6px;font-weight:600}
+#p06-pedidos-em-blocos h3{font-size:14px;margin:0 0 12px;font-weight:600}
+#p06-pedidos-em-blocos p{margin:6px 0 12px}
+#p06-pedidos-em-blocos small{font-size:12px;color:var(--muted)}
+#p06-pedidos-em-blocos .m-muted{color:var(--muted)}
+#p06-pedidos-em-blocos .m-profile{display:flex;align-items:center;gap:14px;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--blue);border-radius:12px;margin:22px 0 16px}
+#p06-pedidos-em-blocos .m-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;background:var(--soft);border-radius:50%;color:var(--accent)}
+#p06-pedidos-em-blocos .m-profile h2{margin:0}
+#p06-pedidos-em-blocos details{background:var(--paper);border:1px solid var(--line);border-radius:8px;margin:16px 0}
+#p06-pedidos-em-blocos summary{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:44px;list-style:none;cursor:pointer}
+#p06-pedidos-em-blocos summary::-webkit-details-marker{display:none}
+#p06-pedidos-em-blocos summary span{flex:1}
+#p06-pedidos-em-blocos summary svg{color:var(--muted)}
+#p06-pedidos-em-blocos details[open] summary{border-bottom:1px solid var(--line)}
+#p06-pedidos-em-blocos details[open] summary svg:last-child{transform:rotate(180deg)}
+#p06-pedidos-em-blocos .m-inside{padding:16px}
+#p06-pedidos-em-blocos .m-form{padding:20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--teal);border-radius:12px}
+#p06-pedidos-em-blocos .m-section{padding:18px;background:var(--soft);border-radius:10px;margin-bottom:16px}
+#p06-pedidos-em-blocos .m-section:last-of-type{margin-bottom:0}
+#p06-pedidos-em-blocos .m-field{display:block;margin:14px 0 0;font-size:13px;font-weight:500}
+#p06-pedidos-em-blocos textarea,#p06-pedidos-em-blocos input[type=date]{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;resize:vertical}
+#p06-pedidos-em-blocos input[type=date]{max-width:240px;min-height:44px}
+#p06-pedidos-em-blocos .m-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+#p06-pedidos-em-blocos button{font:500 13px/1.5 Manrope,system-ui,sans-serif;cursor:pointer;padding:11px 14px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--accent);max-width:100%}
+#p06-pedidos-em-blocos .m-primary{background:light-dark(#2545a2,#b7c9ff);color:light-dark(#fff,#162b5c);border-color:transparent}
+#p06-pedidos-em-blocos .m-change{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#p06-pedidos-em-blocos .m-change p{white-space:pre-wrap}
+#p06-pedidos-em-blocos footer{padding:12px 24px;background:var(--paper);border-top:1px solid var(--line)}
+#p06-pedidos-em-blocos [hidden]{display:none!important}
+@container moment (max-width:760px){#p06-pedidos-em-blocos .m-shell{grid-template-columns:1fr}#p06-pedidos-em-blocos nav{flex-direction:row;flex-wrap:wrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}#p06-pedidos-em-blocos nav span{padding:8px}#p06-pedidos-em-blocos main{padding:20px 16px}#p06-pedidos-em-blocos h1{font-size:22px}#p06-pedidos-em-blocos .m-form{padding:14px}#p06-pedidos-em-blocos .m-section{padding:14px}#p06-pedidos-em-blocos header{padding:16px}}
+</style>
+<div class="viz-controls"><label class="form-check"><input class="form-check-input" id="m-mobile" type="checkbox"><span class="form-check-label">Largura de celular</span></label></div>
+<style>
+#p06-pedidos-em-blocos .a-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+#p06-pedidos-em-blocos .a-option{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:9px;min-height:50px;cursor:pointer;background:var(--paper)}
+#p06-pedidos-em-blocos .a-option:has(input:checked){background:var(--soft);border-color:var(--accent)}
+#p06-pedidos-em-blocos input{accent-color:var(--accent)}
+#p06-pedidos-em-blocos fieldset{border:0;padding:0;margin:0;min-width:0}
+#p06-pedidos-em-blocos legend{font-size:16px;font-weight:600;padding:0}
+#p06-pedidos-em-blocos .a-warning{background:var(--soft);border-left:3px solid light-dark(#c49a50,#d6b36e);padding:14px;margin-top:14px}
+#p06-pedidos-em-blocos .a-status{display:inline-block;padding:5px 10px;background:var(--soft);color:var(--accent);border-radius:6px;margin:8px 0 12px;font-size:12px}
+#p06-pedidos-em-blocos .a-log{border-top:1px solid var(--line);padding:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#p06-pedidos-em-blocos .a-summary{margin:14px 0;padding:14px;background:var(--soft);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+@container moment (max-width:500px){#p06-pedidos-em-blocos .a-options{grid-template-columns:1fr}}
+</style>
+<div class="m-frame"><div class="m-app"><header><span class="m-brand">LARMONIA</span><span>Prof(a) Marina <small>· Demonstração</small></span></header><div class="m-shell"><nav aria-label="Referência de navegação"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span class="m-active"><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav>
+<main><small>Jornada do aluno · Apoio pedagógico</small><h1 id="a-title">Pedir apoio</h1><p class="m-muted">Compartilhe com a Coordenação o que precisa de acompanhamento.</p><section class="m-profile"><span class="m-avatar" aria-hidden="true">HC</span><div><h2>Helena Costa</h2><small>Violino · Formação Musical · Prof(a) Marina</small></div></section>
+<section id="a-entry" class="m-form" hidden><h2>Apoio na Jornada</h2><p class="m-muted">Consulte a solicitação de Helena ou retome seu pedido.</p><button type="button" id="a-reopen" class="m-primary">Pedir apoio</button></section>
+<section id="a-list" class="m-form"><div class="m-actions" style="margin-top:0"><h2>Pedidos de Helena</h2><button id="a-new" class="m-primary" type="button">Novo pedido de apoio</button></div><p class="m-muted">Para a mesma situação, complemente o pedido existente. Para outra necessidade, abra um novo.</p><div id="a-request-list"></div><small>Exemplos fictícios · Cada pedido tem acompanhamento próprio.</small></section>
+<form id="a-form" class="m-form" hidden>
+<button id="a-list-back" type="button" style="margin-bottom:16px">← Pedidos de Helena</button>
+<div id="a-step-one"><small>1 de 2 · Motivo do pedido</small><fieldset><legend>O que precisa de apoio?</legend><div class="a-options">
+<label class="a-option"><input type="radio" name="kind" value="Condução da aula" required>Condução da aula</label>
+<label class="a-option"><input type="radio" name="kind" value="Dificuldade recorrente">Dificuldade recorrente</label>
+<label class="a-option"><input type="radio" name="kind" value="Relação e comunicação com o aluno">Relação e comunicação com o aluno</label>
+<label class="a-option"><input type="radio" name="kind" value="Conversa com a família">Conversa com a família</label>
+<label class="a-option"><input type="radio" name="kind" value="Adaptação da condução ou cuidado específico">Adaptação da condução ou cuidado específico</label>
+<label class="a-option"><input type="radio" name="kind" value="Continuidade, troca ou substituição">Continuidade, troca ou substituição</label>
+<label class="a-option"><input type="radio" name="kind" value="Outro">Outro</label>
+</div></fieldset><label class="m-field" id="a-other-wrap" hidden>Qual é o outro assunto?<textarea name="other" rows="3" placeholder="Conte em poucas palavras." disabled></textarea></label><div class="m-actions"><small>Destino: Coordenação</small><button type="button" id="a-next" class="m-primary">Continuar</button></div></div>
+<div id="a-step-two" hidden><small>2 de 2 · Contexto do pedido</small><h2 id="a-selected"></h2>
+<fieldset style="margin-top:20px"><legend>O que você já tentou?</legend><div class="a-options">
+<label class="a-option"><input type="checkbox" name="strategy" value="Reduzir o trecho">Reduzir o trecho</label><label class="a-option"><input type="checkbox" name="strategy" value="Oferecer modelo sonoro">Oferecer modelo sonoro</label><label class="a-option"><input type="checkbox" name="strategy" value="Mudar a mediação">Mudar a mediação</label><label class="a-option"><input type="checkbox" name="strategy" value="Propor uma pausa">Propor uma pausa</label><label class="a-option"><input type="checkbox" name="strategy" value="Ainda não consegui tentar">Ainda não consegui tentar</label><label class="a-option"><input type="checkbox" name="strategy" value="Outro">Outro</label></div><small>Você pode marcar mais de uma estratégia.</small></fieldset>
+<label class="m-field" id="a-strategy-wrap" hidden>Qual outra estratégia?<textarea name="strategyOther" rows="2" disabled></textarea></label>
+<fieldset style="margin-top:24px"><legend>Prioridade percebida</legend><div class="a-options"><label class="a-option"><input type="radio" name="priority" value="Preciso de orientação" checked>Preciso de orientação</label><label class="a-option"><input type="radio" name="priority" value="Precisa ser visto em breve">Precisa ser visto em breve</label><label class="a-option"><input type="radio" name="priority" value="É urgente">É urgente</label></div></fieldset>
+<p class="a-warning" id="a-urgent" hidden>Se precisa de intervenção agora, entre em contato diretamente com a Coordenação ou a Direção. Não aguarde o retorno pelo portal.</p>
+<details><summary><i data-lucide="message-square" aria-hidden="true"></i><span>Acrescentar contexto · opcional</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside"><label class="m-field">O que foi observado?<textarea name="context" rows="3" placeholder="Descreva uma situação concreta que ajude a compreender o pedido."></textarea></label></div></details>
+<p id="a-error" role="alert" hidden>Selecione uma estratégia ou indique que ainda não conseguiu tentar.</p><div class="m-actions"><button type="button" id="a-back">Voltar</button><button type="submit" class="m-primary">Revisar pedido</button></div></div>
+</form>
+<section id="a-review" class="m-form" hidden><h2>Conferir pedido</h2><small>Helena Costa · Destino: Coordenação</small><div id="a-review-body"></div><div class="m-actions"><button id="a-edit" type="button">Voltar à edição</button><button id="a-send" type="button" class="m-primary">Enviar pedido</button></div></section>
+<section id="a-follow" class="m-form" hidden><h2>Solicitação de apoio</h2><span class="a-status">Aguardando análise · Simulação</span><p>A Coordenação fará a leitura do pedido. O retorno ficará disponível em Orientações.</p><details><summary><span>Consultar pedido enviado</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside" id="a-original"></div></details><div id="a-log"><p class="a-log"><small>Prof(a) Marina · Nesta prévia</small><br>Pedido registrado para demonstrar o acompanhamento.</p></div><details><summary><span>Acrescentar informação ao pedido</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside"><form id="a-complement"><label class="m-field">Seu complemento<textarea name="message" required rows="3"></textarea></label><div class="m-actions"><button class="m-primary" type="submit">Enviar complemento</button></div></form></div></details><div class="m-actions"><small>Nenhum pedido real foi enviado.</small><button type="button" id="a-leave">Voltar à Jornada</button></div></section>
+</main></div><footer><small>P-06 · Proposta visual · Dados fictícios · Solicitação mantida apenas nesta prévia</small></footer></div></div>
+<script>
+(()=>{function init(){const r=document.getElementById('p06-pedidos-em-blocos');if(!r||r.dataset.ready)return;r.dataset.ready='1';const form=r.querySelector('#a-form');let sent=false,summary=[],active=null,draft=false;const requests=[{id:'AP-001',date:'10/09/2026',state:'Aguardando análise',summary:[['Assunto','Condução da aula'],['Estratégias tentadas','Oferecer modelo sonoro'],['Prioridade','Preciso de orientação'],['Contexto','Preciso de apoio para organizar a alternância entre escuta e execução.']],log:['Prof(a) Marina · 10/09/2026\nPedido encaminhado para análise nesta demonstração.']},{id:'AP-002',date:'11/09/2026',state:'Em acompanhamento',summary:[['Assunto','Condução da aula'],['Estratégias tentadas','Reduzir o trecho · Propor uma pausa'],['Prioridade','Precisa ser visto em breve'],['Contexto','Outra necessidade: ajustar a duração das atividades para sustentar a participação ao longo da aula.']],log:['Prof(a) Marina · 11/09/2026\nPedido registrado nesta demonstração.','Coordenação · 11/09/2026 · Resposta fictícia\nExperimente atividades mais curtas e registre como a aluna responde às transições.']}];const get=name=>form.elements.namedItem(name);function panel(id){['a-entry','a-form','a-review','a-follow','a-list'].forEach(x=>r.querySelector('#'+x).hidden=x!==id);}function step(n){r.querySelector('#a-step-one').hidden=n!==1;r.querySelector('#a-step-two').hidden=n!==2;}
+function toggleField(id,name,on){r.querySelector('#'+id).hidden=!on;get(name).disabled=!on;get(name).required=on;}
+form.addEventListener('change',e=>{if(e.target.name==='kind')toggleField('a-other-wrap','other',get('kind').value==='Outro');if(e.target.name==='priority')r.querySelector('#a-urgent').hidden=get('priority').value!=='É urgente';if(e.target.name==='strategy'){const all=[...form.querySelectorAll('[name=strategy]')];if(e.target.checked){if(e.target.value==='Ainda não consegui tentar')all.forEach(x=>{if(x!==e.target)x.checked=false;});else all.find(x=>x.value==='Ainda não consegui tentar').checked=false;}toggleField('a-strategy-wrap','strategyOther',all.some(x=>x.value==='Outro'&&x.checked));r.querySelector('#a-error').hidden=true;}});
+r.querySelector('#a-next').onclick=()=>{if(!get('kind').value){form.querySelector('[name=kind]').reportValidity();return;}if(!get('other').disabled&&!get('other').reportValidity())return;r.querySelector('#a-selected').textContent=get('kind').value==='Outro'?get('other').value:get('kind').value;step(2);};
+r.querySelector('#a-back').onclick=()=>step(1);function renderSummary(target){target.replaceChildren();summary.forEach(([label,value])=>{const d=document.createElement('div');d.className='a-summary';const s=document.createElement('small');s.textContent=label;const p=document.createElement('p');p.textContent=value;d.append(s,p);target.append(d);});}
+form.addEventListener('submit',e=>{e.preventDefault();const strategies=[...form.querySelectorAll('[name=strategy]:checked')].map(x=>x.value==='Outro'?get('strategyOther').value:x.value);if(!strategies.length){r.querySelector('#a-error').hidden=false;return;}summary=[['Assunto',get('kind').value==='Outro'?'Outro · '+get('other').value:get('kind').value],['Estratégias tentadas',strategies.join(' · ')],['Prioridade',get('priority').value],['Contexto',get('context').value||'Não acrescentado']];renderSummary(r.querySelector('#a-review-body'));panel('a-review');});
+function logs(){const area=r.querySelector('#a-log');area.replaceChildren();active.log.forEach(text=>{const p=document.createElement('p');p.className='a-log';p.textContent=text;area.append(p);});}
+function openRequest(req){active=req;const draftSummary=summary;summary=req.summary;renderSummary(r.querySelector('#a-original'));summary=draftSummary;r.querySelector('#a-title').textContent='Acompanhar apoio';r.querySelector('#a-follow h2').textContent=req.id+' · '+req.summary[0][1];r.querySelector('#a-follow .a-status').textContent=req.state+' · Simulação';r.querySelector('#a-follow .a-status + p').textContent=req.state==='Em acompanhamento'?'A Coordenação já respondeu. Consulte a orientação e acrescente seu retorno neste pedido.':'A Coordenação fará a leitura deste pedido. O retorno ficará disponível em Orientações.';r.querySelector('#a-follow').querySelectorAll('details').forEach(d=>d.open=false);r.querySelector('#a-complement').reset();logs();panel('a-follow');}
+function listing(){r.querySelector('#a-title').textContent='Pedir apoio';const area=r.querySelector('#a-request-list');area.replaceChildren();requests.slice().reverse().forEach(req=>{const row=document.createElement('article');row.className='a-log';row.style.whiteSpace='normal';const meta=document.createElement('small');meta.textContent=req.id+' · '+req.date;const title=document.createElement('h3');title.textContent=req.summary[0][1];title.style.margin='6px 0';const context=document.createElement('p');context.textContent=req.summary[3][1];const actions=document.createElement('div');actions.className='m-actions';actions.style.marginTop='8px';const status=document.createElement('span');status.className='a-status';status.textContent=req.state;const b=document.createElement('button');b.type='button';b.textContent='Acompanhar pedido';b.setAttribute('aria-label','Acompanhar '+req.id);b.onclick=()=>openRequest(req);actions.append(status,b);row.append(meta,title,context,actions);area.append(row);});r.querySelector('#a-new').textContent=draft?'Retomar novo pedido':'Novo pedido de apoio';panel('a-list');}
+r.querySelector('#a-new').onclick=()=>{if(!draft){form.reset();toggleField('a-other-wrap','other',false);toggleField('a-strategy-wrap','strategyOther',false);r.querySelector('#a-urgent').hidden=true;r.querySelector('#a-error').hidden=true;sent=false;summary=[];step(1);}draft=true;r.querySelector('#a-title').textContent='Novo pedido de apoio';panel('a-form');};
+r.querySelector('#a-list-back').onclick=listing;r.querySelector('#a-edit').onclick=()=>{panel('a-form');step(2);};r.querySelector('#a-send').onclick=()=>{if(sent)return;sent=true;draft=false;const req={id:'AP-'+String(requests.length+1).padStart(3,'0'),date:new Date().toLocaleDateString('pt-BR'),state:'Aguardando análise',summary:summary.map(x=>[...x]),log:['Prof(a) Marina · Nesta prévia\nNovo pedido registrado na demonstração.']};requests.push(req);openRequest(req);};r.querySelector('#a-leave').textContent='Voltar aos pedidos';r.querySelector('#a-leave').onclick=listing;r.querySelector('#a-reopen').onclick=listing;r.querySelector('#a-complement').onsubmit=e=>{e.preventDefault();const field=e.target.elements.message;if(!field.value.trim()||!active)return;active.log.push('Prof(a) Marina · Complemento nesta prévia\n'+field.value.trim());logs();field.value='';};listing();}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+</div>

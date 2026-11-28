@@ -1,0 +1,232 @@
+Larmonia
+COORDENAÇÃO
+música para a vida
+ROTINA PEDAGÓGICA
+view_quilt
+Visão Geral
+timeline
+Central de Acompanhamento
+group
+Professores
+school
+Alunos
+CICLOS E PROCESSOS
+sync_alt
+Ciclos Pedagógicos
+description
+Relatórios Semestrais
+edit_note
+Nivelamento MIL
+workspace_premium
+Experiências
+warning_amber
+Inconsistências
+EXPANSÃO DA JORNADA
+psychology
+Núcleo Singular
+theater_comedy
+Recital
+event
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+calendar_today
+2º semestre · 2026
+unfold_more
+help
+Suporte Técnico
+PORTAL DA COORDENAÇÃO
+search
+help_outline
+notifications
+Profª Helena Rocha
+Coordenação Pedagógica
+person
+COORDENAÇÃO PEDAGÓGICA
+·
+CENTRAL DE ACOMPANHAMENTO
+Central de Acompanhamento
+
+Organize situações que precisam de leitura, decisão ou continuidade.
+
+calendar_today
+2º semestre · 2026
+tune
+Panorama
+Aguardando triagem
+3
+Em acompanhamento
+5
+Aguardando complemento
+2
+Próximos do prazo
+2
+assignment_ind
+Com a Coordenação
+8
+person_raised_hand
+Aguardando Professor
+4
+check_circle
+Encerrados
+search
+Situação:
+Todas (12)
+arrow_drop_down
+Tipo:
+Todos
+arrow_drop_down
+Prioridade:
+Todas
+arrow_drop_down
+Responsável:
+Todos
+arrow_drop_down
+sort
+Ordenar:
+Prioridade e Prazo
+arrow_drop_down
+help_center
+PEDIDO DE APOIO
+priority_high
+Prioridade alta
+Beatriz Lima
+· Piano (Individual)
+|
+Docente: Prof. Rafael Mendonça
+
+Adaptação de repertório para relaxamento de punho esquerdo e alinhamento postural.
+
+SITUAÇÃO
+Aguardando triagem
+RESPONSÁVEL
+Sem responsável definido
+PRAZO
+event
+29 set (Amanhã)
+Ver situação
+arrow_forward
+description
+RELATÓRIO SEMESTRAL
+Nova versão enviada
+priority_high
+Prioridade alta
+Mateus Silveira
+· Violoncelo
+|
+Docente: Profª Clara Antunes
+
+Revisão devolvida com detalhamento de escuta e afinação orquestral preparatória.
+
+SITUAÇÃO
+Aguardando revisão
+RESPONSÁVEL
+Profª Helena Rocha
+PRAZO
+event_upcoming
+Hoje (28 set)
+Ver situação
+arrow_forward
+psychology
+NÚCLEO SINGULAR
+Lucas Martins
+· Bateria & Percussão
+|
+Docente: Prof. André Siqueira
+
+Alinhamento periódico sobre estímulo sonoro, pausas sensoriais e adaptação de baquetas.
+
+SITUAÇÃO
+Em acompanhamento
+RESPONSÁVEL
+Profª Helena Rocha
+PRAZO
+event
+02 out
+Ver situação
+arrow_forward
+help_center
+PEDIDO DE APOIO
+Sofia Ramos
+· Flauta Transversal
+|
+Docente: Profª Larissa Prado
+
+Dúvida metodológica sobre transição de embocadura e ansiedade na aula de conjunto.
+
+SITUAÇÃO
+Aguardando triagem
+RESPONSÁVEL
+Sem responsável definido
+PRAZO
+event
+01 out
+Ver situação
+arrow_forward
+warning_amber
+INCONSISTÊNCIA
+Enzo Fernandez
+· Violino
+|
+Docente: Prof. Leandro Martins
+
+Remanejamento escolar de turno: necessidade de compatibilização com percepção auditiva.
+
+SITUAÇÃO
+Aguardando retorno
+RESPONSÁVEL
+Marina Lopes
+PRAZO
+event
+30 set
+Ver situação
+arrow_forward
+workspace_premium
+EXPERIÊNCIA MUSICAL
+Gabriel Torres
+· Violino
+|
+Docente: Prof. Leandro Martins
+
+Indicação pedagógica para prática coletiva preliminar ao Recital Larmonia 2026.
+
+SITUAÇÃO
+Em análise
+RESPONSÁVEL
+Profª Helena Rocha
+PRAZO
+event
+04 out
+Ver situação
+arrow_forward
+swap_horiz
+SUBSTITUIÇÃO
+Davi Melo
+· Violino
+|
+Subst.: Profª Juliana Meireles
+
+Apontamento pós-aula sobre postura da mão esquerda aguardando ciência do titular.
+
+SITUAÇÃO
+Em acompanhamento
+RESPONSÁVEL
+Marina Lopes
+PRAZO
+event
+05 out
+Ver situação
+arrow_forward
+Mostrando 1–7 de 12 situações em andamento
+Ver histórico de situações concluídas (34)
+arrow_forward
+chevron_left
+Anterior
+1
+2
+Próxima
+chevron_right
+Cuidado formativo contínuo · Larmonia Música para a Vida
+2º semestre · 2026
+Base Pedagógica MIL
+Guia de Diretrizes

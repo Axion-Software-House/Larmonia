@@ -1,0 +1,1442 @@
+/*
+ * P-04 Registrar aula · P-05 Momento Atual · P-06 Pedido de apoio.
+ * Composição das telas finais do Stitch (desktop e celular), sobre os mesmos
+ * tokens da P-01 a P-03. Um único sistema de formulário: .lp-form (opt-in do
+ * RecordForm) — as demais telas que usam RecordForm não são afetadas.
+ */
+.lp-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  color: var(--on-surface);
+}
+.lp-rec > *,
+.lp-rec-grid > *,
+.lp-rec-main > *,
+.lp-rec-side > * {
+  min-width: 0;
+}
+.lp-rec h1,
+.lp-rec h2,
+.lp-rec h3 {
+  margin: 0;
+  letter-spacing: normal;
+}
+.lp-rec-card {
+  position: relative;
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-rec-muted {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* ---------- Barra superior ---------- */
+.lp-rec-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: -0.5rem;
+}
+.lp-rec-top .ds-crumbs {
+  font: var(--type-label-md);
+}
+.lp-rec-top .ds-crumbs [aria-current="page"] {
+  color: var(--primary);
+  font-weight: 700;
+}
+.lp-rec-top .ds-crumbs-item:nth-last-child(2) > span:last-child {
+  color: var(--on-surface);
+  font-weight: 600;
+}
+.lp-rec-top.is-reverse {
+  flex-direction: row-reverse;
+}
+.lp-rec-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: none;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lp-rec-back:hover {
+  text-decoration: underline;
+}
+.lp-rec-back:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Título ---------- */
+.lp-rec-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.lp-rec-title-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 28rem;
+}
+.lp-rec-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.lp-rec-title h1 {
+  font: var(--type-h1);
+  letter-spacing: -0.02em;
+  color: var(--on-surface);
+}
+.lp-rec-title h1:focus {
+  outline: none;
+}
+.lp-rec-title-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--primary-fixed);
+  color: var(--primary);
+}
+.lp-rec-lead {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
+}
+.lp-rec-kicker {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lp-rec-revision {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 19rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-rec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  white-space: nowrap;
+}
+.lp-rec-chip.tone-amber {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.lp-rec-chip.tone-blue {
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-rec-chip-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.lp-rec-chip.tone-amber .lp-rec-chip-dot {
+  background: var(--secondary);
+}
+
+/* ---------- Identificação ---------- */
+.lp-rec-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding: 1.5rem;
+}
+.lp-rec-identity-main {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+.lp-rec-identity .ds-avatar-box.size-lg {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--ds-radius-lg);
+}
+.lp-rec-identity-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lp-rec-name {
+  font: var(--type-h3);
+  color: var(--on-surface);
+}
+.lp-rec-idnote {
+  margin-top: 0.125rem;
+  color: var(--primary);
+  font: var(--type-label-md);
+}
+.lp-rec-sub {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-rec-info {
+  flex: 0 1 36rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-rec dt {
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lp-rec-info dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-rec-info dd {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-rec-info dd .ds-icon {
+  color: var(--primary);
+}
+.lp-rec-journey-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+}
+
+/* ---------- Grade: formulário + contexto ---------- */
+.lp-rec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.lp-rec-main,
+.lp-rec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.lp-rec-side {
+  gap: 1rem;
+}
+@media (min-width: 1200px) {
+  .lp-rec-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+  }
+  .lp-rec-side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .lp-rec-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+@media (min-width: 851px) and (max-width: 1199px) {
+  .lp-rec-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    align-items: start;
+  }
+}
+
+/* ---------- Painéis de contexto (acordeão no celular) ---------- */
+.lp-ctx > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1.5rem 0;
+  list-style: none;
+  cursor: default;
+}
+.lp-ctx > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-ctx > summary:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+  border-radius: var(--ds-radius-lg);
+}
+.lp-ctx-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+}
+.lp-ctx-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.lp-ctx-title strong {
+  font: var(--type-h3);
+  color: var(--on-surface);
+}
+.lp-ctx-title small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-ctx-caret {
+  display: none;
+  color: var(--on-surface-variant);
+  transition: transform 0.2s;
+}
+.lp-ctx[open] .lp-ctx-caret {
+  transform: rotate(180deg);
+}
+.lp-ctx-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1.5rem 1.5rem;
+  font: var(--type-body-sm);
+}
+.lp-ctx-body p {
+  margin: 0;
+}
+.lp-rec-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.lp-rec-field p {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 500;
+}
+.lp-rec-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: color-mix(in srgb, var(--primary-fixed) 45%, white);
+}
+.lp-rec-quote-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--primary);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.lp-rec-quote p {
+  color: var(--on-primary-fixed-variant);
+  font-style: italic;
+  white-space: pre-wrap;
+}
+.lp-rec-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.lp-rec-more > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-rec-more > summary:hover {
+  text-decoration: underline;
+}
+.lp-rec-more[open] > summary .ds-icon {
+  transform: rotate(180deg);
+}
+.lp-rec-more > p,
+.lp-rec-topics {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+.lp-rec-topics .topic h3 {
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.lp-rec-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-rec-note .ds-icon {
+  flex-shrink: 0;
+  margin-top: 0.0625rem;
+  color: var(--primary);
+}
+.lp-rec-note strong {
+  color: var(--on-surface);
+}
+.lp-rec-support {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: color-mix(in srgb, var(--tertiary-fixed) 45%, white);
+}
+.lp-rec-support strong {
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-rec-support small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-rec-soft-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-container);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.lp-rec-soft-button:hover {
+  background: var(--surface-high);
+}
+
+/* ---------- Formulário (variante Stitch do RecordForm) ---------- */
+.record-form.lp-form {
+  gap: 1.5rem;
+}
+.lp-form .record-fieldset.lp-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-form .record-fieldset legend.lp-form-legend {
+  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lp-form-legend + * {
+  clear: both;
+}
+.lp-form-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--primary);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.lp-form-num.is-icon {
+  padding: 0;
+  width: 2rem;
+  height: 2rem;
+  background: var(--primary-fixed);
+}
+.lp-form-legend-text {
+  flex: 1;
+  min-width: 0;
+}
+.lp-form-badge {
+  margin-left: auto;
+}
+.lp-form-required,
+.lp-form-hint,
+.lp-form-optional {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--type-label-md);
+}
+.lp-form-required {
+  color: var(--error);
+}
+.lp-form-hint {
+  color: var(--primary);
+}
+.lp-form-optional {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+.lp-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.lp-form .field > span {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-form .field:has(> :is(input, textarea, select):required) > span::after {
+  content: " *";
+  color: var(--error);
+}
+.lp-form .record-fieldset :is(input, textarea, select) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius);
+  background-color: var(--surface-low);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  box-shadow: none;
+}
+.lp-form .record-fieldset textarea {
+  min-height: 6.5rem;
+  resize: vertical;
+}
+.lp-form .record-fieldset :is(input, textarea, select):hover {
+  border-color: var(--outline-variant);
+}
+.lp-form .record-fieldset :is(input, textarea, select):focus-visible {
+  border-color: var(--primary);
+  background-color: var(--surface-lowest);
+  box-shadow:
+    0 0 0 3px rgba(59, 92, 148, 0.18),
+    var(--ds-shadow-md);
+}
+.lp-form .field > small,
+.lp-choice > small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-form-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-page);
+}
+.lp-form-sub-title {
+  margin: 0;
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.lp-form-note {
+  margin-top: -0.25rem;
+}
+/* Escolha curta (participação): opções visíveis, mesmos valores oficiais. */
+.lp-choice {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lp-choice > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lp-choice-options {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lp-choice-option {
+  position: relative;
+  display: inline-flex;
+}
+.lp-form .lp-choice-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lp-choice-option > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-choice-check {
+  display: none;
+}
+.lp-choice-option input:checked + span {
+  border-color: transparent;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-choice-option input:checked + span .lp-choice-check {
+  display: inline-block;
+}
+.lp-choice-option input:focus-visible + span {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.lp-choice-option input:hover + span {
+  border-color: var(--outline);
+}
+
+/* Barra de ações: fixa no computador, no fluxo no celular. */
+.record-form.lp-form > .form-actions.lp-form-actions {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  background: color-mix(in srgb, var(--surface-lowest) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--ds-shadow-xl);
+}
+.record-form.lp-form > .form-actions .draft-status {
+  font: var(--type-label-md);
+  font-weight: 500;
+  letter-spacing: normal;
+  order: -1;
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin-right: auto;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-form-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lp-form-secondary:hover {
+  background: var(--surface-highest);
+}
+.record-form.lp-form > .form-actions .button.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border-radius: var(--ds-radius);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  box-shadow: var(--ds-shadow-md);
+}
+
+/* ---------- P-05 · Momento Atual ---------- */
+.lp-rec-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.lp-rec-card-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.lp-rec-card-head h2 {
+  font: var(--type-h3);
+}
+.lp-rec-card-head p {
+  margin: 0.25rem 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-rec-head-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--primary-fixed);
+  color: var(--primary);
+}
+.lp-rec-head-icon.is-warm {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.lp-rec-synthesis,
+.lp-rec-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+.lp-moment-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lp-moment-block {
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-moment-block-title {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem !important;
+  color: var(--primary);
+  font: var(--type-label-md);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lp-moment-block dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+}
+.lp-moment-block dt {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-moment-block dd {
+  margin: 0.125rem 0 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lp-rec-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-body-md);
+  font-weight: 700;
+  box-shadow: var(--ds-shadow-md);
+  cursor: pointer;
+  text-decoration: none;
+}
+.lp-rec-primary:hover {
+  background: var(--primary-container);
+}
+.lp-rec-primary:focus-visible,
+.lp-form-secondary:focus-visible,
+.lp-rec-soft-button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.lp-rec-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-rec-lesson-item {
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-rec-lesson-item > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  list-style: none;
+  cursor: pointer;
+}
+.lp-rec-lesson-item > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-rec-lesson-item > summary .lp-dot {
+  color: var(--primary);
+}
+.lp-rec-lesson-item > summary small {
+  flex: 1;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-rec-lesson-item[open] > summary .ds-icon {
+  transform: rotate(180deg);
+}
+.lp-rec-lesson-item dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.75rem 0.75rem;
+}
+.lp-rec-lesson-item dt {
+  color: var(--primary);
+  font-weight: 600;
+}
+.lp-rec-lesson-item dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.lp-rec-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-rec-versions > li {
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-rec-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+}
+.lp-rec-versions summary {
+  list-style: none;
+  cursor: pointer;
+}
+.lp-rec-versions summary::-webkit-details-marker {
+  display: none;
+}
+.lp-rec-versions summary .ds-icon {
+  color: var(--on-surface-variant);
+}
+.lp-rec-version-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lp-rec-versions small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-rec-versions details > .lp-moment-blocks {
+  padding: 0 0.75rem 0.75rem;
+}
+.lp-rec-versions .lp-moment-block {
+  background: var(--surface-lowest);
+}
+.lp-rec-current {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+}
+
+/* ---------- Celular (composição mobile do Stitch) ---------- */
+@media (max-width: 850px) {
+  .lp-rec {
+    gap: 1rem;
+  }
+  .lp-rec-top,
+  .lp-rec-top.is-reverse {
+    flex-direction: row;
+    margin-bottom: 0;
+  }
+  .lp-rec-top-status {
+    margin-left: auto;
+  }
+  .lp-rec-title h1 {
+    font: var(--type-h1-mobile);
+  }
+  .lp-rec-title-icon {
+    display: none;
+  }
+  .lp-rec-title-side {
+    width: 100%;
+  }
+  .lp-rec-lead {
+    font: var(--type-body-sm);
+    font-weight: 400;
+  }
+  .lp-rec-identity {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem;
+  }
+  .lp-rec-identity .ds-avatar-box.size-lg {
+    width: 3rem;
+    height: 3rem;
+    font: var(--type-body-lg);
+    font-weight: 700;
+  }
+  .lp-rec-name {
+    font: var(--type-h3);
+  }
+  .lp-rec-info {
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.5rem 0.75rem;
+  }
+  .lp-rec-info > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* Contexto em acordeões antes do formulário. */
+  .lp-rec-side {
+    gap: 0.75rem;
+  }
+  .lp-ctx > summary {
+    padding: 1rem;
+    cursor: pointer;
+  }
+  .lp-ctx-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--ds-radius);
+    background: var(--primary-fixed);
+    flex-shrink: 0;
+  }
+  .lp-ctx-title strong {
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-ctx-caret {
+    display: inline-block;
+  }
+  .lp-ctx > summary .lp-rec-chip {
+    display: none;
+  }
+  .lp-ctx-body {
+    padding: 0 1rem 1rem;
+  }
+  .lp-form .record-fieldset.lp-form-section {
+    padding: 1.25rem 1rem;
+    border-radius: var(--ds-radius-lg);
+  }
+  .lp-form .record-fieldset legend.lp-form-legend {
+    font: var(--type-h3);
+  }
+  .lp-form-num:not(.is-icon) {
+    min-width: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--primary);
+  }
+  .lp-form-section:nth-of-type(2) .lp-form-num:not(.is-icon) {
+    background: var(--secondary-container);
+  }
+  .lp-form-section:nth-of-type(3) .lp-form-num:not(.is-icon) {
+    background: var(--tertiary-container);
+  }
+  .lp-form .record-fieldset :is(input, textarea, select) {
+    border-color: var(--outline-variant);
+    background-color: var(--surface-lowest);
+  }
+  .lp-form-badge .lp-form-hint {
+    display: none;
+  }
+  .lp-form .field > span,
+  .lp-choice > legend {
+    font: var(--type-label-md);
+    letter-spacing: 0.02em;
+  }
+  /* Ações ao final, largura total: primária, depois secundária. */
+  .record-form.lp-form > .form-actions.lp-form-actions {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .record-form.lp-form > .form-actions .button.primary {
+    order: 1;
+    justify-content: center;
+    width: 100%;
+    min-height: 3rem;
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .record-form.lp-form > .form-actions .lp-form-secondary {
+    order: 2;
+    width: 100%;
+    min-height: 3rem;
+    background: var(--surface-container);
+    color: var(--primary);
+  }
+  .record-form.lp-form > .form-actions .draft-status {
+    order: 3;
+    flex: none;
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+  }
+  .lp-rec-synthesis,
+  .lp-rec-decision {
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .lp-rec-decision {
+    align-items: stretch;
+    text-align: center;
+  }
+  .lp-rec-decision .lp-rec-card-head {
+    flex-direction: column;
+    align-items: center;
+  }
+  .lp-rec-primary {
+    align-self: stretch;
+  }
+  .lp-moment-block {
+    padding: 0;
+    background: none;
+  }
+  .lp-moment-block-title {
+    text-transform: none;
+    font: var(--type-body-md);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+  .lp-rec-footnote {
+    justify-content: center;
+  }
+}
+@media (max-width: 400px) {
+  .lp-rec-identity-main {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 1199px) {
+  /* P-05: a síntese vem antes dos registros e versões. */
+  .lp-rec-moment .lp-rec-side {
+    order: 2;
+  }
+}
+.lp-form-actions .lp-form-secondary,
+.record-form.lp-form > .form-actions .button.primary {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* ---------- P-06 · Pedido de apoio ---------- */
+.lp-rec-quote.is-neutral {
+  background: var(--surface-low);
+}
+.lp-rec-quote.is-neutral p {
+  color: var(--on-surface);
+  font-style: normal;
+  font-weight: 600;
+}
+.lp-rec-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-rec-meta .ds-icon {
+  color: var(--primary);
+}
+.lp-sup-card {
+  overflow: hidden;
+  border: 1px solid var(--secondary-fixed);
+}
+.lp-sup-card.is-closed {
+  border-color: var(--surface-high);
+}
+.lp-sup-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 1rem 1.5rem;
+  background: color-mix(in srgb, var(--secondary-fixed) 55%, white);
+}
+.lp-sup-card.is-closed .lp-sup-band {
+  background: var(--surface-low);
+}
+.lp-sup-band-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.lp-sup-band-title .ds-icon {
+  color: var(--secondary);
+}
+.lp-sup-state {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--on-secondary-fixed-variant);
+  color: #fff;
+  font: var(--type-label-md);
+}
+.lp-sup-card.is-closed .lp-sup-state {
+  background: var(--surface-highest);
+  color: var(--on-surface);
+}
+.lp-sup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+.lp-sup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.lp-sup-head > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.lp-sup-head :is(h2, h3) {
+  margin-top: 0.25rem !important;
+  font: var(--type-h2);
+  color: var(--on-surface);
+}
+.lp-sup-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.lp-sup-owner {
+  margin: -0.75rem 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-sup-last {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-sup-last-head {
+  display: flex;
+  flex-direction: column;
+}
+.lp-sup-last-head strong {
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.lp-sup-last-head small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-sup-last p {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lp-sup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.lp-sup-next {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-sup-actions .lp-rec-primary {
+  align-self: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-sup-thread h3 {
+  margin: 0 0 0.75rem !important;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lp-sup-thread .timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.lp-sup-thread .timeline > li {
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-sup-thread .timeline p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+.lp-sup-strategies {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+.lp-sup-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  padding: 1.5rem;
+}
+.lp-sup-new > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.lp-sup-new h3 {
+  font: var(--type-h3);
+}
+.lp-sup-new p {
+  margin: 0.25rem 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-sup-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-sup-history > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-sup-history small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-sup-context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+}
+.lp-sup-form > .form-actions.lp-form-actions,
+.record-form.lp-form.lp-sup-form > .form-actions.lp-form-actions {
+  position: static;
+}
+.lp-sup-form .lp-rec-more .field {
+  margin-top: 0.5rem;
+}
+.lp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lp-steps > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lp-steps-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-container);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.lp-steps > li.is-current {
+  color: var(--on-surface);
+  font-weight: 700;
+}
+.lp-steps > li.is-current .lp-steps-num,
+.lp-steps > li.is-done .lp-steps-num {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+@media (max-width: 850px) {
+  .lp-sup-band,
+  .lp-sup-body,
+  .lp-sup-new {
+    padding: 1rem;
+  }
+  .lp-sup-head :is(h2, h3) {
+    font: var(--type-body-lg);
+    font-weight: 700;
+  }
+  .lp-sup-actions .lp-rec-primary,
+  .lp-sup-new .lp-rec-soft-button {
+    width: 100%;
+  }
+  .lp-sup-new {
+    border: 1px dashed var(--outline-variant);
+    box-shadow: none;
+  }
+  .lp-sup-new .lp-rec-head-icon {
+    display: none;
+  }
+  .lp-rec-support-page .lp-rec-side {
+    order: 2;
+  }
+}
+
+/*
+ * P-04 · densidade (refinamento): textos livres começam baixos e crescem com
+ * o conteúdo. Sem suporte a field-sizing, o navegador mantém a altura anterior.
+ */
+@supports (field-sizing: content) {
+  .lp-rec-lesson
+    .lp-form
+    :is(
+      [data-section="estrategias"],
+      [data-section="leitura"],
+      [data-section="continuidade"]
+    )
+    textarea {
+    field-sizing: content;
+    max-height: 22rem;
+  }
+  .lp-rec-lesson .lp-form [data-section="estrategias"] textarea {
+    min-height: 2.75rem;
+  }
+  .lp-rec-lesson .lp-form [data-section="leitura"] textarea {
+    min-height: 4.75rem;
+  }
+  .lp-rec-lesson .lp-form [data-section="continuidade"] textarea {
+    min-height: 5.5rem;
+  }
+  @media (max-width: 850px) {
+    .lp-rec-lesson .lp-form [data-section="continuidade"] textarea {
+      min-height: 4.75rem;
+    }
+  }
+}

@@ -1,0 +1,215 @@
+school
+Larmonia
+COORDENAÇÃO
+NAVEGAÇÃO PEDAGÓGICA
+grid_view
+Visão Geral
+hub
+Central
+pending_actions
+Situações
+badge
+Professores
+group
+Alunos
+event_repeat
+Ciclos Pedagógicos
+analytics
+Relatórios
+trending_up
+Nivelamentos
+settings
+Configurações
+help
+Suporte
+person
+Helena Rocha
+Coordenadora
+Coordenação Pedagógica
+chevron_right
+Relatórios Semestrais
+search
+notifications
+Helena Rocha
+Gestão Pedagógica
+person
+verified
+ACOMPANHAMENTO PEDAGÓGICO
+Revisão de Relatórios
+
+Revise versões enviadas e registre orientações antes da aprovação.
+
+verifiedACOMPANHAMENTO PEDAGÓGICO
+2º Semestre · 2026
+18 aguardando leitura
+search
+Ciclo:
+Relatório Semestral — 2º Semestre 2026
+expand_more
+Modalidade:
+Todos
+expand_more
+Professor:
+Todos
+expand_more
+filter_alt_off
+Todos os status
+52
+Aguardando revisão
+18
+Devolvidos
+4
+Aprovados
+24
+Entregues
+6
+FILA DE REVISÃO (5)
+Ordenado por envio
+Piano · Formação Musical
+Versão 2
+Beatriz Lima
+Em análise
+
+Prof. Rafael Mendonça
+
+Aguardando revisão
+Enviado em 28 set
+Piano · Formação Musical
+Versão 3
+Samuel Rocha
+
+Prof. Rafael Mendonça
+
+Aprovado · Aguarda entrega
+25 set
+Violino · Formação Musical
+Versão 1
+Helena Duarte
+
+Profª Marina Alves
+
+Aguardando envio (Docente)
+Rascunho
+Violino · Base Musical
+Versão 1
+Davi Melo
+
+Profª Marina Alves
+
+Devolvido para ajuste
+24 set
+Teclado · Formação Musical
+Versão 2
+Lucas Martins
+
+Prof. Carlos Eduardo
+
+Entregue
+05 out
+BL
+PIANO · FORMAÇÃO MUSICAL
+•
+Matrícula 2024-089
+Beatriz Lima
+
+Professor autor: Prof. Rafael Mendonça
+
+Aguardando revisão
+Versão 2
+Recebida em 28/09/2026 às 14h30
+history_edu
+Comparar com Versão 1
+Ciclo
+2º Semestre · 2026
+Última Devolução
+20/09/2026
+menu_book
+
+Texto autoral do professor transcrito na íntegra da P-09. A coordenação pedagógica atua registrando orientações contextuais em cada bloco.
+
+1. Conteúdos e experiências trabalhados
+
+Durante o semestre, Beatriz aprofundou o estudo do fraseado no repertório barroco e nas sonatinas clássicas. Participou ativamente das práticas em conjunto e demonstrou escuta atenta no diálogo polifônico.
+
+add_comment
+Registrar orientação
+2. Evoluções percebidas
+
+Apresenta maior autonomia na leitura à primeira vista e refinamento no toque expressivo, com sensível melhora na postura corporal e sustentação dos pulsos.
+
+add_comment
+Registrar orientação
+3. Aspectos em desenvolvimento
+mode_comment
+Orientação Vinculada
+TEXTO AUTORAL DO DOCENTE (V2)
+
+Apresenta instabilidade rítmica em andamentos rápidos e momentos de retenção muscular em passagens com saltos melódicos.
+
+psychology
+Orientação da Coordenação (Helena Rocha)
+20/09 · Mantida em análise
+
+“Detalhar melhor quais estratégias pedagógicas favoreceram a retomada e quais aspectos ainda precisam de continuidade no próximo período letivo.”
+
+Ajustar orientação
+Devolver este bloco para ajuste
+4. Próximos objetivos
+
+Consolidar a estabilidade rítmica em andamentos vivos, expandir o repertório romântico e incentivar a preparação de peça solo para o recital institucional.
+
+add_comment
+Registrar orientação
+5. Observações gerais
+
+Excelente assiduidade e entusiasmo constante. Vínculo familiar colaborativo e presente nas audições de classe.
+
+add_comment
+Registrar orientação
+source_notes
+Dados de Apoio (P-09)
+Momento atual, sínteses anteriores e orientações de percurso
+expand_more
+Decisão Pedagógica
+Versão 2
+
+Avalie se os apontamentos do Bloco 3 foram devidamente sanados pelo professor autor antes de congelar para entrega.
+
+check_circle
+Aprovar versão
+assignment_return
+Devolver para ajuste
+info
+
+A aprovação congela a versão e impede alterações posteriores sem abertura formal de nova versão pelo docente.
+
+Histórico de Versões
+history
+V2
+Versão Atual
+Em análise
+28/09/2026 às 14h30
+
+Enviada pelo Prof. Rafael Mendonça após ajustes no fraseado e objetivos.
+
+undo
+Devolução pela Coordenação
+20/09/2026 às 10h15
+
+Helena Rocha registrou orientação no Bloco 3 solicitando estratégias pedagógicas.
+
+V1
+Submissão Inicial
+18/09/2026 às 16h40
+
+Enviada pelo Prof. Rafael Mendonça via Central do Professor.
+
+Entrega do relatório
+assignment_turned_in
+Pendente de aprovação da versão
+Destinatário
+Responsáveis
+Meio
+A definir após aprovação
+
+Após aprovação formal da versão pela coordenação, o relatório fica liberado para registro de entrega pelo perfil autorizado.

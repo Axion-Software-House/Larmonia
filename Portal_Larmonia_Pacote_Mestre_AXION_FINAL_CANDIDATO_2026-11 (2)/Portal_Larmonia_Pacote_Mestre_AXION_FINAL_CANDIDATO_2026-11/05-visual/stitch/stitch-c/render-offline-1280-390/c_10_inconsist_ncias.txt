@@ -1,0 +1,125 @@
+COORDENAÇÃO PEDAGÓGICA
+Inconsistências
+notifications
+person
+sync_problem
+Inconsistências
+
+Acompanhe divergências até a correção na origem e a conferência no Portal.
+
+3 Aguardando correção
+2 Aguardando conferência
+1 Aguardando triagem
+check
+18 Encerradas
+search
+Todas
+Aguardando correção
+Aguardando conferência
+Encerradas
+PROTOCOLO ATIVO
+INC-2026-0048
+Aguardando correção
+BL
+Beatriz Lima
+Piano · Formação Musical
+Divergência
+schedule
+Horário divergente
+Destino
+Atendimento
+Ver outras 4 ocorrências na fila
+arrow_forward
+badge
+Informações Gerais
+29/09/2026
+Informante
+Prof. Rafael Mendonça
+Canal
+Agenda Integrada
+Registro afetado
+Aula semanal individual
+info
+ORIGEM ADMINISTRATIVA
+
+Dados administrativos são corrigidos no Emusys e refletidos no Portal.
+
+chat_bubble_outline
+Divergência Relatada
+
+"O horário exibido no Portal consta 15h00, mas a família confirmou o remanejamento para 16h00 diretamente com a secretaria."
+
+compare_arrows
+Comparação de Horário
+Divergência
+NO PORTAL
+15h00
+Horário anterior
+ORIGEM ADMIN (ALVO)
+16h00
+Confirmado pela família
+
+Visualização comparativa para conferência exclusiva da Coordenação.
+
+alt_route
+Tratamento & Encaminhamento
+Destino
+Atendimento
+Origem do dado
+Emusys
+Responsável
+Helena Rocha (Coordenação)
+Contexto do encaminhamento:
+Solicitação de ajuste de grade no sistema de origem (Emusys).
+Situação no Emusys
+pending
+Aguardando correção administrativa
+linear_scale
+Percurso do Protocolo
+check
+1. Identificada
+Relatada via agenda pelo professor
+check
+2. Encaminhada
+Repassada ao Atendimento
+3. Corrigida na origem
+Correção em andamento no Emusys
+sync
+4. Atualizada no Portal
+Refletir nova sincronia
+rule
+5. Conferida
+Conferência da Coordenação
+done_all
+6. Encerrada
+Ciclo concluído com sucesso
+task_alt
+Ação da Coordenação
+Status da Ação
+Aguardando atualização no Portal
+
+Próxima ação: Aguardar atualização.
+
+lock_clock
+Aguardando atualização da origem
+A ocorrência só pode ser encerrada após conferência dos dados corrigidos.
+history
+Histórico de Eventos
+3 registros
+Encaminhado ao Atendimento
+29/09 · 11:30
+Por Helena Rocha (Coordenação)
+Triagem realizada
+29/09 · 10:45
+Coordenação conferiu a divergência e registrou o encaminhamento.
+Inconsistência informada
+29/09 · 10:15
+Por Prof. Rafael Mendonça
+home
+Início
+dashboard
+Central
+school
+Alunos
+grid_view
+Mais

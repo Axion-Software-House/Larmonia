@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;overflow-x:hidden;}body{overscroll-behavior-y:none;font-family:'Nunito Sans',sans-serif;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#c4c6d1", "surface-bright": "#faf9fe", "primary-fixed-dim": "#abc7ff", "secondary": "#865300", "on-primary-container": "#fefcff", "primary-container": "#5475af", "on-tertiary-fixed-variant": "#564500", "surface-variant": "#e3e2e7", "on-primary-fixed": "#001b3f", "surface-container": "#eeedf3", "on-surface-variant": "#434750", "on-error": "#ffffff", "on-background": "#1a1b1f", "secondary-fixed": "#ffddb8", "on-primary-fixed-variant": "#23467d", "on-primary": "#ffffff", "on-secondary-fixed": "#2b1700", "on-error-container": "#93000a", "on-secondary": "#ffffff", "on-surface": "#1a1b1f", "outline": "#747781", "surface-container-high": "#e8e7ed", "on-tertiary-fixed": "#231b00", "inverse-on-surface": "#f1f0f5", "on-secondary-container": "#734700", "surface": "#faf9fe", "tertiary": "#725c00", "tertiary-container": "#c7a93b", "secondary-fixed-dim": "#ffb961", "surface-tint": "#3d5e97", "surface-container-lowest": "#ffffff", "background": "#faf9fe", "surface-container-highest": "#e3e2e7", "tertiary-fixed-dim": "#e4c454", "primary": "#3b5c94", "primary-fixed": "#d7e2ff", "surface-container-low": "#f4f3f8", "error-container": "#ffdad6", "on-secondary-fixed-variant": "#663e00", "inverse-surface": "#2f3034", "error": "#ba1a1a", "on-tertiary": "#ffffff", "tertiary-fixed": "#ffe07d", "inverse-primary": "#abc7ff", "surface-dim": "#dad9df", "secondary-container": "#ffb556", "on-tertiary-container": "#4d3e00" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "sm": "8px", "md": "16px", "container_margin_mobile": "16px", "xl": "32px", "base_unit": "4px", "xxl": "48px", "gutter": "16px", "lg": "24px", "container_margin_desktop": "24px", "xs": "4px" }, "fontFamily": { "body-lg": ["Nunito Sans"], "h1-mobile": ["Nunito Sans"], "label-md": ["Nunito Sans"], "h2": ["Nunito Sans"], "h1": ["Nunito Sans"], "body-md": ["Nunito Sans"], "body-sm": ["Nunito Sans"], "h3": ["Nunito Sans"] }, "fontSize": { "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "h1-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }], "h2": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "h1": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "500" }], "h3": ["20px", { "lineHeight": "28px", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen relative"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-container_margin_mobile flex items-center justify-between gap-2"><div class="flex flex-col min-w-0 flex-1"><span class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider truncate">PORTAL LARMONIA · Direção</span><span class="font-body-sm text-body-sm text-on-surface-variant font-medium truncate">Auditoria Institucional</span></div><div class="flex items-center gap-1 shrink-0"><button aria-label="Notificações" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface active:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[22px]">notifications</span></button><div class="relative group"><button aria-label="Menu institucional de HA" class="flex items-center gap-1.5 p-1 rounded-full hover:bg-surface-container active:bg-surface-container-high transition-colors" id="user-menu-btn"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary font-label-md text-label-md font-bold tracking-tight shadow-sm">HA</div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">expand_more</span></button><div class="absolute right-0 top-full mt-1 w-56 py-1.5 bg-surface-container-lowest rounded-xl shadow-[0_8px_20px_rgba(0,0,0,0.08)] hidden group-focus-within:block group-hover:block z-50"><div class="px-md py-xs border-b border-surface-variant"><p class="font-label-md text-label-md text-on-surface-variant">Perfil Ativo</p><p class="font-body-sm text-body-sm font-bold text-on-surface truncate">Diretoria Executiva</p></div><a class="flex items-center gap-2.5 px-md py-sm font-body-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors" href="#"><span class="material-symbols-outlined text-[18px] text-primary">switch_account</span><span>Acessar Coordenação</span></a><a class="flex items-center gap-2.5 px-md py-sm font-body-sm text-body-sm text-on-surface hover:bg-surface-container transition-colors" href="#"><span class="material-symbols-outlined text-[18px] text-primary">settings</span><span>Configurações D-05</span></a></div></div></div></div></header><main class="flex flex-col relative w-full px-container_margin_mobile pt-16 pb-24 bg-surface min-h-[calc(100vh-5rem)]"><div class="flex flex-col w-full pb-8 space-y-4">
+<!-- 1. Cabeçalho Mobile -->
+<header class="flex flex-col pt-2 space-y-2">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md font-bold tracking-wide uppercase">
+        Governança Transversal · D-04
+      </span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Histórico Seguro</span>
+</div>
+<h1 class="font-h1-mobile text-h1-mobile text-on-surface font-bold tracking-tight">
+      Auditoria Institucional
+    </h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+      Rastreabilidade das decisões e continuidade dos registros que sustentam a confiança institucional.
+    </p>
+<!-- Aviso Institucional Discreto -->
+<div class="flex items-start gap-2.5 p-3 rounded-xl bg-surface-container-low text-on-surface-variant mt-1">
+<span class="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5">verified_user</span>
+<p class="font-label-md text-label-md leading-tight text-on-surface-variant">
+        Consulta demonstrativa dos registros disponíveis no Portal. A aplicação efetiva de auditoria depende de autenticação e servidor.
+      </p>
+</div>
+</header>
+<!-- 2. Contexto Institucional: Memória e Responsabilidade -->
+<section class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">history_edu</span>
+</div>
+<div class="flex flex-col space-y-0.5 min-w-0">
+<h2 class="font-body-sm text-body-sm font-bold text-on-surface">Memória e Responsabilidade</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-normal">
+        Os registros preservam a história das decisões formativas, garantindo coerência e transparência às Jornadas.
+      </p>
+</div>
+</section>
+<!-- 3. Busca e Filtros Rápidos -->
+<section class="flex flex-col space-y-2.5">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline text-[20px]">search</span>
+<input aria-label="Filtrar registros, IDs ou áreas" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-container-lowest font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest shadow-sm" id="audit-search" placeholder="Filtrar registros, IDs ou áreas..." type="text"/>
+</div>
+<!-- Filtros Horizontais com Chips Compactos -->
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-container_margin_mobile px-container_margin_mobile">
+<button class="filter-chip px-3 py-1.5 rounded-full font-label-md text-label-md font-bold whitespace-nowrap bg-primary text-on-primary shadow-sm" data-filter="all" type="button">
+        Todos (4)
+      </button>
+<button class="filter-chip px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold whitespace-nowrap bg-surface-container-high text-on-surface-variant hover:text-on-surface" data-filter="governanca" type="button">
+        Governança (1)
+      </button>
+<button class="filter-chip px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold whitespace-nowrap bg-surface-container-high text-on-surface-variant hover:text-on-surface" data-filter="pedagogico" type="button">
+        Pedagógico (1)
+      </button>
+<button class="filter-chip px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold whitespace-nowrap bg-surface-container-high text-on-surface-variant hover:text-on-surface" data-filter="continuidade" type="button">
+        Continuidade (1)
+      </button>
+<button class="filter-chip px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold whitespace-nowrap bg-surface-container-high text-on-surface-variant hover:text-on-surface" data-filter="experiencias" type="button">
+        Experiências (1)
+      </button>
+</div>
+</section>
+<!-- 4. Lista Cronológica Compacta de Registros -->
+<section class="flex flex-col space-y-2.5">
+<div class="flex items-center justify-between px-1">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant font-bold">Registros Recentes</span>
+<span class="font-label-md text-label-md text-primary font-semibold">Ordem Decrescente</span>
+</div>
+<!-- Item 1 (SELECIONADO) -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 relative transition-all" data-type="governanca">
+<div class="flex items-center justify-between gap-2">
+<span class="px-2 py-0.5 rounded font-label-md text-label-md font-bold uppercase bg-primary-fixed text-on-primary-fixed">
+          Governança
+        </span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">14/10/2026 10:15</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Concessão extraordinária homologada</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Núcleo Singular · Profª. Clarice Antunes</p>
+</div>
+<div class="flex items-center justify-between pt-1 text-on-surface-variant text-body-sm font-body-sm">
+<span class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-primary">person</span>
+          Helena Albuquerque (Direção)
+        </span>
+<span class="px-2 py-0.5 rounded-full font-label-md text-label-md font-bold bg-secondary-fixed text-on-secondary-fixed whitespace-nowrap">
+          Em vigor (30 dias)
+        </span>
+</div>
+<div class="pt-1 flex items-center justify-between">
+<span class="inline-flex items-center gap-1 font-label-md text-label-md font-bold text-primary">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+          Selecionado · Detalhes abaixo ↓
+        </span>
+<span class="font-label-md text-label-md text-on-surface-variant font-mono">#REG-2026-089</span>
+</div>
+</article>
+<!-- Item 2 -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 transition-all hover:bg-surface-container-low" data-type="pedagogico">
+<div class="flex items-center justify-between gap-2">
+<span class="px-2 py-0.5 rounded font-label-md text-label-md font-bold uppercase bg-surface-container-highest text-on-surface-variant">
+          Pedagógico
+        </span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">12/10/2026</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Relatório semestral devolvido para ajuste</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Adequação de metas da Turma de Cordas 2</p>
+</div>
+<div class="flex items-center justify-between pt-1 text-on-surface-variant text-body-sm font-body-sm">
+<span class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-outline">person_outline</span>
+          Prof. Roberto Dias (Coordenação)
+        </span>
+<span class="px-2 py-0.5 rounded-full font-label-md text-label-md font-semibold bg-surface-container text-on-surface-variant whitespace-nowrap">
+          Aguardando reenvio
+        </span>
+</div>
+</article>
+<!-- Item 3 (CASO AUD-22) -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 transition-all hover:bg-surface-container-low" data-type="continuidade">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded font-label-md text-label-md font-bold uppercase bg-surface-container-highest text-on-surface-variant">
+            Continuidade
+          </span>
+<span class="px-1.5 py-0.5 rounded font-label-md text-label-md font-bold bg-error-container text-on-error-container">
+            AUD-22
+          </span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">05/10/2026</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Ajuste de horário de aula e grade</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Remanejamento operacional de salas no Bloco B</p>
+</div>
+<div class="flex items-center justify-between pt-1 text-on-surface-variant text-body-sm font-body-sm">
+<span class="flex items-center gap-1.5 text-error font-medium truncate">
+<span class="material-symbols-outlined text-[16px]">warning</span>
+          Autoria não informada
+        </span>
+<span class="px-2 py-0.5 rounded-full font-label-md text-label-md font-semibold bg-surface-container text-on-surface-variant whitespace-nowrap">
+          Concluído
+        </span>
+</div>
+</article>
+<!-- Item 4 -->
+<article class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 transition-all hover:bg-surface-container-low" data-type="experiencias">
+<div class="flex items-center justify-between gap-2">
+<span class="px-2 py-0.5 rounded font-label-md text-label-md font-bold uppercase bg-surface-container-highest text-on-surface-variant">
+          Experiências
+        </span>
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">28/09/2026</span>
+</div>
+<div class="flex flex-col">
+<h3 class="font-body-md text-body-md font-bold text-on-surface">Pactuação de polo para Recital 2026</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Termo de cooperação de espaço acústico externo</p>
+</div>
+<div class="flex items-center justify-between pt-1 text-on-surface-variant text-body-sm font-body-sm">
+<span class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[16px] text-outline">groups</span>
+          Comissão do Recital
+        </span>
+<span class="px-2 py-0.5 rounded-full font-label-md text-label-md font-semibold bg-primary-fixed text-on-primary-fixed whitespace-nowrap">
+          Homologado
+        </span>
+</div>
+</article>
+</section>
+<!-- 5. Painel de Detalhamento do Registro Selecionado -->
+<section class="flex flex-col space-y-3 pt-2">
+<div class="flex items-center gap-2 px-1">
+<span class="material-symbols-outlined text-primary text-[20px]">manage_search</span>
+<h2 class="font-h3 text-h3 text-on-surface font-bold">Detalhamento Transversal</h2>
+</div>
+<!-- Card Principal com Destaque Suave -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col space-y-3">
+<div class="flex items-start justify-between gap-2">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-mono text-primary font-bold">REGISTRO ATIVO</span>
+<h3 class="font-body-lg text-body-lg font-bold text-on-surface">#REG-2026-089</h3>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md font-bold">
+          30 dias restantes
+        </span>
+</div>
+<div class="flex flex-col space-y-1 bg-surface-container-low p-3 rounded-lg">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase font-bold">Ação Deliberada</span>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Concessão extraordinária de acesso transitório</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant pt-1 leading-relaxed">
+          Apoio de docência compartilhada no Núcleo Singular a Gabriel Souza. Não há transferência de titularidade.
+        </p>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1 font-body-sm text-body-sm">
+<div class="flex flex-col p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-md text-label-md text-on-surface-variant">Autoria</span>
+<span class="font-bold text-on-surface text-[13px] truncate">Helena Albuquerque</span>
+<span class="font-label-md text-label-md text-primary">Direção Geral</span>
+</div>
+<div class="flex flex-col p-2.5 rounded-lg bg-surface-container-low">
+<span class="font-label-md text-label-md text-on-surface-variant">Origem &amp; Data</span>
+<span class="font-bold text-on-surface text-[13px]">14/10/2026 10:15</span>
+<span class="font-label-md text-label-md text-on-surface-variant">D-05 Homologada</span>
+</div>
+</div>
+<!-- Seção Expansível 1: Alterações Registradas e Versões -->
+<details class="group bg-surface-container-low rounded-xl overflow-hidden" open="">
+<summary class="flex items-center justify-between p-3.5 cursor-pointer list-none select-none">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">swap_horiz</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface">Alterações Registradas e Versões</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px] transition-transform group-open:rotate-180">expand_more</span>
+</summary>
+<div class="px-3.5 pb-3.5 flex flex-col space-y-2 text-on-surface-variant font-body-sm text-body-sm">
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex flex-col space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface-variant">Versão 1.0 (Original)</span>
+<span class="font-label-md text-label-md text-outline">08:30</span>
+</div>
+<p class="text-body-sm text-on-surface-variant">Solicitação padrão de docência sem restrição temporal explicada.</p>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex flex-col space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-primary">Versão 1.1 (Deliberada)</span>
+<span class="font-label-md text-label-md text-secondary font-bold">Vigente</span>
+</div>
+<p class="text-body-sm text-on-surface">Limitação estrita de 30 dias com vedações expressas a alterações em diário principal e notas estruturais.</p>
+</div>
+</div>
+</details>
+<!-- Seção Expansível 2: Histórico de Movimentações -->
+<details class="group bg-surface-container-low rounded-xl overflow-hidden">
+<summary class="flex items-center justify-between p-3.5 cursor-pointer list-none select-none">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">timeline</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface">Histórico de Movimentações</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px] transition-transform group-open:rotate-180">expand_more</span>
+</summary>
+<div class="px-3.5 pb-3.5">
+<ol class="relative ml-2 space-y-3.5 pl-4">
+<li class="relative">
+<span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary"></span>
+<p class="font-label-md text-label-md text-on-surface-variant">14/10 · 08:30</p>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Solicitação de Acesso Aberta</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Origem pedagógica: Clarice Antunes</p>
+</li>
+<li class="relative">
+<span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<p class="font-label-md text-label-md text-on-surface-variant">14/10 · 09:40</p>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Fixação de Limites &amp; Vedações</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Análise de conformidade diretiva</p>
+</li>
+<li class="relative">
+<span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary"></span>
+<p class="font-label-md text-label-md text-on-surface-variant">14/10 · 10:15</p>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Homologação por Helena Albuquerque</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Assinatura digital institucional D-04</p>
+</li>
+<li class="relative">
+<span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline"></span>
+<p class="font-label-md text-label-md text-on-surface-variant">14/10 · 10:20</p>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Notificação e Consulta Disponibilizada</p>
+<p class="font-label-md text-label-md text-on-surface-variant">Síntese informativa comunicada ao polo</p>
+</li>
+</ol>
+</div>
+</details>
+<!-- Seção Expansível 3: Continuidade e Encaminhamentos -->
+<details class="group bg-surface-container-low rounded-xl overflow-hidden">
+<summary class="flex items-center justify-between p-3.5 cursor-pointer list-none select-none">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">event_repeat</span>
+<span class="font-body-sm text-body-sm font-bold text-on-surface">Continuidade e Encaminhamentos</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[20px] transition-transform group-open:rotate-180">expand_more</span>
+</summary>
+<div class="px-3.5 pb-3.5 flex flex-col space-y-2">
+<div class="p-3 rounded-lg bg-surface-container-lowest flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-secondary shrink-0 mt-0.5">calendar_month</span>
+<div class="flex flex-col space-y-0.5">
+<span class="font-label-md text-label-md font-bold uppercase text-secondary">Próxima Ação Programada</span>
+<p class="font-body-sm text-body-sm font-bold text-on-surface">Reavaliação institucional de vigência</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Agendada para 14/11/2026 com Helena Albuquerque e Roberto Dias.</p>
+</div>
+</div>
+</div>
+</details>
+<!-- Ações Contextuais de Consulta -->
+<div class="flex flex-col gap-2 pt-2">
+<button class="w-full py-3 px-4 rounded-xl bg-primary text-on-primary font-body-sm text-body-sm font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+<span>Visualizar contexto na D-03</span>
+</button>
+<button class="w-full py-2.5 px-4 rounded-xl bg-surface-container text-primary font-body-sm text-body-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Exportar conferência institucional</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 6. Rodapé e Salvaguarda -->
+<footer class="pt-4 pb-2 flex flex-col items-center text-center space-y-2">
+<div class="w-8 h-1 rounded-full bg-surface-container-highest mb-1"></div>
+<p class="font-label-md text-label-md text-on-surface-variant italic font-semibold max-w-[320px]">
+      “A música é o meio. O desenvolvimento humano é o propósito.”
+    </p>
+<div class="flex items-center gap-1.5 text-outline font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span>Portal Larmonia · Governança e Transparência Pedagógica</span>
+</div>
+</footer>
+</div>
+<script>
+  // Micro-interatividade de filtro visual dos registros
+  document.querySelectorAll('.filter-chip').forEach(button => {
+    button.addEventListener('click', () => {
+      // Alternar estilização dos chips
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+        btn.classList.add('bg-surface-container-high', 'text-on-surface-variant');
+      });
+      button.classList.remove('bg-surface-container-high', 'text-on-surface-variant');
+      button.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+
+      const filter = button.getAttribute('data-filter');
+      const articles = document.querySelectorAll('section article[data-type]');
+
+      articles.forEach(article => {
+        if (filter === 'all' || article.getAttribute('data-type') === filter) {
+          article.classList.remove('hidden');
+        } else {
+          article.classList.add('hidden');
+        }
+      });
+    });
+  });
+
+  // Busca rápida reativa
+  const searchInput = document.getElementById('audit-search');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase().trim();
+      const articles = document.querySelectorAll('section article[data-type]');
+
+      articles.forEach(article => {
+        const text = article.textContent.toLowerCase();
+        if (text.includes(term)) {
+          article.classList.remove('hidden');
+        } else {
+          article.classList.add('hidden');
+        }
+      });
+    });
+  }
+</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.05)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-20 px-xs"><a class="flex flex-col items-center justify-center gap-1 w-20 h-14 text-on-surface-variant hover:text-on-surface transition-colors" data-path="visao" href="#"><span class="material-symbols-outlined text-[24px]">grid_view</span><span class="font-label-md text-label-md">Visão</span></a><a class="flex flex-col items-center justify-center gap-1 w-20 h-14 text-on-surface-variant hover:text-on-surface transition-colors" data-path="sensiveis" href="#"><span class="material-symbols-outlined text-[24px]">shield</span><span class="font-label-md text-label-md">Sensíveis</span></a><a class="flex flex-col items-center justify-center gap-1 w-20 h-14 text-on-surface-variant hover:text-on-surface transition-colors" data-path="acessos" href="#"><span class="material-symbols-outlined text-[24px]">key</span><span class="font-label-md text-label-md">Acessos</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-1 w-20 h-14 transition-colors text-primary font-bold" data-path="auditoria" href="#"><span class="material-symbols-outlined text-[24px]">fact_check</span><span class="font-label-md text-label-md">Auditoria</span></a></div></nav></body></html>

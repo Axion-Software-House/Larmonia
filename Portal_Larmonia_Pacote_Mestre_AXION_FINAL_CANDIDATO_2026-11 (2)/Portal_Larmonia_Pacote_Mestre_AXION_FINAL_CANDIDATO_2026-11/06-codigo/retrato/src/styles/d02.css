@@ -1,0 +1,567 @@
+/*
+ * D-02 · Situações Sensíveis (Stitch final, desktop e mobile). Escopado em
+ * `.dg-*`; reutiliza as primitivas da D-01 (`.di-hero`, `.di-chip`,
+ * `.di-notice`, `.di-status`, `.di-tone--*`) sem alterá-las. Shell, P, C e
+ * as demais telas D não recebem regras daqui. Textos em `--on-surface` e
+ * `--on-surface-variant` (AA); `--outline` não é usado em texto (AUD-13).
+ */
+.dg-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 1200px;
+  padding-top: 1.5rem;
+  color: var(--on-surface);
+}
+.dg-page h2,
+.dg-page h3,
+.dg-page p,
+.dg-page dl,
+.dg-page dd {
+  margin: 0;
+}
+.dg-page .di-hero h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.dg-count {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-label-md);
+}
+
+/* ---------- Composição ---------- */
+.dg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.dg-list,
+.dg-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.dg-detail:focus {
+  outline: none;
+}
+
+/* ---------- Filtros ---------- */
+.dg-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+}
+.dg-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.dg-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  /* A4: indicador de foco reforçado (2 px), só no estado de foco; não altera o layout. */
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.dg-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  background: transparent;
+  font: var(--type-body-sm);
+  font-weight: 400;
+  color: var(--on-surface);
+  outline: none;
+}
+.dg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dg-chip {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  cursor: pointer;
+}
+.dg-chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.dg-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.dg-select select {
+  min-height: 2.25rem;
+  max-width: 60%;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dg-cut-note {
+  font: 400 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-chip:focus-visible,
+.dg-select select:focus-visible,
+.dg-row:focus-visible,
+.dg-link:focus-visible,
+.dg-history-m summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Lista ---------- */
+.dg-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid transparent;
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  color: var(--on-surface);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.dg-row:hover {
+  box-shadow: var(--depth-2);
+}
+.dg-row[aria-pressed="true"] {
+  border-left-color: var(--primary);
+  box-shadow: var(--depth-2);
+}
+.dg-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.dg-row-title {
+  font: 600 1.0625rem/1.5rem var(--font-ui);
+}
+.dg-row-person {
+  font: 600 0.8125rem/1.25rem var(--font-ui);
+  color: var(--primary);
+}
+.dg-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-self: stretch;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: 400 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-row-meta > span,
+.dg-row-next {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+}
+.dg-row-meta .ds-icon,
+.dg-row-next .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.dg-row-next {
+  font: 500 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface);
+}
+.dg-row-next .ds-icon {
+  color: var(--secondary);
+}
+.dg-row-selected {
+  font: var(--type-label-md);
+  color: var(--primary);
+}
+.dg-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.dg-empty strong {
+  font: 600 1rem/1.5rem var(--font-ui);
+  color: var(--on-surface);
+}
+.dg-empty--detail {
+  align-items: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+.dg-empty--detail .ds-icon {
+  color: var(--primary);
+}
+
+/* ---------- Detalhe ---------- */
+.dg-selected {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 1rem 1.25rem;
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-container);
+}
+.dg-eyebrow {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.dg-selected-title {
+  font: 600 1rem/1.5rem var(--font-ui);
+}
+.dg-selected-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.375rem !important;
+}
+.dg-tone--neutral {
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+}
+.dg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+}
+.dg-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.dg-card-head h2 {
+  flex: 1;
+  font: var(--type-h3);
+}
+.dg-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--ds-radius);
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed-variant);
+}
+.dg-pill {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-label-md);
+}
+.dg-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.dg-facts dt {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.dg-facts dd {
+  font: 400 0.875rem/1.25rem var(--font-ui);
+  color: var(--on-surface);
+}
+.dg-sub {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.dg-narrative {
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-md);
+  color: var(--on-surface);
+}
+.dg-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+  font: 400 0.875rem/1.375rem var(--font-ui);
+  color: var(--on-surface);
+}
+.dg-links,
+.dg-orientations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+.dg-link:hover {
+  background: var(--soft-blue);
+}
+.dg-link > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.dg-link strong {
+  font: 600 0.9375rem/1.375rem var(--font-ui);
+  color: var(--primary);
+}
+.dg-link small {
+  font: 400 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-link .ds-icon {
+  flex: none;
+  color: var(--primary);
+}
+.dg-muted {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+  font: 400 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-muted .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.dg-orientations li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: 400 0.875rem/1.375rem var(--font-ui);
+}
+.dg-orientations small {
+  font: 500 0.75rem/1rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-decision {
+  border-top: 4px solid var(--primary);
+}
+.dg-decision .record-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---------- Histórico ---------- */
+.dg-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dg-timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-left: 1.5rem;
+  font: 400 0.875rem/1.375rem var(--font-ui);
+  color: var(--on-surface);
+}
+.dg-timeline li::before {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.125rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--outline-variant);
+  content: "";
+}
+.dg-timeline li[data-kind="direction"]::before {
+  background: var(--primary);
+}
+.dg-timeline li[data-kind="orientation"]::before {
+  background: var(--secondary);
+}
+.dg-tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.dg-tl-head strong {
+  font: 600 0.9375rem/1.375rem var(--font-ui);
+}
+.dg-tl-head span,
+.dg-tl-author {
+  font: 500 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}
+.dg-restricted-text {
+  display: flex;
+  gap: 0.375rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.dg-restricted-text .ds-icon {
+  flex: none;
+  margin-top: 0.2rem;
+}
+.dg-history-m summary {
+  cursor: pointer;
+  list-style: none;
+}
+.dg-history-m summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- Telas intermediárias ---------- */
+@media (max-width: 1150px) and (min-width: 851px) {
+  .dg-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 850px) {
+  .dg-page {
+    gap: 1.25rem;
+    padding-top: 1rem;
+  }
+  .dg-page .di-hero h1 {
+    font: var(--type-h1-mobile);
+  }
+  .dg-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .dg-filters {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .dg-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+  .dg-chip {
+    flex: none;
+  }
+  .dg-detail {
+    scroll-margin-top: 1rem;
+  }
+  .dg-card {
+    padding: 1.25rem;
+  }
+  .dg-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* B2.2 · encaminhamentos à Coordenação no bloco "4. Encaminhamentos" (VIS-01). */
+.dg-forwarding {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--outline-variant);
+}
+.dg-fw-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.dg-fw-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* B2.6 · natureza e competência do ato no histórico institucional. */
+.dg-tl-nature {
+  font: 500 0.8125rem/1.25rem var(--font-ui);
+  color: var(--on-surface-variant);
+}

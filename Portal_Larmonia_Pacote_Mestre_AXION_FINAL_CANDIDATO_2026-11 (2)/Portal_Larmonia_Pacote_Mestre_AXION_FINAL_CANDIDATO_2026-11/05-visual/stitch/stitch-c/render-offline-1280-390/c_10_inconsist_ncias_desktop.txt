@@ -1,0 +1,226 @@
+music_note
+Portal Larmonia
+Coordenação Pedagógica
+JORNADA MUSICAL
+grid_view
+Visão Geral
+hub
+Central
+supervisor_account
+Professores
+school
+Alunos
+timelapse
+Ciclos
+description
+Relatórios
+trending_up
+Nivelamentos
+auto_awesome
+Experiências
+warning
+Inconsistências
+EXPANSÃO DA JORNADA
+stars
+Núcleo Singular
+theater_comedy
+Recital
+forum
+Encontros e Sessões
+published_with_changes
+Trocas e Substituições
+settings
+Configurações
+support_agent
+Suporte
+search
+help_outline
+notifications
+Helena Rocha
+Coordenadora
+person
+Coordenação Pedagógica
+chevron_right
+Inconsistências
+Inconsistências
+
+Acompanhe divergências até a correção na origem e a conferência no Portal, zelando pela harmonia da jornada de cada aluno.
+
+3 Aguardando correção
+2 Aguardando conferência
+1 Aguardando triagem
+check_circle
+18 Encerradas
+Todas as situações
+Aguardando correção
+Aguardando conferência
+Aguardando triagem
+Encerradas
+expand_more
+Todas as origens
+Emusys (Administrativo)
+Agenda do Portal
+Matrícula do Portal
+expand_more
+Todas as áreas
+Atendimento
+Financeiro
+Coordenação Musical
+expand_more
+Todos os tipos
+Horário divergente
+Professor divergente
+Modalidade divergente
+Sala divergente
+expand_more
+search
+Fila de Ocorrências
+5 ativas
+Mais recentes
+swap_vert
+INC-2026-0048
+Aguardando correção
+Beatriz Lima
+
+Formação Musical · Piano
+
+schedule
+Horário divergente
+Origem relatada: Agenda do Portal
+Por: Prof. Rafael Mendonça
+Destino: Atendimento
+|
+Origem do dado: Emusys
+29/09/2026
+INC-2026-0049
+Aguardando conferência
+Samuel Rocha
+
+Formação Musical · Bateria
+
+person_outline
+Professor divergente
+Destino: Atendimento
+|
+Origem do dado: Emusys
+28/09/2026
+INC-2026-0050
+Encaminhada
+Lucas Duarte
+
+Base Musical · Violão
+
+tune
+Modalidade divergente
+Destino: Atendimento
+|
+Origem do dado: Emusys
+27/09/2026
+INC-2026-0042
+Encerrada
+Clara Sousa
+
+Formação Musical · Canto
+
+meeting_room
+Sala divergente
+Destino: Atendimento
+|
+Origem do dado: Emusys
+24/09/2026
+PROTOCOLO INC-2026-0048
+Registrado em 29/09/2026 às 10:15
+Aguardando correção na origem
+BL
+Beatriz Lima
+
+Matrícula 2024-089 · Formação Musical (Piano)
+
+Informado por
+Prof. Rafael Mendonça
+Via Agenda do Professor
+domain
+
+Origem administrativa: Dados administrativos são corrigidos no Emusys e refletidos no Portal.
+
+DIVERGÊNCIA RELATADA
+“O horário da aula individual no Portal consta às 15h00 nas quartas-feiras, porém a família e a coordenação confirmaram o remanejamento para as 16h00 com a recepção desde a semana anterior.”
+COMPARAÇÃO PARA CONFERÊNCIA
+lock
+Somente leitura
+No Portal
+warning
+Horário na Grade Atual
+15h00 (Quarta-feira)
+Sala Alocada
+Sala 03 — Piano Acústico
+Origem Administrativa (Emusys)
+sync_problem
+Horário Informado para Ajuste
+16h00 (Quarta-feira)
+Sala Alocada
+Sala 03 — Piano Acústico
+
+Visualização comparativa para conferência. Não permite edição direta na interface.
+
+PERCURSO DA OCORRÊNCIA
+check
+Identificada
+check
+Encaminhada
+3
+Corrigida na origem
+4
+Atualizada no Portal
+5
+Conferida
+6
+Encerrada
+ORIGEM DO DADO & TRATAMENTO
+Origem de verdade cadastral
+Emusys
+Área de destino do encaminhamento
+Atendimento
+Encaminhado por
+Helena Rocha (Coordenadora)
+Data e hora do envio
+29/09/2026 às 11:30
+Contexto do encaminhamento: “Solicitado alinhamento de grade no Emusys conforme comunicação da família para refletir o horário correto de 16h00.”
+task_alt
+Ação da Coordenação
+SITUAÇÃO ATUAL
+Aguardando correção na origem
+
+Aguardar correção no Emusys e atualização no Portal.
+
+verified
+Conferir atualização (aguarda retorno)
+note_add
+Registrar nota de acompanhamento
+
+A ocorrência só poderá ser encerrada após a confirmação do retorno do dado correto ao Portal pela origem.
+
+info
+ACOMPANHAMENTO DA OCORRÊNCIA
+Situação do Registro:
+Aguardando atualização no Portal
+Próxima ação:
+Aguardar atualização.
+Exemplo disponível:
+INC-2026-0049
+Histórico do Protocolo
+history
+Encaminhamento realizado
+Hoje · 11:30
+
+Helena Rocha encaminhou a solicitação ao Atendimento para ajuste no Emusys.
+
+Triagem pedagógica
+Hoje · 10:45
+
+Coordenação conferiu a divergência e registrou o encaminhamento.
+
+Divergência informada
+Hoje · 10:15
+
+Prof. Rafael Mendonça apontou divergência de horário individual na sua agenda pedagógica.

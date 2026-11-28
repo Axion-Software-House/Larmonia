@@ -1,0 +1,1377 @@
+/*
+ * P-07 Experiências · P-08 Mapa de nivelamento · P-09 Relatório semestral.
+ * Composição das telas finais do Stitch sobre a mesma base das P-04 a P-06
+ * (.lp-rec, .lp-form, .lp-ctx em p04-p06.css). Tudo escopado nestas telas.
+ */
+
+/* ---------- Etiquetas de estado (compartilhadas por P-07/08/09) ---------- */
+.lp-state-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  white-space: nowrap;
+}
+.lp-state-tag.tone-amber {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.lp-state-tag.tone-blue {
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-state-tag.tone-strong {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lp-state-tag.tone-outline {
+  background: transparent;
+  border: 1px solid var(--outline-variant);
+}
+
+/* ---------- Seções recolhíveis do formulário (P-07/P-09) ---------- */
+.lp-form .lp-form-collapse {
+  border-radius: var(--ds-radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-form .lp-form-collapse.is-attention {
+  box-shadow:
+    0 0 0 2px var(--secondary-fixed),
+    var(--ds-shadow-md);
+  background: color-mix(in srgb, var(--secondary-fixed) 18%, white);
+}
+.lp-form-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 1.5rem 1.5rem 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  list-style: none;
+  cursor: pointer;
+}
+.lp-form-collapse.is-fixed > .lp-form-summary {
+  cursor: default;
+}
+.lp-form-summary::-webkit-details-marker {
+  display: none;
+}
+.lp-form-summary:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+  border-radius: var(--ds-radius-lg);
+}
+.lp-form-collapse:not([open]) > .lp-form-summary {
+  padding-bottom: 1.5rem;
+}
+.lp-form-caret {
+  color: var(--on-surface-variant);
+  transition: transform 0.2s;
+}
+.lp-form-collapse[open] .lp-form-caret {
+  transform: rotate(180deg);
+}
+.lp-form .record-fieldset.lp-form-section.is-inner {
+  padding-top: 1rem;
+  border-radius: 0 0 var(--ds-radius-lg) var(--ds-radius-lg);
+  background: transparent;
+  box-shadow: none;
+}
+.lp-form-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lp-block-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lp-block-status.is-done {
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-block-status.is-attention {
+  background: var(--on-secondary-fixed-variant);
+  color: #fff;
+}
+
+/* ---------- P-07 · Experiências ---------- */
+.lp-exp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.lp-exp-tabs > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 1rem;
+  border-radius: var(--ds-radius-sm);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  text-decoration: none;
+}
+.lp-exp-tabs > a:first-child {
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-exp-tabs > a:focus-visible,
+.lp-exp-types button:focus-visible,
+.lp-exp-avail-actions button:focus-visible,
+.lp-map-ruler button:focus-visible,
+.lp-map-dim-head:focus-visible,
+.lp-map-dim-card:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.lp-exp-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.lp-exp-types button {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  cursor: pointer;
+}
+.lp-exp-types button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lp-exp-main-head,
+.lp-exp-side-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.lp-exp-main-head h2,
+.lp-exp-side-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: var(--type-h3);
+}
+.lp-exp-side-head h2 .ds-icon {
+  color: var(--primary);
+}
+.lp-xp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+}
+.lp-xp-card.is-featured {
+  background: linear-gradient(
+    160deg,
+    var(--surface-lowest) 70%,
+    color-mix(in srgb, var(--primary-fixed) 35%, white)
+  );
+}
+.lp-xp-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.lp-exp-type {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+  font: var(--type-label-md);
+}
+.lp-exp-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-xp-card h3 {
+  font: var(--type-h2);
+  color: var(--on-surface);
+}
+.lp-exp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-exp-details > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.lp-exp-details dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lp-exp-details dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-xp-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.lp-xp-card-actions .lp-rec-primary,
+.lp-xp-card-actions .lp-rec-soft-button {
+  align-self: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-exp-hint {
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-exp-context {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-exp-context .ds-icon {
+  color: var(--primary);
+  margin-top: 0.125rem;
+}
+.lp-exp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  scroll-margin-top: 5rem;
+}
+.lp-exp-form .ds-label {
+  color: var(--primary);
+}
+.lp-exp-form h2 {
+  font: var(--type-h3);
+}
+.lp-exp-form .lp-form .record-fieldset.lp-form-section {
+  padding: 0;
+  box-shadow: none;
+}
+.lp-exp-form .record-form.lp-form > .form-actions.lp-form-actions {
+  position: static;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.lp-exp-indications {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  scroll-margin-top: 5rem;
+}
+.lp-exp-ind {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-exp-ind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+.lp-exp-ind-head strong {
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.lp-exp-ind-meta,
+.lp-exp-ind-part {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-exp-ind-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-exp-ind-body p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.lp-exp-ind-body .ds-label {
+  display: block;
+}
+.lp-exp-presentations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lp-exp-pres {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-exp-pres button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lp-exp-avail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-exp-avail small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-exp-avail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.lp-exp-avail-actions button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lp-exp-avail-actions button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-exp-presentation-form {
+  padding: 1.5rem;
+}
+
+/* ---------- P-08 · Mapa de nivelamento ---------- */
+.lp-map-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--surface-low);
+  box-shadow: none;
+}
+.lp-map-summary h2,
+.lp-map-history h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: var(--type-h3);
+}
+.lp-map-summary h2 .ds-icon,
+.lp-map-history h2 .ds-icon {
+  color: var(--primary);
+}
+.lp-map-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.lp-map-dim-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 0;
+  border-top: 3px solid transparent;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  text-align: left;
+  font: inherit;
+  box-shadow: var(--ds-shadow-sm);
+  cursor: pointer;
+}
+.lp-map-dim-card.is-static {
+  cursor: default;
+}
+.lp-map-dim-card.is-active {
+  border-top-color: var(--primary);
+}
+.lp-map-dim-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lp-map-dim-card.is-active .lp-map-dim-kicker {
+  color: var(--primary);
+}
+.lp-map-dim-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
+}
+.lp-map-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.lp-map-dim-value {
+  font: var(--type-h3);
+}
+.lp-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.5rem;
+}
+.lp-map-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-right: auto;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lp-map-draft .ds-icon {
+  color: var(--primary);
+}
+.lp-map-draft.is-error .ds-icon {
+  color: var(--error);
+}
+.lp-map-toolbar .lp-rec-primary {
+  align-self: auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.lp-map-dim-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.25rem 1.5rem;
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  background: none;
+  color: var(--on-surface);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.lp-map-dim-num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.lp-map-dim.is-open .lp-map-dim-num {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lp-map-dim-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.lp-map-dim-title strong {
+  font: var(--type-h3);
+}
+.lp-map-dim-title small {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 400;
+}
+.lp-map-dim.is-open .lp-map-dim-head {
+  border-radius: var(--ds-radius-lg) var(--ds-radius-lg) 0 0;
+  background: var(--surface-low);
+}
+.lp-map-dim-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+.lp-map-dim-body > .ds-label {
+  margin: 0;
+}
+.lp-map-ruler {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.lp-map-ruler button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 3.5rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  text-align: center;
+  font: inherit;
+  cursor: pointer;
+}
+.lp-map-ruler button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--ds-shadow-md);
+}
+.lp-map-ruler-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--type-label-md);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lp-map-ruler-t {
+  font: var(--type-body-sm);
+  font-weight: 400;
+  line-height: 1.25;
+}
+.lp-map-ruler-check {
+  color: var(--primary);
+}
+.lp-map-ruler button[aria-pressed="true"] .lp-map-ruler-check {
+  color: inherit;
+}
+.lp-map-focus {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+}
+.lp-map-focus > .ds-icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.lp-map-focus ul,
+.lp-map-indicators ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.125rem;
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+.lp-map-criteria-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.lp-map-criteria-head h3 {
+  font: var(--type-h3);
+}
+.lp-map-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-map-criterion {
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  box-shadow: inset 0 0 0 1px var(--surface-container);
+}
+.lp-map-criterion-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.lp-map-criterion-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 600;
+}
+.lp-map-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.lp-map-select select {
+  min-height: 2.5rem;
+  padding: 0.375rem 2.25rem 0.375rem 0.875rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+.lp-map-select select:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.lp-map-select .ds-icon {
+  position: absolute;
+  right: 0.625rem;
+  pointer-events: none;
+  color: var(--on-surface-variant);
+}
+.lp-map-exception {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-map-exception p {
+  margin: 0;
+}
+.lp-map-exception-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.lp-map-exception-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.lp-map-exception .field,
+.lp-map-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.lp-map-exception-row .field {
+  flex: 1 1 12rem;
+}
+.lp-map-exception .field > span,
+.lp-map-notes > span {
+  font: var(--type-body-sm);
+  font-weight: 600;
+  color: var(--on-surface);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lp-rec-map :is(.lp-map-exception, .lp-map-notes) :is(textarea, input, select) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+}
+.lp-rec-map .lp-map-notes textarea {
+  background: var(--surface-low);
+  min-height: 5.5rem;
+}
+.lp-rec-map
+  :is(.lp-map-exception, .lp-map-notes)
+  :is(textarea, input, select):focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 92, 148, 0.18);
+}
+.lp-map-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lp-map-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+.lp-map-history {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  scroll-margin-top: 5rem;
+}
+.lp-map-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-map-timeline summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ds-radius);
+  list-style: none;
+  cursor: pointer;
+}
+.lp-map-timeline summary::-webkit-details-marker {
+  display: none;
+}
+.lp-map-timeline summary:hover {
+  background: var(--surface-low);
+}
+.lp-map-timeline .lp-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  color: var(--primary);
+}
+.lp-map-timeline-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.lp-map-timeline-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-map-mobile-save {
+  align-self: stretch;
+}
+
+/* ---------- P-09 · Relatório semestral ---------- */
+.lp-report-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: color-mix(in srgb, var(--secondary-fixed) 55%, white);
+  box-shadow: none;
+}
+.lp-report-alert h2 {
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.lp-report-alert p {
+  margin: 0.25rem 0 0;
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-body-sm);
+}
+.lp-report-return {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ds-radius);
+  background: color-mix(in srgb, var(--secondary-fixed) 50%, white);
+}
+.lp-report-return-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-body-sm);
+}
+.lp-report-return-head small {
+  margin-left: auto;
+  font: var(--type-label-md);
+}
+.lp-report-return p {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-lowest);
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-body-sm);
+  font-style: italic;
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+.lp-report-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-report-delivery small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-report-foot {
+  margin-top: -0.5rem;
+}
+.lp-support-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-support-block h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.lp-support-block h3 .ds-icon {
+  color: var(--primary);
+}
+.lp-support-block h3 small {
+  margin-left: auto;
+  color: var(--primary);
+  font: var(--type-label-md);
+}
+.lp-support-block p {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+}
+.lp-support-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.lp-support-dim > span:first-child {
+  font-weight: 600;
+}
+.lp-support-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.lp-rec-report .report-steps {
+  margin: 0;
+}
+.lp-rec-report .lp-rec-title-side .lp-rec-soft-button {
+  min-height: 2.5rem;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 850px) {
+  .lp-exp-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lp-exp-tabs {
+    display: flex;
+  }
+  .lp-exp-tabs > a {
+    flex: 1;
+    justify-content: center;
+  }
+  .lp-exp-types {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+  .lp-exp-types button {
+    flex-shrink: 0;
+  }
+  .lp-xp-card,
+  .lp-exp-indications,
+  .lp-exp-form,
+  .lp-map-summary,
+  .lp-map-history,
+  .lp-exp-presentation-form {
+    padding: 1rem;
+  }
+  .lp-xp-card h3 {
+    font: var(--type-h3);
+  }
+  .lp-exp-when {
+    margin-left: 0;
+    width: 100%;
+    color: var(--on-secondary-fixed-variant);
+    font-weight: 600;
+  }
+  .lp-xp-card-actions .lp-rec-primary,
+  .lp-xp-card-actions .lp-rec-soft-button {
+    width: 100%;
+    justify-content: center;
+  }
+  .lp-exp-hint {
+    display: none;
+  }
+  .lp-rec-exp .lp-rec-side,
+  .lp-rec-report .lp-rec-side {
+    order: 0;
+  }
+  .lp-map-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+  .lp-map-dim-card.is-static {
+    grid-column: 1 / -1;
+  }
+  .lp-map-toolbar {
+    padding: 0.75rem 1rem;
+    background: none;
+    box-shadow: none;
+  }
+  .lp-map-dim-head {
+    padding: 1rem;
+  }
+  .lp-map-dim-body {
+    padding: 1rem;
+  }
+  .lp-map-ruler {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+  .lp-map-ruler button {
+    flex: 0 0 7.5rem;
+  }
+  .lp-map-criterion-row {
+    align-items: flex-start;
+  }
+  .lp-map-select,
+  .lp-map-select select {
+    width: 100%;
+  }
+  .lp-form-summary {
+    padding: 1rem 1rem 0;
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-form-collapse:not([open]) > .lp-form-summary {
+    padding-bottom: 1rem;
+  }
+  .lp-report-alert {
+    padding: 1rem;
+  }
+}
+@media (max-width: 1199px) {
+  /* P-08: sem coluna lateral; P-09 e P-07 mantêm o contexto antes. */
+  .lp-map-summary-grid {
+    gap: 0.75rem;
+  }
+}
+@media (max-width: 850px) {
+  /* P-09 mantém a numeração dos blocos no celular (referência mobile). */
+  .lp-rec-report .lp-form-num:not(.is-icon) {
+    min-width: 1.5rem;
+    width: auto;
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    color: var(--primary);
+    background: var(--surface-container);
+  }
+}
+.lp-form .record-fieldset > legend.visually-hidden {
+  float: none;
+  width: 1px;
+}
+/* P-09: o título do bloco já nomeia o campo; o rótulo fica para leitores de tela. */
+.lp-rec-report .lp-form .field > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.lp-report-steps {
+  padding: 1rem 1.5rem;
+}
+
+button.lp-rec-soft-button {
+  border: 0;
+  cursor: pointer;
+}
+
+.lp-map-select.tone-amber select {
+  border-color: transparent;
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.lp-map-select.tone-blue select {
+  border-color: transparent;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+}
+.lp-map-select.tone-strong select {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lp-map-select.tone-strong .ds-icon {
+  color: var(--on-primary);
+}
+.lp-map-dim,
+.lp-map-dim-body,
+.lp-map-dim-body > *,
+.lp-map-ruler {
+  min-width: 0;
+  max-width: 100%;
+}
+.lp-map-ruler button {
+  position: relative;
+}
+.lp-map-dim-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  /* P-08 não usa o RecordForm: mesma regra de teclado das telas de registro. */
+  .portal-shell:has(.lp-rec-map :is(input, textarea, select):focus)
+    .ds-bottomnav {
+    transform: translateY(110%);
+  }
+}
+
+/* ---------- Refinamento: P-09 dados de apoio recolhidos ---------- */
+.lp-ctx.is-collapsible > summary {
+  cursor: pointer;
+}
+.lp-ctx.is-collapsible:not([open]) > summary {
+  padding-bottom: 1.5rem;
+}
+.lp-ctx.is-collapsible .lp-ctx-caret {
+  display: inline-block;
+}
+.lp-ctx.is-collapsible[open] .lp-ctx-action {
+  display: none;
+}
+.lp-ctx-action {
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed);
+  font: var(--type-label-md);
+}
+.lp-report-support .lp-ctx-title strong {
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.lp-report-support .lp-ctx-title small {
+  font-weight: 500;
+}
+@media (max-width: 850px) {
+  .lp-ctx.is-collapsible:not([open]) > summary {
+    padding-bottom: 1rem;
+  }
+  .lp-report-support .lp-ctx-action {
+    display: none;
+  }
+}
+
+/* ---------- Refinamento: P-08 densidade (divulgação progressiva) ---------- */
+.lp-map-focus {
+  display: block;
+  padding: 0;
+}
+.lp-map-focus > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  list-style: none;
+  cursor: pointer;
+}
+.lp-map-focus > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-map-focus > summary:focus-visible,
+.lp-map-exception > summary:focus-visible,
+.lp-map-history > summary:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+  border-radius: var(--ds-radius);
+}
+.lp-map-focus > summary > .ds-icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.lp-map-focus-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.lp-map-focus-preview {
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lp-map-focus[open] .lp-map-focus-preview {
+  display: none;
+}
+.lp-map-focus-more .ds-icon {
+  color: var(--on-surface-variant);
+  transition: transform 0.2s;
+}
+.lp-map-focus[open] .lp-map-focus-more .ds-icon {
+  transform: rotate(180deg);
+}
+.lp-map-focus > ul {
+  margin: 0;
+  padding: 0 1rem 1rem 3.25rem;
+}
+.lp-map-criterion {
+  padding: 0.625rem 0.875rem;
+}
+details.lp-map-exception {
+  display: block;
+  gap: 0;
+  margin-top: 0.5rem;
+  padding: 0;
+}
+.lp-map-exception > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.lp-map-exception > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-map-exception > summary > .ds-icon {
+  color: var(--primary);
+}
+.lp-map-exception-sum {
+  font-weight: 400;
+}
+.lp-map-exception-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 600;
+}
+.lp-map-exception[open] .lp-map-exception-edit .ds-icon {
+  transform: rotate(180deg);
+}
+.lp-map-exception-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0 0.75rem 0.75rem;
+}
+.lp-map-exception-body p {
+  margin: 0;
+}
+.lp-map-history {
+  display: block;
+  padding: 0;
+}
+.lp-map-history > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1.25rem 1.5rem;
+  list-style: none;
+  cursor: pointer;
+}
+.lp-map-history > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-map-history > summary h2 {
+  flex: 1;
+}
+.lp-map-history > summary .lp-ctx-caret {
+  display: inline-block;
+}
+.lp-map-history[open] > summary .lp-ctx-caret {
+  transform: rotate(180deg);
+}
+.lp-map-history > .lp-map-timeline,
+.lp-map-history > p {
+  padding: 0 1.5rem 1.5rem;
+}
+@media (max-width: 850px) {
+  .lp-map-summary {
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+  .lp-map-summary h2 {
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-map-dim-card {
+    padding: 0.75rem;
+    gap: 0.375rem;
+  }
+  .lp-map-dim-card.is-static {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+  }
+  .lp-map-dim-card.is-static .lp-map-dim-value {
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-map-dim-body {
+    gap: 0.75rem;
+  }
+  .lp-map-dim-body > .ds-label {
+    display: none;
+  }
+  .lp-map-ruler {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .lp-map-ruler button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0.25rem;
+  }
+  .lp-map-ruler-t {
+    display: none;
+  }
+  .lp-map-ruler-n {
+    flex-direction: column;
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 0.75rem;
+  }
+  .lp-map-criteria-head .lp-rec-muted {
+    display: none;
+  }
+  .lp-map-criteria-head h3 {
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-map-criterion-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.75rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .lp-map-criterion-text {
+    font: var(--type-body-sm);
+    font-weight: 600;
+  }
+  .lp-map-select,
+  .lp-map-select select {
+    width: 100%;
+  }
+  .lp-map-select select {
+    min-height: 2.5rem;
+    padding: 0.25rem 1.75rem 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+  }
+  .lp-map-select .ds-icon {
+    right: 0.375rem;
+  }
+  .lp-map-history > summary {
+    padding: 1rem;
+  }
+  .lp-map-history > .lp-map-timeline,
+  .lp-map-history > p {
+    padding: 0 1rem 1rem;
+  }
+}
+@media (max-width: 850px) {
+  .lp-map-dim-states {
+    gap: 0.25rem 0.5rem;
+  }
+  .lp-map-dim-states .lp-state-tag {
+    padding: 0.0625rem 0.5rem;
+    font-size: 0.6875rem;
+  }
+}

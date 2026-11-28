@@ -1,0 +1,200 @@
+/**
+ * F1.2 · Operação de referência da camada de serviços: ESC-36, troca e
+ * substituição de professor (C-14), sobre a persistência.
+ *
+ * Demonstra, numa única transação:
+ * - versão esperada da Jornada, com bloqueio da linha (DV-03: E-VER);
+ * - chave de operação (E-DUP: devolve o resultado anterior, sem gravar);
+ * - validações da regra atual do protótipo (`saveTransition`), no servidor;
+ * - período anterior encerrado e nunca sobrescrito (histórico protegido);
+ * - auditoria referencial, sem conteúdo, com data e hora do servidor.
+ *
+ * Fora da F1.2 e registrado: o ator vem da sessão autenticada (F1.3); a
+ * permissão por competência e núcleo é da política central (F1.4); a regra
+ * "vigência com aulas previstas" depende da agenda persistida. A tela C-14
+ * ainda usa o caminho do protótipo; nada muda nela nesta fase.
+ */
+import type pg from "pg";
+import { transacao, type Executor } from "../db/conexao.ts";
+import { erro } from "../erros.ts";
+
+export const SUBSTITUICAO = "Substituição pontual";
+export const TROCA_DEFINITIVA = "Troca definitiva";
+
+export interface Ator {
+  /** Identificador interno do profissional. Na F1.3, vem da sessão. */
+  profissionalId: string;
+}
+
+export interface PedidoTransicao {
+  jornadaId: string;
+  /** Versão da Jornada exibida na tela quando o formulário foi aberto. */
+  versaoEsperada: number;
+  /** Gerada pela tela ao abrir o formulário; repetir a mesma chave não grava de novo. */
+  chaveOperacao: string;
+  tipo: typeof SUBSTITUICAO | typeof TROCA_DEFINITIVA;
+  profissionalId: string;
+  inicio: string; // AAAA-MM-DD
+  fim?: string; // obrigatório na substituição
+  motivo?: string; // não vai para a auditoria (texto livre)
+}
+
+export interface ResultadoTransicao {
+  jornadaId: string;
+  periodoId: string;
+  versao: number;
+  repetida: boolean;
+}
+
+const OPERACAO = "titularidade.esc-36";
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function registrarTransicao(
+  db: pg.Pool,
+  ator: Ator,
+  p: PedidoTransicao,
+): Promise<ResultadoTransicao> {
+  if (!p.chaveOperacao?.trim())
+    throw erro("E-VAL", "Chave de operação ausente.");
+  return transacao(db, async (tx) => {
+    // 1. Idempotência: a mesma chave devolve o resultado já gravado.
+    const anterior = await tx.query<{
+      operacao: string;
+      ator_id: string;
+      resultado: ResultadoTransicao;
+    }>(
+      `SELECT operacao, ator_id, resultado FROM chave_operacao WHERE chave = $1`,
+      [p.chaveOperacao],
+    );
+    if (anterior.rowCount) {
+      const a = anterior.rows[0];
+      if (a.operacao !== OPERACAO || a.ator_id !== ator.profissionalId)
+        throw erro("E-DUP", "Chave de operação já usada em outra operação.");
+      return { ...a.resultado, repetida: true };
+    }
+    // 2. Versão esperada, com a Jornada bloqueada até o fim da transação.
+    const j = await tx.query<{ versao: number }>(
+      `SELECT versao FROM jornada WHERE id = $1 FOR UPDATE`,
+      [p.jornadaId],
+    );
+    if (!j.rowCount) throw erro("E-VAL", "Jornada não encontrada.");
+    const versao = j.rows[0].versao;
+    if (versao !== p.versaoEsperada)
+      throw erro(
+        "E-VER",
+        "A Jornada mudou depois da leitura. Reabra a tela para conferir a situação atual.",
+      );
+    // 3. Validações (mesmas da regra atual, agora no servidor).
+    await validar(tx, p);
+    const def = p.tipo === TROCA_DEFINITIVA;
+    if (def) {
+      const fechou = await tx.query(
+        `UPDATE periodo_titularidade SET fim = ($2::date - 1)
+          WHERE jornada_id = $1 AND tipo = 'titular' AND fim IS NULL AND inicio < $2::date`,
+        [p.jornadaId, p.inicio],
+      );
+      const aberto = await tx.query(
+        `SELECT 1 FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' AND fim IS NULL`,
+        [p.jornadaId],
+      );
+      if (aberto.rowCount && !fechou.rowCount)
+        throw erro(
+          "E-VAL",
+          "A troca definitiva precisa começar depois do início do titular atual.",
+        );
+    }
+    const novo = await tx.query<{ id: string }>(
+      `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, fim, registrado_por)
+       VALUES ($1, $2, $3, $4::date, $5::date, $6) RETURNING id`,
+      [
+        p.jornadaId,
+        p.profissionalId,
+        def ? "titular" : "substituicao",
+        p.inicio,
+        def ? null : p.fim,
+        ator.profissionalId,
+      ],
+    );
+    const nova = versao + 1;
+    await tx.query(
+      `UPDATE jornada SET versao = $2, atualizado_em = now() WHERE id = $1`,
+      [p.jornadaId, nova],
+    );
+    await tx.query(
+      `SELECT registrar_auditoria($1, $2, 'jornada', $3, $4, $5, 'B', $6)`,
+      [
+        ator.profissionalId,
+        OPERACAO,
+        p.jornadaId,
+        versao,
+        nova,
+        JSON.stringify({
+          periodo: novo.rows[0].id,
+          tipo: def ? "troca-definitiva" : "substituicao",
+        }),
+      ],
+    );
+    const resultado: ResultadoTransicao = {
+      jornadaId: p.jornadaId,
+      periodoId: novo.rows[0].id,
+      versao: nova,
+      repetida: false,
+    };
+    await tx.query(
+      `INSERT INTO chave_operacao (chave, operacao, ator_id, resultado) VALUES ($1, $2, $3, $4)`,
+      [
+        p.chaveOperacao,
+        OPERACAO,
+        ator.profissionalId,
+        JSON.stringify(resultado),
+      ],
+    );
+    return resultado;
+  });
+}
+
+async function validar(tx: Executor, p: PedidoTransicao) {
+  const def = p.tipo === TROCA_DEFINITIVA;
+  if (p.tipo !== SUBSTITUICAO && !def)
+    throw erro("E-VAL", "Informe o tipo da transição.");
+  if (!p.profissionalId)
+    throw erro("E-VAL", "Informe o professor que receberá.");
+  if (
+    !DATA.test(p.inicio) ||
+    (!def && (!p.fim || !DATA.test(p.fim) || p.fim < p.inicio))
+  )
+    throw erro("E-VAL", "Informe vigência válida.");
+  const existe = await tx.query(`SELECT 1 FROM profissional WHERE id = $1`, [
+    p.profissionalId,
+  ]);
+  if (!existe.rowCount) throw erro("E-VAL", "Professor não encontrado.");
+  const titular = await tx.query<{ profissional_id: string }>(
+    `SELECT profissional_id FROM periodo_titularidade
+      WHERE jornada_id = $1 AND tipo = 'titular' AND inicio <= $2::date AND (fim IS NULL OR fim >= $2::date)`,
+    [p.jornadaId, p.inicio],
+  );
+  if (titular.rows[0]?.profissional_id === p.profissionalId)
+    throw erro("E-VAL", "O professor escolhido já é o titular desta Jornada.");
+  if (!def) {
+    const sobreposta = await tx.query(
+      `SELECT 1 FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'substituicao'
+        AND inicio <= $3::date AND fim >= $2::date`,
+      [p.jornadaId, p.inicio, p.fim],
+    );
+    if (sobreposta.rowCount)
+      throw erro(
+        "E-VAL",
+        "Já existe substituição desta Jornada nesse período.",
+      );
+  } else {
+    const posterior = await tx.query(
+      `SELECT 1 FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' AND inicio > $2::date`,
+      [p.jornadaId, p.inicio],
+    );
+    if (posterior.rowCount)
+      throw erro(
+        "E-VAL",
+        "Há troca definitiva posterior a esta data. Uma nova troca não reescreve a linha do tempo.",
+      );
+  }
+}

@@ -1,0 +1,199 @@
+L
+Larmonia
+COORDENAÇÃO
+ROTINA PEDAGÓGICA
+grid_view
+Visão Geral
+assignment_turned_in
+Central de Acompanhamento
+person_apron
+Professores
+school
+Alunos
+CICLOS E PROCESSOS
+sync
+Ciclos Pedagógicos
+analytics
+Relatórios Semestrais
+stacked_line_chart
+Nivelamento MIL
+psychology
+Experiências
+warning
+Inconsistências
+EXPANSÃO DA JORNADA
+filter_vintage
+Núcleo Singular
+music_note
+Recital
+groups
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+2º semestre · 2026
+help_outline
+Suporte Técnico
+search
+notifications
+Profª Helena Rocha
+Coordenação Pedagógica
+person
+Professores
+
+Consulte vínculos, carteiras e acompanhamentos pedagógicos da equipe docente.
+
+calendar_month
+2º semestre · 2026
+6 professores na equipe
+search
+Todas as modalidades
+Piano & Teclas
+Canto Coral & Expressão
+Bateria & Percussão
+Violão & Cordas
+Iniciação Musical Infantil
+expand_more
+Todos os núcleos
+Formação Instrumental
+Vivência Infantil
+Canto Coral
+expand_more
+Vínculo ativo
+Licença temporária
+Todos os vínculos
+expand_more
+Ordenar:
+Nome (A–Z)
+Nome (Z–A)
+Carga de jornadas
+unfold_more
+PROFESSORES ATIVOS
+Exibindo 6 de 6
+RM
+Prof. Rafael Mendonça
+Piano · Formação Musical
+Ativo
+12 jornadas na carteira
+2 acompanhamentos
+check_circle
+Selecionado
+AS
+Prof. Aderson Silva
+Bateria & Percussão
+Ativo
+9 jornadas na carteira
+Sem pendências
+Ver professor
+chevron_right
+CA
+Profª Clara Antunes
+Canto Coral & Expressão
+Ativo
+15 jornadas na carteira
+1 acompanhamento
+Ver professor
+chevron_right
+FA
+Prof. Felipe Andrade
+Violão & Cordas Dedilhadas
+Ativo
+10 jornadas na carteira
+1 orientação vigente
+Ver professor
+chevron_right
+JB
+Profª Juliana Barros
+Iniciação Musical Infantil
+Ativo
+14 jornadas na carteira
+Sem pendências
+Ver professor
+chevron_right
+TN
+Prof. Tiago Nogueira
+Teclado Complementar
+Ativo
+8 jornadas na carteira
+Sem pendências
+Ver professor
+chevron_right
+RM
+Prof. Rafael Mendonça
+Vínculo ativo
+
+Piano · Formação Musical
+
+12
+Jornadas ativas
+2
+Casos em acompanhamento
+1
+Orientação vigente
+hub
+Vínculos Pedagógicos na Larmonia
+Piano · Formação Musical
+Aula individual
+Ativo
+Iniciação Musical · Base Musical
+Aula coletiva
+Ativo
+priority_high
+Acompanhamentos e Pendências Pedagógicas
+2 pendentes
+Pedido de Apoio — Beatriz Lima (Piano)
+Protocolo #2026-PA042
+
+Status: Aguardando decisão da Coordenação (C-03) · Prazo limite: 30 set 2026 · Responsável: Camila Souza
+
+Ver na Central (C-03)
+north_east
+Relatório Semestral — Lucas Martins (Piano)
+Ciclo 2026.1
+
+Status: Aguardando revisão institucional da Coordenação · Prazo limite: 05 out 2026
+
+Ver Relatório
+north_east
+
+info
+Acompanhamentos refletem a fila pedagógica compartilhada com a Coordenação.
+
+lightbulb
+Orientações Pedagógicas em Vigência
+1 ativa
+Orientação Metodológica: Respiração de antecipação e pausas rítmicas (Beatriz Lima)
+Enviada pela Coordenação em 28 set 2026 · Visibilidade: Compartilhada com o Professor
+Vigente
+Ver histórico de orientações
+north_east
+Carteira de Jornadas (12 jornadas)
+Consulta institucional sob visão da Coordenação Pedagógica
+search
+BL
+Beatriz Lima
+Piano (Individual) · 4ª feira, 14:00
+Pedido de apoio em análise
+Ver Jornada
+north_east
+LM
+Lucas Martins
+Piano (Individual) · 3ª feira, 10:00
+Relatório em revisão
+Ver Jornada
+north_east
+MS
+Marina Souza
+Piano (Individual) · 5ª feira, 15:00
+Ver Jornada
+north_east
+DM
+Davi Melo
+Piano (Dupla com Helena) · 6ª feira, 09:00
+Ver Jornada
+north_east
+Exibir todas as 12 jornadas da carteira
+expand_more
+menu_book
+Desenvolvimento Docente
+Acesso institucional autorizado
+Consultar registros formativos

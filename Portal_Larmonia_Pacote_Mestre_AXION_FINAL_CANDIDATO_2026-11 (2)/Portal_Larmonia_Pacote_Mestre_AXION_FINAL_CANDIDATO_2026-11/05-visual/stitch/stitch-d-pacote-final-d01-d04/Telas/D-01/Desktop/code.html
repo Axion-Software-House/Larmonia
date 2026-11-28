@@ -1,0 +1,483 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"surface-container-highest":"#e3e2e7","on-secondary":"#ffffff","on-tertiary-container":"#4d3e00","on-tertiary-fixed":"#231b00","error":"#ba1a1a","on-surface":"#1a1b1f","tertiary-container":"#c7a93b","on-surface-variant":"#434750","surface-variant":"#e3e2e7","primary-fixed":"#d7e2ff","tertiary":"#725c00","surface-container":"#eeedf3","error-container":"#ffdad6","on-secondary-fixed":"#2b1700","secondary-fixed":"#ffddb8","secondary-fixed-dim":"#ffb961","surface":"#faf9fe","on-secondary-container":"#734700","tertiary-fixed":"#ffe07d","outline":"#747781","on-background":"#1a1b1f","outline-variant":"#c4c6d1","surface-dim":"#dad9df","inverse-surface":"#2f3034","secondary":"#865300","on-primary-fixed":"#001b3f","primary":"#3b5c94","on-tertiary-fixed-variant":"#564500","on-primary-container":"#fefcff","surface-container-high":"#e8e7ed","on-primary-fixed-variant":"#23467d","tertiary-fixed-dim":"#e4c454","inverse-on-surface":"#f1f0f5","on-primary":"#ffffff","surface-tint":"#3d5e97","secondary-container":"#ffb556","surface-bright":"#faf9fe","on-error":"#ffffff","on-error-container":"#93000a","on-secondary-fixed-variant":"#663e00","background":"#faf9fe","primary-fixed-dim":"#abc7ff","inverse-primary":"#abc7ff","surface-container-low":"#f4f3f8","surface-container-lowest":"#ffffff","on-tertiary":"#ffffff","primary-container":"#5475af"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"gutter":"16px","base_unit":"4px","xl":"32px","sm":"8px","md":"16px","xxl":"48px","lg":"24px","xs":"4px","container_margin_desktop":"24px","container_margin_mobile":"16px"},fontFamily:{"label-md":["Nunito Sans"],"h1-mobile":["Nunito Sans"],"h1":["Nunito Sans"],"body-lg":["Nunito Sans"],"body-sm":["Nunito Sans"],"body-md":["Nunito Sans"],"h2":["Nunito Sans"],"h3":["Nunito Sans"]},fontSize:{"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.05em",fontWeight:"600"}],"h1-mobile":["26px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"700"}],"h1":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-lg":["18px",{lineHeight:"28px",fontWeight:"400"}],"body-sm":["14px",{lineHeight:"20px",fontWeight:"500"}],"body-md":["16px",{lineHeight:"24px",fontWeight:"400"}],"h2":["24px",{lineHeight:"32px",fontWeight:"600"}],"h3":["20px",{lineHeight:"28px",fontWeight:"600"}]}}}};</script></head><body class="bg-surface text-on-surface font-body-md text-body-md"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-container-low z-50 flex flex-col justify-between p-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-lg"><div class="flex flex-col gap-xs"><div class="flex items-center gap-sm"><span class="material-symbols-outlined text-primary text-[28px]">account_balance</span><div class="flex flex-col"><span class="font-h3 text-h3 text-on-surface tracking-tight font-bold">Portal Larmonia</span><span class="font-label-md text-label-md text-on-surface-variant font-medium">Gestão &amp; Direção</span></div></div><div class="mt-sm"><span class="inline-flex items-center px-sm py-xs rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md font-semibold">Perfil: Direção</span></div></div><div class="flex flex-col gap-xs"><span class="px-sm font-label-md text-label-md text-outline uppercase tracking-wider">Governança Institucional</span><nav class="flex flex-col gap-xs" data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-xl shadow-[0_2px_4px_rgba(31,41,55,0.05)]"><a class="flex items-center justify-between px-md py-sm rounded-xl bg-primary-container text-on-primary-container font-semibold shadow-[0_2px_4px_rgba(31,41,55,0.05)]" data-path="visao-institucional" href="#"><div class="flex items-center gap-md"><span class="material-symbols-outlined text-[20px]">account_balance</span><span class="font-body-sm text-body-sm">Visão Institucional</span></div><span class="px-xs py-[2px] rounded bg-white/20 text-on-primary-container font-label-md text-[10px]">D-01</span></a><a class="flex items-center justify-between px-md py-sm rounded-xl text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="situacoes-sensiveis" href="#"><div class="flex items-center gap-md"><span class="material-symbols-outlined text-[20px]">health_and_safety</span><span>Situações Sensíveis</span></div><span class="px-xs py-[2px] rounded bg-surface-container-highest text-on-surface-variant font-label-md text-[10px]">D-02</span></a><a class="flex items-center justify-between px-md py-sm rounded-xl text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="governanca-de-acessos" href="#"><div class="flex items-center gap-md"><span class="material-symbols-outlined text-[20px]">admin_panel_settings</span><span>Governança de Acessos</span></div><span class="px-xs py-[2px] rounded bg-surface-container-highest text-on-surface-variant font-label-md text-[10px]">D-03</span></a><a class="flex items-center justify-between px-md py-sm rounded-xl text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="auditoria-institucional" href="#"><div class="flex items-center gap-md"><span class="material-symbols-outlined text-[20px]">policy</span><span>Auditoria Institucional</span></div><span class="px-xs py-[2px] rounded bg-surface-container-highest text-on-surface-variant font-label-md text-[10px]">D-04</span></a></nav></div><div class="flex flex-col gap-xs pt-xs border-t border-surface-container"><span class="px-sm font-label-md text-[10px] text-outline uppercase tracking-wider">Transição de Ambiente</span><a class="flex flex-col gap-xs p-sm rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-all group" href="#" title="Navegar para ambiente da Coordenação (C-01 a C-14) mantendo perfil Direção"><div class="flex items-center justify-between"><div class="flex items-center gap-sm"><span class="material-symbols-outlined text-secondary text-[20px]">swap_horiz</span><span class="font-body-sm text-body-sm font-semibold text-on-surface">Acessar Coordenação</span></div><span class="material-symbols-outlined text-outline text-[16px] group-hover:text-primary transition-colors">open_in_new</span></div><span class="font-label-md text-[10px] text-on-surface-variant leading-tight">Navegar para ambiente da Coordenação (C-01 a C-14) mantendo perfil Direção</span></a></div></div><div class="flex flex-col gap-xs"><div class="flex flex-col gap-xs"><span class="px-sm font-label-md text-label-md text-outline uppercase tracking-wider">Configurações &amp; Suporte</span><nav class="flex flex-col gap-xs"><a class="flex items-center justify-between px-md py-sm rounded-xl text-on-surface-variant font-body-sm text-body-sm hover:bg-surface-container-high hover:text-on-surface transition-all" data-path="configuracoes-institucionais" href="#"><div class="flex items-center gap-md"><span class="material-symbols-outlined text-[20px]">settings</span><span>Configurações</span></div><span class="px-xs py-[2px] rounded bg-surface-container-highest text-on-surface-variant font-label-md text-[10px]">D-05</span></a></nav></div><div class="p-sm bg-surface-container rounded-xl flex items-center justify-between"><div class="flex flex-col"><span class="font-label-md text-[10px] text-on-surface-variant uppercase tracking-wider">Ambiente Institucional</span><span class="font-body-sm text-body-sm text-on-surface font-semibold">Direção</span></div><span class="material-symbols-outlined text-primary text-[20px]">corporate_fare</span></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40"><div class="h-16 w-full px-container_margin_desktop flex items-center justify-between"><div class="flex items-center gap-md"><span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md font-semibold"><span class="material-symbols-outlined text-[16px]">corporate_fare</span>Ambiente Institucional · Direção</span></div><div class="flex items-center gap-lg"><button class="relative p-xs rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-secondary"></span></button><div class="flex items-center gap-md pl-md"><div class="flex flex-col text-right"><span class="font-body-sm text-body-sm text-on-surface font-bold leading-tight">Helena Albuquerque</span><span class="font-label-md text-label-md text-on-surface-variant">Direção Geral</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="relative pt-16 w-full min-h-screen bg-surface"><div class="flex flex-col w-full">
+<div class="px-container_margin_desktop py-lg flex flex-col gap-xl max-w-[1400px] mx-auto w-full">
+<!-- CABEÇALHO DA PÁGINA -->
+<section class="flex flex-col lg:flex-row lg:items-end justify-between gap-md relative">
+<div class="flex flex-col gap-xs max-w-2xl">
+<div class="flex items-center gap-xs">
+<span class="inline-flex items-center gap-xs px-sm py-[2px] rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+            Governança Transversal · Ano Letivo 2026
+          </span>
+<span class="text-outline-variant font-label-md text-label-md">•</span>
+<span class="text-on-surface-variant font-label-md text-label-md tracking-wider uppercase">Sessão Diretiva Ativa</span>
+</div>
+<h1 class="font-h1 text-h1 text-on-surface tracking-tight">Visão Institucional</h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          Uma visão integrada das Jornadas, dos acompanhamentos e das decisões que sustentam a experiência Larmonia.
+        </p>
+</div>
+<!-- Ações Discretas de Cabeçalho -->
+<div class="flex items-center gap-sm">
+<div class="relative inline-block text-left" id="cycleFilterContainer">
+<button class="inline-flex items-center gap-sm px-md py-xs rounded-xl bg-surface-container text-on-surface font-body-sm text-body-sm hover:bg-surface-container-high transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">calendar_view_week</span>
+<div class="flex flex-col text-left leading-none">
+<span class="font-label-md text-[10px] text-on-surface-variant uppercase">Filtrar por Ciclo</span>
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Ciclo II · Em andamento</span>
+</div>
+<span class="material-symbols-outlined text-outline text-[18px] ml-xs">expand_more</span>
+</button>
+</div>
+<button class="p-sm rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors shadow-sm" title="Imprimir Relatório de Governança" type="button">
+<span class="material-symbols-outlined text-[20px]">print</span>
+</button>
+</div>
+</section>
+<!-- BLOCO 1 — PANORAMA INSTITUCIONAL -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
+<!-- Card 1 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-md relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-xs">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Jornadas em Acompanhamento</span>
+<span class="font-h2 text-h2 text-on-surface font-bold tracking-tight">148 alunos ativos</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-[22px]">auto_stories</span>
+</div>
+</div>
+<div class="flex flex-col gap-xs pt-xs">
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+            Distribuídos em Piano, Violino, Teclado, Iniciação Musical e Canto
+          </p>
+<div class="flex items-center gap-xs text-primary font-label-md text-label-md font-semibold mt-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            100% com docência vinculada
+          </div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-md relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-xs">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Ciclos Pedagógicos</span>
+<span class="font-h2 text-h2 text-on-surface font-bold tracking-tight">2º Semestre Letivo</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">event_repeat</span>
+</div>
+</div>
+<div class="flex flex-col gap-xs pt-xs">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Semana 12 de 18 · Sínteses de meio de ciclo em consolidação
+          </p>
+<div class="w-full bg-surface-container rounded-full h-1.5 mt-xs overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 67%;"></div>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-md relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-xs">
+<span class="font-label-md text-label-md text-secondary uppercase tracking-wider">Atenção e Decisões</span>
+<span class="font-h2 text-h2 text-on-surface font-bold tracking-tight">3 situações</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[22px]">verified_user</span>
+</div>
+</div>
+<div class="flex flex-col gap-xs pt-xs">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            1 transição de titularidade, 1 alinhamento singular, 1 recurso de bolsa
+          </p>
+<div class="flex items-center gap-xs text-secondary font-label-md text-label-md font-semibold mt-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            Nenhuma situação de risco imediato
+          </div>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-md relative overflow-hidden group hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-xs">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Experiências Coletivas</span>
+<span class="font-h2 text-h2 text-on-surface font-bold tracking-tight">Recital &amp; Encontros</span>
+</div>
+<div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">groups</span>
+</div>
+</div>
+<div class="flex flex-col gap-xs pt-xs">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Recital Larmonia 2026 em preparação (92 participantes inscritos)
+          </p>
+<div class="flex items-center gap-xs text-on-surface-variant font-label-md text-label-md font-medium mt-xs">
+<span class="material-symbols-outlined text-[14px] text-tertiary">theater_comedy</span>
+            4 sessões teatrais formativas
+          </div>
+</div>
+</div>
+</section>
+<!-- BLOCO 2 — ATENÇÃO INSTITUCIONAL (LISTAGEM DE MEDIAÇÃO / GOVERNANÇA) -->
+<section class="flex flex-col gap-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+<div>
+<h2 class="font-h2 text-h2 text-on-surface font-bold tracking-tight">Atenção Institucional</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Situações que requerem avaliação ética, acompanhamento de diretrizes ou mediação institucional.
+          </p>
+</div>
+<div class="flex items-center gap-xs">
+<span class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">
+            Protocolo de Deliberação Ativo
+          </span>
+</div>
+</div>
+<!-- Tabela Estruturada em Cards Fluidos de Alta Leitura -->
+<div class="flex flex-col gap-sm">
+<!-- Item 1 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+<div class="flex items-start gap-md flex-1">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center shrink-0 text-primary mt-xs">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex flex-wrap items-center gap-sm">
+<span class="font-body-md text-body-md font-bold text-on-surface">Adequação de Carga Horária e Continuidade Pedagógica</span>
+<span class="px-sm py-[2px] rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md">
+                  Em análise da Direção
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Aluno com adaptação curricular no Núcleo Singular solicitando mediação de horário entre dois núcleos integrados.
+              </p>
+<div class="flex flex-wrap items-center gap-md text-on-surface-variant font-label-md text-label-md pt-xs">
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">source</span>
+                  Origem: Coordenação Pedagógica (Prof. Roberto / Helena)
+                </span>
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">person_outline</span>
+                  Responsável: Helena Albuquerque (Direção)
+                </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col lg:items-end justify-between gap-sm shrink-0 lg:pl-md lg:border-l lg:border-surface-container">
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">event_upcoming</span>
+<span>Alinhamento com família e coordenação em <strong>28/10</strong></span>
+</div>
+<button class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-xl bg-surface-container text-primary hover:bg-primary hover:text-on-primary font-body-sm text-body-sm font-semibold transition-colors" type="button">
+<span>Consultar contexto</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+<div class="flex items-start gap-md flex-1">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed/50 flex items-center justify-center shrink-0 text-secondary mt-xs">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex flex-wrap items-center gap-sm">
+<span class="font-body-md text-body-md font-bold text-on-surface">Transição Definitiva de Titularidade em Jornada de Violino</span>
+<span class="px-sm py-[2px] rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">
+                  Aguardando deliberação institucional
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Transferência de docência solicitada por docente titular por motivos de pós-graduação acadêmica no exterior.
+              </p>
+<div class="flex flex-wrap items-center gap-md text-on-surface-variant font-label-md text-label-md pt-xs">
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">sync_alt</span>
+                  Origem: Coordenação · Trocas e Substituições (C-14)
+                </span>
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">badge</span>
+                  Responsável: Direção Pedagógica &amp; RH
+                </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col lg:items-end justify-between gap-sm shrink-0 lg:pl-md lg:border-l lg:border-surface-container">
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">contract</span>
+<span>Formalização de termo de transição e escuta do aluno</span>
+</div>
+<button class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-xl bg-surface-container text-primary hover:bg-primary hover:text-on-primary font-body-sm text-body-sm font-semibold transition-colors" type="button">
+<span>Consultar contexto</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+<div class="flex items-start gap-md flex-1">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center shrink-0 text-tertiary mt-xs">
+<span class="material-symbols-outlined text-[20px]">volunteer_activism</span>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex flex-wrap items-center gap-sm">
+<span class="font-body-md text-body-md font-bold text-on-surface">Acolhimento Comunitário · Programa de Bolsas e Permanência</span>
+<span class="px-sm py-[2px] rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">
+                  Em acompanhamento
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Revisão socioeconômica e pedagógica para garantia de continuidade formativa integral no próximo ciclo letivo.
+              </p>
+<div class="flex flex-wrap items-center gap-md text-on-surface-variant font-label-md text-label-md pt-xs">
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">assured_workload</span>
+                  Origem: Secretaria Integrada
+                </span>
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[15px] text-outline">diversity_3</span>
+                  Responsável: Comissão Institucional
+                </span>
+</div>
+</div>
+</div>
+<div class="flex flex-col lg:items-end justify-between gap-sm shrink-0 lg:pl-md lg:border-l lg:border-surface-container">
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">forum</span>
+<span>Parecer na sessão diretiva de <strong>04/11</strong></span>
+</div>
+<button class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-xl bg-surface-container text-primary hover:bg-primary hover:text-on-primary font-body-sm text-body-sm font-semibold transition-colors" type="button">
+<span>Consultar contexto</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Rodapé / Indicador de Filtro Limpo -->
+<div class="px-md py-sm rounded-xl bg-surface-container-low flex flex-col sm:flex-row items-center justify-between text-on-surface-variant font-label-md text-label-md gap-xs">
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">filter_alt</span>
+<span>Filtro ativo: <strong>Todas as situações institucionais</strong> (3 de 3 apresentadas)</span>
+</div>
+<span class="text-outline">Condição base: Caso não houvesse pendências: "Nenhuma situação institucional exige acompanhamento nesta seleção."</span>
+</div>
+</section>
+<!-- BLOCO 3 — CONTINUIDADE DAS JORNADAS -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+<!-- Coluna A: Síntese dos Ciclos e Prazos Pedagógicos -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-lg">
+<div class="flex flex-col gap-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">calendar_month</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface font-bold">Síntese dos Ciclos e Prazos</h3>
+</div>
+<span class="px-sm py-xs rounded-full bg-surface-container text-on-surface-variant font-label-md text-label-md">
+              Ciclo 2026.2
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Acompanhamento contínuo dos momentos formativos e entregas qualitativas de coordenação docente.
+          </p>
+<!-- Timeline / Marcos -->
+<div class="flex flex-col gap-md pt-sm">
+<div class="flex items-start gap-md">
+<div class="flex flex-col items-center">
+<span class="w-3 h-3 rounded-full bg-primary mt-1"></span>
+<span class="w-0.5 h-12 bg-surface-container-highest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Ciclo Letivo 2026.2: 67% transcorrido</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Semana 12 de 18 concluída com ritmo pedagógico estável em todos os polos.</span>
+</div>
+</div>
+<div class="flex items-start gap-md">
+<div class="flex flex-col items-center">
+<span class="w-3 h-3 rounded-full bg-secondary mt-1"></span>
+<span class="w-0.5 h-12 bg-surface-container-highest"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Relatórios Semestrais · Abertura em 15/11</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Período de preenchimento descritivo pelos educadores. Coordenação já organizou cronograma de suporte pedagógico singular.</span>
+</div>
+</div>
+<div class="flex items-start gap-md">
+<div class="flex flex-col items-center">
+<span class="w-3 h-3 rounded-full bg-outline-variant mt-1"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Nivelamentos e Sínteses Finais</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Transições acompanhadas sem gargalos pedagógicos registrados até a presente data.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Nota de Discrição -->
+<div class="p-md rounded-xl bg-surface-container-low flex items-start gap-sm">
+<span class="material-symbols-outlined text-outline text-[18px] mt-xs">shield</span>
+<p class="font-label-md text-label-md text-on-surface-variant italic leading-relaxed">
+            "A Direção preserva a autonomia técnica da Coordenação e a relação professor-aluno, intervindo unicamente para assegurar diretrizes institucionais."
+          </p>
+</div>
+</div>
+<!-- Coluna B: Governança de Suporte e Núcleo Singular -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-lg">
+<div class="flex flex-col gap-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[20px]">psychology_alt</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface font-bold">Governança de Suporte &amp; Núcleo Singular</h3>
+</div>
+<span class="px-sm py-xs rounded-full bg-secondary-fixed/40 text-on-secondary-container font-label-md text-label-md">
+              12 Acompanhamentos
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Práticas de mediação atenta para alunos que demandam abordagens personalizadas, acessibilidade e apoio interdisciplinar.
+          </p>
+<!-- Indicadores de Cuidado -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-md pt-sm">
+<div class="p-md rounded-xl bg-surface-container-low flex flex-col gap-xs">
+<span class="font-h3 text-h3 font-bold text-on-surface">12 alunos</span>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Suporte Pedagógico Personalizado</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Com planos de desenvolvimento individual pactuados.</p>
+</div>
+<div class="p-md rounded-xl bg-surface-container-low flex flex-col gap-xs">
+<span class="font-h3 text-h3 font-bold text-on-surface">3 sessões</span>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Articulação Interdisciplinar</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs">Reuniões com rede externa (psicopedagogia e terapeutas).</p>
+</div>
+</div>
+<div class="p-md rounded-xl bg-primary-fixed/30 flex items-center gap-md mt-xs">
+<span class="material-symbols-outlined text-primary text-[28px]">verified</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-bold text-on-surface">Estabilidade e Acolhimento Integral</span>
+<span class="font-label-md text-label-md text-on-surface-variant">100% dos encaminhamentos possuem plano de continuidade acordado entre famílias e educadores.</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-xs">
+<span class="font-label-md text-label-md text-on-surface-variant">Coordenação: Prof. Roberto &amp; Equipe de Apoio</span>
+<button class="text-primary font-body-sm text-body-sm font-semibold hover:underline flex items-center gap-xs" type="button">
+<span>Ver diretrizes do Núcleo Singular</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- BLOCO 4 — EXPANSÃO DA JORNADA (EXPERIÊNCIAS COLETIVAS REAIS) -->
+<section class="flex flex-col gap-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-xs">
+<div>
+<h2 class="font-h2 text-h2 text-on-surface font-bold tracking-tight">Expansão da Jornada</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Grandes experiências coletivas que consolidam a prática musical em ambiente seguro, expressivo e não-competitivo.
+          </p>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">3 Projetos Ativos</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<!-- Expansão Card 1 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-lg group hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-md">
+<div class="h-32 rounded-lg bg-surface-container-high overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Estudantes de música tocando piano de cauda e violino em um palco de teatro acolhedor com iluminação cênica suave e calorosa, atmosfera pedagógica e humanizada sem formalismo rígido, paleta em tons azulados e âmbar suaves." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDydRjnqEd8VtX_ba1TUvvOh2Mnp5r9srx3D3Q3dgphRaY1kU5qsOSD-3WVyhuKtqzJILgW6F7Eos1C16d2S2zGSEA4Gb7Mnj0_4lavhs0JhUb_kMnXf4gRUOJtXBnXqibEK3qxf4CSr4GdPf5tkab1zyj-z9HUJESBjZBFgS7Tlr65ErIT9Lws5QdTF6o5Oyuh-cjU3Ztmu5ZztFOHWyWiXjoY7x6VkyVPb09KCFxW">
+<div class="absolute top-2 right-2 px-sm py-[2px] rounded-full bg-surface/90 backdrop-blur-md text-on-surface font-label-md text-label-md">
+                9 a 11 de outubro
+              </div>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex items-center justify-between">
+<span class="font-h3 text-h3 text-on-surface font-bold">Recital Larmonia 2026</span>
+<span class="px-xs py-[2px] rounded bg-secondary-fixed text-on-secondary-fixed font-label-md text-[10px] uppercase font-bold">Em organização</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                4 sessões programadas no Teatro Carlos Gomes. Foco exclusivo em celebração de desenvolvimento e vivência artística, sem premiação ou caráter competitivo.
+              </p>
+</div>
+</div>
+<div class="pt-sm">
+<button class="w-full py-xs px-md rounded-xl bg-surface-container text-primary font-body-sm text-body-sm font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center gap-xs" type="button">
+<span>Ver planejamento institucional</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Expansão Card 2 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-lg group hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-md">
+<div class="h-32 rounded-lg bg-surface-container-high overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Pequeno grupo de estudantes e educadores em uma roda de música de câmara acústica com instrumentos de cordas e partituras em sala ensolarada com piso de madeira, estilo documental realista, tons orgânicos e acolhedores." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCggRonfHi_Ur_2XO_sdapvQRNNjySG4zfsxIT-d2QCEa-SDEZ8H32JT7DNAEhLDXFCMOkYey8FMfjJyW706SQzaMFVkd3pCRiPRPJSv8p_XgxBuZd5cNBqW5c0xCfxX1pElZzPbEhaSu466TGbUabLZZB4pW7A-eYNe_WxG5yumosNOEU24UXJugyV6G5Asv0ydVoiQt_efBCzZ7Ja8eRO50fgsinnbUJ9tWrxB-GJ">
+<div class="absolute top-2 right-2 px-sm py-[2px] rounded-full bg-surface/90 backdrop-blur-md text-on-surface font-label-md text-label-md">
+                Novembro 2026
+              </div>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex items-center justify-between">
+<span class="font-h3 text-h3 text-on-surface font-bold">Encontros Coletivos</span>
+<span class="px-xs py-[2px] rounded bg-surface-container text-on-surface-variant font-label-md text-[10px] uppercase font-bold">Próxima Edição</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Encontros de música de câmara e prática em conjunto integrando turmas de diferentes instrumentos para escuta recíproca e diálogo sonoro.
+              </p>
+</div>
+</div>
+<div class="pt-sm">
+<button class="w-full py-xs px-md rounded-xl bg-surface-container text-primary font-body-sm text-body-sm font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center gap-xs" type="button">
+<span>Consultar cronograma</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+<!-- Expansão Card 3 -->
+<div class="p-lg rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between gap-lg group hover:shadow-md transition-shadow">
+<div class="flex flex-col gap-md">
+<div class="h-32 rounded-lg bg-surface-container-high overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="Famílias e alunos participando de uma oficina aberta de escuta musical e apreciação com instrumentos históricos em espaço cultural arejado, ambiente integrativo e sereno, paleta harmoniosa com azul profundo e toques terrosos." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRl0121HW4c8BBg9vTPhLGETr-Ak7xysnfMlGHvOQyAjhfR6j-lMOM38XgbDWBknXXVmgey5DKy6AUV4t18FtSoJndgcs_3oj-WrWxK50EP6TxwMvUT6pRLiunO5Knz4peuTXMUer4MCZOqRYuJA3BRYBY79WLXNdGIgzqoNxNfsKPghahKLgmfte5NYnGe233nd0TjPtGz8shPtbjTo9dTF8-HNaSk_Hs0p70t7w-">
+<div class="absolute top-2 right-2 px-sm py-[2px] rounded-full bg-surface/90 backdrop-blur-md text-on-surface font-label-md text-label-md">
+                Fluxo Contínuo
+              </div>
+</div>
+<div class="flex flex-col gap-xs">
+<div class="flex items-center justify-between">
+<span class="font-h3 text-h3 text-on-surface font-bold">Sessões e Vivências</span>
+<span class="px-xs py-[2px] rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-[10px] uppercase font-bold">Atividades contínuas</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Rodas de escuta atenta, vivências com instrumentos históricos e oficinas abertas para famílias e comunidade escolar de forma compartilhada.
+              </p>
+</div>
+</div>
+<div class="pt-sm">
+<button class="w-full py-xs px-md rounded-xl bg-surface-container text-primary font-body-sm text-body-sm font-semibold hover:bg-primary hover:text-on-primary transition-colors flex items-center justify-center gap-xs" type="button">
+<span>Acompanhar registros</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- RODAPÉ / NOTA INSTITUCIONAL -->
+<footer class="pt-md pb-lg flex flex-col sm:flex-row items-center justify-between gap-md text-on-surface-variant">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">music_note</span>
+<p class="font-body-sm text-body-sm">
+          Portal Larmonia · Perfil Direção. <span class="italic text-on-surface font-medium">"A música é o meio. O desenvolvimento humano é o propósito."</span>
+</p>
+</div>
+<div class="flex items-center gap-sm">
+<span class="font-label-md text-label-md px-sm py-xs rounded bg-surface-container text-outline">
+          Ambiente de governança transversal em conformidade com as diretrizes do Portal v30
+        </span>
+</div>
+</footer>
+</div>
+</div></main></div>
+
+</body></html>

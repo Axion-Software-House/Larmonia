@@ -1,0 +1,74 @@
+# AFI-01 · E5 · Auditoria pedagógica e institucional
+
+Data: 23/11/2026.
+
+**Fontes lidas nesta auditoria:**
+
+- textos da MIL (Parte 1, Parte 2 completa, Parte 3 final);
+- `MATRIZ_COHERENCIA_MIL_PORTAL_ATUALIZADA.md` (11/11/2026, 33 temas);
+- Governança Oficial v1.1;
+- revisão da DI-08 e registros da PS-06, S4 e D-PD-14.
+
+A aderência foi conferida no texto da MIL, não presumida.
+
+## 1. Aderência pedagógica
+
+| Tema                                                  | Evidência na MIL                                                                                                                              | Portal e decisões                                                                 | Resultado                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Núcleos                                               | Parte 2: "Núcleo Kids", "Núcleo Base Musical", "Núcleo Formação Musical (7+)"; Singular como núcleo que "atua nos bastidores"                 | GOV-03: KIDS, Base Musical, Formação Musical 7+; Singular transversal             | Coerente. Grafia: a MIL escreve "Kids" e "Formação Musical (7+)"; a decisão escreve "KIDS" e "Formação Musical 7+". Diferença só textual                                                                                                                                                  |
+| IM1 a IM3 em KIDS                                     | Parte 2, cap. 7: o Núcleo Kids apresenta "a progressão entre IM1, IM2 e IM3"                                                                  | Classificação aprovada ("D-PD-19")                                                | **Coerente**. Resolve a premissa que a F1.2 deixou para validação                                                                                                                                                                                                                         |
+| MISA                                                  | Parte 3: "As dimensões Movimento, Interação, Som e Acolhimento, o MISA, orientam a atuação do professor [...] não são partes rígidas da aula" | P-16: dimensões opcionais, sem nível nem nota                                     | **Coerente** quanto às dimensões. "Próximo convite" não aparece como campo na MIL, mas o "convite" é a linguagem da Parte 3 (o professor "ajusta o convite"). Campo decidido na P-16                                                                                                      |
+| Níveis de suporte do Singular                         | Cap. 10.3: três níveis (consultivo, integrado, especializado)                                                                                 | `src/data/singular.ts`: Níveis 1 a 3 com os mesmos nomes                          | Coerente                                                                                                                                                                                                                                                                                  |
+| Papel do professor do Singular                        | Cap. 10.4: "professor do Núcleo Singular"; no Nível 3, "o atendimento é transferido para um professor especializado"                          | D-PD-04: "Especialista" passa a "Responsável pelo acompanhamento"                 | **Atenção**: "responsável" pode ser confundido com o "coordenador responsável" da GOV-04. O Nível 3 transfere a condução: falta dizer se isso muda a titularidade (EN-08) ou é só acompanhamento (EN-21). Ligado à D-PD-19 original (perfil do professor do Singular), **ainda pendente** |
+| Nivelamento por dimensão                              | "O nivelamento é por dimensão, não global"                                                                                                    | P-08 e C-08: sem nível geral da pessoa                                            | Coerente                                                                                                                                                                                                                                                                                  |
+| Ciclos                                                | Cap. 12.10, "Ciclo de Leitura e Decisão": ciclo dentro da aula                                                                                | C-06, "Ciclos pedagógicos": ciclos institucionais de relatório e mapa             | Sem conflito. Só coincidência de nome                                                                                                                                                                                                                                                     |
+| Transição entre núcleos                               | Matriz MIL × Portal, M-04: "Complementar · pendência futura" (EF-03)                                                                          | GOV-03 e classificação automática                                                 | Continua futura. A regra "divergência autorizada e rastreável" cobre só correção de classificação, não a passagem de KIDS para Base Musical. **Lacuna para depois da V1.0**, sem bloqueio                                                                                                 |
+| Momento Atual, relatórios, experiências, continuidade | Matriz de 11/11/2026: 21 temas coerentes, 7 resolvidos por regra institucional, 4 sem referência na MIL, 3 complementares                     | Inalterados pelas decisões recentes, salvo DV-10 (retificação), D-PD-08 e D-PD-09 | Coerente                                                                                                                                                                                                                                                                                  |
+| Linha do tempo                                        | Continuidade da Jornada (Parte 1)                                                                                                             | LT-1                                                                              | Coerente. "Validação de nivelamento quando for marco relevante" precisa de critério da Coordenação                                                                                                                                                                                        |
+| Situações graves                                      | Parte 3, 16.5 e 16.8 (acionamento imediato)                                                                                                   | GOV-05 e R5                                                                       | Coerente: nada retarda a proteção                                                                                                                                                                                                                                                         |
+
+## 2. Matriz de permissões
+
+Perfil × competência × núcleo × Jornada × operação × categoria × período.
+
+**Legenda:**
+
+- L: leitura;
+- E: escrita conforme a competência;
+- LR: leitura com registro técnico;
+- LF: leitura com finalidade declarada;
+- "Não": sem acesso.
+
+Células marcadas com **(CF)** dependem do conflito indicado no E2.
+
+| Objeto ou categoria                                               | Diretoras 1 e 2                                                | Coordenador com o núcleo vigente                             | Coordenador sem o núcleo                                             | Professor titular         | Professor substituto (no período)          | Gestão técnica (LF-01B)          |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------- | ------------------------------------------ | -------------------------------- |
+| A · Visão institucional                                           | L (todos os núcleos)                                           | L (seus núcleos)                                             | L agregada sem casos                                                 | Só o que lhe diz respeito | Idem                                       | Não                              |
+| B · Operacional e pedagógica da Jornada                           | L/E                                                            | L/E                                                          | Não                                                                  | L/E nas suas Jornadas     | L/E nas aulas e no período da substituição | Não                              |
+| C1 · Interna da Coordenação                                       | LR/E                                                           | L/E                                                          | Não (pelo Conselho, só o recorte disponibilizado, sem C1 por padrão) | Não                       | Não                                        | Não                              |
+| C2 · Institucional restrita, incluindo o Histórico de Ocorrências | L/E (as duas) **(CF-01, CF-02 quando uma delas é mencionada)** | Não (só o encaminhamento, DI-02)                             | Não                                                                  | Não                       | Não                                        | Não                              |
+| C3 · Pessoais sensíveis                                           | LF                                                             | LF (seus núcleos)                                            | Não                                                                  | Não                       | Não                                        | Não                              |
+| D · Pessoal de formação                                           | Conforme a DI-08 (proposta)                                    | Conforme a DI-08                                             | Não                                                                  | Próprio                   | Próprio                                    | Não                              |
+| E · Planejamento privado                                          | Não                                                            | Não                                                          | Não                                                                  | L/E do autor              | L/E do autor                               | Não                              |
+| Contatos de responsáveis (PDV-03)                                 | L (todos)                                                      | L (seus núcleos)                                             | Não                                                                  | Não                       | Não                                        | Não                              |
+| Exportação (D-PD-15)                                              | Todos os núcleos, sem C1, C2, C3 e E                           | Seus núcleos, listas operacionais                            | Não                                                                  | Não                       | Não                                        | Não                              |
+| Conselho Singular (GOV-04)                                        | Acompanha (L)                                                  | Encaminha (se responsável **(CF-04)**), participa, contribui | Participa só nos casos disponibilizados                              | Não                       | Não                                        | Não                              |
+| Concessões e designações (D14)                                    | Decide; não decide a própria nem quando impedida               | Não                                                          | Não                                                                  | Beneficiário              | Beneficiário                               | Não                              |
+| Atribuição de núcleo                                              | Decide (sem autoatribuição)                                    | Não                                                          | Não                                                                  | Não                       | Não                                        | Executa por comando auditado     |
+| Contas (LF-01B)                                                   | Decide e registra o pedido                                     | Não                                                          | Não                                                                  | Não                       | Não                                        | Executa; não atribui competência |
+| Configurações (PDV-06)                                            | Autoriza                                                       | Não                                                          | Não                                                                  | Não                       | Não                                        | Executa                          |
+
+**Período:**
+
+- toda permissão de coordenador vale na vigência da atribuição;
+- o substituto vale no período e nas aulas da substituição;
+- concessões valem entre início e término, pelo relógio do servidor;
+- a autoria permanece depois do fim da vigência; o acesso, não.
+
+## 3. Achados institucionais
+
+1. **GOV-02 × S4:** conflito real (CF-01, CF-02). As regras de decisão da PS-06 não mudam (CF-03).
+2. **Coordenador responsável em núcleo compartilhado:** lacuna (CF-04).
+3. **Identificador D-PD-19 duplicado** (CF-07).
+4. **Nomes das diretoras:** o pacote técnico não os reproduz (CF-08).
+5. **Professor do Singular no Nível 3:** é troca de titular ou só acompanhamento? Pendente na D-PD-19 original.

@@ -1,0 +1,268 @@
+auto_stories
+Larmonia
+COORDENAÇÃO
+
+ROTINA PEDAGÓGICA
+
+dashboard
+Visão Geral
+C-01
+insights
+Central de Acompanhamento
+C-02
+school
+Professores
+C-04
+group
+Alunos
+C-05
+
+CICLOS E PROCESSOS
+
+update
+Ciclos Pedagógicos
+C-06
+description
+Relatórios Semestrais
+C-07
+equalizer
+Nivelamento MIL
+C-08
+hotel_class
+Experiências
+error_outline
+Inconsistências
+C-10
+
+EXPANSÃO DA JORNADA
+
+diversity_2
+Núcleo Singular
+theater_comedy
+Recital
+event_available
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+2º semestre · 2026
+support_agent
+Suporte
+search
+notifications
+
+Profª Helena Rocha
+
+Coordenação Pedagógica
+
+person
+ROTINA PEDAGÓGICA
+·
+C-06
+Ciclos Pedagógicos
+
+Organize períodos de acompanhamento, tarefas e revisões da Jornada, articulando docentes e coordenação sem sobreposição operacional.
+
+calendar_month
+2º semestre · 2026
+add_circle
+Novo Ciclo
+3 ciclos ativos
+1 ciclo em preparação
+archive
+Histórico arquivado (12)
+search
+Tipo: Todos
+Relatório Semestral
+Nivelamento
+Revisão de Jornada
+expand_more
+Situação: Em andamento
+Aberto
+Em preparação
+Concluído
+expand_more
+Ordenar: Marco
+Mais recentes
+Nome (A-Z)
+expand_more
+EM ANDAMENTO
+Selecionado
+Relatório Semestral — 2º Semestre 2026
+
+Tipo: Relatório Semestral · Núcleo Formação Musical
+
+date_range
+01 set — 15 out 2026
+Resumo de Tarefas
+52 vinculadas
+
+18 enviados · flag Prazo de envio: 04 out 2026 devolvidos · 6 aguardando · 24 concluídos
+
+flag
+Prazo de envio: 04 out 2026
+Detalhes ➔
+ABERTO
+Ciclo Geral
+Nivelamento de Piano — 2º Semestre 2026
+
+Tipo: Nivelamento · Base Musical e Formação Musical
+
+date_range
+15 set — 20 out 2026
+
+8 enviados · 2 rascunhos · 1 devolvido p/ complemento
+
+schedule
+Prazo: 20 out 2026
+Ver ciclo
+EM PREPARAÇÃO
+Planejamento
+Revisão Periódica da Jornada — Núcleo Kids
+
+Tipo: Revisão da Jornada · Núcleo Kids (IM1, IM2, IM3)
+
+calendar_today
+05 out — 30 out 2026
+
+Público: Kids (IM1, IM2 e IM3) · Configuração em andamento · Aguardando abertura oficial
+
+event_upcoming
+Abertura prevista: 05 out
+Configurar
+CONCLUÍDO
+1º Semestre
+Relatório Semestral — 1º Semestre 2026
+
+Tipo: Relatório Semestral · Base Musical e Formação Musical
+
+check_circle
+01 abr — 15 mai 2026
+
+52 relatórios concluídos · Ciclo encerrado institucionalmente
+
+Arquivado em 18/05/2026
+Consultar
+EM ANDAMENTO
+Tipo: Relatório Semestral
+Formação Musical
+Relatório Semestral — 2º Semestre 2026
+tune
+Editar Configurações
+lock
+Encerrar Ciclo
+
+Ciclo institucional de consolidação e devolutiva pedagógica semestral das Jornadas ativas. Regula a emissão dos relatórios de desenvolvimento para as famílias e alunos.
+
+badge
+
+COORDENAÇÃO RESPONSÁVEL
+
+Profª Helena Rocha, Camila Souza
+
+timer
+
+PRAZO DE ENVIO
+
+04 out 2026 (vigência até 15 out)
+
+Quadro de Tarefas Geradas
+52 tarefas vinculadas
+
+Acompanhamento do fluxo de preenchimento e revisão. A C-06 organiza os fluxos sem medir produtividade docente.
+
+AGUARDANDO ENVIO
+edit_note
+
+6
+
+Docentes preenchendo rascunho
+
+ENVIADOS REVISÃO
+inventory
+
+18
+
+Consultar em C-07
+arrow_outward
+DEVOLVIDOS
+replay
+
+4
+
+Com anotação de alinhamento
+
+CONCLUÍDOS
+task_alt
+
+24
+
+Fechamento e envio validado
+
+Jornadas e Docentes Vinculados
+
+Tarefas individuais geradas automaticamente neste ciclo.
+
+Filtrar por Professor ▾
+Jornada Piano
+·
+Beatriz Lima
+·
+Prof. Rafael Mendonça
+Enviado para revisão
+(Aguardando análise da coordenação · Enviado em 28/09)
+Ver em C-07
+arrow_outward
+Jornada Canto
+·
+Beatriz Lima
+·
+Profª Clara Antunes
+Rascunho do professor (Última edição há 2 dias)
+Em elaboração
+Jornada Piano
+·
+Samuel Rocha
+·
+Prof. Rafael Mendonça
+Devolvido para complemento
+(Orientação: detalhar repertório do recital)
+chat_bubble_outline
+Ver apontamento
+Jornada Bateria
+·
+Lucas Martins
+·
+Prof. Aderson Silva
+verified
+Concluído
+(Aprovado em 25/09 por Profª Helena Rocha)
+Concluído
+Jornada Violino
+·
+Helena Duarte
+·
+Profª Marina Alves
+Aguardando envio
+(Prazo vigente · Até 04 out)
+visibility
+Ver contexto
+history
+Histórico do Ciclo
+3 registros oficiais
+01/09/2026 às 08:30
+·
+Abertura do Ciclo
+
+Abertura oficial do ciclo confirmada pela Profª Helena Rocha. 48 tarefas geradas automaticamente para as Jornadas de Formação Musical vinculadas.
+
+15/09/2026 às 10:00
+·
+Alinhamento Institucional
+
+Primeiro lote de relatórios recepcionado e organizado para análise da coordenação pedagógica.
+
+25/09/2026 às 17:45
+·
+Coordenação
+
+Primeiros 10 relatórios concluídos pela coordenação pedagógica para comunicação familiar.

@@ -1,0 +1,211 @@
+Larmonia
+Coordenação
+Mais
+notifications
+CG
+Trocas e Substituições
+
+Gestão de transições e continuidade pedagógica
+
+add
+Nova transição
+swap_horiz
+4
+registradas
+schedule
+2
+temporárias em acompanhamento
+assignment_turned_in
+1
+troca definitiva
+pending
+1
+em preparação
+search
+4 registradas
+2 temporárias em acompanhamento
+1 troca definitiva
+1 em preparação
+TRANSIÇÃO EM DESTAQUE
+Etapa 2 de 3
+timer
+Substituição temporária
+Em preparação
+Rafael M.
+arrow_forward
+Marina A.
+piano
+Beatriz Lima · Piano · Formação Musical
+calendar_today
+Vigência: 26/10 a 06/11/26 (2 semanas)
+4 aulas previstas
+Visualizando detalhes pedagógicos
+expand_more
+groups
+1. Professores Envolvidos
+RM
+
+Rafael Mendonça
+
+Titular
+
+Piano · Vínculo e titularidade mantidos
+
+MA
+
+Marina Alves
+
+Substituta
+
+Piano · Acesso temporário limitado ao período autorizado
+
+verified_user
+
+A autoria dos registros anteriores e o histórico acadêmico permanecem integralmente com o titular.
+
+tune
+2. Escopo Delimitado
+Aluna
+Beatriz Lima
+Jornada Atribuída
+
+Piano · Formação Musical
+
+info
+
+Aviso de Matriz: Escopo restrito a Piano · Formação Musical. As sessões de Canto Coral permanecem sob acompanhamento da Profª Helena.
+
+event_available
+3. Período e Expiração
+Vigência
+26/10 a 06/11/26
+2 semanas
+Carga Prevista
+4 aulas presenciais
+50 min / aula
+schedule
+Horário habitual: Segundas e Quartas · 14h00 às 14h50
+
+4 aulas presenciais previstas durante a vigência.
+
+A programação dos encontros será confirmada conforme o calendário letivo.
+
+event_busy
+
+02/11 é feriado nacional de Finados (sem aula presencial prevista). As datas dos encontros serão confirmadas conforme o calendário escolar.
+
+auto_delete
+Acesso expira automaticamente em 06/11/2026 às 23:59.
+menu_book
+4. Continuidade Pedagógica
+flag
+Objetivo Central do Período
+
+Leitura polifônica a duas mãos e controle de dinâmica em Bach (Minueto em Sol Maior, BWV Anh. 114).
+
+center_focus_strong
+Foco Técnico
+
+Sonoridade relaxada de punho, peso do braço e articulação clara nos 4º e 5º dedos da mão direita.
+
+tips_and_updates
+Orientações da Coordenação / Substituto
+
+Manter estímulo expressivo sem sobrecarga de repertório técnico; rotina breve de aquecimento de 5 minutos com arpejos em tríades maiores.
+
+favorite
+Observações e Acolhimento
+
+Aluna em fase de readaptação; evitar pressão excessiva em leitura à primeira vista sob nova regência.
+
+assignment
+5. Pendências & Responsabilidades
+pending_actions
+
+Registro de aula de 21/10
+
+Exclusivo do titular
+
+Rafael Mendonça a concluir até o início da vigência
+
+rate_review
+
+Acompanhamento Pedagógico da Vigência
+
+Marina Alves registrará anotações contextuais e parecer de encerramento ao término das 4 aulas da substituição
+
+lock_clock
+
+Preservação de Direitos e Autoria
+
+Autoria histórica e relatórios semestrais intocados e exclusivos do professor titular
+
+security
+6. Acesso e Revisão
+PERMISSÕES DE MARINA ALVES:
+check_circle
+Leitura completa da Jornada de Beatriz Lima
+check_circle
+Criação de novos diários de classe (26/10 a 06/11)
+block
+Alteração de diários anteriores (bloqueado)
+account_circle
+Responsável pela autorização: Mariana Costa · Coordenação Geral
+Autorização necessária
+verified
+Revisar e Autorizar Transição
+edit_note
+Editar Solicitação
+history
+7. Histórico
+3 registros
+20/10/2026 · 14:30
+
+Solicitação criada
+
+Motivo: Indisponibilidade temporária do professor titular.
+
+20/10/2026 · 16:15
+
+Delimitação de escopo e aceite prévio
+
+Marina Alves confirmou disponibilidade de horário e escopo delimitado.
+
+21/10/2026 · 09:00
+
+Notificação à Coordenação Geral
+
+Aguardando autorização institucional.
+
+Outras Transições na Fila
+Ver todas
+swap_calls
+Troca Definitiva
+A partir de 01/11/2026
+Carlos Eduardo
+arrow_forward
+Juliana Mendes
+
+Iniciação Musical 1 · Turma A
+
+Transferência de titularidade completa
+chevron_right
+timer
+Substituição Temporária
+19/10/2026 a 23/10/2026
+Lucas Almeida
+arrow_forward
+Roberto Dias
+
+Davi Melo · Violino · Individual
+
+Acesso temporário ativo (expira em 2 dias) · 2 de 3 aulas concluídas
+chevron_right
+home
+Início
+inbox
+Central
+school
+Alunos
+menu
+Mais

@@ -1,0 +1,116 @@
+<div id="p07-experiencias-em-blocos">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+#p07-experiencias-em-blocos .m-frame{container:moment / inline-size;width:100%;max-width:100%;margin:16px auto 0}
+#p07-experiencias-em-blocos:has(#m-mobile:checked) .m-frame{width:390px}
+#p07-experiencias-em-blocos .m-app{color-scheme:light dark;--bg:light-dark(#f7f9fd,#171e2a);--paper:light-dark(#ffffff,#202a39);--ink:light-dark(#182b45,#edf2fb);--muted:light-dark(#596b81,#b4c1d4);--line:light-dark(#e3e9f2,#39475c);--soft:light-dark(#f2f5fa,#293548);--accent:light-dark(#2545a2,#c0d0ff);--blue:light-dark(#a9bfed,#617bab);--teal:light-dark(#9ac9bd,#527f74);background:var(--bg);color:var(--ink);font:14px/1.55 Manrope,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#p07-experiencias-em-blocos .m-app *{box-sizing:border-box}
+#p07-experiencias-em-blocos header{padding:18px 24px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#p07-experiencias-em-blocos .m-brand{font-size:17px;font-weight:600;letter-spacing:.08em}
+#p07-experiencias-em-blocos .m-shell{display:grid;grid-template-columns:160px minmax(0,1fr)}
+#p07-experiencias-em-blocos nav{background:var(--paper);border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:6px}
+#p07-experiencias-em-blocos nav span{padding:12px;display:flex;align-items:center;gap:10px;color:var(--muted);border-radius:8px}
+#p07-experiencias-em-blocos nav .m-active{color:var(--accent);background:var(--soft)}
+#p07-experiencias-em-blocos svg{width:18px;height:18px;flex-shrink:0}
+#p07-experiencias-em-blocos main{padding:28px 32px;min-width:0}
+#p07-experiencias-em-blocos h1{font-size:25px;line-height:1.3;letter-spacing:-.025em;margin:8px 0;font-weight:600}
+#p07-experiencias-em-blocos h2{font-size:16px;margin:0 0 6px;font-weight:600}
+#p07-experiencias-em-blocos h3{font-size:14px;margin:0 0 12px;font-weight:600}
+#p07-experiencias-em-blocos p{margin:6px 0 12px}
+#p07-experiencias-em-blocos small{font-size:12px;color:var(--muted)}
+#p07-experiencias-em-blocos .m-muted{color:var(--muted)}
+#p07-experiencias-em-blocos .m-profile{display:flex;align-items:center;gap:14px;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--blue);border-radius:12px;margin:22px 0 16px}
+#p07-experiencias-em-blocos .m-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;background:var(--soft);border-radius:50%;color:var(--accent)}
+#p07-experiencias-em-blocos .m-profile h2{margin:0}
+#p07-experiencias-em-blocos details{background:var(--paper);border:1px solid var(--line);border-radius:8px;margin:16px 0}
+#p07-experiencias-em-blocos summary{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:44px;list-style:none;cursor:pointer}
+#p07-experiencias-em-blocos summary::-webkit-details-marker{display:none}
+#p07-experiencias-em-blocos summary span{flex:1}
+#p07-experiencias-em-blocos summary svg{color:var(--muted)}
+#p07-experiencias-em-blocos details[open] summary{border-bottom:1px solid var(--line)}
+#p07-experiencias-em-blocos details[open] summary svg:last-child{transform:rotate(180deg)}
+#p07-experiencias-em-blocos .m-inside{padding:16px}
+#p07-experiencias-em-blocos .m-form{padding:20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--teal);border-radius:12px}
+#p07-experiencias-em-blocos .m-section{padding:18px;background:var(--soft);border-radius:10px;margin-bottom:16px}
+#p07-experiencias-em-blocos .m-section:last-of-type{margin-bottom:0}
+#p07-experiencias-em-blocos .m-field{display:block;margin:14px 0 0;font-size:13px;font-weight:500}
+#p07-experiencias-em-blocos textarea,#p07-experiencias-em-blocos input[type=date]{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;resize:vertical}
+#p07-experiencias-em-blocos input[type=date]{max-width:240px;min-height:44px}
+#p07-experiencias-em-blocos .m-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+#p07-experiencias-em-blocos button{font:500 13px/1.5 Manrope,system-ui,sans-serif;cursor:pointer;padding:11px 14px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--accent);max-width:100%}
+#p07-experiencias-em-blocos .m-primary{background:light-dark(#2545a2,#b7c9ff);color:light-dark(#fff,#162b5c);border-color:transparent}
+#p07-experiencias-em-blocos .m-change{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#p07-experiencias-em-blocos .m-change p{white-space:pre-wrap}
+#p07-experiencias-em-blocos footer{padding:12px 24px;background:var(--paper);border-top:1px solid var(--line)}
+#p07-experiencias-em-blocos [hidden]{display:none!important}
+@container moment (max-width:760px){#p07-experiencias-em-blocos .m-shell{grid-template-columns:1fr}#p07-experiencias-em-blocos nav{flex-direction:row;flex-wrap:wrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}#p07-experiencias-em-blocos nav span{padding:8px}#p07-experiencias-em-blocos main{padding:20px 16px}#p07-experiencias-em-blocos h1{font-size:22px}#p07-experiencias-em-blocos .m-form{padding:14px}#p07-experiencias-em-blocos .m-section{padding:14px}#p07-experiencias-em-blocos header{padding:16px}}
+</style>
+<style>
+#p07-experiencias-em-blocos .e-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+#p07-experiencias-em-blocos .e-choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;text-align:left;min-height:150px;border-radius:12px;border-bottom:3px solid var(--teal);padding:18px;background:var(--paper);color:var(--ink)}
+#p07-experiencias-em-blocos .e-choice strong{font-size:14px;font-weight:600}
+#p07-experiencias-em-blocos .e-choice svg{color:var(--accent)}
+#p07-experiencias-em-blocos .e-choice small{font-weight:400}
+#p07-experiencias-em-blocos .e-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+#p07-experiencias-em-blocos .e-radio{padding:10px 12px;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#p07-experiencias-em-blocos .e-radio:has(input:checked){background:var(--soft);border-color:var(--accent)}
+#p07-experiencias-em-blocos input{accent-color:var(--accent)}
+#p07-experiencias-em-blocos input[type=text],#p07-experiencias-em-blocos input[type=number],#p07-experiencias-em-blocos select{display:block;width:100%;min-width:0;min-height:44px;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
+#p07-experiencias-em-blocos .e-status{display:inline-block;background:var(--soft);color:var(--accent);border-radius:6px;padding:5px 10px;font-size:12px;margin:8px 0}
+#p07-experiencias-em-blocos .e-summary{padding:16px 0;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+#p07-experiencias-em-blocos fieldset{border:0;padding:0;margin:0;min-width:0}
+#p07-experiencias-em-blocos legend{font-size:13px;font-weight:500;margin-top:16px}
+#p07-experiencias-em-blocos .e-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@container moment (max-width:550px){#p07-experiencias-em-blocos .e-grid{grid-template-columns:1fr 1fr;gap:10px}#p07-experiencias-em-blocos .e-choice{padding:14px;min-height:155px}#p07-experiencias-em-blocos .e-two{grid-template-columns:1fr}}
+</style>
+<div class="viz-controls"><label class="form-check"><input class="form-check-input" id="m-mobile" type="checkbox"><span class="form-check-label">Celular</span></label><label class="form-check"><input class="form-check-input" name="e-demo" value="indicar" type="radio" checked><span class="form-check-label">Indicação</span></label><label class="form-check"><input class="form-check-input" name="e-demo" value="confirmado" type="radio"><span class="form-check-label">Exemplo já confirmado pela Coordenação</span></label></div>
+<div class="m-frame"><div class="m-app"><header><span class="m-brand">LARMONIA</span><span>Prof(a) Marina <small>· Demonstração</small></span></header><div class="m-shell"><nav aria-label="Referência de navegação"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span class="m-active"><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav><main>
+<small id="e-breadcrumb">Jornada do aluno · Experiências</small><h1 id="e-heading">Indicar uma experiência</h1><p class="m-muted" id="e-subtitle">Qual experiência faz sentido para este momento da Jornada?</p>
+<section class="m-profile"><span class="m-avatar" aria-hidden="true">HC</span><div><h2>Helena Costa</h2><small>Violino · Formação Musical · Prof(a) Marina</small></div></section>
+<section id="e-choose"><div class="e-grid">
+<button class="e-choice" data-type="Recital / apresentação"><i data-lucide="mic-vocal" aria-hidden="true"></i><strong>Recital / apresentação</strong><small>Sinalizar a preparação para o palco.</small></button>
+<button class="e-choice" data-type="Encontro Musical"><i data-lucide="users" aria-hidden="true"></i><strong>Encontro Musical</strong><small>Praticar e aprender com outros alunos.</small></button>
+<button class="e-choice" data-type="Sessão Musical"><i data-lucide="music" aria-hidden="true"></i><strong>Sessão Musical</strong><small>Viver uma proposta musical específica.</small></button>
+<button class="e-choice" data-type="Prática de Banda"><i data-lucide="guitar" aria-hidden="true"></i><strong>Prática de Banda</strong><small>Desenvolver a prática em conjunto.</small></button>
+<button class="e-choice" data-type="Outra experiência"><i data-lucide="sparkles" aria-hidden="true"></i><strong>Outra experiência</strong><small>Descrever outra oportunidade.</small></button>
+<button class="e-choice" data-type="Quero avaliar com a Coordenação"><i data-lucide="messages-square" aria-hidden="true"></i><strong>Avaliar com a Coordenação</strong><small>Conversar sobre o próximo passo.</small></button>
+</div><small>A Coordenação analisa a indicação e confirma a participação.</small></section>
+<style>
+#p07-experiencias-em-blocos #e-form,#p07-experiencias-em-blocos #e-presentation,#p07-experiencias-em-blocos #e-review,#p07-experiencias-em-blocos #e-prep-review{padding:0;background:transparent;border:0;border-radius:0}
+#p07-experiencias-em-blocos #e-form > .m-field,#p07-experiencias-em-blocos #e-form > section,#p07-experiencias-em-blocos #e-presentation > .m-section,#p07-experiencias-em-blocos .e-summary{display:block;padding:20px;margin:16px 0;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--teal);border-radius:12px}
+#p07-experiencias-em-blocos #e-form > section{border-bottom-color:var(--blue)}
+#p07-experiencias-em-blocos #e-form > .m-field{font-weight:600}
+#p07-experiencias-em-blocos #e-form > .m-field textarea,#p07-experiencias-em-blocos #e-form > .m-field input{font-weight:400;margin-top:12px}
+#p07-experiencias-em-blocos #e-form > details,#p07-experiencias-em-blocos #e-presentation > details{border-radius:12px;border-bottom:3px solid var(--blue)}
+#p07-experiencias-em-blocos #e-form > details summary,#p07-experiencias-em-blocos #e-presentation > details summary{padding:18px 20px}
+#p07-experiencias-em-blocos .e-facts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 20px}
+#p07-experiencias-em-blocos .e-facts p{margin:4px 0 0}
+#p07-experiencias-em-blocos .e-summary p{margin-bottom:0}
+@container moment (max-width:550px){#p07-experiencias-em-blocos .e-facts{grid-template-columns:1fr}#p07-experiencias-em-blocos #e-form > .m-field,#p07-experiencias-em-blocos #e-form > section,#p07-experiencias-em-blocos .e-summary{padding:16px}}
+</style>
+<form id="e-form" class="m-form" hidden><div class="m-actions" style="margin-top:0"><h2 id="e-type"></h2><button type="button" id="e-swap">Trocar experiência</button></div>
+<section data-condition="recital" hidden><h3>Recital Larmonia 2026</h3><div class="e-facts"><div><small>Quando</small><p>9, 10 e 11 de outubro</p></div><div><small>Onde</small><p>Sesc Cajuína</p></div></div><label class="m-field">Leitura para esta edição<select name="reading"><option>Apto para esta edição</option><option>Apto com acompanhamento</option><option>Continuar em preparação para outra oportunidade</option><option>Avaliar com a Coordenação</option></select></label><p><small>A sinalização de aptidão será encaminhada à Coordenação para confirmação da participação.</small></p></section>
+<label class="m-field" data-condition="encontro" hidden>Oferta ou data prevista<input type="text" name="offer" placeholder="Se não souber, deixe a definir"></label>
+<label class="m-field" data-condition="outra" hidden>Qual outra experiência?<input type="text" name="other"></label>
+<label class="m-field">O que esta experiência pode favorecer?<textarea name="contribution" required rows="3" placeholder="Relacione a experiência ao momento do aluno."></textarea></label>
+<label class="m-field">Quais evidências sustentam a indicação?<textarea name="evidence" required rows="3" placeholder="Conte o que você observou nas aulas."></textarea></label>
+<label class="m-field" data-condition="banda" hidden>Instrumento / função e disponibilidade<textarea name="role" rows="2"></textarea></label>
+<details><summary><i data-lucide="hand-heart" aria-hidden="true"></i><span>Cuidados e apoios</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside"><fieldset><legend>Há algum cuidado ou apoio necessário?</legend><div class="e-row"><label class="e-radio"><input type="radio" name="care" value="Sem cuidado adicional" checked>Sem cuidado adicional</label><label class="e-radio"><input type="radio" name="care" value="Há um cuidado ou apoio necessário">Há um cuidado ou apoio necessário</label></div></fieldset><label class="m-field" id="e-care-wrap" hidden>Descreva o cuidado ou apoio<textarea name="careText" rows="3" disabled></textarea></label></div></details>
+<div class="m-actions"><small>Destino: Coordenação</small><button class="m-primary" type="submit">Revisar indicação</button></div></form>
+<section id="e-review" class="m-form" hidden><h2>Conferir indicação</h2><div id="e-review-content"></div><div class="m-actions"><button type="button" id="e-edit">Voltar à edição</button><button class="m-primary" type="button" id="e-send">Enviar à Coordenação</button></div></section>
+<section id="e-sent" class="m-form" hidden><h2 id="e-sent-title">Indicação registrada</h2><span class="e-status">Aguardando análise · Simulação</span><p id="e-sent-text"></p><details><summary><span>Consultar indicação</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside" id="e-sent-content"></div></details><small>Nenhuma indicação real foi enviada nesta prévia.</small></section>
+<section id="e-confirmed" class="m-form" hidden><small>Início do professor · Mural · Recital</small><h2>Recital Larmonia 2026</h2><span class="e-status">Participação confirmada pela Coordenação</span><p>Helena Costa · Violino</p><p class="m-muted" id="e-prep-status">Informações da apresentação pendentes.</p><button class="m-primary" type="button" id="e-prepare">Preparar apresentação</button></section>
+<form id="e-presentation" class="m-form" hidden><h2>Preparar apresentação</h2><small>Helena Costa · Recital Larmonia 2026 · Participação confirmada</small><section class="m-section" style="margin-top:16px"><h3>Repertório</h3><label class="m-field">Música<input name="song" type="text" required></label><label class="m-field">Autoria / compositor<input name="composer" type="text" required></label><div class="e-two"><label class="m-field">Duração em segundos · até 3 minutos<input name="duration" type="number" min="1" max="180" required></label><label class="m-field">Formação<select name="formation"><option>Solo</option><option>Dupla</option><option>Trio</option><option>Grupo</option><option>Banda</option></select></label></div><label class="m-field">Versão / arranjo · opcional<input name="arrangement" type="text"></label></section>
+<section class="m-section"><h3>Participantes confirmados</h3><label class="e-radio"><input type="checkbox" name="helena" checked>Helena Costa · Violino</label><label class="e-radio" id="e-bruno" hidden><input name="bruno" type="checkbox">Bruno Almeida · Violino</label><small>Exemplos confirmados pela Coordenação. A apresentação será vinculada aos participantes selecionados.</small></section>
+<details><summary><span>Preparação e necessidades</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside"><label class="m-field">Estágio de preparação<select name="stage"><option>Em preparação</option><option>Repertório definido</option><option>Em ensaio</option><option>Pronto para apresentação</option></select></label><label class="m-field">Acompanhamento e necessidades técnicas<textarea name="technical" rows="2"></textarea></label><label class="m-field">Cuidados relevantes<textarea name="care" rows="2"></textarea></label></div></details><p id="e-participant-error" role="alert" hidden>Selecione os participantes confirmados correspondentes à formação.</p><div class="m-actions"><button type="button" id="e-prep-back">Voltar ao mural</button><button class="m-primary" type="submit">Revisar apresentação</button></div></form>
+<section id="e-prep-review" class="m-form" hidden><h2>Conferir apresentação</h2><div id="e-prep-content"></div><div class="m-actions"><button type="button" id="e-prep-edit">Voltar à edição</button><button class="m-primary" type="button" id="e-prep-save">Salvar informações</button></div></section>
+</main></div><footer><small>P-07 · Proposta visual · Dados fictícios · Indicação, confirmação e preparação em momentos distintos</small></footer></div></div>
+<script>
+(()=>{function init(){const r=document.getElementById('p07-experiencias-em-blocos');if(!r||r.dataset.ready)return;r.dataset.ready='1';const form=r.querySelector('#e-form'),prep=r.querySelector('#e-presentation');let type='',submitted=false,review=[],view='e-choose';const f=n=>form.elements.namedItem(n);function show(id){['e-choose','e-form','e-review','e-sent','e-confirmed','e-presentation','e-prep-review'].forEach(x=>r.querySelector('#'+x).hidden=x!==id);}function dataTo(target,rows){target.replaceChildren();rows.forEach(([label,value])=>{const div=document.createElement('div');div.className='e-summary';const s=document.createElement('small');s.textContent=label;const p=document.createElement('p');p.textContent=value;div.append(s,p);target.append(div);});}
+function choose(t){type=t;r.querySelector('#e-type').textContent=t;const cond=t==='Recital / apresentação'?'recital':t==='Encontro Musical'?'encontro':t==='Outra experiência'?'outra':t==='Prática de Banda'?'banda':'';r.querySelectorAll('[data-condition]').forEach(el=>{const on=el.dataset.condition===cond;el.hidden=!on;el.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=!on;x.required=on&&['other','role'].includes(x.name);});});view='e-form';show(view);}
+r.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type));r.querySelector('#e-swap').onclick=()=>{view='e-choose';show(view);};form.addEventListener('change',()=>{const on=f('care').value!=='Sem cuidado adicional';r.querySelector('#e-care-wrap').hidden=!on;f('careText').disabled=!on;f('careText').required=on;});form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true;},true);
+form.onsubmit=e=>{e.preventDefault();review=[['Experiência',type],['Contribuição esperada',f('contribution').value],['Evidências',f('evidence').value],['Cuidados e apoios',f('careText').disabled?'Sem cuidado adicional':f('careText').value]];if(type==='Recital / apresentação')review.splice(1,0,['Edição','Recital Larmonia 2026'],['Leitura docente',f('reading').value]);if(type==='Encontro Musical')review.push(['Oferta / data',f('offer').value||'A definir']);if(type==='Outra experiência')review.push(['Outra experiência',f('other').value]);if(type==='Prática de Banda')review.push(['Instrumento / função e disponibilidade',f('role').value]);dataTo(r.querySelector('#e-review-content'),review);view='e-review';show(view);};r.querySelector('#e-edit').onclick=()=>{view='e-form';show(view);};r.querySelector('#e-send').onclick=()=>{if(submitted)return;submitted=true;r.querySelector('#e-sent-title').textContent=type;r.querySelector('#e-sent-text').textContent=type==='Recital / apresentação'?'Sua leitura foi registrada para a Coordenação. A participação ainda não está confirmada.':'A Coordenação avaliará a proposta e dará retorno sobre os próximos passos.';dataTo(r.querySelector('#e-sent-content'),review);view='e-sent';show(view);};
+r.querySelectorAll('[name=e-demo]').forEach(x=>x.onchange=()=>{const confirmed=x.value==='confirmado';r.querySelector('#e-heading').textContent=confirmed?'Recital · Participação confirmada':'Indicar uma experiência';r.querySelector('#e-subtitle').textContent=confirmed?'Prepare as informações dos alunos confirmados pela Coordenação.':'Qual experiência faz sentido para este momento da Jornada?';show(confirmed?'e-confirmed':view);});
+r.querySelector('#e-prepare').onclick=()=>show('e-presentation');r.querySelector('#e-prep-back').onclick=()=>show('e-confirmed');prep.elements.formation.onchange=()=>{const solo=prep.elements.formation.value==='Solo';r.querySelector('#e-bruno').hidden=solo;if(solo)prep.elements.bruno.checked=false;};prep.onsubmit=e=>{e.preventDefault();const el=prep.elements,people=[el.helena.checked?'Helena Costa':'',el.bruno.checked?'Bruno Almeida':''].filter(Boolean),n=people.length,formation=el.formation.value;const valid=formation==='Solo'?n===1:formation==='Dupla'?n===2:formation==='Trio'?n===3:n>=2;r.querySelector('#e-participant-error').hidden=valid;if(!valid)return;const rows=[['Música',el.song.value],['Autoria',el.composer.value],['Duração',el.duration.value+' segundos'],['Formação',formation],['Participantes',people.join(' · ')],['Arranjo',el.arrangement.value||'Não informado'],['Preparação',el.stage.value],['Necessidades técnicas',el.technical.value||'Não informadas'],['Cuidados',el.care.value||'Não informados']];dataTo(r.querySelector('#e-prep-content'),rows);show('e-prep-review');};r.querySelector('#e-prep-edit').onclick=()=>show('e-presentation');r.querySelector('#e-prep-save').onclick=()=>{r.querySelector('#e-prep-status').textContent=prep.elements.song.value+' · '+prep.elements.duration.value+'s · Informações salvas apenas nesta prévia.';r.querySelector('#e-prepare').textContent='Revisar apresentação';show('e-confirmed');};}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+</div>

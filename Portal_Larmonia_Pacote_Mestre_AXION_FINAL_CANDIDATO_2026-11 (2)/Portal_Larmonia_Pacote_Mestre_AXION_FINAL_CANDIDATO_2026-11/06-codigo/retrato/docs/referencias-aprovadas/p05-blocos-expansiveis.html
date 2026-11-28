@@ -1,0 +1,87 @@
+<div id="p05-blocos-expansiveis">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+#p05-blocos-expansiveis .m-frame{container:moment / inline-size;width:100%;max-width:100%;margin:16px auto 0}
+#p05-blocos-expansiveis:has(#m-mobile:checked) .m-frame{width:390px}
+#p05-blocos-expansiveis .m-app{color-scheme:light dark;--bg:light-dark(#f7f9fd,#171e2a);--paper:light-dark(#ffffff,#202a39);--ink:light-dark(#182b45,#edf2fb);--muted:light-dark(#596b81,#b4c1d4);--line:light-dark(#e3e9f2,#39475c);--soft:light-dark(#f2f5fa,#293548);--accent:light-dark(#2545a2,#c0d0ff);--blue:light-dark(#a9bfed,#617bab);--teal:light-dark(#9ac9bd,#527f74);background:var(--bg);color:var(--ink);font:14px/1.55 Manrope,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#p05-blocos-expansiveis .m-app *{box-sizing:border-box}
+#p05-blocos-expansiveis header{padding:18px 24px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#p05-blocos-expansiveis .m-brand{font-size:17px;font-weight:600;letter-spacing:.08em}
+#p05-blocos-expansiveis .m-shell{display:grid;grid-template-columns:160px minmax(0,1fr)}
+#p05-blocos-expansiveis nav{background:var(--paper);border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:6px}
+#p05-blocos-expansiveis nav span{padding:12px;display:flex;align-items:center;gap:10px;color:var(--muted);border-radius:8px}
+#p05-blocos-expansiveis nav .m-active{color:var(--accent);background:var(--soft)}
+#p05-blocos-expansiveis svg{width:18px;height:18px;flex-shrink:0}
+#p05-blocos-expansiveis main{padding:28px 32px;min-width:0}
+#p05-blocos-expansiveis h1{font-size:25px;line-height:1.3;letter-spacing:-.025em;margin:8px 0;font-weight:600}
+#p05-blocos-expansiveis h2{font-size:16px;margin:0 0 6px;font-weight:600}
+#p05-blocos-expansiveis h3{font-size:14px;margin:0 0 12px;font-weight:600}
+#p05-blocos-expansiveis p{margin:6px 0 12px}
+#p05-blocos-expansiveis small{font-size:12px;color:var(--muted)}
+#p05-blocos-expansiveis .m-muted{color:var(--muted)}
+#p05-blocos-expansiveis .m-profile{display:flex;align-items:center;gap:14px;padding:18px 20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--blue);border-radius:12px;margin:22px 0 16px}
+#p05-blocos-expansiveis .m-avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;background:var(--soft);border-radius:50%;color:var(--accent)}
+#p05-blocos-expansiveis .m-profile h2{margin:0}
+#p05-blocos-expansiveis details{background:var(--paper);border:1px solid var(--line);border-radius:8px;margin:16px 0}
+#p05-blocos-expansiveis summary{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:44px;list-style:none;cursor:pointer}
+#p05-blocos-expansiveis summary::-webkit-details-marker{display:none}
+#p05-blocos-expansiveis summary span{flex:1}
+#p05-blocos-expansiveis summary svg{color:var(--muted)}
+#p05-blocos-expansiveis details[open] summary{border-bottom:1px solid var(--line)}
+#p05-blocos-expansiveis details[open] summary svg:last-child{transform:rotate(180deg)}
+#p05-blocos-expansiveis .m-inside{padding:16px}
+#p05-blocos-expansiveis .m-form{padding:20px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--teal);border-radius:12px}
+#p05-blocos-expansiveis .m-section{padding:18px;background:var(--soft);border-radius:10px;margin-bottom:16px}
+#p05-blocos-expansiveis .m-section:last-of-type{margin-bottom:0}
+#p05-blocos-expansiveis .m-field{display:block;margin:14px 0 0;font-size:13px;font-weight:500}
+#p05-blocos-expansiveis textarea,#p05-blocos-expansiveis input[type=date]{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;resize:vertical}
+#p05-blocos-expansiveis input[type=date]{max-width:240px;min-height:44px}
+#p05-blocos-expansiveis .m-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+#p05-blocos-expansiveis button{font:500 13px/1.5 Manrope,system-ui,sans-serif;cursor:pointer;padding:11px 14px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--accent);max-width:100%}
+#p05-blocos-expansiveis .m-primary{background:light-dark(#2545a2,#b7c9ff);color:light-dark(#fff,#162b5c);border-color:transparent}
+#p05-blocos-expansiveis .m-change{padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#p05-blocos-expansiveis .m-change p{white-space:pre-wrap}
+#p05-blocos-expansiveis footer{padding:12px 24px;background:var(--paper);border-top:1px solid var(--line)}
+#p05-blocos-expansiveis [hidden]{display:none!important}
+@container moment (max-width:760px){#p05-blocos-expansiveis .m-shell{grid-template-columns:1fr}#p05-blocos-expansiveis nav{flex-direction:row;flex-wrap:wrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}#p05-blocos-expansiveis nav span{padding:8px}#p05-blocos-expansiveis main{padding:20px 16px}#p05-blocos-expansiveis h1{font-size:22px}#p05-blocos-expansiveis .m-form{padding:14px}#p05-blocos-expansiveis .m-section{padding:14px}#p05-blocos-expansiveis header{padding:16px}}
+/* Blocos independentes: resumo recolhido, edição direta ao expandir. */
+#p05-blocos-expansiveis #m-form{padding:0;background:transparent;border:0}
+#p05-blocos-expansiveis .m-group{margin:0 0 14px;border-radius:12px;border-bottom:3px solid var(--teal)}
+#p05-blocos-expansiveis .m-group>summary{padding:18px 20px;align-items:flex-start;gap:16px}
+#p05-blocos-expansiveis .m-group>summary>span{min-width:0}
+#p05-blocos-expansiveis .m-group strong{font-size:15px;font-weight:600}
+#p05-blocos-expansiveis .m-group summary svg{margin-top:3px}
+#p05-blocos-expansiveis .m-excerpt{display:block;margin-top:8px;line-height:1.6;overflow-wrap:anywhere;font-size:13px}
+#p05-blocos-expansiveis .m-group[open] .m-excerpt{display:none}
+#p05-blocos-expansiveis .m-group-body{padding:4px 20px 20px;background:var(--soft);border-radius:0 0 9px 9px}
+#p05-blocos-expansiveis .m-edited{display:block;margin-top:8px;color:var(--accent)}
+@container moment (max-width:500px){#p05-blocos-expansiveis .m-group>summary{padding:16px}#p05-blocos-expansiveis .m-group-body{padding:2px 14px 16px}}
+</style>
+<div class="viz-controls"><label class="form-check"><input class="form-check-input" id="m-mobile" type="checkbox"><span class="form-check-label">Largura de celular</span></label></div>
+<div class="m-frame"><div class="m-app">
+<header><span class="m-brand">LARMONIA</span><span>Prof(a) Marina <small>· Demonstração</small></span></header>
+<div class="m-shell"><nav aria-label="Referência de navegação"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span class="m-active"><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav>
+<main><small>Jornada do aluno · Momento Atual</small><h1>Revisar Momento Atual</h1><p class="m-muted">Revise a leitura da Jornada e ajuste apenas o que mudou.</p>
+<section class="m-profile"><span class="m-avatar" aria-hidden="true">HC</span><div><h2>Helena Costa</h2><small>Violino · Formação Musical · Prof(a) Marina</small><br><small id="m-version">Versão 1 · Revisado em 10 set 2026</small></div></section>
+<div id="m-edit">
+<details><summary><i data-lucide="notebook-pen" aria-hidden="true"></i><span>Consultar evidências recentes</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside"><small>Último registro · Aula individual · 10 set 2026</small><p>Helena retomou uma frase curta após ouvir o modelo e percebeu a mudança de corda com apoio.</p><small>Continuidade indicada na aula</small><p>Retomar os trechos explorados e observar quais apoios continuam necessários.</p></div></details>
+<form id="m-form" class="m-form">
+<details class="m-group"><summary><span><strong>Direção da Jornada</strong><small class="m-excerpt" data-preview="objetivo">Ganhar segurança para sustentar frases musicais com continuidade e participar das escolhas do próprio percurso.</small><small class="m-excerpt" data-preview="foco">Explorar as mudanças de cordas com escuta e organização dos gestos em trechos curtos.</small><small class="m-edited" hidden>Alterações neste bloco</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-group-body"><label class="m-field">Objetivo da Jornada<textarea name="objetivo" rows="3" required>Ganhar segurança para sustentar frases musicais com continuidade e participar das escolhas do próprio percurso.</textarea></label><label class="m-field">Foco atual<textarea name="foco" rows="2" required>Explorar as mudanças de cordas com escuta e organização dos gestos em trechos curtos.</textarea></label></div></details>
+<details class="m-group"><summary><span><strong>Trabalho em desenvolvimento</strong><small class="m-excerpt" data-preview="conteudos">Coordenação do arco, cordas soltas e pequenas melodias por imitação.</small><small class="m-excerpt" data-preview="estrategias">Ouvir, cantar e tocar. Alternar execução e observação, dando tempo para perceber diferenças e escolher o que deseja repetir.</small><small class="m-edited" hidden>Alterações neste bloco</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-group-body"><label class="m-field">Conteúdos e repertório<textarea name="conteudos" rows="2" required>Coordenação do arco, cordas soltas e pequenas melodias por imitação.</textarea></label><label class="m-field">Estratégias que favorecem a aprendizagem<textarea name="estrategias" rows="3" required>Ouvir, cantar e tocar. Alternar execução e observação, dando tempo para perceber diferenças e escolher o que deseja repetir.</textarea></label></div></details>
+<details class="m-group"><summary><span><strong>Continuidade</strong><small class="m-excerpt" data-preview="atencoes">Oferecer tempo para a tentativa, observar a tensão corporal e ajustar os apoios conforme as respostas da aluna.</small><small class="m-excerpt" data-preview="revisao">Próxima revisão · 23/09/2026</small><small class="m-edited" hidden>Alterações neste bloco</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-group-body"><label class="m-field">Atenções importantes para a condução<textarea name="atencoes" rows="3" required>Oferecer tempo para a tentativa, observar a tensão corporal e ajustar os apoios conforme as respostas da aluna.</textarea></label><label class="m-field">Próxima revisão<input name="revisao" type="date" value="2026-09-23" required></label></div></details>
+<div class="m-actions"><small id="m-draft" role="status">Nenhuma alteração nesta revisão.</small><button class="m-primary" type="submit">Revisar alterações</button></div>
+</form><p><small>O mapa de nivelamento é revisado separadamente.</small></p>
+</div>
+<section id="m-review" class="m-form" hidden><h2>Conferir revisão</h2><p class="m-muted" id="m-review-intro"></p><div id="m-changes"></div><div class="m-actions"><button id="m-back" type="button">Voltar à edição</button><button id="m-confirm" class="m-primary" type="button">Confirmar nova versão</button></div></section>
+<section id="m-success" class="m-form" hidden><h2>Revisão confirmada na prévia</h2><p id="m-success-message"></p><details><summary><span>Consultar histórico desta prévia</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="m-inside" id="m-history"></div></details><button id="m-again" type="button">Voltar ao Momento Atual</button></section>
+</main></div><footer><small>P-05 · Proposta visual · Dados fictícios · Alterações somente nesta prévia</small></footer>
+</div></div>
+<script>
+(()=>{function init(){const r=document.getElementById('p05-blocos-expansiveis');if(!r||r.dataset.ready)return;r.dataset.ready='1';const form=r.querySelector('#m-form'),fields=[...form.querySelectorAll('textarea,input')];let current=fields.map(f=>f.value),version=1,changes=[];const history=[];const panels=['m-edit','m-review','m-success'];function show(id){panels.forEach(p=>r.querySelector('#'+p).hidden=p!==id);}function diff(){return fields.map((f,i)=>({label:f.parentElement.firstChild.textContent,before:current[i],after:f.value,index:i})).filter(x=>x.before!==x.after);}function refresh(){changes=diff();r.querySelector('#m-draft').textContent=changes.length?changes.length+' campo(s) alterado(s) · Rascunho mantido nesta prévia.':'Nenhuma alteração nesta revisão.';}
+form.addEventListener('input',refresh);form.addEventListener('submit',e=>{e.preventDefault();changes=diff();r.querySelector('#m-review-intro').textContent=changes.length?'Confira somente os campos alterados. Os demais serão preservados.':'Você não alterou os campos. Confirme se esta leitura continua válida.';r.querySelector('#m-confirm').textContent=changes.length?'Confirmar nova versão':'Confirmar que o Momento Atual continua válido';const area=r.querySelector('#m-changes');area.replaceChildren();changes.forEach(c=>{const item=document.createElement('article');item.className='m-change';const h=document.createElement('h3');h.textContent=c.label;item.append(h);[['Antes',c.before],['Após a revisão',c.after]].forEach(([label,value])=>{const s=document.createElement('small');s.textContent=label;const p=document.createElement('p');p.textContent=value;item.append(s,p);});area.append(item);});show('m-review');});
+r.querySelector('#m-back').onclick=()=>show('m-edit');r.querySelector('#m-confirm').onclick=()=>{history.unshift({version,values:[...current],changed:changes.length>0});if(changes.length)version++;current=fields.map(f=>f.value);r.querySelector('#m-version').textContent='Versão '+version+' · Revisada nesta prévia';r.querySelector('#m-success-message').textContent=changes.length?'Nova versão registrada nesta demonstração. O conteúdo anterior está preservado no histórico abaixo.':'Validade do Momento Atual confirmada, sem criar uma nova versão do conteúdo.';const area=r.querySelector('#m-history');area.replaceChildren();history.forEach(entry=>{const d=document.createElement('details'),s=document.createElement('summary');s.textContent='Versão '+entry.version+(entry.changed?' · Antes da alteração':' · Validade confirmada');const body=document.createElement('div');body.className='m-inside';entry.values.forEach((v,i)=>{const label=document.createElement('small');label.textContent=fields[i].parentElement.firstChild.textContent;const p=document.createElement('p');p.textContent=v;body.append(label,p);});d.append(s,body);area.append(d);});refresh();show('m-success');};r.querySelector('#m-again').onclick=()=>show('m-edit');}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+<script>
+(()=>{function init(){const root=document.getElementById('p05-blocos-expansiveis');if(!root||root.dataset.blocksReady)return;root.dataset.blocksReady='1';const form=root.querySelector('#m-form');let baseline=Object.fromEntries([...form.querySelectorAll('textarea,input')].map(f=>[f.name,f.value]));function previews(){root.querySelectorAll('.m-group').forEach(group=>{let edited=false;group.querySelectorAll('textarea,input').forEach(f=>{const out=group.querySelector('[data-preview="'+f.name+'"]');const value=f.value.trim();if(out)out.textContent=f.type==='date'?'Próxima revisão · '+(value?value.split('-').reverse().join('/'):'Não informada'):value||'Campo não preenchido';if(f.value!==baseline[f.name])edited=true;});group.querySelector('.m-edited').hidden=!edited;});}form.addEventListener('input',previews);form.addEventListener('invalid',e=>{const group=e.target.closest('.m-group');if(group)group.open=true;},true);root.querySelector('#m-confirm').addEventListener('click',()=>{baseline=Object.fromEntries([...form.querySelectorAll('textarea,input')].map(f=>[f.name,f.value]));previews();});previews();}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+</div>

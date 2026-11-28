@@ -1,0 +1,233 @@
+{
+  "access.css": {
+    "cor_hex": 0,
+    "cor_rgb": 3,
+    "raio_literal": 1,
+    "sombra_literal": 2,
+    "fonte_literal": 16
+  },
+  "c01.css": {
+    "cor_hex": 0,
+    "cor_rgb": 12,
+    "raio_literal": 7,
+    "sombra_literal": 1,
+    "fonte_literal": 1
+  },
+  "c02-c03.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 2,
+    "sombra_literal": 0,
+    "fonte_literal": 21
+  },
+  "c04-c05.css": {
+    "cor_hex": 2,
+    "cor_rgb": 0,
+    "raio_literal": 5,
+    "sombra_literal": 1,
+    "fonte_literal": 12
+  },
+  "c06-c07.css": {
+    "cor_hex": 2,
+    "cor_rgb": 1,
+    "raio_literal": 1,
+    "sombra_literal": 1,
+    "fonte_literal": 6
+  },
+  "c08.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "c09.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "c10.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "c11.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 1,
+    "fonte_literal": 0
+  },
+  "c12.css": {
+    "cor_hex": 9,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 1
+  },
+  "c13.css": {
+    "cor_hex": 8,
+    "cor_rgb": 0,
+    "raio_literal": 1,
+    "sombra_literal": 0,
+    "fonte_literal": 2
+  },
+  "c14.css": {
+    "cor_hex": 10,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 1
+  },
+  "d01.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 4,
+    "fonte_literal": 0
+  },
+  "d02.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 6,
+    "fonte_literal": 0
+  },
+  "d03.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "d04.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 1,
+    "fonte_literal": 0
+  },
+  "ds-components.css": {
+    "cor_hex": 0,
+    "cor_rgb": 1,
+    "raio_literal": 2,
+    "sombra_literal": 1,
+    "fonte_literal": 5
+  },
+  "ds-foundation.css": {
+    "cor_hex": 7,
+    "cor_rgb": 6,
+    "raio_literal": 2,
+    "sombra_literal": 0,
+    "fonte_literal": 1
+  },
+  "ds-shell.css": {
+    "cor_hex": 0,
+    "cor_rgb": 3,
+    "raio_literal": 3,
+    "sombra_literal": 4,
+    "fonte_literal": 0
+  },
+  "orientation.css": {
+    "cor_hex": 3,
+    "cor_rgb": 0,
+    "raio_literal": 4,
+    "sombra_literal": 1,
+    "fonte_literal": 12
+  },
+  "p01.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 3,
+    "sombra_literal": 0,
+    "fonte_literal": 1
+  },
+  "p02.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 3,
+    "sombra_literal": 0,
+    "fonte_literal": 4
+  },
+  "p03.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 1,
+    "sombra_literal": 0,
+    "fonte_literal": 1
+  },
+  "p04-p06.css": {
+    "cor_hex": 1,
+    "cor_rgb": 1,
+    "raio_literal": 7,
+    "sombra_literal": 1,
+    "fonte_literal": 0
+  },
+  "p07-p09.css": {
+    "cor_hex": 1,
+    "cor_rgb": 1,
+    "raio_literal": 7,
+    "sombra_literal": 3,
+    "fonte_literal": 3
+  },
+  "p10-p12.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 4,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "p13-p15.css": {
+    "cor_hex": 2,
+    "cor_rgb": 0,
+    "raio_literal": 8,
+    "sombra_literal": 1,
+    "fonte_literal": 7
+  },
+  "p16-p19.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 5,
+    "sombra_literal": 2,
+    "fonte_literal": 6
+  },
+  "portal.css": {
+    "cor_hex": 84,
+    "cor_rgb": 0,
+    "raio_literal": 26,
+    "sombra_literal": 14,
+    "fonte_literal": 75
+  },
+  "records.css": {
+    "cor_hex": 8,
+    "cor_rgb": 0,
+    "raio_literal": 6,
+    "sombra_literal": 3,
+    "fonte_literal": 8
+  },
+  "screens.css": {
+    "cor_hex": 0,
+    "cor_rgb": 7,
+    "raio_literal": 13,
+    "sombra_literal": 28,
+    "fonte_literal": 43
+  },
+  "stitch.css": {
+    "cor_hex": 0,
+    "cor_rgb": 8,
+    "raio_literal": 1,
+    "sombra_literal": 24,
+    "fonte_literal": 35
+  },
+  "tokens.css": {
+    "cor_hex": 36,
+    "cor_rgb": 4,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  }
+}

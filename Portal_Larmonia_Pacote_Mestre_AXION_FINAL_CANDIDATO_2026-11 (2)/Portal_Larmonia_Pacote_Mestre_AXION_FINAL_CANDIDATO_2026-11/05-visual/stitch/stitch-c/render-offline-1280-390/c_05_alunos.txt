@@ -1,0 +1,99 @@
+Larmonia
+Coordenação Pedagógica
+notifications
+person
+Alunos
+
+Consulte alunos e suas Jornadas Musicais.
+
+music_note
+search
+Todos os núcleos
+expand_more
+Modalidade
+tune
+check
+Matrícula ativa
+ALUNO SELECIONADO
+Coordenação Pedagógica
+BL
+verified
+Beatriz Lima
+ID #4092
+
+2 Jornadas · Formação Musical
+
+sync_alt
+Dados administrativos
+Matrícula ativa · dados espelhados do Emusys
+Jornadas Musicais
+2 Jornadas Musicais
+piano
+Piano
+Ativa
+
+Formação Musical · Prof. Rafael Mendonça
+
+schedule
+4ª feira · 14h às 14h50 (Sala 03)
+Foco pedagógico atual
+
+“Desenvolver segurança e continuidade nas retomadas do repertório.”
+
+info
+1 orientação pedagógica
+Em acompanhamento pela coordenação (C-03)
+Ver Jornada institucional
+north_east
+record_voice_over
+Canto
+Ativa
+
+Formação Musical · Profª Clara Antunes
+
+schedule
+5ª feira · 16h às 16h50 (Estúdio de Voz)
+Foco pedagógico atual
+
+“Ampliação de tessitura média e apoio diafragmático.”
+
+check_circle
+Sem pendências ativas
+Ver Jornada institucional
+north_east
+Outros Alunos
+Troca rápida de vista
+SR
+Samuel Rocha
+Piano · 1 Jornada
+Ver aluno
+RM
+Ravi Martins
+Iniciação Musical IM3 · 1 Jornada
+Ver aluno
+CS
+Clara Sousa
+Canto · 1 Jornada
+Ver aluno
+LM
+Lucas Martins
+Bateria · 1 Jornada
+Ver aluno
+DM
+Davi Melo
+Piano · 1 Jornada
+Ver aluno
+cloud_done
+Dados administrativos espelhados do Emusys
+
+Dúvidas sobre o cadastro ou divergência de turmas? Informar Inconsistência (C-10)
+arrow_forward
+
+home
+Início
+assignment
+Central
+groups
+Alunos
+more_horiz
+Mais

@@ -1,0 +1,236 @@
+[
+  {
+    "rota": "professor/inicio/",
+    "largura": 1280,
+    "referencia": "1280x1150",
+    "candidata": "1280x1150",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/registro/?j=helena-v",
+    "largura": 1280,
+    "referencia": "1280x1757",
+    "candidata": "1280x1757",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/apoio/?j=helena-v",
+    "largura": 1280,
+    "referencia": "1280x1046",
+    "candidata": "1280x1046",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/nivelamento/?j=lia-t",
+    "largura": 1280,
+    "referencia": "1280x1553",
+    "candidata": "1280x1553",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/relatorio/?j=helena-v",
+    "largura": 1280,
+    "referencia": "1280x2093",
+    "candidata": "1280x2093",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/evolucao/?j=lia-t",
+    "largura": 1280,
+    "referencia": "1280x1352",
+    "candidata": "1280x1352",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/inicio/",
+    "largura": 1280,
+    "referencia": "1280x1330",
+    "candidata": "1280x1330",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/pedido/?j=helena-v",
+    "largura": 1280,
+    "referencia": "1280x800",
+    "candidata": "1280x800",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/relatorios/",
+    "largura": 1280,
+    "referencia": "1280x1699",
+    "candidata": "1280x1699",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/singular/",
+    "largura": 1280,
+    "referencia": "1280x827",
+    "candidata": "1280x827",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/transicoes/?j=helena-v",
+    "largura": 1280,
+    "referencia": "1280x2471",
+    "candidata": "1280x2471",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "direcao/d-01/",
+    "largura": 1280,
+    "referencia": "1280x2005",
+    "candidata": "1280x2005",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "direcao/d-02/",
+    "largura": 1280,
+    "referencia": "1280x821",
+    "candidata": "1280x821",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/inicio/",
+    "largura": 390,
+    "referencia": "390x1785",
+    "candidata": "390x1785",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/registro/?j=helena-v",
+    "largura": 390,
+    "referencia": "390x2312",
+    "candidata": "390x2312",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/apoio/?j=helena-v",
+    "largura": 390,
+    "referencia": "390x1554",
+    "candidata": "390x1554",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/nivelamento/?j=lia-t",
+    "largura": 390,
+    "referencia": "390x1617",
+    "candidata": "390x1617",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/relatorio/?j=helena-v",
+    "largura": 390,
+    "referencia": "390x2580",
+    "candidata": "390x2580",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "professor/evolucao/?j=lia-t",
+    "largura": 390,
+    "referencia": "390x1597",
+    "candidata": "390x1597",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/inicio/",
+    "largura": 390,
+    "referencia": "390x1726",
+    "candidata": "390x1726",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/pedido/?j=helena-v",
+    "largura": 390,
+    "referencia": "390x844",
+    "candidata": "390x844",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/relatorios/",
+    "largura": 390,
+    "referencia": "390x1859",
+    "candidata": "390x1859",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/singular/",
+    "largura": 390,
+    "referencia": "390x1225",
+    "candidata": "390x1225",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "coordenacao/transicoes/?j=helena-v",
+    "largura": 390,
+    "referencia": "390x3183",
+    "candidata": "390x3183",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "direcao/d-01/",
+    "largura": 390,
+    "referencia": "390x3247",
+    "candidata": "390x3247",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  },
+  {
+    "rota": "direcao/d-02/",
+    "largura": 390,
+    "referencia": "390x1185",
+    "candidata": "390x1185",
+    "pixelsDiferentes": 0,
+    "percentual": 0,
+    "aprovado": true
+  }
+]

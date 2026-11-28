@@ -1,0 +1,169 @@
+"use client";
+import {
+  useId,
+  useState,
+  useRef,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import { searchText } from "@/domain/collections";
+import { Button } from "@/components/atoms/button";
+type Common = { label: string; help?: string };
+export function Field({
+  label,
+  help,
+  ...props
+}: Common & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <label className="field" htmlFor={id}>
+      <span>{label}</span>
+      <input
+        id={id}
+        aria-describedby={help ? id + "-help" : undefined}
+        {...props}
+      />
+      {help && <small id={id + "-help"}>{help}</small>}
+    </label>
+  );
+}
+export function TextArea({
+  label,
+  help,
+  ...props
+}: Common & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <label className="field" htmlFor={id}>
+      <span>{label}</span>
+      <textarea
+        id={id}
+        rows={4}
+        aria-describedby={help ? id + "-help" : undefined}
+        {...props}
+      />
+      {help && <small id={id + "-help"}>{help}</small>}
+    </label>
+  );
+}
+export function Select({
+  label,
+  options,
+  help,
+  ...props
+}: Common &
+  SelectHTMLAttributes<HTMLSelectElement> & { options: readonly string[] }) {
+  const id = useId();
+  if (options.length > 15)
+    return (
+      <SearchSelect label={label} help={help} options={options} {...props} />
+    );
+  return (
+    <label className="field" htmlFor={id}>
+      <span>{label}</span>
+      <select id={id} {...props}>
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+      {help && <small>{help}</small>}
+    </label>
+  );
+}
+
+function SearchSelect({
+  label,
+  help,
+  options,
+  value,
+  onChange,
+  disabled,
+}: Common &
+  SelectHTMLAttributes<HTMLSelectElement> & { options: readonly string[] }) {
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const root = useRef<HTMLDetailsElement>(null);
+  const rows = options.filter((o) => searchText(o).includes(searchText(query)));
+  const pages = Math.max(1, Math.ceil(rows.length / 15));
+  const shown = Math.min(page, pages);
+  return (
+    <div className="field">
+      <span id={id}>{label}</span>
+      <details
+        ref={root}
+        className="search-select"
+        onToggle={(e) => {
+          if (e.currentTarget.open)
+            e.currentTarget.querySelector("input")?.focus();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && root.current) {
+            root.current.open = false;
+            root.current.querySelector("summary")?.focus();
+          }
+        }}
+      >
+        <summary
+          aria-label={label + ": " + String(value || "Selecionar")}
+          aria-disabled={disabled}
+          onClick={(e) => {
+            if (disabled) e.preventDefault();
+          }}
+        >
+          {String(value || "Selecionar")}
+        </summary>
+        <input
+          type="search"
+          aria-label={"Buscar em " + label}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Digite parte do nome"
+        />
+        <div className="picker-options">
+          {rows.slice((shown - 1) * 15, shown * 15).map((o) => (
+            <Button
+              key={o}
+              aria-pressed={value === o}
+              onClick={() => {
+                onChange?.({
+                  target: { value: o },
+                  currentTarget: { value: o },
+                } as ChangeEvent<HTMLSelectElement>);
+                if (root.current) {
+                  root.current.open = false;
+                  root.current.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              {o}
+            </Button>
+          ))}
+        </div>
+        <small role="status">
+          {rows.length} opções · página {shown} de {pages}
+        </small>
+        {pages > 1 && (
+          <div className="inline-actions">
+            <Button disabled={shown === 1} onClick={() => setPage(shown - 1)}>
+              Anterior
+            </Button>
+            <Button
+              disabled={shown === pages}
+              onClick={() => setPage(shown + 1)}
+            >
+              Próxima
+            </Button>
+          </div>
+        )}
+        {!rows.length && <p>Nenhum resultado.</p>}
+      </details>
+      {help && <small>{help}</small>}
+    </div>
+  );
+}

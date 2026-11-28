@@ -1,0 +1,214 @@
+L
+Larmonia
+COORDENAÇÃO
+ROTINA PEDAGÓGICA
+grid_view
+Visão Geral
+assignment_turned_in
+Central de Acompanhamento
+supervisor_account
+Professores
+groups
+Alunos
+CICLOS E PROCESSOS
+sync
+Ciclos Pedagógicos
+assignment
+Relatórios Semestrais
+alt_route
+Nivelamento MIL
+psychology
+Experiências
+warning_amber
+Inconsistências
+EXPANSÃO DA JORNADA
+flare
+Núcleo Singular
+music_note
+Recital
+forum
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+2º semestre · 2026
+help_outline
+Suporte
+search
+notifications
+Profª Helena Rocha
+Coordenação Pedagógica
+person
+ROTINA PEDAGÓGICA
+·
+C-05
+Alunos
+
+Consulte alunos e suas Jornadas Musicais de forma independente e integrada.
+
+calendar_view_week
+42 alunos ativos
+•
+58 jornadas no semestre
+search
+Todos os núcleos
+Kids
+Base Musical
+Formação Musical
+Singular
+keyboard_arrow_down
+Todas as modalidades
+Piano
+Canto
+Violão
+Bateria
+Teclado
+Iniciação Musical
+keyboard_arrow_down
+Matrícula: Ativa
+Matrícula: Trancada
+Matrícula: Concluída
+sync_alt
+Nome (A–Z)
+Nº de Jornadas
+Com Orientação
+sort
+ALUNOS CADASTRADOS
+Exibindo 6 de 42
+BL
+Beatriz Lima
+2 Jornadas Musicais
+check
+SELECIONADA
+library_music
+Piano · Canto (Núcleo Formação Musical)
+flag
+1 orientação em acompanhamento (C-03)
+SR
+Samuel Rocha
+1 Jornada
+Ver aluno
+piano
+Piano · Núcleo Formação Musical
+school
+Prof. Rafael Mendonça
+RM
+Ravi Martins
+1 Jornada
+Ver aluno
+toys
+Iniciação Musical (IM3) · Núcleo Kids
+school
+Profª Juliana Barros
+CS
+Clara Sousa
+1 Jornada
+Ver aluno
+mic
+Canto · Núcleo Formação Musical
+school
+Profª Clara Antunes
+LM
+Lucas Martins
+1 Jornada
+Ver aluno
+graphic_eq
+Bateria · Núcleo Formação Musical
+school
+Prof. Aderson Silva
+history_edu
+Relatório semestral em revisão
+DM
+Piano · Base Musical
+1 Jornada
+Ver aluno
+piano
+Piano · Base Musical
+school
+Prof. Rafael Mendonça
+BL
+Beatriz Lima
+alt_route
+2 Jornadas Ativas
+check_circle
+Matrícula Ativa (Emusys)
+Núcleo Formação Musical
+sync
+Espelhado do Emusys
+info
+RESUMO DO ALUNO
+
+Possui 2 Jornadas Musicais ativas · Núcleo Formação Musical · Matrícula ativa com dados espelhados do Emusys.
+
+Jornadas Musicais
+2
+lock_reset
+Cada Jornada mantém seu próprio plano e percurso pedagógico.
+piano
+Piano — Aula Individual
+Matrícula ativa
+Núcleo Formação Musical
+person
+Prof. Rafael Mendonça
+•
+schedule
+4ª feira, 14:00
+OBJETIVO ATUAL
+
+Desenvolver segurança e continuidade nas retomadas do repertório (Sonatina Op. 36).
+
+FOCO PEDAGÓGICO ATUAL
+
+Organização rítmica dos compassos 12 a 16 e retomada com autonomia de pulso.
+
+assignment_late
+1 orientação pedagógica vigente nesta jornada
+Encaminhada para alinhamento com Prof. Rafael
+CONSULTAR EM C-03
+arrow_forward
+music_note
+Experiência vinculada: Recital Larmonia 2026 · Repertório aprovado pela Coordenação
+Ver Jornada institucional
+north_east
+alt_route
+Consultar Mapa de Nivelamento (P-08)
+Perfil Coordenação Pedagógica
+mic
+Canto & Expressão Vocal
+Matrícula ativa
+Núcleo Formação Musical
+person
+Profª Clara Antunes
+•
+schedule
+5ª feira, 16:00
+OBJETIVO ATUAL
+
+Ampliação de tessitura média e sustentação de frase no repertório popular brasileiro.
+
+FOCO PEDAGÓGICO ATUAL
+
+Apoio diafragmático e precisão de afinação em intervalos harmônicos de terça.
+
+check_circle_outline
+Sem pendências pedagógicas ativas para esta Jornada.
+Ver Jornada institucional
+north_east
+alt_route
+Consultar Mapa de Nivelamento (P-08)
+Perfil Coordenação Pedagógica
+assignment_turned_in
+Acompanhamentos e Orientações Vigentes
+CENTRAL DE ACOMPANHAMENTO
+ORIENTAÇÃO PEDAGÓGICA
+•
+PIANO (PROF. RAFAEL MENDONÇA)
+
+Tema: Exercícios de respiração de antecipação e pulso corporal pré-ataque.
+
+Prazo de alinhamento com a Coordenação: 30 de setembro de 2026
+Consultar na Central C-03
+launch
+verified_user
+Identificou alguma divergência de turma ou cadastro sincronizado com o Emusys?
+Informar Inconsistência (C-10)
+arrow_forward

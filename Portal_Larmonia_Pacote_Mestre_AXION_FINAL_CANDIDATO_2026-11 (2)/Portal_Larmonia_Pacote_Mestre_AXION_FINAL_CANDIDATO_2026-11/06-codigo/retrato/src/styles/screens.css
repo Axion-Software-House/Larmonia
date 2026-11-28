@@ -1,0 +1,1766 @@
+/* Composições por tela no padrão Stitch. Só aparência e disposição. */
+
+/* =========================================================
+   P-01 · Início do professor
+   ========================================================= */
+.home-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.next-action {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 12px 28px -12px rgba(59, 92, 148, 0.55);
+}
+.next-action.calm {
+  background: var(--primary-container);
+}
+.next-action-tag {
+  padding: 0.25rem 0.875rem;
+  border-radius: var(--radius-full);
+  background: var(--on-primary-fixed-variant);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.next-action h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin-top: 0.25rem;
+}
+.next-action p {
+  font-size: 1.0625rem;
+  opacity: 0.92;
+  max-width: 34rem;
+}
+.next-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  position: relative;
+  z-index: 1;
+}
+.button.on-primary {
+  background: var(--surface-lowest);
+  color: var(--primary);
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+.button.on-primary:hover {
+  background: var(--primary-fixed);
+}
+.button.on-primary-outline {
+  color: var(--on-primary);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: transparent;
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+}
+.button.on-primary-outline:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.next-action:focus-within .button:focus-visible {
+  outline-color: var(--secondary-container);
+}
+.next-action-art {
+  position: absolute;
+  right: -1.5rem;
+  top: -1rem;
+  width: 11rem !important;
+  height: 11rem !important;
+  opacity: 0.12;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.stat-tiles {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.stat-tile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  color: var(--on-surface);
+  transition:
+    box-shadow var(--duration-fast),
+    transform var(--duration-fast);
+}
+.stat-tile:hover {
+  box-shadow: var(--depth-2);
+  transform: translateY(-1px);
+}
+.stat-tile small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--on-surface-variant);
+}
+.stat-tile strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.stat-tile .icon-chip {
+  width: 3rem;
+  height: 3rem;
+}
+
+.home-grid {
+  gap: 1.5rem;
+}
+.attention-panel {
+  background: var(--surface-lowest);
+  border-color: var(--line);
+}
+.attention-panel .section-head h2 svg {
+  color: var(--error);
+}
+.attention-blocks {
+  gap: 0.75rem;
+}
+.attention-block {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 76px;
+  padding: 0.875rem 1rem;
+  background: var(--surface-lowest);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--secondary-container);
+  border-radius: var(--radius-md);
+  box-shadow: var(--depth-1);
+}
+.attention-block.is-guidance {
+  border-left-color: var(--primary-container);
+}
+.attention-block:hover {
+  background: var(--surface-lowest);
+  border-color: var(--line);
+  border-left-color: var(--secondary);
+  box-shadow: var(--depth-2);
+}
+.attention-block.is-guidance:hover {
+  border-left-color: var(--primary);
+}
+.attention-block .icon-chip {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
+.attention-block > svg {
+  color: var(--on-surface-variant);
+}
+.attention-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+}
+
+/* =========================================================
+   P-02 · Meus alunos
+   ========================================================= */
+.roster-metrics {
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.roster-metrics > div,
+.roster-metrics > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 1rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  padding: 1.125rem 1.25rem;
+  color: var(--on-surface);
+}
+.roster-metrics > a {
+  background: var(--surface-lowest);
+  border-color: var(--line);
+  transition: box-shadow var(--duration-fast);
+}
+.roster-metrics > a:hover {
+  box-shadow: var(--depth-2);
+}
+.roster-metrics .icon-chip {
+  grid-row: 1 / 3;
+  width: 3rem;
+  height: 3rem;
+}
+.roster-metrics .metric-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--on-surface-variant);
+  margin: 0;
+  align-self: end;
+}
+.roster-metrics strong {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 800;
+  align-self: start;
+  font-variant-numeric: tabular-nums;
+}
+.roster-metrics span {
+  margin: 0;
+}
+.metrics.roster-metrics > * {
+  border-right: 1px solid var(--line);
+}
+
+/* Filtros como barra única */
+.filter-grid {
+  padding: 1rem;
+  margin: 0 -0.25rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  gap: 0.875rem;
+}
+.filter-grid .field {
+  margin: 0;
+}
+.filter-grid .field > span {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.result-count {
+  font-weight: 600;
+}
+.day-group > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.day-group > h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.roster-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.roster-entry {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  transition: box-shadow var(--duration-fast);
+}
+.roster-entry:hover {
+  box-shadow: var(--depth-2);
+}
+.roster-entry[data-state="Cancelada"] {
+  background: var(--surface-low);
+}
+.roster-entry-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  padding: 1.25rem;
+  align-items: start;
+}
+.roster-entry-head > a {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0.5rem 0 0;
+}
+.roster-avatar {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--primary-fixed);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.roster-entry[data-state="Cancelada"] .roster-avatar {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.roster-entry-head h4 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.roster-entry-head p {
+  margin: 0.125rem 0 0.5rem;
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+}
+.roster-entry-head time {
+  color: inherit;
+  font-weight: 800;
+}
+.roster-members {
+  background: var(--surface-low);
+  border-top: 1px solid var(--line);
+  padding: 0.25rem 1.25rem;
+}
+.roster-members > div {
+  padding: 0.625rem 0;
+}
+.roster-members > div + div {
+  border-top: 1px solid var(--line);
+}
+.roster-members span {
+  font-weight: 600;
+}
+
+/* =========================================================
+   P-03 · Jornada do aluno
+   ========================================================= */
+.journey-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.journey-grid > * {
+  margin: 0;
+  min-width: 0;
+}
+.journey-grid .identity {
+  margin: 0;
+}
+.journey-latest {
+  border: 1px solid var(--primary-fixed);
+  background: var(--soft-blue);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 1.5rem;
+}
+.journey-latest .eyebrow {
+  color: var(--primary);
+}
+.journey-latest h2 {
+  font-size: 1.375rem;
+  margin: 0.5rem 0;
+}
+.journey-latest p {
+  color: var(--on-surface-variant);
+}
+.journey-latest .text-link {
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--primary-fixed);
+  width: 100%;
+  text-transform: none;
+}
+.journey-side {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.journey-side .surface {
+  margin: 0;
+}
+.journey-action-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+.journey-action-tile {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  box-shadow: var(--depth-1);
+}
+.journey-action-tile > span:not(.icon-chip) {
+  flex: 1;
+  min-width: 0;
+}
+.journey-action-tile > span.icon-chip {
+  flex: none;
+  width: 2.75rem;
+}
+.journey-action-tile strong {
+  font-size: 1rem;
+}
+.journey-action-tile small {
+  margin-top: 0.125rem;
+  color: var(--on-surface-variant);
+}
+.journey-action-tile > svg:last-child {
+  margin: 0;
+  align-self: center;
+  color: var(--on-surface-variant);
+}
+.journey-action-tile:hover {
+  border-color: var(--primary-fixed-dim);
+  box-shadow: var(--depth-2);
+}
+.journey-action-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.journey-action-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.journey-action-primary small,
+.journey-action-primary > svg:last-child {
+  color: rgba(255, 255, 255, 0.86);
+}
+.journey-action-primary .icon-chip {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--on-primary);
+}
+.journey-action-primary:hover {
+  background: var(--on-primary-fixed-variant);
+  border-color: var(--on-primary-fixed-variant);
+}
+.journey-grid .disclosure {
+  margin: 0;
+}
+.journey-grid .admin-link {
+  padding-top: 0.5rem;
+}
+@media (min-width: 1100px) {
+  .journey-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-auto-flow: row dense;
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+  }
+  .journey-grid > * {
+    grid-column: 1;
+  }
+  .journey-grid > .identity {
+    grid-column: 1 / -1;
+  }
+  .journey-grid > .journey-side {
+    grid-column: 2;
+    grid-row: 2 / span 8;
+    position: sticky;
+    top: 88px;
+  }
+}
+
+/* =========================================================
+   P-04 · Registrar aula (formulários de registro)
+   ========================================================= */
+.context-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.chip svg {
+  color: var(--primary);
+}
+.record-form {
+  gap: 1.25rem;
+}
+.record-fieldset textarea {
+  min-height: 8.5rem;
+}
+html:has(.record-form > .form-actions) {
+  scroll-padding-bottom: 8rem;
+}
+.record-form > .form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -0.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-lowest) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 -6px 20px rgba(26, 27, 31, 0.06);
+}
+.record-form > .form-actions .button.primary {
+  min-height: 52px;
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+}
+.draft-status svg {
+  color: var(--success);
+}
+.draft-status.is-error,
+.draft-status.is-error svg {
+  color: var(--error);
+}
+
+/* =========================================================
+   C-03 · Análise do pedido
+   ========================================================= */
+.request-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem 1rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+}
+.request-person .identity {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+.request-person .inline-actions {
+  gap: 0.5rem;
+}
+.request-person .inline-actions a {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--outline-variant);
+  font-size: 0.875rem;
+}
+.request-person .inline-actions a:hover {
+  background: var(--soft-blue);
+}
+.request-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--secondary-fixed);
+  border-radius: var(--radius-md);
+  background: var(--attention);
+}
+.request-summary > * {
+  grid-column: 2;
+}
+.request-summary > .request-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 3rem;
+  height: 3rem;
+}
+.request-summary .eyebrow {
+  color: var(--secondary);
+}
+.request-summary h2 {
+  font-size: 1.5rem;
+  margin: 0.125rem 0 0.75rem;
+}
+.request-summary > small {
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+.decision-layout {
+  gap: 1.5rem;
+}
+.decision-panel {
+  border-top: 0;
+  box-shadow: var(--depth-2);
+}
+/* Só acompanha a rolagem quando cabe inteiro na tela (evita esconder o botão). */
+@media (min-width: 1101px) and (min-height: 860px) {
+  .decision-panel {
+    position: sticky;
+    top: 88px;
+  }
+}
+.decision-panel .section-head h2 svg {
+  color: var(--primary);
+}
+.decision-panel .form-actions {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+/* =========================================================
+   Responsivo
+   ========================================================= */
+@media (max-width: 1100px) {
+  .home-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 850px) {
+  .roster-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .home-overview {
+    gap: 1rem;
+  }
+  .next-action {
+    padding: 1.5rem;
+  }
+  .next-action-buttons,
+  .next-action-buttons .button {
+    width: 100%;
+  }
+  .stat-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    order: -1;
+  }
+  .stat-tile {
+    padding: 0.375rem 0.875rem 0.375rem 0.375rem;
+    border-radius: var(--radius-full);
+    gap: 0.5rem;
+  }
+  .stat-tile > span:last-child {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 0.375rem;
+  }
+  .stat-tile .icon-chip {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+  }
+  .stat-tile .icon-chip svg {
+    width: 16px;
+    height: 16px;
+  }
+  .stat-tile strong {
+    font-size: 1rem;
+  }
+  .stat-tile small {
+    font-size: 0.8125rem;
+    color: var(--on-surface-variant);
+  }
+  .home-overview {
+    display: flex;
+    flex-direction: column;
+  }
+  .roster-metrics > div,
+  .roster-metrics > a {
+    padding: 0.875rem;
+    column-gap: 0.75rem;
+  }
+  .roster-metrics .icon-chip {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .roster-metrics strong {
+    font-size: 1.375rem;
+  }
+  .filter-grid {
+    margin: 0 0 1rem;
+    padding: 0.875rem;
+  }
+  html:has(.record-form > .form-actions) {
+    scroll-padding-bottom: 10rem;
+  }
+  .record-form > .form-actions {
+    position: sticky;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    margin: 0 -0.5rem;
+    padding: 0.75rem;
+  }
+  .record-form > .form-actions .button.primary {
+    width: 100%;
+  }
+  .draft-status {
+    justify-content: center;
+  }
+  .request-person {
+    padding: 1rem;
+  }
+  .request-summary {
+    padding: 1.125rem;
+  }
+  .request-summary h2 {
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 620px) {
+  .mural-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mural-tile summary,
+  .mural-tile.training,
+  .mural-tile[open] > summary {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    min-height: 0;
+    column-gap: 0.875rem;
+    row-gap: 0.125rem;
+    align-items: center;
+    padding: 1rem;
+  }
+  .mural-tile svg,
+  .mural-tile[open] > summary svg {
+    grid-row: 1 / 3;
+  }
+  .mural-tile small,
+  .mural-tile[open] > summary small {
+    grid-column: 2;
+  }
+  .mural-tile summary > span,
+  .mural-tile.training > span {
+    margin-top: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-tile:hover {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   Linha do tempo da jornada (padrão Stitch J03)
+   ========================================================= */
+.journey-timeline {
+  border-left: 2px solid var(--line);
+  padding-left: 1.25rem;
+  margin: 1rem 0 1rem 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.timeline-entry {
+  padding-bottom: 1rem;
+}
+.timeline-entry:before {
+  left: -1.72rem;
+  top: 0.35rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--primary);
+  border: 3px solid var(--surface-lowest);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.timeline-entry[data-type="Apoios"]:before,
+.timeline-entry[data-type="Nivelamento"]:before {
+  background: var(--secondary);
+}
+.timeline-entry[data-type="Experiências"]:before {
+  background: var(--tertiary);
+}
+.timeline-entry[data-type="Evolução individual"]:before {
+  background: var(--success);
+}
+.timeline-entry > small {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.timeline-type {
+  padding: 0.0625rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.timeline-entry .disclosure {
+  margin: 0;
+}
+.timeline-entry .disclosure .icon-chip {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* =========================================================
+   Estados: vazio, carregamento e erro (padrão Stitch S01–S03)
+   ========================================================= */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+  padding: 2rem 1.25rem;
+}
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--surface-lowest);
+  color: var(--primary);
+  box-shadow: var(--depth-1);
+}
+.empty-text {
+  max-width: 36rem;
+}
+.page-loading {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.page-loading-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--on-surface-variant);
+  font-weight: 700;
+}
+.page-loading-spinner {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  border: 2.5px solid var(--primary-fixed);
+  border-top-color: var(--primary);
+  animation: lm-spin 0.9s linear infinite;
+}
+.skeleton {
+  display: grid;
+  gap: 0.875rem;
+}
+.sk {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-container) 0%, var(--surface-low) 50%, var(--surface-container) 100%);
+  background-size: 200% 100%;
+  animation: lm-shimmer 1.4s ease-in-out infinite;
+}
+.sk-title {
+  width: min(22rem, 70%);
+  height: 2rem;
+}
+.sk-line {
+  width: min(32rem, 90%);
+  height: 1rem;
+}
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.sk-card {
+  height: 6.5rem;
+  border-radius: var(--radius-md);
+}
+.sk-block {
+  height: 14rem;
+  border-radius: var(--radius-md);
+}
+@keyframes lm-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes lm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.startup {
+  max-width: none;
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  background: var(--surface-page);
+}
+.startup-error {
+  max-width: 34rem;
+  margin: 10vh auto;
+  min-height: 0;
+  padding: 2.5rem 2rem;
+  justify-items: center;
+  text-align: center;
+  gap: 1rem;
+  background: var(--surface-lowest);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--depth-2);
+}
+.startup-error p {
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+.startup-icon {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--error-container);
+  color: var(--error);
+}
+
+/* =========================================================
+   Celular: cabeçalho compacto, Voltar maior, barra de salvar em uma linha
+   ========================================================= */
+.breadcrumb .button {
+  min-height: 44px;
+}
+@media (max-width: 850px) {
+  .main-content {
+    padding-top: 0.5rem;
+  }
+  .preview-note summary {
+    min-height: 32px;
+    font-size: 0.75rem;
+  }
+  .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .page-heading .breadcrumb {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .page-heading .breadcrumb > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .page-heading .breadcrumb .button {
+    margin-left: -0.5rem;
+  }
+  .page-heading .screen-reference {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .page-heading h1 {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .page-intro {
+    margin: -0.25rem 0 1rem;
+    font-size: 1rem;
+  }
+  .mobile-nav {
+    transition: transform var(--duration-normal) var(--ease);
+  }
+  /* Enquanto a pessoa digita num registro, a navegação inferior sai de cena. */
+  .portal-shell:has(.record-form :is(input, textarea, select):focus) .mobile-nav {
+    transform: translateY(110%);
+  }
+  .portal-shell:has(.record-form :is(input, textarea, select):focus) .record-form > .form-actions {
+    bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (max-width: 620px) {
+  .record-form > .form-actions {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+  }
+  .record-form > .form-actions .button.primary {
+    order: 2;
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0.625rem 1.25rem;
+  }
+  .record-form > .form-actions .draft-status {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  .sk-grid {
+    grid-template-columns: 1fr;
+  }
+  .sk-card:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk,
+  .page-loading-spinner {
+    animation: none;
+  }
+}
+.disclosure-body > small {
+  display: block;
+  margin: 0.75rem 0 0.5rem;
+}
+
+/* =========================================================
+   P-19 · Planejar aula
+   ========================================================= */
+.plan-picker {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.plan-picker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.plan-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-lowest);
+  font-size: 0.875rem;
+}
+.plan-chip[aria-current="page"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.plan-note {
+  margin-bottom: 1.25rem;
+}
+.plan-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.plan-base {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--primary-fixed);
+  border-radius: var(--radius-md);
+  background: var(--soft-blue);
+  position: sticky;
+  top: 88px;
+}
+.plan-base > h2 {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.plan-base section {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--primary-fixed);
+}
+.plan-base section:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.plan-base h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.plan-base h3 .icon-chip {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+}
+.plan-base dl {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.plan-base dt {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  margin-top: 0.375rem;
+}
+.plan-base dd {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.plan-base ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9375rem;
+}
+.plan-base p {
+  font-size: 0.9375rem;
+}
+.plan-main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.plan-main .disclosure {
+  margin: 0;
+}
+.plan-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.next-plan .section-head {
+  margin-bottom: 0.75rem;
+}
+.next-plan .section-head h2 {
+  font-size: 1rem;
+}
+.next-plan-when {
+  font-weight: 700;
+}
+.next-plan-objective {
+  margin: 0.5rem 0 1rem;
+  color: var(--on-surface-variant);
+}
+.next-plan .button {
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-base {
+    position: static;
+  }
+}
+
+/* =========================================================
+   Listas (Collection) como grade de cartões — padrão Stitch C03
+   ========================================================= */
+.collection-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  align-items: stretch;
+}
+.collection-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-auto-rows: auto;
+  align-content: start;
+  gap: 0.25rem 0.875rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary-container);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  transition: box-shadow var(--duration-fast), transform var(--duration-fast);
+}
+.collection-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.collection-row:hover {
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-2);
+}
+.collection-row[data-tone="amber"] {
+  border-left-color: var(--secondary-container);
+}
+.collection-row[data-tone="red"] {
+  border-left-color: var(--error);
+}
+.collection-row[data-tone="green"] {
+  border-left-color: var(--success);
+}
+.collection-row[data-tone="neutral"] {
+  border-left-color: var(--outline-variant);
+}
+.collection-row > .row-media {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--primary-fixed);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 1rem;
+}
+.collection-row[data-tone="amber"] > .row-media {
+  background: var(--secondary-fixed);
+  color: var(--secondary);
+}
+.collection-row[data-tone="red"] > .row-media {
+  background: var(--error-container);
+  color: var(--error);
+}
+.collection-row[data-tone="green"] > .row-media {
+  background: var(--success-container);
+  color: var(--success);
+}
+.collection-row[data-tone="neutral"] > .row-media {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+/* Conteúdo principal ao lado do avatar; sem avatar ocupa a largura. */
+.collection-row > div:not(.row-media),
+.collection-row > p,
+.collection-row > h2,
+.collection-row > h3 {
+  grid-column: 2 / 3;
+  min-width: 0;
+  margin: 0;
+}
+.collection-row:not(:has(> .row-media)) > div,
+.collection-row:not(:has(> .row-media)) > p {
+  grid-column: 1 / 3;
+}
+.collection-row > .badge {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin-top: 0.375rem;
+}
+.collection-row:not(:has(> .row-media)) > .badge {
+  grid-column: 1 / -1;
+}
+.collection-row h2,
+.collection-row h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.collection-row p {
+  color: var(--on-surface-variant);
+  font-size: 0.9375rem;
+}
+.collection-row > p {
+  font-size: 0.875rem;
+}
+.collection-row small {
+  color: var(--on-surface-variant);
+}
+/* Ações do cartão: linha inteira, na base. */
+.collection-row > a,
+.collection-row > .button,
+.collection-row > button,
+.collection-row > .inline-actions {
+  grid-column: 1 / -1;
+  margin-top: 0.75rem;
+  justify-self: stretch;
+  justify-content: center;
+  width: 100%;
+}
+.collection-row > a:not(.button) {
+  min-height: 44px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+.collection-row > a:not(.button):hover {
+  background: var(--soft-blue);
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  .collection-row {
+    display: grid;
+    padding: 1rem;
+  }
+  .collection-row > .badge {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.25rem;
+  }
+}
+
+/* =========================================================
+   C-01 · Visão geral da coordenação — padrão Stitch C01
+   ========================================================= */
+.coord-metrics > a,
+.coord-metrics > div {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: center;
+}
+.coord-metrics .icon-chip {
+  grid-row: 1 / 3;
+  width: 3rem;
+  height: 3rem;
+}
+.coord-metrics strong {
+  order: 2;
+}
+.coord-metrics span:not(.icon-chip) {
+  margin: 0 !important;
+  font-size: 0.875rem;
+}
+.coord-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.coord-home > .surface {
+  margin: 0;
+}
+.coord-home .list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.625rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--secondary-container);
+  border-radius: var(--radius-md);
+}
+.coord-home .list-row .icon-chip {
+  border-radius: 50%;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.quick-actions .module-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.quick-actions .module-grid a {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  gap: 0.625rem;
+  min-height: 112px;
+}
+.quick-actions .module-grid a::after {
+  content: none;
+}
+.quick-actions .module-grid .icon-chip {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@media (max-width: 1100px) {
+  .coord-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .coord-metrics > a,
+  .coord-metrics > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coord-metrics .icon-chip {
+    grid-row: auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .quick-actions .module-grid a {
+    min-height: 96px;
+    font-size: 0.875rem;
+  }
+}
+
+/* =========================================================
+   C-02 · Central de pedidos — cartões do padrão Stitch C04
+   ========================================================= */
+.queue-table {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  display: grid;
+  gap: 0.75rem;
+}
+.queue-header {
+  border-radius: var(--radius-sm);
+}
+.queue-row {
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary-container);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+}
+.queue-row + .queue-row {
+  border-top: 1px solid var(--line);
+}
+.queue-row[data-priority="Urgente"] {
+  border-left-color: var(--error);
+}
+.queue-row[data-priority="Alta"] {
+  border-left-color: var(--secondary-container);
+}
+.queue-row > .row-media {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--primary-fixed);
+  color: var(--primary);
+  font-weight: 800;
+}
+.queue-header {
+  grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+}
+.queue-header::before {
+  content: "";
+  width: 2.75rem;
+}
+@media (max-width: 1150px) {
+  .queue-row {
+    grid-template-columns: auto 1.5fr 1fr 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .queue-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .queue-row > div,
+  .queue-row > .button {
+    grid-column: 2;
+  }
+  .queue-row > .row-media {
+    grid-row: 1 / span 2;
+  }
+}
+
+/* =========================================================
+   Detalhe de jornada na coordenação (C-05, C-07, C-08, C-11, C-14)
+   ========================================================= */
+.directory-context {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.directory-context .field {
+  margin: 0;
+  min-width: min(100%, 360px);
+}
+.coord-journey-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+.coord-journey-actions a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+.coord-journey-actions a:hover {
+  box-shadow: var(--depth-2);
+  border-color: var(--primary-fixed-dim);
+  text-decoration: none;
+}
+.coord-journey-actions .icon-chip {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* =========================================================
+   Relatório: etapas (padrão Stitch J07)
+   ========================================================= */
+.report-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 1.25rem 1.25rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
+  list-style: none;
+  counter-reset: none;
+}
+.report-steps li {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+}
+.report-steps li::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--outline-variant);
+  z-index: 0;
+}
+.report-steps li:first-child::before {
+  content: none;
+}
+.report-steps li.done::before,
+.report-steps li.current::before {
+  background: var(--primary);
+}
+.report-steps .step-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+.report-steps li.done .step-dot {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.report-steps li.current .step-dot {
+  background: var(--primary-fixed);
+  color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary);
+}
+.report-steps li.current.alert .step-dot {
+  background: var(--error-container);
+  color: var(--error);
+  box-shadow: 0 0 0 3px var(--error);
+}
+.report-steps li.current {
+  color: var(--on-surface);
+}
+.report-steps li.current.alert {
+  color: var(--error);
+}
+.queue-tabs .button[aria-pressed="true"],
+.queue-tabs .button[aria-pressed="true"]:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+/* =========================================================
+   Cabeçalho de tela (padrão Stitch): ícone + título + finalidade
+   ========================================================= */
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+.page-icon {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-md);
+  flex: none;
+}
+.page-title-text {
+  min-width: 0;
+}
+.page-purpose {
+  margin: 0.25rem 0 0;
+  color: var(--on-surface-variant);
+  font-size: 1rem;
+  max-width: 60ch;
+}
+.page-heading .screen-reference {
+  margin-top: 0.75rem;
+}
+@media (max-width: 850px) {
+  .page-title-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 0.75rem;
+  }
+  .page-heading .page-title-row h1 {
+    grid-row: auto;
+  }
+  .page-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .page-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .page-purpose {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+}
+
+/* =========================================================
+   Linhas de lista dentro de seções (Formação, Direção, Técnica…)
+   ========================================================= */
+.surface > .list-row {
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  transition: box-shadow var(--duration-fast), border-color var(--duration-fast);
+}
+.surface > .list-row:last-child {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0;
+}
+.surface > .list-row:hover {
+  box-shadow: var(--depth-2);
+  border-color: var(--primary-fixed-dim);
+}
+.surface > .list-row strong {
+  display: block;
+  font-weight: 700;
+}
+.surface > .list-row > a {
+  flex: none;
+  min-height: 40px;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  font-size: 0.875rem;
+}
+.surface > .list-row > a:hover {
+  background: var(--soft-blue);
+  text-decoration: none;
+}
+
+/* Trilha formativa (F-06) como sequência de etapas */
+.trail {
+  counter-reset: none;
+}
+.trail > .list-row {
+  position: relative;
+  margin-left: 2.75rem;
+}
+.trail > .list-row::before {
+  content: "";
+  position: absolute;
+  left: -2.1rem;
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -0.625rem;
+  border-radius: 50%;
+  background: var(--primary-fixed);
+  box-shadow: 0 0 0 3px var(--surface-lowest), 0 0 0 5px var(--primary-fixed-dim);
+}
+.trail > .list-row::after {
+  content: "";
+  position: absolute;
+  left: -1.55rem;
+  top: calc(50% + 0.9rem);
+  width: 2px;
+  height: calc(100% - 1rem);
+  background: var(--outline-variant);
+}
+.trail > .list-row:last-child::after {
+  content: none;
+}
+
+/* Histórico formativo (F-03): cada oferta em cartão com indicadores lado a lado */
+.formation-record {
+  padding: 1rem 1.125rem !important;
+  margin-top: 0.75rem;
+  border: 1px solid var(--line) !important;
+  border-left: 4px solid var(--tertiary-container) !important;
+  border-radius: var(--radius-md);
+}
+.formation-record dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+.formation-record dl > dt {
+  grid-row: 1;
+  margin: 0;
+}
+.formation-record dl > dd {
+  grid-row: 2;
+  font-weight: 700;
+}
+@media (max-width: 620px) {
+  .formation-record dl {
+    grid-template-columns: 1fr;
+  }
+  .formation-record dl > dt,
+  .formation-record dl > dd {
+    grid-row: auto;
+  }
+  .trail > .list-row {
+    margin-left: 2.25rem;
+  }
+}

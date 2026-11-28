@@ -1,0 +1,337 @@
+/* C-12 · Recital Larmonia. Escopo `.lt-*`, sobre `.lr-*`, `.lk-*`, `.lx-*`,
+   `.lg-pairs` e `.ln-box-label`, sem alterá-los. */
+
+.lt-page .lr-hero {
+  align-items: flex-end;
+}
+.lt-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+.lt-hero-actions .lr-btn-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.lt-principle {
+  margin: 0;
+}
+.lt-page .lr-tag.tone-secondary {
+  background: var(--secondary-fixed, #ffdcbe);
+  color: var(--on-secondary-fixed-variant, #6b3b00);
+}
+.lt-page .lr-tag.tone-info {
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed-variant);
+}
+
+/* Edição */
+.lt-edition {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+}
+.lt-edition > div {
+  flex: 1;
+  min-width: 0;
+}
+.lt-edition h2 {
+  margin: 0;
+  font: var(--type-h3);
+}
+.lt-edition-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--secondary-fixed, #ffdcbe);
+  color: var(--secondary);
+}
+.lt-edition-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.375rem 0 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lt-edition-counts span:first-child {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.lt-filters {
+  flex-wrap: wrap;
+}
+.lt-filters .lr-pills {
+  flex: 1 1 36rem;
+}
+.lt-filters .lr-search {
+  flex: 0 1 16rem;
+}
+
+/* Fila e detalhe: duas colunas, como no Stitch */
+.lt-review {
+  display: grid;
+  grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.lt-review > .lk-placeholder {
+  grid-column: 2;
+}
+.lt-queue-row .lk-queue-top {
+  justify-content: flex-start;
+}
+.lt-queue-row.is-selected {
+  border-left: 4px solid var(--primary);
+}
+.lt-row-line {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  min-width: 0;
+}
+.lt-row-status {
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--outline-variant);
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.lt-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.lt-side {
+  width: 100%;
+}
+.lt-warn {
+  display: flex;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  align-items: flex-start;
+  border-radius: var(--ds-radius);
+  background: #fff4e5;
+  color: #6b3b00;
+  font: var(--type-body-sm);
+}
+.lt-warn svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.lt-layers {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.lt-layer {
+  gap: 0.75rem;
+}
+.lt-layer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--primary);
+}
+.lt-layer-head h3 {
+  margin: 0;
+  font: var(--type-h3);
+  font-size: 1.1875rem;
+  color: var(--on-surface);
+}
+.lt-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.lt-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.lt-dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.lt-dl > div {
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-low);
+  min-width: 0;
+}
+.lt-dl dt {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.lt-dl dd {
+  margin: 0.125rem 0 0;
+  font: var(--type-body-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lt-accomp {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+}
+.lt-accomp p {
+  margin: 0.25rem 0 0;
+}
+.lt-accomp.is-needed {
+  background: var(--primary-fixed);
+}
+.lt-piece {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-low);
+}
+.lt-piece p {
+  margin: 0;
+}
+.lt-piece-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font: var(--type-body-md);
+}
+.lt-duration {
+  flex: none;
+  font: var(--type-h3);
+  color: var(--primary);
+}
+.lt-limit {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 600;
+}
+.lt-limit.is-ok {
+  background: #e3f4e6;
+  color: #1d6b32;
+}
+.lt-limit.is-over {
+  background: var(--secondary-fixed, #ffdcbe);
+  color: var(--on-secondary-fixed-variant, #6b3b00);
+}
+.lt-piece .lt-dl > div {
+  background: var(--surface-lowest);
+}
+.lt-performance-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+@media (max-width: 850px) {
+  .lt-filters {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lt-filters > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .lt-filters .lr-pills {
+    flex-basis: auto;
+    margin: 0;
+    padding: 0;
+  }
+  .lt-filters .lr-search {
+    flex-basis: auto;
+  }
+  .lt-page .lr-hero {
+    align-items: stretch;
+  }
+  .lt-hero-actions {
+    flex-wrap: nowrap;
+  }
+  .lt-hero-actions .lr-btn-soft {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding: 0.5rem 0.625rem;
+    font: var(--type-label-md);
+    font-weight: 600;
+  }
+  .lt-edition {
+    align-items: flex-start;
+  }
+  .lt-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lt-review > .lk-placeholder {
+    grid-column: auto;
+  }
+  /* Participantes em faixa horizontal (rolagem só dentro da faixa). */
+  .lt-queue {
+    order: 0;
+    min-width: 0;
+  }
+  .lt-queue-body {
+    display: flex;
+    gap: 0.75rem;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 0.25rem;
+  }
+  .lt-queue-body > .lt-queue-row {
+    flex: 0 0 15.5rem;
+    scroll-snap-align: start;
+  }
+  .lt-queue-body > .lr-empty,
+  .lt-queue-body > nav {
+    flex: 0 0 100%;
+  }
+  .lt-queue .lk-queue-row.is-selected {
+    display: grid;
+  }
+  .lt-main {
+    order: 1;
+  }
+  .lt-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lt-piece-head {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}

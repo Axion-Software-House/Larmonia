@@ -1,0 +1,113 @@
+<div id="agenda-larmonia-alertas-shell">
+<div id="agenda-larmonia-alertas">
+<style>
+#agenda-larmonia-alertas-shell{container:agenda / inline-size}
+#agenda-larmonia-alertas{color-scheme:light dark;--ag-bg:light-dark(#f5f6f8,#171d27);--ag-paper:light-dark(#fff,#202937);--ag-ink:light-dark(#24344b,#e7edf6);--ag-muted:light-dark(#5e6a7a,#b1bdce);--ag-line:light-dark(#e1e6ed,#3b485a);--ag-soft:light-dark(#edf2f8,#2b3a50);--ag-accent:light-dark(#264b70,#bfd8f3);--ag-warn:light-dark(#8a4136,#ffbcad);--ag-warn-bg:light-dark(#fcf0ed,#412e2c);font:14px/1.55 Manrope,system-ui,sans-serif;color:var(--ag-ink);background:var(--ag-bg);border-radius:14px;overflow:hidden}
+#agenda-larmonia-alertas *{box-sizing:border-box}#agenda-larmonia-alertas [hidden]{display:none!important}
+#agenda-larmonia-alertas header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 24px;background:var(--ag-paper);border-bottom:1px solid var(--ag-line)}
+#agenda-larmonia-alertas .ag-brand{letter-spacing:.08em;font-weight:500}#agenda-larmonia-alertas .ag-layout{display:grid;grid-template-columns:160px minmax(0,1fr)}
+#agenda-larmonia-alertas nav{background:var(--ag-paper);padding:24px 12px;border-right:1px solid var(--ag-line);display:flex;flex-direction:column;gap:8px}
+#agenda-larmonia-alertas nav span{display:flex;align-items:center;gap:10px;padding:12px;border-radius:8px;color:var(--ag-muted)}#agenda-larmonia-alertas nav [aria-current]{background:var(--ag-soft);color:var(--ag-accent)}
+#agenda-larmonia-alertas main{min-width:0;padding:28px 30px}#agenda-larmonia-alertas h1{font-size:26px;line-height:1.3;margin:4px 0 6px;font-weight:500}#agenda-larmonia-alertas h2{font-size:18px;margin:0;font-weight:500}#agenda-larmonia-alertas h3{font-size:14px;margin:0 0 8px;font-weight:500}
+#agenda-larmonia-alertas p{margin:6px 0}#agenda-larmonia-alertas small,#agenda-larmonia-alertas .ag-muted{color:var(--ag-muted);font-size:12px}#agenda-larmonia-alertas svg{width:18px;height:18px;flex-shrink:0}
+#agenda-larmonia-alertas button,#agenda-larmonia-alertas input{font:inherit;color:var(--ag-ink);background:var(--ag-paper);border:1px solid var(--ag-line);border-radius:9px;min-height:44px;padding:10px 12px;max-width:100%}
+#agenda-larmonia-alertas button{cursor:pointer}#agenda-larmonia-alertas button:hover{background:var(--ag-soft)}#agenda-larmonia-alertas button.ag-primary{background:var(--ag-accent);color:light-dark(#fff,#17293e);border-color:var(--ag-accent)}
+#agenda-larmonia-alertas .ag-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:22px 0 16px}#agenda-larmonia-alertas .ag-controls label{display:grid;gap:4px;min-width:0}#agenda-larmonia-alertas input{font-size:16px;width:175px}#agenda-larmonia-alertas .ag-controls .ag-step{padding:10px;display:grid;place-items:center}
+#agenda-larmonia-alertas .ag-week{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0 22px}#agenda-larmonia-alertas .ag-week button{display:flex;flex-direction:column;gap:2px;align-items:center;padding:8px 2px;min-width:0}#agenda-larmonia-alertas .ag-week button[aria-pressed=true]{background:var(--ag-accent);color:light-dark(#fff,#17293e);border-color:var(--ag-accent)}#agenda-larmonia-alertas .ag-week span{font-size:12px}#agenda-larmonia-alertas .ag-week strong{font-size:16px;font-weight:500}
+#agenda-larmonia-alertas .ag-day-title{margin-bottom:16px}#agenda-larmonia-alertas .ag-card{border:1px solid var(--ag-line);border-bottom:3px solid var(--ag-accent);border-radius:12px;background:var(--ag-paper);margin:14px 0;overflow:hidden}
+#agenda-larmonia-alertas .ag-card summary{display:grid;grid-template-columns:76px minmax(0,1fr) 18px;gap:14px;padding:18px;align-items:start;list-style:none;cursor:pointer}#agenda-larmonia-alertas summary::-webkit-details-marker{display:none}#agenda-larmonia-alertas .ag-time{display:flex;flex-direction:column;font-weight:500}#agenda-larmonia-alertas .ag-time small{font-weight:400}#agenda-larmonia-alertas .ag-name{display:block;font-size:16px;font-weight:500;margin-bottom:2px}#agenda-larmonia-alertas .ag-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#agenda-larmonia-alertas .ag-tag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--ag-soft);color:var(--ag-accent);font-size:12px}#agenda-larmonia-alertas .ag-cancel .ag-tag{background:var(--ag-warn-bg);color:var(--ag-warn)}#agenda-larmonia-alertas .ag-cancel{border-bottom-color:var(--ag-line)}
+#agenda-larmonia-alertas details[open]>summary>.ag-chevron{transform:rotate(180deg)}#agenda-larmonia-alertas details::details-content{position:static;height:auto;transition:none}
+#agenda-larmonia-alertas .ag-body{display:none}#agenda-larmonia-alertas details[open]>.ag-body{display:grid;gap:12px;padding:16px;background:var(--ag-bg);border-top:1px solid var(--ag-line);height:auto;position:static}
+#agenda-larmonia-alertas .ag-topic{background:var(--ag-paper);border:1px solid var(--ag-line);border-radius:10px;padding:16px;min-width:0;overflow-wrap:anywhere}#agenda-larmonia-alertas ul{list-style:disc;padding-left:20px;margin:6px 0}#agenda-larmonia-alertas li{margin:6px 0}
+#agenda-larmonia-alertas .ag-actions{display:flex;gap:8px;flex-wrap:wrap}#agenda-larmonia-alertas .ag-empty{padding:28px 18px;background:var(--ag-paper);border:1px solid var(--ag-line);border-radius:12px}#agenda-larmonia-alertas #ag-destination{margin-top:20px}
+#agenda-larmonia-alertas footer{padding:14px 24px;background:var(--ag-paper);border-top:1px solid var(--ag-line);color:var(--ag-muted);font-size:12px}#agenda-larmonia-alertas .ag-bottom{display:none}
+@container agenda (max-width:720px){#agenda-larmonia-alertas .ag-layout{grid-template-columns:1fr}#agenda-larmonia-alertas .ag-layout>nav{display:none}#agenda-larmonia-alertas main{padding:20px 16px}#agenda-larmonia-alertas .ag-bottom{display:flex;flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--ag-line);padding:8px 4px;gap:0}#agenda-larmonia-alertas .ag-bottom span{flex-direction:column;gap:4px;padding:8px;font-size:12px}#agenda-larmonia-alertas .ag-card summary{grid-template-columns:60px minmax(0,1fr) 16px;gap:10px;padding:14px}#agenda-larmonia-alertas .ag-week{gap:4px}#agenda-larmonia-alertas header{padding:16px}#agenda-larmonia-alertas .ag-actions button{flex:1 1 150px}}
+</style>
+<header><span class="ag-brand">LARMONIA <small>/ Portal do professor</small></span><span>Prof(a) Marina <small>· Demonstração</small></span></header>
+<div class="ag-layout">
+<nav aria-label="Navegação principal"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span aria-current="page"><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav>
+<main>
+<section id="ag-agenda">
+<small>Portal do professor / Agenda</small><h1>Minha agenda</h1><p class="ag-muted">De segunda a sábado · Aulas e acesso às jornadas.</p>
+<div class="ag-controls"><label for="ag-date">Data<input id="ag-date" type="date" value="2026-09-14"></label><button id="ag-prev" class="ag-step" aria-label="Dia anterior"><i data-lucide="chevron-left" aria-hidden="true"></i></button><button id="ag-next" class="ag-step" aria-label="Próximo dia"><i data-lucide="chevron-right" aria-hidden="true"></i></button><button id="ag-today">Hoje</button></div>
+<p id="ag-date-notice" class="ag-muted" role="status" hidden></p>
+<div id="ag-week" class="ag-week" role="group" aria-label="Dias da semana"></div>
+<div class="ag-day-title"><h2 id="ag-title"></h2><p id="ag-count" class="ag-muted" role="status"></p></div>
+<div id="ag-list"></div>
+<p class="ag-muted">Horários e cancelamentos: Emusys · Última atualização ilustrativa: 14/09/2026, às 10h.</p>
+</section>
+<section id="ag-destination" hidden><button id="ag-back">← Voltar à agenda</button><p class="ag-muted" id="ag-route"></p><h1 id="ag-target"></h1><div class="ag-topic"><h3 id="ag-target-heading"></h3><ul id="ag-target-list"></ul></div><p class="ag-muted">Prévia do destino. Nenhum registro é enviado nesta demonstração.</p></section>
+</main></div>
+<nav class="ag-bottom" aria-label="Navegação principal no celular"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span aria-current="page"><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav>
+<footer>Proposta · Agenda do professor · Dados fictícios · Exemplos em 14 e 15/09/2026</footer>
+<script>
+(()=>{
+const root=document.getElementById('agenda-larmonia-alertas'),q=id=>root.querySelector('#ag-'+id),today='2026-09-14';let selected=today,returnTarget;
+const data={
+'2026-09-14':[
+{time:'14h',end:'14h50',name:'Helena Costa',mode:'Violino · Base Musical',format:'Individual',room:'Sala 3',status:'Agendada',people:['Helena Costa'],note:'Consultar o Momento Atual antes da aula.'},
+{time:'15h',end:'15h50',name:'Dupla de violino · IM3',mode:'Violino · Iniciação Musical 3',format:'Dupla',room:'Sala 3',status:'Agendada',people:['Lia Martins','Theo Alves'],note:'O registro da dupla reúne o trabalho geral e as observações individuais.'},
+{time:'16h',end:'16h45',name:'Turma de Iniciação Musical 1',mode:'Iniciação Musical 1',format:'Turma · 4 crianças',room:'Sala de musicalização',status:'Agendada',people:['Alice Lima','Bento Rocha','Clara Melo','Davi Santos'],note:'Consultar as orientações MISA e o planejamento da turma.'},
+{time:'17h',end:'17h50',name:'Rafael Sousa',mode:'Violino · Formação Musical',format:'Individual',room:'Sala 3',status:'Cancelada',people:['Rafael Sousa'],note:'Cancelamento informado pelo Emusys. Não há registro de aula a preencher para esta ocorrência.'}
+],
+'2026-09-15':[
+{time:'14h',end:'14h50',name:'Sofia Nunes',mode:'Violino · Formação Musical',format:'Individual',room:'Sala 3',status:'Agendada',people:['Sofia Nunes'],sub:true,note:'Substituição autorizada nesta aula: Prof(a) Marina substitui Prof(a) Fernanda. Consulte a continuidade antes do encontro.'},
+{time:'15h',end:'15h50',name:'Miguel Costa',mode:'Violino · Base Musical',format:'Individual',room:'Sala 3',status:'Agendada',people:['Miguel Costa'],note:'Consultar o Momento Atual antes da aula.'}
+]};
+const date=s=>new Date(s+'T12:00:00'),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function topic(title,items){const box=el('section','ag-topic');box.append(el('h3','',title));const ul=el('ul');items.forEach(t=>ul.append(el('li','',t)));box.append(ul);return box;}
+function destination(a,button,kind){returnTarget=button;q('agenda').hidden=true;q('destination').hidden=false;q('route').textContent=kind==='continuity'?'Agenda / Continuidade da substituição':'Agenda / Jornada';q('target').textContent=a.name;q('target-heading').textContent=kind==='continuity'?'Continuidade pedagógica':'Jornada '+(a.people.length>1?'da '+(a.people.length===2?'dupla':'turma'):'do aluno');const items=kind==='continuity'?['Consulta ao último registro, às estratégias e aos próximos passos autorizados.','Registro próprio da aula realizada como substituta.','Acesso limitado ao período e aos dados autorizados para a substituição.']:['Modalidade: '+a.mode,'Encontro: '+selected.split('-').reverse().join('/')+' · '+a.time+'–'+a.end,a.people.length>1?'Planejamento e orientações do grupo; acesso à jornada de cada criança.':'Momento Atual, orientações pedagógicas e histórico individual.',a.status==='Cancelada'?'A jornada permanece disponível para consulta; a ocorrência cancelada não gera registro de aula.':'Acesso ao registro da aula a partir da jornada.'];q('target-list').replaceChildren(...items.map(t=>el('li','',t)));q('back').focus();}
+const attention={
+'Helena Costa':[
+{type:'orientation',title:'Estratégias de apoio atualizadas',author:'Ana Lima · Coordenação · 12/09/2026',lines:['Apresentar a sequência da aula com poucas etapas e apoio visual.','Avisar antes de mudar de atividade e demonstrar a próxima proposta.','Oferecer tempo para a resposta e observar quais apoios favorecem a participação.']},
+{type:'pending',title:'Retorno sobre os apoios utilizados',author:'Pedido #024 · Coordenação · 12/09/2026',lines:['Compartilhe como a aluna respondeu às estratégias nas últimas aulas.','Indique quais apoios ajudaram e quais precisam ser revistos.']}
+],
+'Dupla de violino · IM3':[{type:'pending',title:'Lia Martins · Retorno à coordenação',author:'Pedido #031 · Coordenação · 11/09/2026',lines:['Conte como Lia participou das propostas em dupla e quais intervenções facilitaram sua participação.']}],
+'Turma de Iniciação Musical 1':[{type:'orientation',title:'Turma · Orientação MISA atualizada',author:'Ana Lima · Coordenação · 12/09/2026',lines:['Antecipar as transições com uma canção conhecida.','Convidar o cuidador a participar das explorações sonoras.','Respeitar o tempo de aproximação e participação de cada criança.']}]
+};
+function addAttention(a,body,tags){
+ const items=attention[a.name]||[];if(!items.length)return;
+ const badges=el('span','ag-alert-badges');badges.setAttribute('aria-live','polite');tags.append(badges);
+ function update(){badges.replaceChildren();const pending=items.filter(x=>x.type==='pending'&&!x.done).length,newCount=items.filter(x=>x.type==='orientation'&&!x.read).length;if(pending)badges.append(el('span','ag-tag ag-pending','Pendência · '+pending));if(newCount)badges.append(el('span','ag-tag ag-new','Nova orientação'));}
+ if(a.name==='Helena Costa')tags.append(el('span','ag-tag','Singular ativo'));
+ const box=el('section','ag-topic ag-attention');const heading=el('h3','','Precisa da sua atenção');box.append(heading);
+ items.forEach(item=>{
+ const row=el('div','ag-attention-item');row.append(el('h3','',item.title),el('small','',item.author));
+ const status=el('p','ag-muted');status.setAttribute('role','status');
+ const button=el('button','',item.type==='orientation'?'Ver orientação':item.done?'Ver retorno enviado':'Responder à coordenação');button.type='button';
+ const content=el('div','ag-attention-content');content.hidden=true;const ul=el('ul');item.lines.forEach(t=>ul.append(el('li','',t)));content.append(ul);
+ button.setAttribute('aria-expanded','false');
+ if(item.type==='pending'){
+  const form=el('form'),label=el('label','','Seu retorno'),input=el('textarea');input.required=true;input.rows=3;input.placeholder='Descreva o que observou.';label.append(input);
+  const send=el('button','ag-primary','Enviar retorno');send.type='submit';form.append(label,send);content.append(form);
+  const sent=el('p');sent.hidden=!item.done;sent.textContent=item.reply||'';content.append(sent);form.hidden=!!item.done;
+  form.onsubmit=e=>{e.preventDefault();if(!input.value.trim()){input.setCustomValidity('Escreva seu retorno.');input.reportValidity();return;}item.reply=input.value.trim();item.done=true;form.hidden=true;sent.hidden=false;sent.textContent=item.reply;status.textContent='Retorno enviado nesta demonstração · Aguardando a coordenação.';button.textContent='Recolher retorno';update();refreshHeading();};input.oninput=()=>input.setCustomValidity('');
+ }
+ function refreshStatus(){if(item.type==='orientation')status.textContent=item.read?'Consultada · Continua disponível na jornada.':'Ainda não consultada.';else status.textContent=item.done?'Retorno enviado nesta demonstração · Aguardando a coordenação.':'Aguardando sua resposta.';}
+ button.onclick=()=>{content.hidden=!content.hidden;button.setAttribute('aria-expanded',String(!content.hidden));if(item.type==='orientation'){if(!content.hidden)item.read=true;button.textContent=content.hidden?'Ver orientação':'Recolher orientação';}else button.textContent=content.hidden?(item.done?'Ver retorno enviado':'Responder à coordenação'):'Recolher';refreshStatus();update();refreshHeading();};
+ refreshStatus();row.append(status,button,content);box.append(row);
+ });
+ function refreshHeading(){heading.textContent=items.some(x=>x.type==='pending'?!x.done:!x.read)?'Precisa da sua atenção':'Orientações e acompanhamento';}
+ refreshHeading();update();body.append(box);
+}
+
+function render(){q('date').value=selected;const d=date(selected),monday=date(selected);monday.setDate(d.getDate()-((d.getDay()+6)%7));q('week').replaceChildren();for(let i=0;i<6;i++){const day=new Date(monday);day.setDate(monday.getDate()+i);const key=iso(day),b=el('button');b.type='button';b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',day.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));b.append(el('span','',['Seg','Ter','Qua','Qui','Sex','Sáb'][i]),el('strong','',day.getDate()));b.onclick=()=>choose(key);q('week').append(b);}
+q('title').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});const rows=data[selected]||[],cancel=rows.filter(a=>a.status==='Cancelada').length;q('count').textContent=rows.length?`${rows.length-cancel} aulas agendadas${cancel?' · '+cancel+' cancelada':''}`:'Nenhuma aula nesta data na demonstração.';q('list').replaceChildren();if(!rows.length){const empty=el('div','ag-empty');empty.append(el('h3','','Sem aulas para exibir'),el('p','ag-muted','Escolha outro dia para consultar sua agenda.'));q('list').append(empty);}
+rows.forEach(a=>{const details=el('details','ag-card'+(a.status==='Cancelada'?' ag-cancel':'')),summary=el('summary'),time=el('div','ag-time',a.time);time.append(el('small','','até '+a.end));const info=el('div');info.append(el('span','ag-name',a.name),el('small','',a.mode+' · '+a.format));const tags=el('div','ag-tags');tags.append(el('span','ag-tag',a.status));if(a.sub)tags.append(el('span','ag-tag','Substituição'));info.append(tags);const arrow=el('span','ag-chevron','⌄');arrow.setAttribute('aria-hidden','true');summary.append(time,info,arrow);const body=el('div','ag-body');addAttention(a,body,tags);body.append(topic('Dados da aula',['Horário: '+a.time+' às '+a.end,'Local: '+a.room,'Formato: '+a.format]),...(a.people.length>1?[topic('Participantes',a.people)]:[]),topic(a.status==='Cancelada'?'Situação da aula':a.sub?'Substituição':'Antes da aula',[a.note]));const actions=el('div','ag-actions'),go=el('button','ag-primary',a.people.length>1?'Abrir jornada '+(a.people.length===2?'da dupla':'da turma'):'Abrir jornada do aluno');go.type='button';go.onclick=()=>destination(a,go,'journey');actions.append(go);if(a.sub){const sub=el('button','','Consultar continuidade');sub.type='button';sub.onclick=()=>destination(a,sub,'continuity');actions.append(sub);}body.append(actions);details.append(summary,body);q('list').append(details);});}
+function choose(value){const d=date(value);const sunday=d.getDay()===0;if(sunday)d.setDate(d.getDate()+1);selected=iso(d);q('date-notice').hidden=!sunday;q('date-notice').textContent=sunday?'Não há aulas aos domingos. Exibindo a segunda-feira seguinte.':'';render();}
+function step(delta){const d=date(selected);do{d.setDate(d.getDate()+delta);}while(d.getDay()===0);choose(iso(d));}
+q('date').onchange=e=>{if(e.target.value)choose(e.target.value);};q('prev').onclick=()=>step(-1);q('next').onclick=()=>step(1);q('today').onclick=()=>choose(today);q('back').onclick=()=>{q('destination').hidden=true;q('agenda').hidden=false;returnTarget?.focus();};render();
+})();
+</script>
+</div><style>
+#agenda-larmonia-alertas .ag-alert-badges{display:flex;gap:6px;flex-wrap:wrap}
+#agenda-larmonia-alertas .ag-tag.ag-pending{background:light-dark(#fff2d9,#443821);color:light-dark(#755008,#f6d58e)}
+#agenda-larmonia-alertas .ag-tag.ag-new{background:var(--ag-soft);color:var(--ag-accent)}
+#agenda-larmonia-alertas .ag-attention{border-color:var(--ag-accent)}
+#agenda-larmonia-alertas .ag-attention-item{padding:14px 0;border-top:1px solid var(--ag-line);margin-top:12px}
+#agenda-larmonia-alertas .ag-attention-content{position:static;margin-top:12px;height:auto;overflow-wrap:anywhere}
+#agenda-larmonia-alertas .ag-attention label{display:block;margin:12px 0}
+#agenda-larmonia-alertas .ag-attention textarea{display:block;width:100%;margin-top:8px;min-height:90px;border:1px solid var(--ag-line);border-radius:8px;background:var(--ag-paper);color:var(--ag-ink);font:16px/1.5 system-ui,sans-serif;padding:12px}
+</style></div>

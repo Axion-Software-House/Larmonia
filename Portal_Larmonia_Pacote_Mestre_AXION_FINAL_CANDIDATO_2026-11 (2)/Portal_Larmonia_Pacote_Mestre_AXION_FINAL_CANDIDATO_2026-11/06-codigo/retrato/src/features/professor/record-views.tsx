@@ -1,0 +1,723 @@
+"use client";
+/**
+ * Apresentação Stitch da P-04 (Registrar aula) e da P-05 (Momento Atual).
+ * Regras, campos, validações, versões e salvamento continuam em records.tsx;
+ * aqui só se organiza a leitura da tela.
+ */
+import { useEffect, useState, type ReactNode } from "react";
+import { personById, momentLabels } from "@/data/catalog";
+import { usePortal } from "@/infrastructure/portal-provider";
+import type {
+  Lesson,
+  Moment,
+  Occurrence,
+  Person,
+  PortalState,
+} from "@/domain/models";
+import type { RouteParams } from "@/domain/navigation";
+import { dateLabel } from "@/domain/selectors";
+import { author, list, str, versions } from "@/domain/records";
+import { closed } from "@/domain/support";
+import {
+  RecordForm,
+  type FormField,
+  type FormSection,
+  type Values,
+} from "@/components/organisms/record-form";
+import {
+  ContextPanel,
+  RecordIdentity,
+  RecordTitle,
+  RecordTop,
+  SoftChip,
+} from "@/components/molecules/record-layout";
+import {
+  JourneyHistory,
+  LessonVersionTopics,
+} from "@/components/organisms/journey-history";
+import { PortalLink } from "@/components/atoms/portal-link";
+import { Icon } from "@/components/atoms/icon";
+import { planFor, PlanTopics } from "@/features/professor/planning";
+
+const modality = (o: Occurrence) =>
+  o.kind === "Individual" ? "Aula individual" : `${o.kind} · ${o.name}`;
+
+function Note({
+  children,
+  icon = "info",
+}: {
+  children: ReactNode;
+  icon?: string;
+}) {
+  return (
+    <p className="lp-rec-note">
+      <Icon name={icon} size={18} />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ P-04 */
+
+const lessonOrder = ["trabalho", "leitura", "estrategias", "continuidade"];
+
+export function LessonRecordView({
+  person: p,
+  occurrence: o,
+  old,
+  prior,
+  fields,
+  initial,
+  onSave,
+  journeyParams,
+  grouped,
+}: {
+  person: Person;
+  occurrence: Occurrence;
+  old?: Lesson;
+  prior?: Lesson;
+  fields: FormField[];
+  initial: Values;
+  onSave: (s: PortalState, v: Values) => PortalState;
+  journeyParams: RouteParams;
+  grouped: boolean;
+}) {
+  const { state } = usePortal();
+  const plan = planFor(state, o.id);
+  const collective = o.members.length > 1;
+  const supports = state.supports.filter(
+    (s) => (s.person === p.id || s.members.includes(p.id)) && !closed(s),
+  );
+  // Mesmos campos e nomes; muda só o agrupamento visual e as ajudas.
+  const shown: FormField[] = fields
+    .map((f): FormField => {
+      const member = f.name.replace(/^(presence|note)-/, "");
+      const memberName = collective ? personById(member)?.name : undefined;
+      if (f.name === "realized")
+        return {
+          ...f,
+          group: "trabalho",
+          help: "A Agenda ainda não marca esta aula como realizada. Registre apenas o que já aconteceu.",
+        };
+      if (f.name === "focus")
+        return {
+          ...f,
+          group: "trabalho",
+          help: "O principal foco pedagógico ou musical do encontro, como de fato aconteceu.",
+        };
+      if (f.name === "work")
+        return {
+          ...f,
+          group: "trabalho",
+          help: "Peças, estudos, jogos ou dinâmicas realizados. O planejamento é consulta; não substitui o registro.",
+        };
+      if (f.name === "support")
+        return {
+          ...f,
+          label: "Estratégias e apoios utilizados",
+          group: "estrategias",
+          help: "Recursos e mediações que ajudaram no encontro.",
+        };
+      if (f.name.startsWith("presence-"))
+        return {
+          ...f,
+          group: "leitura",
+          subgroup: memberName,
+          display: "choices",
+        };
+      if (f.name.startsWith("note-"))
+        return {
+          ...f,
+          label: collective
+            ? "Observação individual · só quando necessário"
+            : "Observação do encontro",
+          group: "leitura",
+          subgroup: memberName,
+          help: "Descreva o que foi observado. Ex.: “Retomou o trecho após demonstração e redução do andamento.”",
+        };
+      if (f.name === "next")
+        return {
+          ...f,
+          group: "continuidade",
+          help: "Aparece como continuidade anterior no próximo registro desta jornada.",
+        };
+      if (f.name === "correction")
+        return {
+          ...f,
+          group: "continuidade",
+          help: "A versão anterior não é sobrescrita: ela fica no histórico de versões.",
+        };
+      return f;
+    })
+    .sort(
+      (a, b) =>
+        lessonOrder.indexOf(a.group || "") - lessonOrder.indexOf(b.group || ""),
+    );
+  const sections: Record<string, FormSection> = {
+    trabalho: {
+      number: 1,
+      title: "Trabalho realizado",
+      badge: <span className="lp-form-required">* Campos obrigatórios</span>,
+    },
+    leitura: {
+      number: 2,
+      title: collective ? "Participação e leitura da aula" : "Leitura da aula",
+      badge: (
+        <span className="lp-form-hint">
+          <Icon name="verified_user" size={16} />
+          Leitura qualitativa
+        </span>
+      ),
+      note: (
+        <Note>
+          <strong>Nota orientadora:</strong> registre observações qualitativas e
+          observáveis do processo, sem notas, escores ou nível.
+          {collective &&
+            " O registro é comum ao grupo; a observação individual é opcional."}
+        </Note>
+      ),
+    },
+    estrategias: {
+      number: 3,
+      title: "Estratégias e apoios",
+      badge: <span className="lp-form-optional">Opcional</span>,
+    },
+    continuidade: {
+      number: 4,
+      title: "Continuidade pedagógica",
+      badge: (
+        <span className="lp-form-hint">
+          <Icon name="update" size={16} />
+          Aparece na próxima aula
+        </span>
+      ),
+    },
+  };
+  const continuity =
+    str(o.orientation) ||
+    prior?.next ||
+    "Sem continuidade anterior registrada.";
+  return (
+    <div className="lp-rec lp-rec-lesson ds-scope">
+      <RecordTop
+        crumbs={["Professor", "Meus alunos", p.name, "Registrar aula"]}
+        journey={journeyParams}
+        status={<SoftChip dot>Rascunho preservado</SoftChip>}
+      />
+      <RecordTitle
+        title="Registrar aula"
+        chip={
+          <span className="d-only">
+            <SoftChip dot>Rascunho preservado nesta sessão</SoftChip>
+          </span>
+        }
+        side={
+          <span className="lp-rec-kicker">
+            {old ? `Correção · versão ${old.version + 1}` : "Novo registro"}
+          </span>
+        }
+      />
+      <RecordIdentity
+        person={p}
+        info={[
+          {
+            label: "Data e horário",
+            icon: "event",
+            value: `${dateLabel(o.date)} · ${o.time}${o.end ? "–" + o.end : ""}`,
+          },
+          { label: "Docente responsável", icon: "person", value: author },
+          {
+            label: "Modalidade",
+            icon: o.kind === "Individual" ? "person" : "groups",
+            value: modality(o),
+          },
+        ]}
+      />
+      <div className="lp-rec-grid">
+        <aside className="lp-rec-side" aria-label="Contexto da aula">
+          <ContextPanel
+            icon="history_edu"
+            title="Continuidade anterior"
+            meta={
+              prior ? "Aula de " + dateLabel(prior.date) : "Sem aula anterior"
+            }
+          >
+            {prior && str(prior.focus) && (
+              <div className="lp-rec-field">
+                <span className="ds-label">Foco anterior</span>
+                <p>{str(prior.focus)}</p>
+              </div>
+            )}
+            <div className="lp-rec-quote">
+              <span className="lp-rec-quote-label">
+                <Icon name="subdirectory_arrow_right" size={16} />
+                Orientação deixada para hoje
+              </span>
+              <p>{continuity}</p>
+            </div>
+            {prior?.work && (
+              <details className="lp-rec-more">
+                <summary>
+                  Ver o que foi trabalhado
+                  <Icon name="expand_more" size={18} />
+                </summary>
+                <p>{prior.work}</p>
+              </details>
+            )}
+          </ContextPanel>
+          {plan && (
+            <ContextPanel
+              icon="bookmark"
+              title="Planejamento prévio"
+              meta="Consulta · versão do plano da aula"
+              tag={
+                <SoftChip tone="amber">
+                  Planejado · v{str(plan.version)}
+                </SoftChip>
+              }
+            >
+              {str(plan.objective) && (
+                <div className="lp-rec-field">
+                  <span className="ds-label">Objetivo planejado</span>
+                  <p>{str(plan.objective)}</p>
+                </div>
+              )}
+              <details className="lp-rec-more">
+                <summary>
+                  Ver planejamento completo
+                  <Icon name="expand_more" size={18} />
+                </summary>
+                <div className="lp-rec-topics">
+                  <PlanTopics plan={plan} />
+                </div>
+              </details>
+              <Note>
+                Consulta de apoio. O registro reflete o que realmente aconteceu
+                no encontro.
+              </Note>
+            </ContextPanel>
+          )}
+          <ContextPanel
+            icon="support_agent"
+            title="Apoio pedagógico"
+            meta={
+              supports.length
+                ? supports.length === 1
+                  ? "1 pedido em acompanhamento"
+                  : supports.length + " pedidos em acompanhamento"
+                : "Nenhum pedido em acompanhamento"
+            }
+          >
+            {supports.map((r) => (
+              <div className="lp-rec-support" key={r.id}>
+                <span className="ds-label">Coordenação pedagógica</span>
+                <strong>{r.kind}</strong>
+                <small>{r.state}</small>
+                <PortalLink
+                  screen="P-06"
+                  params={{ j: p.id, s: r.id }}
+                  className="lp-link"
+                >
+                  Abrir acompanhamento
+                  <Icon name="arrow_forward" size={16} />
+                </PortalLink>
+              </div>
+            ))}
+            <PortalLink
+              screen="P-06"
+              params={{ j: p.id }}
+              className="lp-rec-soft-button"
+            >
+              <Icon name="help" size={20} />
+              Pedir apoio à Coordenação
+            </PortalLink>
+          </ContextPanel>
+          {old && (
+            <ContextPanel
+              icon="history"
+              title="Versões deste registro"
+              meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
+            >
+              <details className="lp-rec-more">
+                <summary>
+                  Ver registro salvo
+                  <Icon name="expand_more" size={18} />
+                </summary>
+                <p>{old.work}</p>
+                <p>{old.next}</p>
+              </details>
+              <details className="lp-rec-more">
+                <summary>
+                  Histórico de versões
+                  <Icon name="expand_more" size={18} />
+                </summary>
+                <div className="lp-rec-topics">
+                  {versions(old).map((v, i) => (
+                    <div className="topic" key={i}>
+                      <h3>Versão {str(v.version)}</h3>
+                      <LessonVersionTopics record={v} />
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </ContextPanel>
+          )}
+        </aside>
+        <div className="lp-rec-main">
+          <RecordForm
+            key={o.id + "-" + (old?.version || 0)}
+            id={"lesson:" + o.id}
+            initial={initial}
+            fields={shown}
+            onSave={onSave}
+            variant="stitch"
+            sections={sections}
+            submit="Conferir e concluir registro"
+            reviewTitle="Conferir registro de aula"
+            actions={
+              <PortalLink
+                screen="P-03"
+                params={journeyParams}
+                className="lp-form-secondary"
+              >
+                {grouped ? "Voltar à jornada do grupo" : "Voltar à jornada"}
+              </PortalLink>
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ P-05 */
+
+const momentGroups = [
+  { title: "Direção da jornada", icon: "explore" },
+  { title: "Trabalho em desenvolvimento", icon: "music_note" },
+  { title: "Continuidade", icon: "trending_up" },
+];
+const momentValue = (v: string | undefined) =>
+  v
+    ? /^\d{4}-\d{2}-\d{2}$/.test(v)
+      ? dateLabel(v)
+      : v
+    : "Ainda não registrado";
+
+/** Síntese em leitura: seis campos oficiais em três tópicos. */
+function MomentSynthesis({ values }: { values: string[] }) {
+  return (
+    <div className="lp-moment-blocks">
+      {momentGroups.map((g, gi) => (
+        <section className="lp-moment-block" key={g.title} aria-label={g.title}>
+          <h3 className="lp-moment-block-title">
+            <Icon name={g.icon} size={16} />
+            {gi + 1}. {g.title}
+          </h3>
+          <dl>
+            {[gi * 2, gi * 2 + 1].map((i) => (
+              <div key={i}>
+                <dt>{momentLabels[i]}</dt>
+                <dd>{momentValue(values[i])}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function MomentRecordView({
+  person: p,
+  old,
+  moment: m,
+  pending,
+  fields,
+  initial,
+  onSave,
+}: {
+  person: Person;
+  old?: Moment;
+  moment: { version: number; values: string[]; date?: string; author?: string };
+  pending: boolean;
+  fields: FormField[];
+  initial: Values;
+  onSave: (s: PortalState, v: Values) => PortalState;
+}) {
+  const { state, notice } = usePortal();
+  const draftKey = "larmonia-next-draft:moment:" + p.id;
+  const [revising, setRevising] = useState(false);
+  useEffect(() => {
+    // Um rascunho em andamento reabre a revisão.
+    try {
+      if (sessionStorage.getItem(draftKey)) setRevising(true);
+    } catch {}
+  }, [draftKey]);
+  const since = m.date || "";
+  const recent = state.lessons
+    .filter(
+      (l) => l.members.some((x) => x.id === p.id) && (!since || l.date > since),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const history = [
+    ...list(state.momentHistory).filter(
+      (h) => (h as { person?: string }).person === p.id,
+    ),
+  ]
+    .map((h) => h as unknown as Moment)
+    .sort((a, b) => b.version - a.version);
+  const hasValues = m.values.some(Boolean);
+  const sections: Record<string, FormSection> = Object.fromEntries(
+    momentGroups.map((g, i) => [g.title, { number: i + 1, title: g.title }]),
+  );
+  return (
+    <div className="lp-rec lp-rec-moment ds-scope">
+      <RecordTop
+        crumbs={["Professor", "Meus alunos", p.name, "Momento Atual"]}
+        journey={{ j: p.id }}
+        reverse
+      />
+      <RecordTitle
+        title="Momento Atual da Jornada"
+        chip={
+          pending ? (
+            <SoftChip tone="amber" dot>
+              Revisão pendente
+            </SoftChip>
+          ) : (
+            <SoftChip tone="amber" dot>
+              Síntese pedagógica vigente
+            </SoftChip>
+          )
+        }
+        lead="Síntese qualitativa que orienta os próximos passos formativos, sem nota, nível ou escore."
+        side={
+          m.version > 0 && (
+            <span className="lp-rec-revision">
+              <Icon name="history_edu" size={18} />
+              <span>
+                Última revisão em {dateLabel(m.date)}
+                {m.author ? " por " + m.author : ""}
+              </span>
+            </span>
+          )
+        }
+      />
+      <RecordIdentity
+        person={p}
+        note={author}
+        side={
+          <span className="lp-rec-journey-tag">
+            <span className="ds-label">Jornada</span>
+            <strong>
+              {p.instrument} · {p.nucleus}
+            </strong>
+          </span>
+        }
+      />
+      <div className="lp-rec-grid">
+        <aside className="lp-rec-side" aria-label="Registros e versões">
+          <ContextPanel
+            icon="event_note"
+            title="Registros desde a última revisão"
+            meta={
+              (recent.length === 0
+                ? "Nenhuma aula registrada"
+                : recent.length === 1
+                  ? "1 aula registrada"
+                  : recent.length + " aulas registradas") +
+              (since ? " desde " + dateLabel(since) : "")
+            }
+          >
+            {recent.slice(0, 4).map((l) => (
+              <details className="lp-rec-lesson-item" key={l.id}>
+                <summary>
+                  <span className="lp-dot" aria-hidden />
+                  <strong>Aula {dateLabel(l.date)}</strong>
+                  <small>{l.author}</small>
+                  <Icon name="expand_more" size={18} />
+                </summary>
+                <dl>
+                  {str(l.focus) && (
+                    <div>
+                      <dt>Foco</dt>
+                      <dd>{str(l.focus)}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Trabalho</dt>
+                    <dd>{l.work}</dd>
+                  </div>
+                  {l.members.find((x) => x.id === p.id)?.note && (
+                    <div>
+                      <dt>Observação</dt>
+                      <dd>{l.members.find((x) => x.id === p.id)?.note}</dd>
+                    </div>
+                  )}
+                  {l.next && (
+                    <div>
+                      <dt>Continuidade</dt>
+                      <dd>{l.next}</dd>
+                    </div>
+                  )}
+                </dl>
+              </details>
+            ))}
+            {!recent.length && (
+              <p className="lp-rec-muted">
+                Nenhuma aula registrada desde a última revisão.
+              </p>
+            )}
+            <details className="lp-rec-more">
+              <summary>
+                Todos os registros da jornada
+                <Icon name="expand_more" size={18} />
+              </summary>
+              <div className="lp-rec-topics">
+                <JourneyHistory personId={p.id} />
+              </div>
+            </details>
+            <PortalLink screen="P-13" params={{ j: p.id }} className="lp-link">
+              Ver Linha do tempo
+              <Icon name="arrow_forward" size={16} />
+            </PortalLink>
+          </ContextPanel>
+          <ContextPanel
+            icon="manage_history"
+            title="Histórico de sínteses"
+            meta={
+              history.length ? history.length + 1 + " versões" : "Versão atual"
+            }
+          >
+            <ul className="lp-rec-versions">
+              {m.version > 0 && (
+                <li>
+                  <div className="lp-rec-version-row">
+                    <span className="lp-rec-version-text">
+                      <strong>Versão {m.version}</strong>
+                      <small>
+                        {dateLabel(m.date)}
+                        {m.author ? " · " + m.author : ""}
+                      </small>
+                    </span>
+                    <span className="lp-rec-current">Vigente</span>
+                  </div>
+                </li>
+              )}
+              {history.map((h) => (
+                <li key={h.version}>
+                  <details>
+                    <summary className="lp-rec-version-row">
+                      <span className="lp-rec-version-text">
+                        <strong>Versão {h.version}</strong>
+                        <small>
+                          {dateLabel(h.date)}
+                          {h.author ? " · " + h.author : ""}
+                        </small>
+                      </span>
+                      <Icon name="visibility" size={18} />
+                    </summary>
+                    <MomentSynthesis values={h.values || []} />
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </ContextPanel>
+        </aside>
+        <div className="lp-rec-main">
+          <section
+            className="lp-rec-card lp-rec-synthesis"
+            aria-labelledby="moment-current"
+          >
+            <div className="lp-rec-card-head">
+              <span className="lp-rec-head-icon" aria-hidden>
+                <Icon name="auto_awesome" size={22} />
+              </span>
+              <div>
+                <h2 id="moment-current">Síntese vigente</h2>
+                <p>
+                  Leitura atual da jornada, versionada. Registrar uma aula não
+                  altera esta síntese.
+                </p>
+              </div>
+              {m.version > 0 && <SoftChip>Versão {m.version}</SoftChip>}
+            </div>
+            {hasValues ? (
+              <MomentSynthesis values={m.values} />
+            ) : (
+              <p className="lp-rec-muted">
+                Ainda não há Momento Atual registrado nesta jornada.
+              </p>
+            )}
+          </section>
+          <section
+            className="lp-rec-card lp-rec-decision"
+            aria-labelledby="moment-review"
+          >
+            <div className="lp-rec-card-head">
+              <span className="lp-rec-head-icon is-warm" aria-hidden>
+                <Icon name="edit_note" size={22} />
+              </span>
+              <div>
+                <h2 id="moment-review">Revisão docente</h2>
+                <p>
+                  Esta síntese ainda representa a jornada? Revise os campos e
+                  confira: cada conclusão gera uma nova versão e a anterior fica
+                  no histórico.
+                </p>
+              </div>
+            </div>
+            {!revising && (
+              <button
+                type="button"
+                className="lp-rec-primary"
+                aria-expanded={false}
+                aria-controls="moment-form"
+                onClick={() => setRevising(true)}
+              >
+                <Icon name="edit_note" size={20} />
+                {old || hasValues
+                  ? "Revisar Momento Atual"
+                  : "Registrar Momento Atual"}
+              </button>
+            )}
+            <p className="lp-rec-footnote">
+              <Icon name="info" size={16} />
+              Revise quando houver marco significativo ou quando a data de
+              revisão chegar.
+            </p>
+          </section>
+          {revising && (
+            <div id="moment-form" className="lp-rec-moment-form">
+              <RecordForm
+                key={m.version}
+                id={"moment:" + p.id}
+                initial={initial}
+                fields={fields}
+                onSave={onSave}
+                onSaved={() => {
+                  setRevising(false);
+                  notice("Momento Atual salvo como nova versão.");
+                }}
+                variant="stitch"
+                sections={sections}
+                submit="Conferir e salvar nova versão"
+                reviewTitle="Conferir Momento Atual"
+                actions={
+                  <button
+                    type="button"
+                    className="lp-form-secondary"
+                    onClick={() => setRevising(false)}
+                  >
+                    Recolher revisão
+                  </button>
+                }
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

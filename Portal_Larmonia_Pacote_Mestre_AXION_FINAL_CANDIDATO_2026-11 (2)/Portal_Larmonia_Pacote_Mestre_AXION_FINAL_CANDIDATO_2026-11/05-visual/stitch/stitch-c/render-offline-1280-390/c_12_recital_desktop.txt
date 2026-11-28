@@ -1,0 +1,321 @@
+music_note
+Larmonia
+COORDENAÇÃO
+
+JORNADA MUSICAL
+
+grid_view
+Visão Geral
+C-01
+hub
+Central
+C-02
+school
+Professores
+C-04
+groups
+Alunos
+C-05
+cached
+Ciclos
+C-06
+bar_chart
+Relatórios
+C-07
+tune
+Nivelamentos
+C-08
+auto_awesome
+Experiências
+C-09
+report_problem
+Inconsistências
+C-10
+
+EXPANSÃO DA JORNADA
+
+grain
+Núcleo Singular
+C-11
+theater_comedy
+Recital
+C-12
+event_available
+Encontros e Sessões
+C-13
+swap_horiz
+Trocas e Substituições
+support_agent
+Suporte Institucional
+logout
+Sair
+Portal Larmonia
+|
+Coordenação Pedagógica
+Helena Silveira
+Coord. Pedagógica
+person
+Coordenação Pedagógica
+chevron_right
+Expansão da Jornada
+chevron_right
+Recital
+Situação: Edição realizada — dados demonstrativos
+EXPANSÃO DA JORNADA · C-12
+Ciclo Formativo 2026/2
+Recital
+
+Acompanhe a preparação pedagógica e a organização das apresentações.
+
+history
+Histórico de Edições
+rule
+Critérios Pedagógicos
+music_note
+PRINCÍPIO FORMATIVO INSTITUCIONAL
+
+A participação no Recital é uma experiência artística integrada à Jornada Musical do aluno. Não constitui exame, prova, ranking ou instrumento de ranqueamento competitivo. O foco reside no compartilhamento afetivo da música, na celebração dos processos vividos e no fortalecimento da autonomia expressiva.
+
+theater_comedy
+Recital Larmonia 2026
+•
+Período: 09 a 11 de outubro de 2026
+•
+Situação: Edição realizada — dados demonstrativos
+32 indicações recebidas
+•
+14 avaliações registradas
+•
+4 participações exibidas
+swap_horiz
+Alternar Edição
+search
+Núcleo: Todos os núcleos
+Kids
+Base Musical
+Formação Musical
+Singular
+expand_more
+Modalidade: Todas as modalidades
+Piano Solo
+Bateria / Percussão
+Violino / Cordas
+Canto
+Música de Câmara
+expand_more
+Professor: Todos os professores
+Prof. Rafael Mendonça
+Profª Larissa Torres
+Prof. André Costa
+Profª Camila Duarte
+expand_more
+Todos
+32
+Avaliação da Coordenação
+12
+Apto
+10
+Apto com acompanhamento
+6
+Ainda não apto
+3
+Não avaliado
+1
+Participações Indicadas
+4 de 32
+Próximas revisões
+sort
+Beatriz Lima
+
+Piano · Formação Musical
+
+EM ANÁLISE
+person
+Prof. Rafael Mendonça
+library_music
+1 peça indicada · 2 min 40 s
+visibility
+Selecionado para análise
+Indicação recebida
+Samuel Rocha
+
+Bateria · Formação Musical
+
+APTO C/ ACOMP.
+person
+Profª Larissa Torres
+library_music
+Estudo Rítmico em Síncope · 2 min 15 s
+check_circle
+Parecer emitido
+Atualizado há 1d
+Gabriel Nogueira
+
+Violino · Formação Musical
+
+APTO
+person
+Prof. André Costa
+timelapse
+Bourrée em Sol Maior · 3 min 10 s
+warning
+Atenção: duração acima do limite de referência (3 min 10 s)
+[Revisar duração]
+Clara Vasconcelos
+
+Canto · Formação Musical
+
+AINDA NÃO APTO
+person
+Profª Camila Duarte
+library_music
+Ciranda das Três Marias · Em maturação técnica
+schedule
+Maturação em aula
+Atualizado há 4d
+32 indicações recebidas · 14 avaliações registradas · 4 participações exibidas
+•
+Carregar mais
+BL
+AVALIAÇÃO DA COORDENAÇÃO
+•
+Edição 2026
+Beatriz Lima
+Piano · Formação Musical
+|
+Professor responsável: Prof. Rafael Mendonça
+print
+Ficha Pedagógica
+verified
+Origem: indicação de experiência musical em 14/09/2026 pela Coordenação e Professor Titular.
+info
+
+Atenção Formativa: A avaliação pedagógica favorável não equivale à confirmação automática da participação. A organização final depende da composição das apresentações, da acolhida e das condições do momento da aluna.
+
+psychology_alt
+Leitura Pedagógica da Participação
+
+PERSPECTIVA PEDAGÓGICA INTEGRADA
+
+OBJETIVO DA PARTICIPAÇÃO
+
+Vivenciar o compartilhamento musical em ambiente de escuta coletiva, consolidando a autonomia ao instrumento e a expressão interpretativa desenvolvida ao longo do semestre.
+
+MOMENTO ATUAL NA JORNADA
+
+A aluna demonstra fluência rítmica e expressividade na peça proposta. O recital apoia a autoconfiança sem gerar sobrecarga ou pressão por perfeição técnica mecânica.
+
+CONTINUIDADE PEDAGÓGICA
+
+A apresentação conecta-se diretamente ao ciclo formativo de Piano I e aos marcos de exploração tímbrica já experimentados com sucesso em sala de aula.
+
+queue_music
+Repertório da Participação (1 peça registrada)
+check
+Em conformidade
+PEÇA PRINCIPAL
+Pequena Sonata em Dó Maior — 1º Movimento
+
+Compositor: W. A. Mozart (adaptação pedagógica Larmonia)
+
+2 min 40 s
+Duração estimada de palco
+Modalidade: Piano Solo
+Orientação: Prof. Rafael Mendonça
+done_all
+Duração dentro do limite regulamentar (máx. 3 minutos)
+music_note
+Situação da preparação: Em fase de memorização e fraseado expressivo; andamento estável e postura relaxada.
+help_outline
+
+Regra Institucional de Repertório: Cada canção ou peça tem duração de referência de até 3 minutos, visando o conforto dos alunos e a fluidez do programa artístico. Apresentações que excederem a marcação sugerem diálogo prévio com a Coordenação para ajuste de arranjo ou corte pedagógico, sem bloqueio punitivo.
+
+stadium
+Formação da Apresentação e Palco
+FORMATO ARTÍSTICO
+Solo instrumental com apoio visual de palco
+Instrumento: Piano acústico de cauda 1/2
+PARTICIPANTES ENVOLVIDOS
+Beatriz Lima (Piano)
+Apoio presencial: Prof. Rafael Mendonça (coxia e entrada)
+ORGANIZAÇÃO DE PALCO E LOGÍSTICA
+
+Proposta preliminar alinhada com a equipe de produção do recital. Iluminação suave de centro de palco sem holofotes diretos nos olhos da instrumentista.
+
+volunteer_activism
+Acompanhamento Necessário
+
+CUIDADOS PEDAGÓGICOS E ORGANIZACIONAIS ESPECÍFICOS
+
+how_to_reg
+Apoio na entrada de palco
+
+A aluna se sente visivelmente mais segura quando o professor titular a acompanha até o posicionamento junto à banqueta do piano antes de iniciar a reverência inicial.
+
+chair
+Ajuste de banqueta e altura
+
+Verificação prévia de distância e apoio de pés pela equipe de apoio antes da chamada da aluna, mantendo a transição calma e sem ruídos desnecessários.
+
+spa
+Orientações preliminares na coxia
+
+Evitar instruções técnicas de última hora na coxia; focar na respiração ritmada tranquila, hidratação e sorriso acolhedor da equipe de coordenação.
+
+grain
+Atenção transversal com o Núcleo Singular
+
+O suporte consultivo ativo da aluna recomenda rigorosa previsibilidade de horários na ordem de passagem de som no ensaio geral de sábado.
+
+gavel
+Avaliação e Decisão da Coordenação
+Status em pauta:
+Avaliação da Coordenação
+SELECIONAR DECISÃO OFICIAL
+check_circle
+Registrar Apto
+
+Participação perfeitamente adequada à proposta analisada.
+
+verified
+Apto c/ Acompanhamento
+
+Participação recomendada acolhendo os cuidados descritos.
+
+cached
+Ainda Não Apto
+
+Recomenda-se amadurecimento prévio em vivência interna.
+
+JUSTIFICATIVA PEDAGÓGICA CONTEXTUAL
+edit_note
+Responsável: Coord. Helena Silveira
+Data da avaliação: 25/09/2026
+check
+Confirmar Avaliação
+timeline
+Histórico da Participação e Decisões
+TRILHA DE AUDITORIA
+14/09/2026
+•
+Indicação pedagógica recebida — Prof. Rafael Mendonça
+
+Proposta encaminhada para o Recital Larmonia 2026.
+
+18/09/2026
+•
+Repertório registrado
+
+Inclusão formal de "Pequena Sonata em Dó Maior", duração estimada conferida em 2m40s pelo orientador.
+
+22/09/2026
+•
+Leitura pedagógica preliminar
+
+Alinhamento conjunto dos cuidados de entrada e apoio transversal com o Núcleo Singular.
+
+25/09/2026
+•
+Abertura de Avaliação da Coordenação
+
+Registro de decisão da Coordenação — Coord. Helena Silveira.

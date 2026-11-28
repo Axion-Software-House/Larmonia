@@ -1,0 +1,1160 @@
+/*
+ * P-01 · Início do professor — composição das telas finais do Stitch.
+ * Desktop: p01_in_cio_do_professor_desktop · Celular: p01_in_cio_do_professor.
+ * Só aparência e disposição; dados, regras e destinos vêm da base funcional.
+ */
+.lp-home {
+  display: flex;
+  flex-direction: column;
+  color: var(--on-surface);
+}
+
+/* ---------- Cabeçalho ---------- */
+.lp-home-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.lp-home-hello {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.lp-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  color: var(--on-surface-variant);
+}
+.lp-breadcrumb [aria-current] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.lp-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+.lp-home .lp-title-row h1 {
+  margin: 0;
+  font: var(--type-h1);
+  letter-spacing: -0.025em;
+  color: var(--on-surface);
+}
+.lp-title-row h1:focus {
+  outline: none;
+}
+.lp-title-row p {
+  margin: 0;
+  font: var(--type-body-md);
+  color: var(--on-surface-variant);
+}
+.lp-home-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.lp-date {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.lp-date .ds-icon {
+  color: var(--primary);
+}
+.lp-date span::first-letter,
+.lp-eyebrow::first-letter {
+  text-transform: uppercase;
+}
+.lp-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+.lp-summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter var(--duration-fast);
+}
+.lp-summary-chip:hover {
+  filter: brightness(0.96);
+}
+.lp-summary-chip.is-lessons .lp-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--primary);
+}
+.lp-summary-chip.is-pending {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed);
+  font-weight: 600;
+}
+.lp-summary-chip.is-guidance {
+  color: var(--primary);
+}
+
+/* ---------- Grade principal (7/5) ---------- */
+.lp-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+.lp-home-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  min-width: 0;
+}
+/* Stitch usa lg (1024 px) sem menu lateral no cálculo; com o menu de 256–288 px
+   as duas colunas só cabem sem espremer texto a partir de 1200 px. */
+@media (min-width: 1200px) {
+  .lp-home-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+/* ---------- Próxima ação ---------- */
+.lp-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 2rem;
+  border-radius: var(--ds-radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--ds-shadow-md);
+  transition: box-shadow 300ms var(--ease);
+}
+.lp-hero:hover {
+  box-shadow: var(--ds-shadow-xl);
+}
+.lp-hero.is-calm {
+  background: var(--primary-container);
+}
+.lp-hero-art {
+  position: absolute;
+  right: -1.5rem;
+  bottom: -2.5rem;
+  width: 16rem;
+  height: 16rem;
+  color: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  pointer-events: none;
+}
+.lp-hero-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.lp-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.lp-hero-tag,
+.lp-hero-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.lp-hero-tag {
+  background: color-mix(in srgb, var(--on-primary) 15%, transparent);
+  color: var(--on-primary);
+}
+.lp-hero-type {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed);
+  font-weight: 700;
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.lp-hero h2 {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--on-primary);
+}
+.lp-hero-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font: var(--type-body-md);
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+}
+.lp-hero-person strong {
+  font-weight: 600;
+}
+.lp-hero-person > span:not(.ds-icon) {
+  color: color-mix(in srgb, var(--on-primary) 80%, transparent);
+}
+.lp-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.25rem;
+}
+.lp-btn-on-primary {
+  background: var(--surface-lowest);
+  color: var(--primary);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lp-btn-on-primary:hover {
+  background: var(--surface-page);
+  transform: translateX(2px);
+}
+.lp-btn-on-primary-soft {
+  background: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.lp-btn-on-primary-soft:hover {
+  background: color-mix(in srgb, var(--on-primary) 20%, transparent);
+}
+.lp-hero a:focus-visible {
+  outline: 2px solid var(--on-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Precisa da sua atenção ---------- */
+.lp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.lp-attention-list,
+.lp-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lp-attention-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: box-shadow var(--duration-normal);
+}
+.lp-attention-item:hover {
+  box-shadow: var(--ds-shadow-md);
+}
+.lp-attention-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-container);
+  flex-shrink: 0;
+}
+.tone-orange .lp-attention-icon {
+  color: var(--secondary);
+}
+.tone-yellow .lp-attention-icon {
+  color: var(--primary);
+}
+.tone-blue .lp-attention-icon {
+  color: var(--tertiary);
+}
+.lp-attention-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.lp-attention-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+.lp-attention-title strong {
+  font: var(--type-body-md);
+  font-weight: 600;
+  transition: color var(--duration-fast);
+}
+.lp-attention-item:hover .lp-attention-title strong {
+  color: var(--primary);
+}
+.lp-attention-title .lp-tag {
+  background: var(--surface-container);
+}
+.lp-attention-title .tag-yellow {
+  background: color-mix(in srgb, var(--secondary-fixed) 40%, transparent);
+  color: var(--on-secondary-fixed);
+}
+.lp-attention-title .tag-blue {
+  background: var(--surface-high);
+}
+.lp-attention-note {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lp-attention-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lp-attention-action .ds-icon {
+  transition: transform var(--duration-fast);
+}
+.lp-attention-item:hover .lp-attention-action .ds-icon {
+  transform: translateX(4px);
+}
+
+/* Nota de ritmo pedagógico */
+.lp-note {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.lp-note .ds-icon {
+  color: var(--primary);
+}
+.lp-note > span:not(.ds-icon) {
+  display: flex;
+  flex-direction: column;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lp-note strong {
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+/* ---------- Aulas de hoje ---------- */
+.lp-lesson {
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+  transition: box-shadow var(--duration-normal);
+}
+.lp-lesson:hover {
+  box-shadow: var(--ds-shadow-md);
+}
+.lp-lesson > summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--ds-radius);
+}
+.lp-lesson > summary::-webkit-details-marker {
+  display: none;
+}
+.lp-lesson-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lp-lesson-when {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lp-lesson-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--type-body-sm);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.lp-lesson.is-flagged .lp-lesson-time {
+  color: var(--primary);
+}
+.lp-lesson-body {
+  display: flex;
+  flex-direction: column;
+}
+.lp-lesson-title {
+  font: var(--type-body-lg);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.lp-lesson-meta {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lp-lesson-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+.lp-pill-amber {
+  background: color-mix(in srgb, var(--secondary-fixed) 50%, transparent);
+  color: var(--on-secondary-fixed);
+}
+.lp-pill-amber .lp-dot {
+  background: var(--secondary);
+}
+.lp-pill-guidance {
+  background: var(--surface-high);
+  color: var(--primary);
+}
+.lp-pill-swap {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+.lp-lesson.is-cancelled {
+  background: var(--surface-low);
+  box-shadow: none;
+  opacity: 0.8;
+}
+.lp-lesson.is-cancelled .lp-lesson-time {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--on-surface-variant) 70%, transparent);
+}
+.lp-lesson.is-cancelled time {
+  text-decoration: line-through;
+}
+.lp-lesson.is-cancelled .lp-lesson-title {
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.lp-lesson.is-cancelled .lp-pill-neutral {
+  font-weight: 600;
+}
+.lp-lesson[open] {
+  box-shadow: var(--ds-shadow-md);
+}
+.lp-lesson-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0 1.5rem;
+  padding: 1rem 0 1.5rem;
+  border-top: 1px solid var(--surface-high);
+}
+.lp-lesson-participants,
+.lp-lesson-attention {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  font: var(--type-body-sm);
+}
+.lp-lesson-participants .lp-label,
+.lp-lesson-attention .lp-label {
+  width: 100%;
+}
+.lp-lesson-attention a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+/* ---------- Mural Larmonia ---------- */
+.lp-mural {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.lp-mural-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.lp-mural-head p {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lp-mural-grid {
+  display: grid;
+  /* Stitch: 1 coluna → 2 (sm) → 4 (lg). Colunas fixas: poucas publicações não esticam. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+@media (min-width: 1200px) {
+  .lp-mural-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.lp-mural-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+  transition: box-shadow var(--duration-normal);
+}
+.lp-mural-card:hover {
+  box-shadow: var(--ds-shadow-md);
+}
+.lp-mural-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.25rem;
+  row-gap: 0.75rem;
+}
+.lp-mural-heading {
+  display: contents;
+}
+.lp-mural-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-container);
+  color: var(--primary);
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast);
+}
+.lp-mural-card:hover .lp-mural-icon {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.lp-mural-tag {
+  justify-self: end;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--ds-radius-xs);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-align: right;
+}
+.lp-mural-card h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: var(--type-h3);
+  line-height: 1.25;
+  color: var(--on-surface);
+  transition: color var(--duration-fast);
+}
+.lp-mural-card:hover h3 {
+  color: var(--primary);
+}
+.lp-mural-text {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lp-mural-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: auto;
+  min-height: 2.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ds-radius);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background var(--duration-fast);
+}
+.lp-mural-text + .lp-mural-cta {
+  margin-top: auto;
+}
+.lp-mural-card > .lp-mural-text {
+  margin-bottom: 1.5rem;
+}
+.lp-mural-cta:hover {
+  background: var(--surface-high);
+}
+.lp-mural-cta .ds-icon {
+  display: none;
+}
+.kind-recital .lp-mural-tag {
+  color: var(--primary);
+}
+.kind-formacao .lp-mural-icon {
+  background: color-mix(in srgb, var(--secondary-fixed) 50%, transparent);
+  color: var(--secondary);
+}
+.kind-formacao:hover .lp-mural-icon {
+  background: var(--secondary);
+  color: var(--on-primary);
+}
+.kind-formacao .lp-mural-tag {
+  background: color-mix(in srgb, var(--secondary-fixed) 40%, transparent);
+  color: var(--secondary);
+}
+.kind-formacao .lp-mural-cta {
+  background: color-mix(in srgb, var(--secondary-fixed) 70%, transparent);
+  color: var(--on-secondary-fixed);
+}
+.kind-formacao .lp-mural-cta:hover {
+  background: var(--secondary-fixed);
+}
+.kind-formacao .lp-mural-cta .ds-icon {
+  display: inline-block;
+}
+
+/* =========================================================
+   Celular (≤ 850 px) — composição p01_in_cio_do_professor
+   ========================================================= */
+@media (max-width: 850px) {
+  .lp-home {
+    gap: 1.5rem;
+    padding-bottom: 2rem;
+  }
+  .lp-home-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin: 0;
+    padding-top: 0.5rem;
+  }
+  .lp-home-hello {
+    position: relative;
+    padding-right: 2.75rem;
+  }
+  .lp-eyebrow {
+    margin: 0;
+    font: var(--type-label-md);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--primary);
+  }
+  .lp-title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 0.25rem;
+  }
+  .lp-home .lp-title-row h1 {
+    font: var(--type-h1-mobile);
+    letter-spacing: -0.01em;
+  }
+  .lp-title-row p {
+    font: var(--type-body-sm);
+  }
+  .lp-home-ornament {
+    position: absolute;
+    top: 0.25rem;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--ds-radius-lg);
+    background: var(--surface-low);
+    box-shadow: var(--ds-shadow-sm);
+    color: var(--primary);
+  }
+  .lp-home-ornament > span:not(.ds-icon) {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--secondary);
+  }
+  .lp-home-status {
+    align-items: stretch;
+  }
+  .lp-summary-chips {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    max-width: none;
+    margin: 0 -1rem;
+    padding: 0.25rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lp-summary-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .lp-summary-chip {
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    font: var(--type-label-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    box-shadow: var(--ds-shadow-sm);
+    flex-shrink: 0;
+    min-height: 2rem;
+  }
+  .lp-summary-chip.is-lessons {
+    background: var(--primary-fixed);
+    color: var(--on-primary-fixed);
+  }
+  .lp-summary-chip.is-guidance {
+    background: var(--tertiary-fixed);
+    color: var(--on-tertiary-fixed);
+  }
+  .lp-home-grid,
+  .lp-home-main {
+    gap: 1.5rem;
+    margin: 0;
+  }
+
+  /* Próxima ação */
+  .lp-hero {
+    padding: 1.25rem;
+    border-radius: var(--ds-radius-lg);
+    background: linear-gradient(
+      to bottom right,
+      var(--primary),
+      var(--primary-container)
+    );
+  }
+  .lp-hero:hover {
+    box-shadow: var(--ds-shadow-md);
+  }
+  .lp-hero-glow {
+    position: absolute;
+    right: -1.5rem;
+    bottom: -1.5rem;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface-lowest) 10%, transparent);
+    filter: blur(24px);
+    pointer-events: none;
+  }
+  .lp-hero-timer {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    color: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  }
+  .lp-hero-body {
+    gap: 1rem;
+  }
+  .lp-hero-tags {
+    gap: 0.5rem;
+  }
+  .lp-hero-tag {
+    padding: 0.125rem 0.625rem;
+    background: color-mix(in srgb, var(--surface-lowest) 20%, transparent);
+  }
+  .lp-hero-tag .lp-dot {
+    background: var(--secondary-fixed);
+  }
+  .lp-hero-type {
+    padding: 0.125rem 0.5rem;
+    text-transform: none;
+    box-shadow: none;
+  }
+  .lp-hero h2 {
+    font: var(--type-h3);
+    letter-spacing: -0.025em;
+  }
+  .lp-hero-person {
+    gap: 0.375rem;
+    font: var(--type-body-sm);
+    color: color-mix(in srgb, var(--on-primary) 80%, transparent);
+  }
+  .lp-hero-person .ds-icon {
+    font-size: 16px !important;
+  }
+  .lp-hero-person strong {
+    font-weight: 500;
+  }
+  .lp-hero-person > span:not(.ds-icon) {
+    color: inherit;
+  }
+  .lp-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .lp-hero-actions .lp-btn {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+  }
+  .lp-btn-on-primary {
+    font-weight: 600;
+  }
+  .lp-btn-on-primary:hover {
+    transform: none;
+  }
+  .lp-btn-on-primary-soft {
+    background: color-mix(in srgb, var(--surface-lowest) 15%, transparent);
+    font-weight: 500;
+  }
+
+  /* Blocos */
+  .lp-block {
+    gap: 0.75rem;
+  }
+  .lp-block-head {
+    padding: 0;
+  }
+  .lp-block-title .lp-count {
+    margin-left: auto;
+  }
+  .lp-attention .lp-block-title {
+    flex: 1;
+  }
+  .lp-attention-list {
+    gap: 0.625rem;
+  }
+  .lp-attention-item {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+  .lp-attention-text {
+    flex: 1 1 auto;
+  }
+  .lp-attention-item:hover {
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .lp-attention-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--ds-radius-sm);
+    align-self: flex-start;
+    margin-top: 0.125rem;
+  }
+  .tone-orange .lp-attention-icon {
+    background: color-mix(in srgb, var(--secondary-fixed) 40%, transparent);
+    color: var(--secondary);
+  }
+  .tone-yellow .lp-attention-icon {
+    background: color-mix(in srgb, var(--tertiary-fixed) 40%, transparent);
+    color: var(--tertiary);
+  }
+  .tone-blue .lp-attention-icon {
+    background: var(--primary-fixed);
+    color: var(--primary);
+  }
+  .lp-attention-text {
+    gap: 0;
+  }
+  /* O Stitch trunca; aqui o texto quebra linha para não esconder informação. */
+  .lp-attention-title strong {
+    font: var(--type-body-sm);
+    font-weight: 600;
+  }
+  .lp-attention-note {
+    font: var(--type-label-md);
+    letter-spacing: var(--tracking-label);
+  }
+  .lp-attention-button {
+    flex-shrink: 0;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--ds-radius-sm);
+    background: var(--surface-low);
+    color: var(--primary);
+    font: var(--type-label-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    transition: background var(--duration-fast);
+  }
+  .lp-attention-item:hover .lp-attention-button {
+    background: var(--primary-fixed);
+  }
+  .lp-block-foot {
+    justify-content: space-between;
+    padding: 0 0.25rem;
+  }
+  .lp-block-foot .lp-link-muted {
+    font-weight: 600;
+    color: var(--on-surface-variant);
+  }
+
+  /* Aulas de hoje */
+  .lp-lessons {
+    gap: 0.75rem;
+  }
+  .lp-lesson {
+    border-radius: var(--ds-radius-lg);
+  }
+  .lp-lesson:hover {
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .lp-lesson > summary {
+    gap: 0.625rem;
+    padding: 1rem;
+    border-radius: var(--ds-radius-lg);
+  }
+  .lp-lesson-top {
+    align-items: flex-start;
+  }
+  .lp-lesson-time {
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--ds-radius-sm);
+    background: var(--surface-high);
+    color: var(--on-surface);
+    font: var(--type-label-md);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+  }
+  .lp-lesson.is-flagged .lp-lesson-time {
+    background: color-mix(in srgb, var(--primary-fixed) 50%, transparent);
+    color: var(--primary);
+  }
+  .lp-lesson-kind {
+    font: var(--type-label-md);
+    letter-spacing: var(--tracking-label);
+    color: var(--on-surface-variant);
+  }
+  .lp-lesson-more {
+    color: var(--outline);
+  }
+  .lp-lesson-title {
+    font: var(--type-body-md);
+    font-weight: 700;
+  }
+  .lp-lesson-chips {
+    gap: 0.375rem;
+  }
+  .lp-lesson-chips .lp-pill {
+    padding: 0.125rem 0.625rem;
+  }
+  .lp-pill-amber {
+    background: var(--secondary-fixed);
+  }
+  .lp-pill-guidance {
+    background: var(--tertiary-fixed);
+    color: var(--on-tertiary-fixed);
+  }
+  .lp-pill-swap {
+    background: var(--primary-fixed);
+    color: var(--on-primary-fixed);
+    font-weight: 600;
+  }
+  .lp-lesson.is-cancelled {
+    background: color-mix(in srgb, var(--surface-low) 70%, transparent);
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .lp-lesson.is-cancelled .lp-lesson-time {
+    background: var(--surface-highest);
+    color: var(--on-surface-variant);
+    font-weight: 700;
+  }
+  .lp-lesson.is-cancelled .lp-lesson-title {
+    font-weight: 700;
+    color: var(--on-surface);
+    text-decoration: line-through;
+  }
+  .lp-lesson.is-cancelled .lp-pill-neutral {
+    padding: 0.125rem 0.5rem;
+    background: var(--surface-highest);
+    font-weight: 700;
+  }
+  .lp-lesson-details {
+    margin: 0 1rem;
+    padding: 0.75rem 0 1rem;
+  }
+
+  /* Mural */
+  .lp-mural {
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+  }
+  .lp-mural-head {
+    padding: 0;
+  }
+  .lp-mural-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+  }
+  .lp-mural-card {
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: var(--ds-radius-lg);
+    border: 1px solid
+      color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  }
+  .lp-mural-card:hover {
+    box-shadow: var(--ds-shadow-sm);
+  }
+  .lp-mural-top {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lp-mural-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .lp-mural-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+  }
+  .lp-mural-card:hover .lp-mural-icon {
+    background: var(--surface-container);
+    color: var(--primary);
+  }
+  .lp-mural-tag {
+    justify-self: auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-full);
+    letter-spacing: var(--tracking-label);
+    text-transform: none;
+    text-align: left;
+    background: var(--surface-highest);
+    color: var(--on-surface-variant);
+  }
+  .lp-mural-card h3 {
+    padding-top: 0.125rem;
+    font: var(--type-body-md);
+    font-weight: 700;
+    line-height: 1.375;
+  }
+  .lp-mural-card:hover h3 {
+    color: var(--on-surface);
+  }
+  .lp-mural-text {
+    display: block;
+    -webkit-line-clamp: unset;
+  }
+  .lp-mural-card > .lp-mural-text {
+    margin-bottom: 0;
+  }
+  .lp-mural-card:has(> .lp-mural-cta) {
+    padding-bottom: 0;
+  }
+  .lp-mural-cta,
+  .kind-formacao .lp-mural-cta {
+    justify-content: space-between;
+    align-items: flex-start;
+    margin: 0;
+    min-height: 2.75rem;
+    padding: 0.3125rem 0 0;
+    border-radius: 0;
+    border-top: 1px solid
+      color-mix(in srgb, var(--surface-high) 60%, transparent);
+    background: transparent;
+    color: var(--primary);
+    font: var(--type-label-md);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+  }
+  .lp-mural-cta:hover,
+  .kind-formacao .lp-mural-cta:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+  .lp-mural-cta .ds-icon {
+    display: inline-block;
+  }
+  /* Tons por categoria — referência celular */
+  .kind-recital .lp-mural-icon,
+  .kind-recital:hover .lp-mural-icon {
+    background: color-mix(in srgb, var(--tertiary-fixed) 60%, transparent);
+    color: var(--on-tertiary-container);
+  }
+  .kind-recital .lp-mural-tag {
+    background: color-mix(in srgb, var(--tertiary-fixed) 40%, transparent);
+    color: var(--tertiary);
+  }
+  .kind-encontros .lp-mural-icon,
+  .kind-encontros:hover .lp-mural-icon {
+    background: var(--primary-fixed);
+    color: var(--primary);
+  }
+  .kind-encontros .lp-mural-tag {
+    background: color-mix(in srgb, var(--primary-fixed) 50%, transparent);
+    color: var(--primary);
+  }
+  .kind-comunicado .lp-mural-icon,
+  .kind-comunicado:hover .lp-mural-icon,
+  .kind-outro .lp-mural-icon,
+  .kind-outro:hover .lp-mural-icon {
+    background: color-mix(in srgb, var(--secondary-fixed) 50%, transparent);
+    color: var(--secondary);
+  }
+  .kind-comunicado .lp-mural-tag,
+  .kind-outro .lp-mural-tag {
+    background: var(--secondary-fixed);
+    color: var(--on-secondary-fixed);
+  }
+  .kind-formacao .lp-mural-icon,
+  .kind-formacao:hover .lp-mural-icon {
+    background: var(--surface-high);
+    color: var(--on-surface-variant);
+  }
+  .kind-formacao .lp-mural-tag {
+    background: var(--surface-highest);
+    color: var(--on-surface-variant);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero,
+  .lp-attention-item,
+  .lp-attention-action .ds-icon,
+  .lp-lesson,
+  .lp-mural-card,
+  .lp-mural-icon {
+    transition: none;
+  }
+}

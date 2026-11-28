@@ -1,0 +1,287 @@
+<div id="p10-edicao-no-bloco">
+<style>
+#p10-edicao-no-bloco{color-scheme:light dark;--p10-bg:light-dark(#f7f9fd,#171e2a);--p10-paper:light-dark(#ffffff,#202a39);--p10-ink:light-dark(#182b45,#edf2fb);--p10-muted:light-dark(#596b81,#b4c1d4);--p10-line:light-dark(#e3e9f2,#39475c);--p10-blue:light-dark(#a9bfed,#617bab);--p10-teal:light-dark(#9ac9bd,#527f74);--p10-accent:light-dark(#2545a2,#bfd0ff);--p10-primary:light-dark(#2545a2,#b7c9ff);--p10-on-primary:light-dark(#ffffff,#162b5c);--p10-error:light-dark(#a13036,#ffb6bc);font:14px/1.55 Manrope,system-ui,sans-serif;color:var(--p10-ink)}
+#p10-edicao-no-bloco *{box-sizing:border-box}
+#p10-edicao-no-bloco .p10-window{container:p10-sub / inline-size;background:var(--p10-bg);border:1px solid var(--p10-line);border-radius:12px}
+#p10-edicao-no-bloco .p10-shell{display:grid;grid-template-columns:190px minmax(0,1fr)}
+#p10-edicao-no-bloco aside{padding:24px 16px;background:var(--p10-paper);border-right:1px solid var(--p10-line);border-top-left-radius:12px}
+#p10-edicao-no-bloco .p10-brand{font-size:18px;letter-spacing:.06em;font-weight:500}
+#p10-edicao-no-bloco .p10-side-nav{display:grid;gap:8px;margin-top:32px}
+#p10-edicao-no-bloco .p10-side-nav span{padding:12px 8px;color:var(--p10-muted);border-radius:8px}
+#p10-edicao-no-bloco .p10-side-nav .p10-active,#p10-edicao-no-bloco .p10-bottom .p10-active{color:var(--p10-accent);background:var(--p10-bg)}
+#p10-edicao-no-bloco .p10-page{min-width:0}
+#p10-edicao-no-bloco header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 24px;background:var(--p10-paper);border-bottom:1px solid var(--p10-line);border-top-right-radius:12px}
+#p10-edicao-no-bloco main{padding:28px;min-width:0}
+#p10-edicao-no-bloco h1{font-size:25px;line-height:1.3;font-weight:500;letter-spacing:-.02em;margin:6px 0 10px}
+#p10-edicao-no-bloco h2{font-size:16px;font-weight:500;margin:0 0 8px}
+#p10-edicao-no-bloco h3{font-size:14px;font-weight:500;margin:0 0 8px}
+#p10-edicao-no-bloco p{margin:6px 0 12px;overflow-wrap:anywhere}
+#p10-edicao-no-bloco small{font-size:12px;color:var(--p10-muted)}
+#p10-edicao-no-bloco strong{font-weight:500}
+#p10-edicao-no-bloco .p10-lead{color:var(--p10-muted);margin-bottom:20px}
+#p10-edicao-no-bloco .p10-panel,#p10-edicao-no-bloco details{background:var(--p10-paper);border:1px solid var(--p10-line);border-bottom:3px solid var(--p10-teal);border-radius:12px;margin:16px 0}
+#p10-edicao-no-bloco .p10-panel{padding:20px}
+#p10-edicao-no-bloco .p10-identity,#p10-edicao-no-bloco .p10-note{border-bottom-color:var(--p10-blue)}
+#p10-edicao-no-bloco .p10-identity-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#p10-edicao-no-bloco .p10-identity h2{margin:0 0 3px}
+#p10-edicao-no-bloco .p10-status{font-size:12px;padding:4px 9px;background:var(--p10-bg);color:var(--p10-accent);border-radius:6px}
+#p10-edicao-no-bloco .p10-lesson{display:flex;align-items:flex-start;gap:10px;padding:14px 0;margin-top:14px;border-top:1px solid var(--p10-line);border-bottom:1px solid var(--p10-line)}
+#p10-edicao-no-bloco .p10-lesson svg{width:19px;height:19px;margin-top:3px;flex-shrink:0;color:var(--p10-accent)}
+#p10-edicao-no-bloco .p10-context{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:14px 0 0}
+#p10-edicao-no-bloco dt{font-size:12px;color:var(--p10-muted);margin-bottom:2px}
+#p10-edicao-no-bloco dd{margin:0;overflow-wrap:anywhere}
+#p10-edicao-no-bloco summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;align-items:center;gap:16px}
+#p10-edicao-no-bloco summary::-webkit-details-marker{display:none}
+#p10-edicao-no-bloco summary>div{flex:1;min-width:0}
+#p10-edicao-no-bloco summary h2,#p10-edicao-no-bloco summary h3{margin:0 0 3px}
+#p10-edicao-no-bloco .p10-chevron{width:18px;height:18px;flex-shrink:0;color:var(--p10-muted)}
+#p10-edicao-no-bloco details[open]>summary{border-bottom:1px solid var(--p10-line)}
+#p10-edicao-no-bloco details[open]>summary>.p10-chevron{transform:rotate(180deg)}
+#p10-edicao-no-bloco .p10-inside{padding:18px 20px 20px}
+#p10-edicao-no-bloco .p10-record-body{background:var(--p10-bg);border-radius:0 0 10px 10px;padding:16px;display:grid;gap:12px}
+#p10-edicao-no-bloco .p10-record-part{padding:16px;background:var(--p10-paper);border:1px solid var(--p10-line);border-radius:9px}
+#p10-edicao-no-bloco .p10-record-part p{margin:0}
+#p10-edicao-no-bloco .p10-section-title{margin:26px 0 14px}
+#p10-edicao-no-bloco .p10-section-title h2{margin-bottom:4px}
+#p10-edicao-no-bloco .p10-guides{display:grid;gap:14px}
+#p10-edicao-no-bloco .p10-guides .p10-panel{margin:0;padding:18px}
+#p10-edicao-no-bloco .p10-points{list-style:disc outside;padding-left:19px;margin:8px 0 0}
+#p10-edicao-no-bloco .p10-points li{display:list-item;margin:7px 0;overflow-wrap:anywhere}
+#p10-edicao-no-bloco .p10-points li::marker{color:var(--p10-accent)}
+#p10-edicao-no-bloco .p10-note .p10-points{margin-top:4px}
+#p10-edicao-no-bloco label{display:block;font-weight:500;margin:0 0 18px}
+#p10-edicao-no-bloco label:last-child{margin-bottom:0}
+#p10-edicao-no-bloco textarea{display:block;width:100%;min-width:0;margin-top:8px;padding:12px;background:var(--p10-paper);color:var(--p10-ink);border:1px solid var(--p10-line);border-radius:8px;font:16px/1.6 Manrope,system-ui,sans-serif;resize:vertical}
+#p10-edicao-no-bloco textarea::placeholder{color:var(--p10-muted);opacity:1}
+#p10-edicao-no-bloco textarea[aria-invalid=true]{border-color:var(--p10-error)}
+#p10-edicao-no-bloco .p10-actions{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:24px 0 12px}
+#p10-edicao-no-bloco button{font:500 13px/1.5 Manrope,system-ui,sans-serif;padding:11px 16px;min-height:44px;max-width:100%;border:1px solid var(--p10-line);border-radius:8px;background:var(--p10-paper);color:var(--p10-accent);cursor:pointer}
+#p10-edicao-no-bloco button.p10-primary{color:var(--p10-on-primary);background:var(--p10-primary);border-color:transparent}
+#p10-edicao-no-bloco button:disabled{opacity:.6;cursor:default}
+#p10-edicao-no-bloco .p10-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#p10-edicao-no-bloco .p10-history-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#p10-edicao-no-bloco .p10-divider{border:0;border-top:1px solid var(--p10-line);margin:16px 0}
+#p10-edicao-no-bloco .p10-message:empty{display:none}
+#p10-edicao-no-bloco .p10-error{color:var(--p10-error)}
+#p10-edicao-no-bloco .p10-bottom{display:none}
+#p10-edicao-no-bloco footer{padding:14px 24px;background:var(--p10-paper);border-top:1px solid var(--p10-line);border-radius:0 0 12px 12px}
+#p10-edicao-no-bloco [hidden]{display:none!important}
+@container p10-sub (min-width:960px){#p10-edicao-no-bloco .p10-guides{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container p10-sub (max-width:700px){#p10-edicao-no-bloco .p10-shell{grid-template-columns:1fr}#p10-edicao-no-bloco aside{display:none}#p10-edicao-no-bloco header{padding:16px;border-radius:12px 12px 0 0}#p10-edicao-no-bloco main{padding:20px 16px}#p10-edicao-no-bloco .p10-bottom{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:12px 4px;background:var(--p10-paper);border-top:1px solid var(--p10-line)}#p10-edicao-no-bloco .p10-bottom span{padding:8px 0;text-align:center;font-size:11px;color:var(--p10-muted);overflow-wrap:anywhere;border-radius:8px}#p10-edicao-no-bloco .p10-bottom svg{display:block;width:18px;height:18px;margin:0 auto 5px}#p10-edicao-no-bloco footer{padding:12px 16px}}
+@container p10-sub (max-width:420px){#p10-edicao-no-bloco .p10-context{grid-template-columns:1fr;gap:10px}#p10-edicao-no-bloco .p10-panel,#p10-edicao-no-bloco summary,#p10-edicao-no-bloco .p10-inside{padding:16px}#p10-edicao-no-bloco .p10-actions{align-items:stretch;flex-direction:column}#p10-edicao-no-bloco .p10-record-body{padding:12px}}
+</style>
+<div class="p10-window">
+  <div class="p10-shell">
+    <aside><div class="p10-brand">LARMONIA</div><small>música para a vida</small><nav class="p10-side-nav" aria-label="Referência da navegação lateral"><span>Início</span><span class="p10-active" aria-current="page">Meus alunos</span><span>Pendências</span><span>Orientações</span><span>Desenvolvimento MIL</span><span>Perfil e suporte</span></nav></aside>
+    <div class="p10-page">
+      <header><small>Portal Larmonia / Jornada Musical</small><span>Prof. André · Substituto</span></header>
+      <main>
+        <small>P-10 · Jornada de Helena Costa</small><h1>Aula de substituição</h1><p class="p10-lead">Consulte as referências para esta aula e registre o trabalho realizado.</p>
+        <section class="p10-panel p10-identity" aria-label="Aluna e aula autorizada">
+          <div class="p10-identity-top"><div><h2>Helena Costa · Violino</h2><small>Formação Musical · Aula individual</small></div><span class="p10-status">Substituição autorizada</span></div>
+          <div class="p10-lesson"><i data-lucide="calendar-days" aria-hidden="true"></i><div><strong>Segunda-feira, 14 de setembro de 2026</strong><br><small>14h às 14h50 · Esta aula</small></div></div>
+          <dl class="p10-context"><div><dt>Professora regular</dt><dd>Marina</dd></div><div><dt>Professor substituto</dt><dd>André · você</dd></div></dl>
+        </section>
+        <div id="p10-content">
+          <section id="p10-guidance" aria-labelledby="p10-guidance-title">
+            <div class="p10-section-title"><h2 id="p10-guidance-title">Referências para a aula</h2><small>Momento Atual · Prof(a) Marina · 10 set 2026 · Consulta</small></div>
+            <div class="p10-guides">
+              <section class="p10-panel"><h3>Síntese do momento</h3><ul class="p10-points"><li>Mudanças de cordas com escuta e organização dos gestos em trechos curtos.</li><li>Coordenação do arco, cordas soltas e pequenas melodias por imitação.</li></ul></section>
+              <section class="p10-panel"><h3>Próximos passos</h3><ul class="p10-points"><li>Retomar os trechos explorados na última aula.</li><li>Observar quais apoios ajudam a sustentar as frases.</li></ul></section>
+              <section class="p10-panel"><h3>Estratégias e cuidados</h3><ul class="p10-points"><li>Ouvir, cantar e tocar; alternar execução e observação.</li><li>Dar tempo para a tentativa e observar a tensão corporal, ajustando os apoios.</li></ul></section>
+            </div>
+            <details class="p10-note" open><summary><div><h2>Orientação para esta aula</h2><small>Prof(a) Marina · 12 set 2026</small></div><i class="p10-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="p10-inside"><ul class="p10-points"><li>Convide Helena a escolher qual dos trechos deseja repetir.</li><li>Ao final, deixe uma observação sobre quais apoios ajudaram a retomada.</li></ul></div></details>
+            <details id="p10-last-lesson"><summary><div><h2>Última aula registrada</h2><small>10 set 2026 · Aula individual · Prof(a) Marina</small></div><i class="p10-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="p10-record-body" id="p10-original-record">
+              <section class="p10-record-part"><h3>Trabalho realizado</h3><p>Coordenação do arco, cordas soltas e pequenas melodias por imitação.</p></section>
+              <section class="p10-record-part"><h3>Observações da aula</h3><p>Helena retomou uma frase curta após ouvir o modelo e percebeu a mudança de corda com apoio.</p></section>
+              <section class="p10-record-part"><h3>Continuidade indicada</h3><p>Retomar os trechos explorados e observar quais apoios continuam necessários.</p></section>
+            </div></details>
+          </section>
+          <section id="p10-editor" aria-labelledby="p10-register-title">
+            <div class="p10-section-title"><h2 id="p10-register-title">Registrar minha aula</h2><small>14 set 2026 · 14h às 14h50 · Prof. André</small></div>
+            <form id="p10-form" novalidate>
+              <div class="p10-panel"><label for="p10-work">Trabalho realizado<textarea id="p10-work" name="work" rows="4" required placeholder="Conte o que foi trabalhado nesta aula."></textarea></label></div>
+              <details id="p10-optional"><summary><div><h3>Observações e continuidade</h3><small>Opcional · Acrescente o que ajuda a próxima aula.</small></div><i class="p10-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="p10-inside"><label for="p10-observations">Observações da aula<textarea id="p10-observations" name="observations" rows="3" placeholder="Como a aluna respondeu? Quais apoios ajudaram?"></textarea></label><label for="p10-next">Continuidade sugerida<textarea id="p10-next" name="next" rows="3" placeholder="O que vale retomar ou observar na próxima aula?"></textarea></label></div></details>
+              <p><small id="p10-entry-caption">Seu registro entra no histórico da aluna, identificado como aula de substituição.</small></p>
+              <p class="p10-message p10-error" id="p10-error" role="alert"></p>
+              <div class="p10-actions"><button id="p10-draft" type="button">Manter rascunho</button><button id="p10-cancel-edit" type="button" hidden>Cancelar edição</button><button id="p10-review-button" class="p10-primary" type="submit">Conferir registro</button></div>
+              <p class="p10-message" id="p10-draft-feedback" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </div>
+        <section id="p10-review" aria-labelledby="p10-review-title" hidden>
+          <div class="p10-section-title"><h2 id="p10-review-title">Conferir meu registro</h2><small>Aula de substituição · 14 set 2026 · 14h às 14h50 · Prof. André</small></div>
+          <div id="p10-review-content"></div>
+          <div class="p10-actions"><button id="p10-back" type="button">Voltar à edição</button><button id="p10-save" type="button" class="p10-primary">Salvar no histórico · simulação</button></div>
+        </section>
+        <section id="p10-history" aria-labelledby="p10-history-title" hidden>
+          <div class="p10-section-title p10-history-heading"><div><h2 id="p10-history-title">Histórico de Helena</h2><p class="p10-lead" id="p10-history-caption">Registro acrescentado nesta prévia.</p></div><button type="button" id="p10-return">Voltar à aula</button></div>
+          <article class="p10-panel p10-identity"><div class="p10-history-heading"><div><h3>14 set 2026 · 14h às 14h50</h3><small>Prof. André · Aula de substituição</small></div><span class="p10-status" id="p10-record-status">Novo registro · prévia</span></div><hr class="p10-divider"><div id="p10-new-record"></div><button type="button" id="p10-edit-history">Editar registro</button></article>
+          <details><summary><div><h3>10 set 2026 · Aula individual</h3><small>Prof(a) Marina</small></div><i class="p10-chevron" data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="p10-record-body" id="p10-previous-record"></div></details>
+        </section>
+        <section class="p10-panel p10-identity" id="p10-saved" aria-labelledby="p10-saved-title" hidden><h2 id="p10-saved-title">Registro da aula salvo na prévia</h2><p>14 set 2026 · 14h às 14h50 · Prof. André</p><div class="p10-actions"><button type="button" id="p10-view-history">Ver no histórico</button><button type="button" id="p10-edit-saved">Editar registro</button></div></section>
+        <p class="p10-message" id="p10-feedback" role="status" aria-live="polite"></p>
+      </main>
+    </div>
+  </div>
+  <nav class="p10-bottom" aria-label="Referência da navegação inferior"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span class="p10-active" aria-current="page"><i data-lucide="users" aria-hidden="true"></i>Alunos</span><span><i data-lucide="list-checks" aria-hidden="true"></i>Pendências</span><span><i data-lucide="mail" aria-hidden="true"></i>Orientações</span><span><i data-lucide="user" aria-hidden="true"></i>Perfil</span></nav>
+  <footer><small>Proposta visual · Dados fictícios · O registro é mantido apenas nesta prévia aberta.</small></footer>
+</div>
+<script>
+(()=>{
+  const root=document.getElementById('p10-edicao-no-bloco');
+  if(!root||root.dataset.ready)return;
+  root.dataset.ready='1';
+  const q=selector=>root.querySelector(selector);
+  const form=q('#p10-form');
+  const fields=Array.from(form.querySelectorAll('textarea'));
+  const labels={work:'Trabalho realizado',observations:'Observações da aula',next:'Continuidade sugerida'};
+  let saved=false;
+  let editing=false;
+  let reviewing=false;
+  let editOrigin='history';
+  let snapshot=[];
+  let committed=[];
+  function make(tag,text,className){const node=document.createElement(tag);if(text)node.textContent=text;if(className)node.className=className;return node;}
+  function renderFields(target,entries,review){
+    target.replaceChildren();
+    entries.forEach(({name,value})=>{
+      if(!value)return;
+      const section=make('section',null,review?'p10-panel':'p10-record-part');
+      section.append(make('h3',labels[name]),make('p',value,'p10-text'));
+      if(!review)section.style.marginBottom='12px';
+      target.append(section);
+    });
+  }
+  function show(view){
+    q('#p10-content').hidden=view!=='lesson';
+    q('#p10-editor').hidden=saved&&!editing;
+    q('#p10-review').hidden=view!=='review';
+    q('#p10-history').hidden=view!=='history';
+    q('#p10-saved').hidden=!(view==='lesson'&&saved&&!editing);
+    q('#p10-register-title').textContent=editing?'Editar meu registro':'Registrar minha aula';
+    q('#p10-review-title').textContent=editing?'Conferir alterações':'Conferir meu registro';
+    q('#p10-review-button').textContent=editing?'Conferir alterações':'Conferir registro';
+    q('#p10-save').textContent=editing?'Salvar alterações · simulação':'Salvar no histórico · simulação';
+    q('#p10-entry-caption').textContent=editing?'As alterações atualizam o seu registro desta aula no histórico.':'Seu registro entra no histórico da aluna, identificado como aula de substituição.';
+    q('#p10-draft').hidden=editing;
+    q('#p10-cancel-edit').hidden=!editing;
+  }
+  function showHistory(){
+    show('history');
+    requestAnimationFrame(()=>{
+      q('#p10-return').focus({preventScroll:true});
+      q('#p10-history').scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
+  function clearMessages(){
+    q('#p10-error').textContent='';q('#p10-draft-feedback').textContent='';q('#p10-feedback').textContent='';
+    fields.forEach(field=>{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');});
+  }
+  function restoreCommitted(){
+    fields.forEach(field=>{field.value=committed.find(entry=>entry.name===field.name)?.value||'';});
+    q('#p10-optional').open=committed.some(entry=>entry.name!=='work'&&entry.value);
+  }
+  function focusEditor(){
+    requestAnimationFrame(()=>{
+      q('#p10-work').focus({preventScroll:true});
+      q('#p10-editor').scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
+  function startEditing(origin){
+    if(!saved)return;
+    const trigger=q(origin==='history'?'#p10-edit-history':'#p10-edit-saved');
+    const target=q(origin==='history'?'#p10-new-record':'#p10-saved-content');
+    trigger.hidden=true;
+    q(origin==='history'?'#p10-return':'#p10-view-history').hidden=true;
+    clearMessages();
+    target.replaceChildren();
+    const inlineForm=document.createElement('form');inlineForm.noValidate=true;
+    const inputs=committed.map(({name,value})=>{
+      const label=make('label',labels[name]+(name==='work'?'':' · Opcional'));
+      const input=document.createElement('textarea');input.name=name;input.value=value;input.rows=name==='work'?4:3;input.required=name==='work';
+      label.append(input);inlineForm.append(label);return input;
+    });
+    const error=make('p',null,'p10-message p10-error');error.setAttribute('role','alert');
+    const actions=make('div',null,'p10-actions');
+    const cancel=make('button','Cancelar');cancel.type='button';
+    const save=make('button','Salvar alterações','p10-primary');save.type='submit';
+    actions.append(cancel,save);inlineForm.append(error,actions);target.append(inlineForm);
+    function close(message){
+      renderFields(target,committed,false);trigger.hidden=false;
+      q(origin==='history'?'#p10-return':'#p10-view-history').hidden=false;
+      q('#p10-feedback').textContent=message;trigger.focus({preventScroll:true});
+    }
+    cancel.addEventListener('click',()=>close('Edição cancelada. O registro salvo foi mantido.'));
+    inlineForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      if(!inputs[0].value.trim()){error.textContent='Descreva o trabalho realizado.';inputs[0].setAttribute('aria-invalid','true');inputs[0].focus();return;}
+      save.disabled=true;
+      committed=inputs.map(input=>({name:input.name,value:input.value.trim()}));
+      renderFields(q(origin==='history'?'#p10-saved-content':'#p10-new-record'),committed,false);
+      q('#p10-record-status').textContent='Registro atualizado · prévia';
+      close('Alterações salvas no mesmo registro desta prévia.');
+    });
+    inputs[0].focus({preventScroll:true});
+  }
+  q('#p10-edit-history').addEventListener('click',()=>startEditing('history'));
+  q('#p10-edit-saved').addEventListener('click',()=>startEditing('lesson'));
+  q('#p10-cancel-edit').addEventListener('click',()=>{
+    if(!editing)return;
+    restoreCommitted();editing=false;reviewing=false;clearMessages();
+    if(editOrigin==='history')showHistory();
+    else{show('lesson');q('#p10-edit-saved').focus();}
+    q('#p10-feedback').textContent='Edição cancelada. O registro salvo foi mantido.';
+  });
+  fields.forEach(field=>field.addEventListener('input',()=>{
+    field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');
+    q('#p10-error').textContent='';q('#p10-draft-feedback').textContent='';
+  }));
+  q('#p10-draft').addEventListener('click',()=>{q('#p10-draft-feedback').textContent='Rascunho mantido nesta prévia. Ainda não foi incluído no histórico.';});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();if(saved&&!editing)return;
+    const work=q('#p10-work');
+    if(!work.value.trim()){
+      work.setAttribute('aria-invalid','true');work.setAttribute('aria-describedby','p10-error');
+      q('#p10-error').textContent='Descreva o trabalho realizado para conferir o registro.';work.focus();return;
+    }
+    snapshot=fields.map(field=>({name:field.name,value:field.value.trim()}));
+    renderFields(q('#p10-review-content'),snapshot,true);
+    reviewing=true;q('#p10-save').disabled=false;
+    q('#p10-feedback').textContent='';show('review');q('#p10-back').focus();
+  });
+  q('#p10-back').addEventListener('click',()=>{reviewing=false;show('lesson');focusEditor();});
+  q('#p10-save').addEventListener('click',()=>{
+    if(!reviewing||(saved&&!editing))return;
+    reviewing=false;q('#p10-save').disabled=true;
+    const updating=saved;
+    const changed=!saved||snapshot.some(entry=>entry.value!==committed.find(previous=>previous.name===entry.name)?.value);
+    if(changed){
+      committed=snapshot.map(entry=>({...entry}));
+      renderFields(q('#p10-new-record'),committed,false);
+    }
+    if(!saved){
+      q('#p10-previous-record').replaceChildren(...Array.from(q('#p10-original-record').children).map(node=>node.cloneNode(true)));
+    }
+    saved=true;editing=false;
+    if(updating&&changed){
+      q('#p10-record-status').textContent='Registro atualizado · prévia';
+      q('#p10-history-caption').textContent='Registro atualizado nesta prévia.';
+      q('#p10-saved-title').textContent='Registro da aula atualizado na prévia';
+    }
+    q('#p10-feedback').textContent=updating?(changed?'Alterações salvas no mesmo registro desta prévia. Nenhum dado foi enviado ao portal.':'Nenhuma alteração. O registro salvo foi mantido.'):'Registro incluído no histórico desta prévia. Nenhum dado foi enviado ao portal.';
+    showHistory();
+  });
+  q('#p10-return').addEventListener('click',()=>{q('#p10-feedback').textContent='';show('lesson');q('#p10-view-history').focus();});
+  q('#p10-view-history').addEventListener('click',showHistory);
+  const historyHeading=q('#p10-edit-history').parentElement.querySelector('.p10-history-heading');
+  historyHeading.append(q('#p10-edit-history'));
+  const savedHeading=make('div',null,'p10-history-heading');
+  q('#p10-saved').prepend(savedHeading);
+  savedHeading.append(q('#p10-saved-title'),q('#p10-edit-saved'));
+  const savedContent=make('div');savedContent.id='p10-saved-content';
+  q('#p10-saved').insertBefore(savedContent,q('#p10-saved .p10-actions'));
+  q('#p10-return').addEventListener('click',()=>renderFields(savedContent,committed,false));
+})();
+</script>
+</div>

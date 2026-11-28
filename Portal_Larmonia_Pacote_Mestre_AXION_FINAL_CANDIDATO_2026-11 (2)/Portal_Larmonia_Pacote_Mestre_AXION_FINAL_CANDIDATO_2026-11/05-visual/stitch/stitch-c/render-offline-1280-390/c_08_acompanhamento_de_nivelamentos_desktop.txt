@@ -1,0 +1,224 @@
+auto_stories
+Larmonia
+COORDENAÇÃO
+GESTÃO PEDAGÓGICA
+dashboard
+Visão Geral
+hub
+Central
+flag
+Situações
+supervisor_account
+Professores
+school
+Alunos
+event_repeat
+Ciclos Pedagógicos
+insert_chart
+Relatórios
+tune
+Nivelamentos
+settings
+Configurações
+help_outline
+Suporte
+person
+Helena Rocha
+Coordenadora
+Coordenação Pedagógica
+chevron_right
+Acompanhamento de Nivelamentos
+search
+notifications
+person
+calendar_today
+CICLO VIGENTE: 2º SEMESTRE · 2026
+Acompanhamento de Nivelamentos
+
+Confira leituras pedagógicas, evidências e exceções antes de validar ou devolver.
+
+6 AGUARDANDO REVISÃO
+2 DEVOLVIDOS
+14 VALIDADOS
+piano
+Nivelamento Instrumental (Base / Formação)
+6
+child_care
+Evolução da Criança · MISA (IM1 a IM3)
+2
+event
+Ciclo: 2º Semestre · 2026
+Ciclo: 1º Semestre · 2026
+expand_more
+music_note
+Modalidade: Todas
+Piano
+Violino
+Teclado
+Iniciação Musical
+expand_more
+location_on
+Todos os Núcleos
+Base Musical
+Formação Musical
+Kids
+Singular
+expand_more
+filter_alt
+Situação: Todas
+Aguardando validação
+Devolvido para revisão
+Validado
+Com exceção (N/A)
+expand_more
+search
+FILA DE REVISÃO (1 DE 6)
+Ordenar por data
+BL
+Beatriz Lima
+
+Piano · Formação Musical
+
+Aguardando
+person
+Prof. Rafael Mendonça
+Versão 2 · Enviado 28 set
+1 item Não Aplicável
+Em análise ativa
+chevron_right
+SR
+Samuel Rocha
+
+Piano · Formação Musical
+
+Validado
+person
+Prof. Rafael Mendonça
+Versão 1 · Validado em 24 set
+check_circle
+HD
+Helena Duarte
+
+Violino · Formação Musical
+
+Devolvido
+person
+Profª Marina Alves
+Versão 1 · 26 set
+Revisão solicitada
+DM
+Davi Melo
+
+Violino · Base Musical
+
+Aguardando
+person
+Profª Marina Alves
+Versão 2 · 28 set
+Aguardando análise
+BL
+Beatriz Lima
+Matrícula 2024-089
+
+Piano · Formação Musical · Núcleo Formação Musical
+
+badge
+Docente autor: Prof. Rafael Mendonça
+VERSÃO 2 EM ANÁLISE
+Enviada 28/09/2026 às 14h30
+history
+Comparar com Versão 1
+shield
+
+AUTORIA PRESERVADA:A validação da Coordenação não altera o registro original do professor.
+
+music_cast
+1. Conteúdo Musical
+Nível 3 registrado
+FOCOS E CRITÉRIOS REGISTRADOS PELO DOCENTE
+
+Estruturação formal, fraseado barroco e leitura polifônica a duas vozes.
+
+EVIDÊNCIAS REGISTRADAS PELO DOCENTE
+notes
+Registros de Acompanhamento Contínuo (Agosto / Setembro)
+
+Boa resposta na condução melódica das Sonatinas de Clementi e independência rítmica consolidada nas aulas práticas. A estudante consegue manter clareza polifônica com pulso estável.
+
+videocam
+Registro Audiovisual em Aula (18/09/2026)
+play_circle
+Ouvir trecho (01:45)
+
+Demonstração consistente de dinâmica e fraseado na peça de confronto, evidenciando diferenciação entre tema e acompanhamento harmônico.
+
+check_circle
+Leitura fundamentada com evidências claras e contextuais.
+fitness_center
+2. Conteúdo Técnico
+Nível 2 registrado
+FOCOS E CRITÉRIOS REGISTRADOS PELO DOCENTE
+
+Articulação de toque, relaxamento escapular e velocidade controlada.
+
+EVIDÊNCIAS REGISTRADAS PELO DOCENTE
+
+Trabalho contínuo em passagens de saltos melódicos na mão esquerda; tensão residual ainda presente em andamentos vivos (Allegro), mantendo estabilidade apenas em andamentos moderados.
+
+rule_folder
+Uso de pedal de sustentação contínuo (Pedal de ressonância moderno)
+NÃO APLICÁVEL
+JUSTIFICATIVA PEDAGÓGICA DO DOCENTE
+
+"O repertório trabalhado e o momento atual da Jornada (foco em polifonia clássica/barroca) não exigem este recurso técnico neste ciclo letivo."
+
+update
+Vigência: Temporária · Revisão prevista para 15 nov 2026
+Exceção justificada
+info
+Informação institucional: “Não aplicável” é uma exceção pedagógica contextual e não aciona o Núcleo Singular automaticamente.
+folder_open
+Dados de apoio
+expand_more
+fact_check
+Validação Pedagógica
+Versão 2 em conferência
+
+Valide a leitura se as evidências fundamentam as dimensões, ou devolva indicando o critério que requer complemento.
+
+check_circle
+Validar leitura
+assignment_return
+Devolver para revisão
+tips_and_updates
+
+A devolução orienta o professor no Mapa de Nivelamento com clareza e respeito. Nunca usar termos avaliativos punitivos como reprovação.
+
+timeline
+Histórico de Versões
+edit_document
+V2 enviada pelo docente
+28/09 · 14h30
+
+Prof. Rafael Mendonça ajustou a descrição da exceção técnica e acrescentou observações da aula de confronto.
+
+undo
+Devolução de Helena Rocha
+21/09 · 10h15
+
+Solicitado detalhamento da evidência de saltos melódicos no Conteúdo Técnico.
+
+flag
+V1 Submetida
+18/09 · 16h40
+
+Submissão inicial do nivelamento no ciclo 2º Semestre 2026.
+
+toys
+DIMENSÕES MISA
+Evolução da Criança · MISA (IM1 a IM3)
+
+Acompanhamento descritivo pelas dimensões Movimento, Interação, Som e Acolhimento.
+
+Alternar para visão MISA
+arrow_forward

@@ -1,0 +1,308 @@
+library_books
+Larmonia · Coordenação
+COORDENAÇÃO PEDAGÓGICA
+JORNADA MUSICAL
+dashboard
+Visão Geral
+inbox
+Central
+person
+Professores
+school
+Alunos
+sync_alt
+Ciclos
+assignment
+Relatórios
+trending_up
+Nivelamentos
+hub
+Experiências
+warning
+Inconsistências
+EXPANSÃO DA JORNADA
+psychology
+Núcleo Singular
+festival
+Recital
+groups
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+Portal Larmonia
+chevron_right
+Expansão da Jornada
+chevron_right
+Trocas e Substituições
+Mariana Costa · Coordenação
+Coordenação Geral
+person
+sync_saved_locally
+GESTÃO DE CONTINUIDADE DOCENTE
+Trocas e Substituições
+
+Organize transições entre professores e preserve a integridade pedagógica e o histórico das Jornadas Musicais.
+
+history
+Log Geral
+swap_horiz
++ Nova transição
+format_list_bulleted
+4
+registradas
+schedule
+2
+temporárias em acompanhamento
+published_with_changes
+1
+troca definitiva
+pending_actions
+1
+em preparação
+search
+Tipo: Todos
+Substituição temporária
+Troca definitiva
+expand_more
+Situação: Todas
+Em preparação
+Aguardando autorização
+Autorizada
+Em vigor
+Encerrada
+expand_more
+Docente: Todos
+Rafael Mendonça
+Marina Alves
+Carlos Eduardo Silva
+Juliana Mendes
+Lucas Almeida
+expand_more
+Vigentes e próximos
+Todo o semestre
+Histórico anterior
+expand_more
+Fila de Transições
+4
+sort
+Mais urgentes
+Substituição temporária
+Em preparação
+Rafael Mendonça
+arrow_right_alt
+Marina Alves
+piano
+Beatriz Lima · Piano · Formação Musical
+date_range
+26/10/2026 a 06/11/2026
+2 sem
+lock_clock
+Acesso pendente de autorização
+Troca definitiva
+Aguardando autorização
+Carlos Eduardo Silva
+arrow_right_alt
+Juliana Mendes
+groups
+Iniciação Musical 1 · Turma Terça 10h
+event_upcoming
+A partir de 01/11/2026
+Permanente
+assignment_late
+3 pendências a transferir
+Substituição temporária
+Em vigor
+Lucas Almeida
+arrow_right_alt
+Roberto Dias
+music_note
+Davi Melo · Violino · Individual
+date_range
+19/10/2026 a 23/10/2026
+1 semana
+timer
+Acesso temporário ativo (expira em 2 dias) · 2 de 3 aulas concluídas
+Substituição temporária
+Encerrada
+Marina Alves
+arrow_right_alt
+Fernanda Rocha
+album
+Dupla de Teclado · IM2
+history
+05/10/2026 a 16/10/2026
+Concluído
+verified_user
+Acesso expirado · Registros preservados
+swap_horiz
+Substituição Temporária
+Em preparação
+Editar dados
+Cancelar solicitação
+PROTOCOLO TR-2026-089
+Substituição: Rafael Mendonça → Marina Alves
+school
+Beatriz Lima
+— Piano · Formação Musical
+verified
+Revisar e Autorizar
+Requer credencial de Coordenação Pedagógica
+group
+1. Professores Envolvidos
+Compatibilidade validada
+person
+Titular da Jornada
+Rafael Mendonça
+
+Piano · 18 alunos ativos
+
+shield_person
+Vínculo integral preservado · Mantém a titularidade formal
+person_add
+Substituta Designada
+Marina Alves
+
+Piano & Teclado · Carga disponível
+
+vpn_key
+Credenciais temporárias restritas ao escopo autorizado
+info
+
+Nota Institucional: O professor titular mantém o vínculo e a autoria histórica inalterada de todas as aulas por ele ministradas. A substituição afeta apenas os agendamentos durante a janela delimitada.
+
+target
+2. Escopo e Delimitação da Transição
+ALUNA VINCULADA
+BL
+Beatriz Lima
+JORNADA DELIMITADA
+piano
+Piano · Formação Musical
+Segundas e Quartas — 14h00 às 14h50
+domain_verification
+Aviso de Matriz
+
+Escopo restrito a Piano · Formação Musical. A Jornada paralela de Canto Coral permanece sob responsabilidade da Profª Helena, sem compartilhamento de acessos pedagógicos.
+
+calendar_month
+3. Período e Expiração do Acesso
+4 Encontros Presenciais
+26
+INÍCIO DA VIGÊNCIA
+26/10/2026
+VIGÊNCIA DELIMITADA
+26/10/2026 a 06/11/2026
+Segundas e Quartas — 14h00 às 14h50
+06
+TÉRMINO COMPULSÓRIO
+06/11/2026
+event_note
+
+4 aulas presenciais previstas durante a vigência.
+
+A programação dos encontros será confirmada conforme o calendário letivo.
+
+event_busy
+
+Observação: 02/11/2026 é feriado nacional de Finados (sem aula presencial prevista). As datas dos encontros serão confirmadas conforme o calendário escolar.
+
+timer_off
+
+Regra de Revogação Automática: O acesso é concedido às 00:00 de 26/10/2026 e possui expiração compulsória automática às 23:59 de 06/11/2026. Não há renovação tácita nem acesso irrestrito a outros alunos da carteira do titular.
+
+psychology
+4. Continuidade Pedagógica (Contexto Essencial)
+Visão orientadora para a substituta
+OBJETIVO ATUAL
+
+Leitura polifônica a duas mãos e controle de dinâmica em Bach (Minueto em Sol Maior, BWV Anh. 114).
+
+FOCO METODOLÓGICO / TÉCNICO
+
+Sonoridade relaxada de punho, peso do braço e articulação clara nos 4º e 5º dedos da mão direita.
+
+ORIENTAÇÕES DA COORDENAÇÃO / SUBSTITUTO
+
+Manter estímulo expressivo sem sobrecarga de repertório técnico; rotina breve de aquecimento de 5 minutos com arpejos em tríades maiores.
+
+OBSERVAÇÕES E ACOLHIMENTO
+
+Aluna em fase de readaptação; evitar pressão excessiva em leitura à primeira vista sob nova regência.
+
+checklist
+5. Pendências a Transferir e Acompanhar
+3 Itens mapeados
+Registro de Aula pendente (21/10/2026)
+Exclusivo do Titular · Pendente
+
+Responsável: Prof. Rafael Mendonça. Diário da última aula anterior ao afastamento deve ser concluído pelo titular antes da vigência.
+
+Acompanhamento Pedagógico da Vigência
+Previsto na Vigência
+
+Professora Marina Alves registrará anotações contextuais e parecer de encerramento ao término das 4 aulas da substituição.
+
+verified
+Preservação de Direitos e Autoria
+Preservado
+
+A autoria dos registros anteriores e relatórios semestrais consolidados permanece inalterada e exclusiva de Rafael Mendonça.
+
+history_edu
+A autoria dos registros anteriores não é transferida. Marina Alves assinará formalmente apenas as 4 aulas lecionadas na vigência.
+security
+6. Acesso e Permissões Concedidas
+Status: Ainda não autorizado
+check_circle
+Escopo de Permissões Permitidas
+arrow_right
+Visualização da Jornada e Linha do Tempo de Beatriz Lima (apenas módulo Piano).
+arrow_right
+Registro de presença e conteúdo das 4 aulas do período.
+arrow_right
+Inserção de anotações pedagógicas contextuais na caderneta.
+block
+Restrições e Travas Ativas
+close
+Bloqueio estrito de acesso a outros alunos da grade de Rafael Mendonça.
+close
+Bloqueio de alteração de nivelamento MIL ou relatórios semestrais consolidados.
+close
+Impossibilidade de exclusão ou edição de registros anteriores a 26/10.
+gavel
+7. Revisão e Autorização Institucional
+Etapa Decisória
+
+A transição só terá efeito operacional na agenda dos docentes e no Portal do Aluno após a assinatura formal da Coordenação Pedagógica.
+
+task_alt
+Professores identificados e com carga compatível
+task_alt
+Jornada e escopo isolados sem contaminação de modalidades
+task_alt
+Período de vigência e data de expiração delimitados
+task_alt
+Contexto pedagógico compartilhado
+verified_user
+Responsável pela autorização: Mariana Costa · Coordenação Geral
+Autorização necessária
+Solicitar Ajustes
+check
+Autorizar Substituição Temporária
+history
+8. Histórico da Transição (Trilha de Auditoria)
+Imutável
+Solicitação criada
+20/10/2026 às 14:30
+
+Motivo: Indisponibilidade temporária do professor titular.
+
+Delimitação de escopo e aceite prévio
+20/10/2026 às 16:15
+
+Marina Alves confirmou disponibilidade de horário e escopo delimitado.
+
+Notificação à Coordenação Geral
+21/10/2026 às 09:00
+
+Aguardando autorização institucional.

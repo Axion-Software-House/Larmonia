@@ -1,0 +1,121 @@
+school
+Portal Larmonia
+Coordenação Pedagógica
+notifications
+person
+Expansão da Jornada · C-11
+Portal Larmonia
+Núcleo Singular
+
+Organize suportes pedagógicos com continuidade, responsabilidade e revisão.
+
+balance
+Princípio Pedagógico Inclusivo
+
+Suporte pedagógico transversal sem rotulagem ou caráter clínico. Permanência no núcleo de origem com valorização das potencialidades.
+
+search
+Todos (18)
+Suporte ativo (8)
+check
+Em triagem (4)
+Plano em definição (3)
+Em revisão (2)
+Encerrado (1)
+tune
+Filtrar por núcleo / nível / responsável
+expand_more
+Acompanhamentos em Andamento
+4 registros exibidos de 18 acompanhamentos
+BL
+Beatriz Lima
+Piano · Formação Musical
+Nível 1 — Consultivo
+Ativo
+SR
+Samuel Rocha
+Bateria · Formação Musical
+Nível 2 — Integrado
+Em revisão
+GN
+Gabriel Nogueira
+Violino · Formação Musical
+Em avaliação
+Em definição
+CV
+Clara Vasconcelos
+Canto Coral · Vivência Musical
+Plano concluído
+Encerrado
+B
+Beatriz Lima
+Piano · Formação Musical
+Suporte ativo
+Professor Titular
+Prof. Rafael Mendonça
+Responsável Suporte
+Coord. Helena Silveira
+event_repeat
+Próxima revisão: 15 out 2026 (Faltam 19 dias)
+Intensidade do suporte: Nível 1 — Consultivo
+visibility
+1. Barreira Observada
+
+"Quando recebe duas ou mais instruções consecutivas durante a execução técnica ao piano, interrompe a atividade antes de iniciar a segunda etapa demonstrando dúvida na sequência. Retoma com foco e segurança quando a proposta é subdividida em passos únicos com demonstração visual prévia."
+
+info
+Registro pedagógico factual · Observação de sala (02/09/2026)
+architecture
+2. Plano de Suporte
+Intensidade: Nível 1 — Consultivo
+Definição do Nível (Suporte Transversal)
+
+A aluna permanece na turma regular; a equipe do Núcleo Singular orienta o professor titular em estratégias didáticas sem intervenção direta individual com a criança. Não configura nível musical.
+
+Objetivo Pedagógico
+
+Criar condições de previsibilidade e estrutura para sustentação de propostas musicais sequenciais durante as práticas de piano.
+
+Estratégias Didáticas Acordadas
+looks_one
+Uma proposta por vez: subdivisão de tarefas em etapas atômicas sem sobreposição de comandos.
+videocam
+Referência visual prévia: demonstração prática no piano antes de orientações conceituais extensas.
+notification_important
+Transições anunciadas: antecipação do próximo passo da aula com aviso verbal de 1 minuto.
+timelapse
+Pausas planejadas: pausa combinada de 2 minutos para respiração e relaxamento postural entre blocos.
+co_present
+Orientações de Sala de Aula
+Visibilidade: Professor Titular
+
+“Antecipar mudanças de atividade, apresentar uma instrução por vez e utilizar demonstração como primeira referência sempre que possível. Em passagens que combinem mão esquerda e direita, trabalhe primeiro a subdivisão motora antes de exigir a leitura rítmica contínua.”
+
+Aplicável na aula semanal de Piano I · Acompanhado por Coord. Helena
+Registros relacionados: Orientações disponíveis no acompanhamento do professor e na ficha da aluna.
+history_edu
+4. Contexto & Tentativas Anteriores
+expand_more
+forum
+5. Comunicação com a Família
+expand_more
+update
+6. Ciclo de Revisão
+Próxima revisão: 15/10/2026 · Faltam 19 dias
+
+Planos do Nível 1 são revisados a cada 45 dias para avaliar se a orientação ao professor permitiu autonomia completa ou se requer modulação.
+
+Manter Plano
+Ajustar Plano
+Encerrar Suporte
+inventory_2
+7. Histórico & Versões (v1.0 e v1.1)
+expand_more
+dashboard
+Início
+hub
+Central
+groups
+Alunos
+menu_open
+Mais

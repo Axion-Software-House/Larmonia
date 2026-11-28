@@ -1,0 +1,24 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const listeners={},elements={},saved={};
+const el=s=>elements[s]||(elements[s]={innerHTML:'',value:'',style:{},textContent:'',focus(){},remove(){},classList:{add(){},remove(){}}});
+const ctx={console,Date,Math,Blob,URL,setTimeout(){},clearTimeout(){},requestAnimationFrame(f){f()},scrollTo(x,y){ctx.scrollY=y},addEventListener(t,f){(listeners[t]??=[]).push({f})},location:{hash:'#P-01'},document:{querySelector:el,querySelectorAll(){return []},getElementById:el,addEventListener(t,f,c){(listeners[t]??=[]).push({f,c})}},sessionStorage:{getItem(k){return saved[k]||null},setItem(k,v){saved[k]=v},removeItem(k){delete saved[k]}}};ctx.window=ctx;
+const entries=[{url:'#P-01',state:null}];let cursor=0;
+ctx.history={get state(){return entries[cursor].state},replaceState(state,t,url){entries[cursor]={state:structuredClone(state),url:url||ctx.location.hash};ctx.location.hash=entries[cursor].url},pushState(state,t,url){entries.splice(cursor+1);entries.push({state:structuredClone(state),url});cursor++;ctx.location.hash=url},back(){if(cursor) this.travel(-1)},forward(){if(cursor<entries.length-1)this.travel(1)},travel(n){cursor+=n;ctx.location.hash=entries[cursor].url;for(const x of listeners.popstate||[])x.f({state:entries[cursor].state});for(const x of listeners.hashchange||[])x.f({});}};
+vm.createContext(ctx);
+for(const f of ['catalog.js','app.js','integrated.js','matrices.js','professor.js','approved.js','coordination.js','ux.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx),visit=id=>run(`location.hash='#${id}';render()`);
+
+run("go('P-18');ps().date='2026-09-19';render();uxRemember();aHandle('journey','p-a7')");
+assert.equal(run('current'),'P-03');assert.equal(run('ps().group'),'p-a7');
+run("aHandle('student','bruno-v');aHandle('history-all')");assert.equal(run('current'),'P-13');
+ctx.history.back();assert.equal(run('current'),'P-03');assert.equal(run('integrated.person'),'bruno-v');
+ctx.history.back();assert.equal(run('ps().group'),'p-a7');
+ctx.history.back();assert.equal(run('current'),'P-18');assert.equal(run('ps().date'),'2026-09-19');
+ctx.history.forward();assert.equal(run('ps().group'),'p-a7');
+run("go('P-02');ap().view.roster='Todos';ap().forms[aKey()+':roster-search']='Bruno';render();uxRemember();aHandle('student','bruno-v');go('P-08');ps().mapAxis=2;ps().mapLevel=3;render();uxRemember();go('P-13')");
+ctx.history.back();assert.equal(run('current'),'P-08');assert.equal(run('ps().mapAxis'),2);assert.equal(run('ps().mapLevel'),3);
+ctx.history.back();ctx.history.back();assert.equal(run('current'),'P-02');assert.equal(run("av('roster-search')"),'Bruno');assert.equal(run('ap().view.roster'),'Todos');
+run("go('P-06');aHandle('support-new');ap().forms[aKey()+':support-kind']='Outro';ap().forms[aKey()+':support-other']='Novo assunto';ap().forms[aKey()+':support-reason']='Apoio';aHandle('support-next');ap().forms[aKey()+':support-strategy-options']=['Ainda não consegui tentar'];aHandle('support-save')");assert(run('!!pendingReview'));run('pendingReview()');assert(run("integrated.supports.some(r=>r.kind==='Novo assunto'&&r.strategies[0]==='Ainda não consegui tentar')"));
+run("go('P-12')");const output=el('#app').innerHTML;assert(output.includes('Apresente uma sequência curta'));assert(output.includes('Próximo passo'));assert(!output.includes('Ler nova orientação'));
+run("ap().view.orientationHistory=true;render()");assert(el('#app').innerHTML.includes('Nenhuma orientação encerrada.'));
+console.log('PASS: native back/forward, group and individual context, agenda day, roster filter, map selection, support strategy and visible orientation.');

@@ -1,0 +1,259 @@
+library_books
+Larmonia
+COORDENAÇÃO
+JORNADA MUSICAL
+grid_view
+Visão Geral
+hub
+Central
+supervisor_account
+Professores
+school
+Alunos
+cached
+Ciclos
+monitoring
+Relatórios
+tune
+Nivelamentos
+auto_awesome
+Experiências
+rule
+Inconsistências
+EXPANSÃO DA JORNADA
+psychology_alt
+Núcleo Singular
+theater_comedy
+Recital
+event_available
+Encontros e Sessões
+swap_horizontal_circle
+Trocas e Substituições
+Portal Larmonia
+·
+Coordenação Pedagógica
+person
+Helena Silveira
+Coord. Pedagógica
+Coordenação Pedagógica
+/
+Expansão da Jornada
+/
+Encontros e Sessões
+auto_awesome
+EXPANSÃO DA JORNADA
+Encontros e Sessões
+
+Organize experiências coletivas, participantes e realização com sensibilidade formativa.
+
+calendar_month
+Visão Calendário
+add_circle
+Nova Oferta
+psychology
+PRINCÍPIO FORMATIVO LARMONIA
+
+Encontros e Sessões Musicais são vivências coletivas pontuais integradas à Jornada Musical. Não constituem turmas regulares, matrículas adicionais ou critérios de nivelamento, promovendo a prática compartilhada e a escuta mútua em ambiente acolhedor e integrador.
+
+Todos
+6
+groups
+Encontros Musicais
+4
+piano
+Sessões Musicais
+2
+search
+Núcleos: Todos
+Kids
+Base Musical
+Formação Musical
+Singular
+expand_more
+Situação: Todas
+Em preparação
+Disponível
+Em composição
+Confirmada
+Realizada
+Encerrada
+expand_more
+Próximos 30 dias
+Esta semana
+Próximo mês
+Histórico geral
+expand_more
+Ofertas de Experiências
+(4 de 6)
+swap_vert
+Data
+ENCONTRO MUSICAL
+Em composição
+Encontro de Cordas
+calendar_today
+24/10/2026 · 10h00
+Vagas: 4/6 confirmados
+Selecionado
+arrow_forward
+ENCONTRO MUSICAL
+Em composição
+Encontro de Rítmica e Percussão
+calendar_today
+07/11/2026 · 14h00
+Vagas: 5/8 confirmados
+Ver experiência
+chevron_right
+SESSÃO MUSICAL
+Disponível
+Sessão Musical de Piano
+calendar_today
+14/11/2026 · 09h30
+Vagas: 2/3 confirmados
+Ver experiência
+chevron_right
+ENCONTRO MUSICAL
+Confirmada
+Encontro Coletivo de Canto
+calendar_today
+21/11/2026 · 11h00
+Vagas: 6/6 vagas preenchidas
+Ver experiência
+chevron_right
+ENCONTRO MUSICAL
+Em composição — aguardando a realização
+Encontro de Cordas
+schedule
+24/10/2026 · 10h00 às 11h30 (Sábado)
+meeting_room
+Sala de Prática Coletiva 1
+group_add
+Ajustar Composição
+lock_clock
+Liberado na data do encontro (24/10)
+AC
+RESPONSÁVEL PELA ORGANIZAÇÃO
+Prof. André Costa (Violino e Viola)
+HS
+APOIO PEDAGÓGICO INSTITUCIONAL
+Coord. Helena Silveira (Pedagógico)
+flag
+Objetivo da Experiência e Condições de Acesso
+Diretriz Coletiva
+OBJETIVO FORMATIVO
+
+Desenvolver a escuta compartilhada, afinação coletiva e a prática musical em conjunto através de peças breves adaptadas para cordas friccionadas com suporte de dinâmica aberta.
+
+PÚBLICO-ALVO RECOMENDADO
+
+Alunos do Núcleo de Formação Musical e Base Musical com vivência em prática de arco ou suporte rítmico.
+
+CONDIÇÕES DE ACESSO
+
+Participantes elegíveis conforme disponibilidade e recomendação pedagógica do professor titular. Não requer nível fixo global, priorizando interesse e prontidão receptiva.
+
+VAGAS E OCUPAÇÃO
+Capacidade Máxima: 6 vagas
+4 confirmadas (66%)
+1 aguardando confirmação
+1 vaga disponível
+people_alt
+Participantes e Confirmações
+
+Acompanhamento de convites pedagógicos e integração musical.
+
+5 Integrantes Previstos · 1 Vaga Aberta
+GN
+Gabriel Nogueira
+Violino · Formação Musical
+Professor Titular: Prof. André Costa
+check_circle
+Confirmada
+more_vert
+BL
+Beatriz Lima
+Violino / Cordas · Formação Musical
+Professor Titular: Prof. Rafael Mendonça
+check_circle
+Confirmada
+more_vert
+SR
+Samuel Rocha
+Apoio Rítmico / Percussão · Formação Musical
+Professora Titular: Profª Larissa Torres
+check_circle
+Confirmada
+more_vert
+CV
+Clara Vasconcelos
+Canto e Apoio Vocal · Formação Musical
+Professora Titular: Profª Camila Duarte
+check_circle
+Confirmada
+more_vert
+DM
+Davi Melo
+Violino · Base Musical
+Professor Titular: Prof. André Costa
+pending
+Aguardando confirmação
+more_vert
+person_add
+1 Vaga Disponível para Convite Pedagógico
+Recomendação aberta para alunos com interesse em cordas
+Convidar Aluno
+info
+A confirmação reflete o contato prévio com a família e a concordância pedagógica, sem inscrição compulsória.
+tune
+Composição do Grupo e Condições de Realização
+music_note
+FORMAÇÃO PREVISTA
+
+Quarteto de cordas (3 violinos e viola/apoio) com suporte rítmico leve e dinâmica vocal suave de ambientação.
+
+meeting_room
+SALA & INFRAESTRUTURA
+
+Sala de Prática Coletiva 1 — 6 estantes de partitura, cadeiras com altura regulável e afinadores cromáticos calibrados.
+
+spa
+CUIDADOS PEDAGÓGICOS
+
+Acolhimento na chegada, respiração e afinação calma em grupo durante os primeiros 15 minutos antes da execução formal.
+
+how_to_reg
+Presença e Realização da Experiência
+Programado para 24/10/2026
+schedule
+Situação da Realização
+
+Experiência em composição — Aguardando a data programada para registro de participação coletiva.
+
+REGISTRO DE PRESENÇA
+
+Disponível na data da realização. Lembrado que a presença não gera escore de assiduidade ou pontuação comparativa.
+
+Check-in no dia 24/10
+SÍNTESE FORMATIVA COLETIVA
+
+Campo institucional aberto após o término para anotações sensíveis sobre a escuta mútua e dinâmicas do conjunto.
+
+Anotações Pós-Encontro
+history
+Histórico e Linha do Tempo da Oferta
+Convite enviado a Davi Melo
+(Aguardando confirmação)
+18/10/2026 · Registrado por Prof. André Costa
+Inclusão de apoio rítmico e vocal
+
+Samuel Rocha (Percussão) e Clara Vasconcelos (Canto) integrados ao conjunto.
+
+14/10/2026 · Coord. Helena Silveira
+Confirmação de Gabriel Nogueira e Beatriz Lima
+10/10/2026 · Alinhamento com as famílias concluído
+Definição das condições pedagógicas de acesso
+
+Estabelecido o limite de 6 vagas com foco na prática de conjunto de cordas.
+
+05/10/2026 · Prof. André Costa e Coord. Helena
+Oferta criada no Portal Larmonia
+01/10/2026 · Coord. Helena Silveira

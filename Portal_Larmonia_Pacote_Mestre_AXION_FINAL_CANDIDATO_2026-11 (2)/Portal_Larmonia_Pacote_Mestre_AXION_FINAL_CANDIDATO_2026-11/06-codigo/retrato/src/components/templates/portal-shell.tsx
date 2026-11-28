@@ -1,0 +1,691 @@
+"use client";
+import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { useEffect, useState, type ReactNode } from "react";
+import { useRoutePosition } from "@/infrastructure/use-route-position";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  Home,
+  Users,
+  CalendarDays,
+  Inbox,
+  BookOpen,
+  FileText,
+  ArrowLeft,
+  LifeBuoy,
+  ClipboardList,
+  MessageSquareText,
+  CircleUserRound,
+  RefreshCcw,
+  ChartColumn,
+  HeartHandshake,
+  Sparkles,
+  Mic,
+  Music2,
+  ArrowLeftRight,
+  TriangleAlert,
+  GraduationCap,
+  Landmark,
+  ShieldCheck,
+  History,
+  Settings,
+  BellRing,
+  KeyRound,
+  CircleCheck,
+  LoaderCircle,
+  CircleX,
+  WifiOff,
+  GitCompare,
+  Plug,
+  Layers,
+  Wrench,
+  Headset,
+  IdCard,
+  Library,
+  Route,
+  PenLine,
+  Share2,
+  Presentation,
+  UserRoundCheck,
+  Lock,
+  type LucideIcon,
+} from "lucide-react";
+import { PortalLink } from "@/components/atoms/portal-link";
+import { Icon } from "@/components/atoms/icon";
+import { Button } from "@/components/atoms/button";
+import { usePortal } from "@/infrastructure/portal-provider";
+import { hrefFor } from "@/domain/navigation";
+import { areaEntries, screenProfile } from "@/domain/areas";
+import catalog from "@/data/screen-catalog.json";
+import type { Profile } from "@/domain/models";
+import { actor } from "@/domain/support";
+import { today } from "@/domain/records";
+
+type NavItem = readonly [string, string, string | LucideIcon];
+type NavGroup = { label: string; items: readonly NavItem[] };
+/** Navegação do Professor — ícones Material Symbols do Stitch (P-01). */
+const professor = [
+  {
+    label: "Rotina",
+    items: [
+      ["P-01", "Início", "home"],
+      ["P-02", "Meus alunos", "group"],
+      ["P-18", "Agenda", "calendar_today"],
+    ],
+  },
+  {
+    label: "Acompanhamento",
+    items: [
+      ["P-11", "Pendências", "assignment_late"],
+      ["P-12", "Orientações", "lightbulb"],
+    ],
+  },
+  { label: "Formação", items: [["F-01", "Formação MIL", "school"]] },
+  { label: "Conta", items: [["P-15", "Perfil e suporte", "manage_accounts"]] },
+] as const;
+/**
+ * Navegação da Coordenação (Stitch, telas C). Nomes e hierarquia aprovados;
+ * destinos = rotas funcionais existentes. C-03 (detalhe) não é item de menu:
+ * ativa "Central", de onde é aberta.
+ */
+const coordinationNav = [
+  {
+    label: "Jornada Musical",
+    items: [
+      ["C-01", "Visão Geral", "space_dashboard"],
+      ["C-02", "Central", "timeline"],
+      ["C-04", "Professores", "record_voice_over"],
+      ["C-05", "Alunos", "school"],
+      ["C-06", "Ciclos", "sync_alt"],
+      ["C-07", "Relatórios", "description"],
+      ["C-08", "Nivelamentos", "stairs"],
+      ["C-09", "Experiências", "interests"],
+      ["C-10", "Inconsistências", "warning"],
+    ],
+  },
+  {
+    label: "Expansão da Jornada",
+    items: [
+      ["C-11", "Núcleo Singular", "psychology"],
+      ["C-12", "Recital", "theater_comedy"],
+      ["C-13", "Encontros e Sessões", "event"],
+      ["C-14", "Trocas e Substituições", "published_with_changes"],
+    ],
+  },
+] as const;
+const coordinationQuick = [
+  ["C-01", "Início", "home"],
+  ["C-02", "Central", "assignment"],
+  ["C-05", "Alunos", "group"],
+] as const;
+/** Item de menu que representa a tela atual (C-03 pertence à Central). */
+const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
+/** Período letivo da data de referência do portal (sem seletor funcional). */
+const periodLabel = `${Number(today.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${today.slice(0, 4)}`;
+/** Ícones distintos por tela (padrão Stitch); só aparência. */
+const screenIcons: Record<string, LucideIcon> = {
+  "D-01": Landmark,
+  "D-02": ShieldCheck,
+  "D-03": KeyRound,
+  "D-04": History,
+  "D-05": Settings,
+  "S-01": Lock,
+  "S-02": BellRing,
+  "S-03": CircleX,
+  "S-04": KeyRound,
+  "S-05": CircleCheck,
+  "S-06": LoaderCircle,
+  "S-07": TriangleAlert,
+  "S-08": WifiOff,
+  "S-09": GitCompare,
+  "S-10": UserRoundCheck,
+  "S-11": LifeBuoy,
+  "A-01": Headset,
+  "T-01": Plug,
+  "T-02": IdCard,
+  "T-03": Layers,
+  "T-04": Wrench,
+  "F-01": Sparkles,
+  "F-02": CircleUserRound,
+  "F-03": History,
+  "F-04": Library,
+  "F-05": BookOpen,
+  "F-06": Route,
+  "F-07": PenLine,
+  "F-08": Share2,
+  "F-09": Music2,
+  "F-10": ChartColumn,
+  "F-11": GraduationCap,
+  "F-12": Presentation,
+};
+/** Ícone e cor do cabeçalho de cada tela (padrão Stitch). Só aparência. */
+const extraIcons: Record<string, LucideIcon> = {
+  "P-01": Home,
+  "P-02": Users,
+  "P-03": Route,
+  "P-04": PenLine,
+  "P-05": Sparkles,
+  "P-06": LifeBuoy,
+  "P-07": Music2,
+  "P-08": ChartColumn,
+  "P-09": FileText,
+  "P-10": ArrowLeftRight,
+  "P-11": ClipboardList,
+  "P-12": MessageSquareText,
+  "P-13": History,
+  "P-14": TriangleAlert,
+  "P-15": CircleUserRound,
+  "P-16": Sparkles,
+  "P-17": BookOpen,
+  "P-18": CalendarDays,
+  "P-19": ClipboardList,
+  "C-01": Home,
+  "C-02": Inbox,
+  "C-03": MessageSquareText,
+  "C-04": GraduationCap,
+  "C-05": Users,
+  "C-06": RefreshCcw,
+  "C-07": FileText,
+  "C-08": ChartColumn,
+  "C-09": Sparkles,
+  "C-10": TriangleAlert,
+  "C-11": HeartHandshake,
+  "C-12": Mic,
+  "C-13": Music2,
+  "C-14": ArrowLeftRight,
+};
+/**
+ * Shell único da Direção (Stitch D-01 a D-04, menu consolidado). Os nomes das
+ * telas D vêm do catálogo funcional; D-05 continua no menu, sem incorporação
+ * visual nesta fase. "Acessar Coordenação" abre a C-01 com `acting=direcao`
+ * (PortalLink): é acesso entre ambientes, não troca de pessoa, de
+ * titularidade nem de autoria. O retorno é o aviso "Voltar à Direção" do
+ * shell da Coordenação, que não foi alterado.
+ */
+const dTitle = (id: string) => catalog.find((s) => s.id === id)?.title || id;
+const directionNav: readonly NavGroup[] = [
+  {
+    label: "Governança institucional",
+    items: (["D-01", "D-02", "D-03", "D-04"] as const).map(
+      (id) => [id, dTitle(id), screenIcons[id]] as const,
+    ),
+  },
+  {
+    label: "Transição de ambiente",
+    items: [["C-01", "Acessar Coordenação", ArrowLeftRight]],
+  },
+  {
+    label: "Outras áreas institucionais",
+    items: [
+      ["A-01", "Conferência administrativa", Headset],
+      ["T-01", "Área Técnica", Wrench],
+      ["F-11", "Gestão da formação", BookOpen],
+    ],
+  },
+  { label: "Configurações", items: [["D-05", dTitle("D-05"), Settings]] },
+];
+const directionQuick: readonly NavItem[] = [
+  ["D-01", "Visão", Landmark],
+  ["D-02", "Sensíveis", ShieldCheck],
+  ["D-03", "Acessos", KeyRound],
+  ["D-04", "Auditoria", History],
+];
+const iconFor = (id: string): LucideIcon =>
+  extraIcons[id] || screenIcons[id] || FileText;
+const toneFor = (id: string) =>
+  /^(P-11|P-14|C-10|S-07|S-08|S-09|D-02|P-06|C-02)$/.test(id)
+    ? "orange"
+    : /^(P-07|C-09|C-12|C-13|F-)/.test(id)
+      ? "yellow"
+      : /^(C-11|S-05|S-10|P-19)$/.test(id)
+        ? "green"
+        : "";
+export function PortalShell({
+  profile,
+  screen,
+  title,
+  children,
+  customHeading = false,
+}: {
+  profile: Profile;
+  screen: string;
+  title: string;
+  children: ReactNode;
+  /** A tela desenha o próprio cabeçalho (padrão Stitch, ex.: P-01). */
+  customHeading?: boolean;
+}) {
+  const { state } = usePortal();
+  const acting = useActingAuthor();
+  const [menu, setMenu] = useState(false);
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const currentUrl = path + "?" + params.toString();
+  useRoutePosition(currentUrl);
+  useEffect(() => {
+    setMenu(false);
+    try {
+      const trail: string[] = JSON.parse(
+        sessionStorage.getItem("larmonia-next-trail") || "[]",
+      );
+      const index = trail.lastIndexOf(currentUrl);
+      sessionStorage.setItem(
+        "larmonia-next-trail",
+        JSON.stringify(
+          index >= 0
+            ? trail.slice(0, index + 1)
+            : [...trail, currentUrl].slice(-50),
+        ),
+      );
+    } catch {}
+    document.title = title + " | Portal Larmonia";
+    document
+      .querySelector<HTMLElement>("#page-title")
+      ?.focus({ preventScroll: true });
+  }, [currentUrl, title]);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(false);
+        document.querySelector<HTMLElement>("#mobile-menu")?.focus();
+      }
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [menu]);
+  const goBack = () => {
+    try {
+      const trail: string[] = JSON.parse(
+        sessionStorage.getItem("larmonia-next-trail") || "[]",
+      );
+      if (trail.length > 1) {
+        router.push(trail.at(-2)!);
+        return;
+      }
+    } catch {}
+    router.push(
+      hrefFor(areaEntries.find((a) => a.profile === profile)!.screen),
+    );
+  };
+  const area = areaEntries.find((a) => a.profile === profile)!;
+  const isCoord = profile === "coordenacao";
+  const isCurrent = (id: string) =>
+    screen === id || (isCoord && navTarget(screen) === id);
+  const purpose = catalog.find((s) => s.id === screen)?.purpose;
+  const extended = [
+    {
+      label: area.name,
+      items: catalog
+        .filter((s) => screenProfile(s.id) === profile)
+        .map((s) => [s.id, s.title, screenIcons[s.id] || FileText] as const),
+    },
+  ];
+  const groups: readonly NavGroup[] =
+    profile === "professor"
+      ? professor
+      : profile === "coordenacao"
+        ? coordinationNav
+        : profile === "direcao"
+          ? directionNav
+          : extended;
+  const quick: readonly NavItem[] =
+    profile === "professor"
+      ? ([
+          ["P-01", "Início", "home"],
+          ["P-02", "Alunos", "group"],
+          ["P-18", "Agenda", "calendar_today"],
+          ["P-11", "Pendências", "assignment_late"],
+        ] as const)
+      : profile === "coordenacao"
+        ? coordinationQuick
+        : profile === "direcao"
+          ? directionQuick
+          : groups.flatMap((g) => g.items).slice(0, 4);
+  // AUD-23: a exportação integral da sessão foi retirada da interface. Ela
+  // entregava a qualquer perfil os registros restritos. Cópia da sessão para
+  // QA só por ferramenta técnica fora do Portal (docs/CORRECAO-AUD-23-EXPORTACAO.md).
+  // Identificação de autoria demonstrativa preservada literalmente (contrato testado).
+  const personName = acting.direction
+    ? "Priscilla · Direção (demonstração)"
+    : profile === "professor"
+      ? "Marina Alves"
+      : area.name;
+  const personRole = acting.direction
+    ? area.name
+    : profile === "professor"
+      ? "Docente"
+      : isCoord
+        ? "Coordenação Pedagógica"
+        : area.name;
+  const initialsLabel =
+    profile === "professor" ? "MA" : area.name.slice(0, 2).toUpperCase();
+  const glyph = (icon: string | LucideIcon, size = 20) => {
+    if (typeof icon === "string") return <Icon name={icon} size={size} />;
+    const Lucide = icon;
+    return <Lucide size={size} aria-hidden />;
+  };
+  return (
+    <div
+      className={`portal-shell ds-shell ${isCoord ? "ds-shell--coord" : ""} ${menu ? "menu-open" : ""}`}
+    >
+      <a className="skip-link" href="#main">
+        Ir para o conteúdo
+      </a>
+      <aside className="ds-sidebar" id="portal-navigation">
+        <div className="ds-sidebar-scroll">
+          <div className="ds-brand">
+            {isCoord ? (
+              <PortalLink screen={area.screen} className="ds-brand-link">
+                <span className="ds-brand-text">
+                  <strong>
+                    <Icon name="music_note" size={28} />
+                    Larmonia
+                  </strong>
+                  <small>música para a vida</small>
+                </span>
+                <span className="ds-brand-pill">Coordenação</span>
+              </PortalLink>
+            ) : (
+              <PortalLink screen={area.screen} className="ds-brand-link">
+                <span className="ds-brand-mark" aria-hidden>
+                  L
+                </span>
+                <span className="ds-brand-text">
+                  <strong>Portal Larmonia</strong>
+                  <small>
+                    {profile === "professor" ? "Docente" : area.name}
+                  </small>
+                </span>
+              </PortalLink>
+            )}
+            <Button
+              variant="quiet"
+              className="ds-drawer-close"
+              onClick={() => setMenu(false)}
+              aria-label="Fechar menu"
+            >
+              <Icon name="close" size={22} />
+            </Button>
+          </div>
+          <nav aria-label="Navegação principal" className="ds-nav">
+            {groups.map((g) => (
+              <div className="ds-nav-group" key={g.label}>
+                <p>{g.label}</p>
+                {g.items.map(([id, label, icon]) => (
+                  <PortalLink
+                    key={id}
+                    screen={id}
+                    className="ds-nav-item"
+                    current={isCurrent(id)}
+                  >
+                    {glyph(icon)}
+                    <span>{label}</span>
+                    {id === "C-02" && !isCoord && (
+                      <span className="ds-nav-counter">
+                        {
+                          state.supports.filter(
+                            (s) => actor(s) === "Ação da coordenação",
+                          ).length
+                        }
+                      </span>
+                    )}
+                  </PortalLink>
+                ))}
+                {profile === "direcao" &&
+                  g.label === "Transição de ambiente" && (
+                    <small className="ds-nav-hint">
+                      Mantém a autoria da Direção. Não troca a pessoa nem a
+                      titularidade.
+                    </small>
+                  )}
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="ds-sidebar-foot">
+          {isCoord && (
+            <>
+              <span className="ds-period">
+                <Icon name="calendar_today" size={18} />
+                <span>{periodLabel}</span>
+              </span>
+              <PortalLink
+                screen="F-11"
+                className="ds-support-link"
+                current={screen === "F-11"}
+              >
+                <Icon name="auto_stories" size={20} />
+                <span>Gestão da formação</span>
+              </PortalLink>
+            </>
+          )}
+          <PortalLink
+            screen="S-11"
+            className="ds-support-link"
+            current={screen === "S-11"}
+            params={{
+              requester: acting.direction
+                ? "direcao"
+                : params.get("requester") || profile,
+              acting: acting.direction ? "direcao" : "",
+            }}
+          >
+            <Icon
+              name={isCoord ? "support_agent" : "help_center"}
+              size={isCoord ? 20 : 18}
+            />
+            <span>Suporte técnico</span>
+          </PortalLink>
+          {!isCoord && (
+            <span className="ds-signature">
+              <span className="ds-signature-mark" aria-hidden>
+                <Icon name="auto_stories" size={14} />
+              </span>
+              <span>Larmonia · Música para a vida</span>
+            </span>
+          )}
+        </div>
+      </aside>
+      <div className="ds-workspace" inert={menu || undefined}>
+        <header className="ds-topbar">
+          {isCoord && (
+            <span className="ds-topbar-coord">
+              <span className="ds-topbar-pill d-only">
+                Portal da Coordenação
+              </span>
+              <span className="ds-topbar-brand m-only">
+                <strong>
+                  <span className="ds-topbar-dot" aria-hidden />
+                  Larmonia
+                </strong>
+                <small>Coordenação Pedagógica</small>
+              </span>
+            </span>
+          )}
+          <span className="ds-topbar-title">
+            <span className="ds-topbar-mark" aria-hidden>
+              <Icon name="school" size={20} />
+            </span>
+            <strong>Portal Larmonia</strong>
+            <span className="ds-topbar-sep" aria-hidden>
+              |
+            </span>
+            <span className="ds-topbar-area">{area.name}</span>
+          </span>
+          <span className="ds-topbar-actions">
+            {isCoord && (
+              <PortalLink
+                screen="S-11"
+                className="ds-icon-button ds-topbar-help"
+                params={{ requester: profile }}
+              >
+                <Icon name="help_outline" size={20} />
+                <span className="visually-hidden">Suporte</span>
+              </PortalLink>
+            )}
+            <PortalLink
+              screen="S-02"
+              className="ds-icon-button ds-topbar-bell"
+              params={{ requester: profile }}
+            >
+              <Icon name="notifications" size={24} />
+              <span className="visually-hidden">Notificações</span>
+            </PortalLink>
+            <span className="ds-person">
+              <span className="ds-avatar" aria-hidden>
+                {initialsLabel}
+              </span>
+              <span className="ds-person-text">
+                <strong>{personName}</strong>
+                <small>{personRole}</small>
+              </span>
+              <span className="ds-person-icon" aria-hidden>
+                <Icon name="person" size={18} />
+              </span>
+            </span>
+          </span>
+        </header>
+        <main
+          id="main"
+          className={`main-content ${customHeading ? "ds-main" : ""}`}
+        >
+          {!customHeading && (
+            <div className="page-heading">
+              <div className="breadcrumb">
+                <Button variant="quiet" onClick={goBack}>
+                  <ArrowLeft size={16} />
+                  Voltar
+                </Button>
+                <span>
+                  {area.name} / {title}
+                </span>
+              </div>
+              <div className="page-title-row">
+                {(() => {
+                  const PageIcon = iconFor(screen);
+                  return (
+                    <span
+                      className={"icon-chip page-icon " + toneFor(screen)}
+                      aria-hidden
+                    >
+                      <PageIcon size={26} />
+                    </span>
+                  );
+                })()}
+                <div className="page-title-text">
+                  <h1 id="page-title" tabIndex={-1}>
+                    {title}
+                  </h1>
+                  {purpose && <p className="page-purpose">{purpose}</p>}
+                </div>
+              </div>
+              <span
+                className="screen-reference"
+                aria-label={`Identificação da tela ${screen}`}
+              >
+                {screen} · {title}
+              </span>
+            </div>
+          )}
+          {acting.direction && profile === "coordenacao" && (
+            <p className="callout neutral">
+              Você está na Área da Coordenação como Direção.{" "}
+              <PortalLink screen="D-01">Voltar à Direção</PortalLink>
+            </p>
+          )}
+          {acting.direction && profile === "atendimento" && (
+            <p className="callout neutral">
+              Você está na Conferência administrativa como Direção.{" "}
+              <PortalLink screen="D-01">Voltar à Direção</PortalLink>
+            </p>
+          )}
+          {children}
+        </main>
+        <details className="preview-note ds-preview-note">
+          <summary>
+            Versão de teste{customHeading ? ` · ${screen}` : ""} · trocar área e
+            conferir telas
+          </summary>
+          <div>
+            <p>
+              Áreas do portal em Next.js. Os registros demonstrativos ficam
+              nesta sessão do navegador.
+            </p>
+            <div className="inline-actions">
+              {areaEntries
+                .filter((a) =>
+                  acting.direction
+                    ? a.profile !== "professor"
+                    : a.profile === profile,
+                )
+                .map((a) => (
+                  <PortalLink
+                    key={a.profile}
+                    screen={a.screen}
+                    params={{ acting: acting.direction ? "direcao" : "" }}
+                  >
+                    Ver {a.name}
+                  </PortalLink>
+                ))}
+            </div>
+          </div>
+          <details className="screen-catalog">
+            <summary>Catálogo de telas · {catalog.length} referências</summary>
+            <div className="institutional-links">
+              {catalog
+                .filter(
+                  (s) =>
+                    s.id !== "P-17" &&
+                    (acting.direction
+                      ? !s.id.startsWith("P-")
+                      : screenProfile(s.id) === profile),
+                )
+                .map((s) => (
+                  <PortalLink key={s.id} screen={s.id}>
+                    {s.id} · {s.title}
+                  </PortalLink>
+                ))}
+            </div>
+          </details>
+        </details>
+      </div>
+      <nav className="ds-bottomnav" aria-label="Navegação rápida">
+        {quick.map(([id, label, icon]) => (
+          <PortalLink
+            key={id}
+            screen={id}
+            className="ds-bottomnav-item"
+            current={isCurrent(id)}
+          >
+            {glyph(icon, isCoord ? 24 : 22)}
+            <span>{label}</span>
+          </PortalLink>
+        ))}
+        <button
+          type="button"
+          id="mobile-menu"
+          className="ds-bottomnav-item"
+          aria-expanded={menu}
+          aria-controls="portal-navigation"
+          data-current={
+            isCoord && !quick.some(([id]) => isCurrent(id)) ? "true" : undefined
+          }
+          onClick={() => setMenu(!menu)}
+        >
+          <Icon
+            name={isCoord ? "more_horiz" : "menu"}
+            size={isCoord ? 24 : 22}
+          />
+          <span>{isCoord ? "Mais" : "Menu"}</span>
+        </button>
+      </nav>
+      {menu && (
+        <button
+          className="ds-backdrop"
+          aria-label="Fechar menu"
+          onClick={() => setMenu(false)}
+        />
+      )}
+    </div>
+  );
+}

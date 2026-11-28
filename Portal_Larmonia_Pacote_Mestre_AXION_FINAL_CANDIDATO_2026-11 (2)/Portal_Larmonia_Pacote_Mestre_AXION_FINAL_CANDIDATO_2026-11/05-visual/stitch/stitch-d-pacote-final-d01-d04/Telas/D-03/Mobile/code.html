@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-error": "#ffffff", "on-primary-fixed-variant": "#23467d", "error": "#ba1a1a", "surface-tint": "#3d5e97", "outline": "#747781", "tertiary": "#725c00", "on-primary-fixed": "#001b3f", "tertiary-fixed": "#ffe07d", "surface-variant": "#e3e2e7", "secondary-container": "#ffb556", "on-secondary-fixed": "#2b1700", "error-container": "#ffdad6", "on-primary": "#ffffff", "on-surface": "#1a1b1f", "on-tertiary": "#ffffff", "surface-container-high": "#e8e7ed", "tertiary-container": "#c7a93b", "secondary-fixed": "#ffddb8", "primary-container": "#5475af", "on-error-container": "#93000a", "surface-container": "#eeedf3", "secondary": "#865300", "primary": "#3b5c94", "on-secondary": "#ffffff", "on-surface-variant": "#434750", "outline-variant": "#c4c6d1", "surface-container-low": "#f4f3f8", "surface-bright": "#faf9fe", "background": "#faf9fe", "on-tertiary-container": "#4d3e00", "on-secondary-fixed-variant": "#663e00", "primary-fixed-dim": "#abc7ff", "secondary-fixed-dim": "#ffb961", "on-tertiary-fixed": "#231b00", "primary-fixed": "#d7e2ff", "inverse-surface": "#2f3034", "on-tertiary-fixed-variant": "#564500", "inverse-on-surface": "#f1f0f5", "tertiary-fixed-dim": "#e4c454", "surface-container-highest": "#e3e2e7", "surface": "#faf9fe", "on-secondary-container": "#734700", "inverse-primary": "#abc7ff", "surface-container-lowest": "#ffffff", "surface-dim": "#dad9df", "on-primary-container": "#fefcff", "on-background": "#1a1b1f" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "xs": "4px", "container_margin_desktop": "24px", "lg": "24px", "base_unit": "4px", "gutter": "16px", "xxl": "48px", "container_margin_mobile": "16px", "xl": "32px", "md": "16px", "sm": "8px" }, fontFamily: { "h3": ["Nunito Sans"], "body-sm": ["Nunito Sans"], "label-md": ["Nunito Sans"], "body-md": ["Nunito Sans"], "h1": ["Nunito Sans"], "h2": ["Nunito Sans"], "body-lg": ["Nunito Sans"], "h1-mobile": ["Nunito Sans"] }, fontSize: { "h3": ["20px", { "lineHeight": "28px", "fontWeight": "600" }], "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "500" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }], "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "h1": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "h2": ["24px", { "lineHeight": "32px", "fontWeight": "600" }], "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }], "h1-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }] } } } };</script><style>@layer base { html, body { width: 100vw; margin: 0; padding: 0; } body { overscroll-behavior-y: none; } .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); } .pt-safe { padding-top: env(safe-area-inset-top, 0px); } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; } .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; display: inline-block; vertical-align: middle; } </style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-container_margin_mobile flex items-center justify-between"><div class="flex flex-col justify-center min-w-0 pr-sm"><div class="flex items-center gap-xs"><span class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider">Portal Larmonia</span><span class="text-outline-variant text-[10px]">●</span><span class="font-label-md text-label-md text-secondary font-medium">Direção</span></div><h1 class="font-h3 text-h3 text-on-surface truncate tracking-tight">Gestao De Acessos</h1></div><div class="flex items-center gap-xs shrink-0"><button aria-label="Notificações" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface transition-colors relative"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-secondary-container"></span></button><div class="relative"><button aria-expanded="false" aria-haspopup="true" aria-label="Menu institucional e perfil" class="w-11 h-11 flex items-center justify-center rounded-full transition-transform active:scale-95" id="menu-trigger"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary font-h3 text-xs font-bold shadow-[0_1px_4px_rgba(0,0,0,0.12)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></button><div class="hidden absolute right-0 mt-xs w-56 bg-surface-container-lowest rounded-xl shadow-[0_8px_24px_rgba(31,41,55,0.12)] p-xs z-50" id="menu-dropdown"><div class="px-md py-sm bg-surface-container-low rounded-lg mb-xs"><p class="font-label-md text-label-md text-on-surface-variant font-semibold">Helena Andrade</p><p class="font-label-md text-[11px] text-primary">Diretoria Geral (HA)</p></div><a class="flex items-center gap-sm px-md py-sm rounded-lg text-on-surface font-body-sm text-body-sm hover:bg-surface-container-high transition-colors" data-path="acessar-coordenacao" href="#"><span class="material-symbols-outlined text-[18px] text-primary">swap_horiz</span><span>Acessar Coordenação</span></a><a class="flex items-center gap-sm px-md py-sm rounded-lg text-on-surface font-body-sm text-body-sm hover:bg-surface-container-high transition-colors" data-path="configuracoes-d-05" href="#"><span class="material-symbols-outlined text-[18px] text-on-surface-variant">tune</span><span>Configurações (D-05)</span></a></div></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full">
+<!-- Content Header Mobile -->
+<section class="px-container_margin_mobile pt-md pb-sm flex flex-col gap-xs">
+<div class="flex items-center gap-xs">
+<span class="px-sm py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-[11px] font-bold tracking-wide">
+        Governança Transversal · D-03
+      </span>
+</div>
+<div class="flex items-start justify-between gap-sm mt-xs">
+<div class="flex flex-col min-w-0">
+<h2 class="font-h1-mobile text-h1-mobile text-on-surface tracking-tight">Governança de Acessos</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Concessões extraordinárias definidas com finalidade, responsabilidade e limites claros.
+        </p>
+</div>
+<button class="shrink-0 flex items-center justify-center gap-1 h-9 px-3 rounded-xl bg-primary text-on-primary font-body-sm text-[13px] font-semibold shadow-sm active:scale-95 transition-all" id="btn-toggle-novo">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Concessão</span>
+</button>
+</div>
+<!-- Aviso Discreto -->
+<div class="mt-xs p-2.5 rounded-xl bg-surface-container-low flex items-start gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">verified_user</span>
+<p class="font-label-md text-[11px] leading-tight">
+        Registro demonstrativo de concessão. A aplicação efetiva depende da infraestrutura futura.
+      </p>
+</div>
+</section>
+<!-- Form Demonstrativo Recolhível (Novo Registro) -->
+<section class="hidden px-container_margin_mobile pb-md" id="form-novo-registro">
+<div class="p-md rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px]">add_moderator</span>
+</div>
+<span class="font-h3 text-[16px] text-on-surface">Registrar Nova Concessão</span>
+</div>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container" id="btn-fechar-form">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-sm">
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant">Destinatário Institucional</label>
+<div class="h-11 px-3 rounded-xl bg-surface-container-low flex items-center gap-2 text-on-surface font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px] text-outline">person_search</span>
+<input class="bg-transparent w-full outline-none placeholder:text-outline text-on-surface font-body-sm text-body-sm" placeholder="Nome, matrícula ou função..." type="text"/>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant">Finalidade Pedagógica Específica</label>
+<textarea class="p-3 rounded-xl bg-surface-container-low outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline resize-none" placeholder="Descreva a razão e limites da concessão transitória..." rows="2"></textarea>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant">Início</label>
+<input class="h-10 px-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-[13px] outline-none" type="date" value="2026-10-25"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant">Término Previsto</label>
+<input class="h-10 px-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-[13px] outline-none" type="date" value="2026-11-25"/>
+</div>
+</div>
+<div class="p-2.5 rounded-xl bg-secondary-fixed/50 flex items-start gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5">info</span>
+<p class="font-label-md text-[11px] text-on-secondary-fixed leading-tight">
+            A concessão extraordinária não transfere a titularidade da Jornada. Não inclui acesso a módulos financeiros.
+          </p>
+</div>
+<button class="h-11 rounded-xl bg-primary text-on-primary font-h3 text-body-sm font-semibold flex items-center justify-center gap-2 mt-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Pactuar Concessão Extraordinária</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Panorama de Métricas Mobile (Grid compacto de 4 mini cards) -->
+<section class="px-container_margin_mobile pb-md">
+<div class="grid grid-cols-2 gap-2">
+<!-- Card 1 -->
+<div class="p-3 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-on-surface-variant font-semibold">Registradas</span>
+<span class="font-h1 text-[22px] text-on-surface font-bold mt-0.5">5</span>
+</div>
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-3 rounded-2xl bg-primary-fixed/40 shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-on-primary-fixed-variant font-bold">Em vigor</span>
+<span class="font-h1 text-[22px] text-on-primary-fixed font-bold mt-0.5">2</span>
+</div>
+<div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-xs">
+<span class="material-symbols-outlined text-[20px]">lock_open</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="p-3 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-on-surface-variant font-semibold">Programada</span>
+<span class="font-h1 text-[22px] text-secondary font-bold mt-0.5">1</span>
+</div>
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="p-3 rounded-2xl bg-surface-container-lowest shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-on-surface-variant font-semibold">Encerradas</span>
+<span class="font-h1 text-[22px] text-outline font-bold mt-0.5">2</span>
+</div>
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-outline">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Busca e Filtros Horizontais -->
+<section class="px-container_margin_mobile pb-md flex flex-col gap-2">
+<!-- Busca Compacta -->
+<div class="h-11 px-3 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-outline">search</span>
+<input class="w-full bg-transparent outline-none font-body-sm text-body-sm text-on-surface placeholder:text-outline" placeholder="Filtrar por nome, finalidade ou ID..." type="text"/>
+<button class="w-7 h-7 rounded-lg flex items-center justify-center text-outline hover:text-on-surface">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</button>
+</div>
+<!-- Pílulas Deslizáveis -->
+<div class="flex items-center gap-1.5 overflow-x-auto py-1 -mx-container_margin_mobile px-container_margin_mobile scrollbar-none">
+<button class="shrink-0 h-8 px-3 rounded-full bg-primary text-on-primary font-label-md text-[12px] font-semibold flex items-center gap-1 shadow-sm">
+<span>Todas</span>
+<span class="px-1.5 py-0.2 rounded-full bg-primary-container text-on-primary-container text-[10px]">5</span>
+</button>
+<button class="shrink-0 h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-[12px] font-semibold flex items-center gap-1 shadow-xs hover:bg-surface-container">
+<span>Em vigor</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-high text-primary font-bold text-[10px]">2</span>
+</button>
+<button class="shrink-0 h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-[12px] font-semibold flex items-center gap-1 shadow-xs hover:bg-surface-container">
+<span>Programadas</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-high text-secondary font-bold text-[10px]">1</span>
+</button>
+<button class="shrink-0 h-8 px-3 rounded-full bg-surface-container-lowest text-on-surface-variant font-label-md text-[12px] font-semibold flex items-center gap-1 shadow-xs hover:bg-surface-container">
+<span>Encerradas</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-high text-outline text-[10px]">2</span>
+</button>
+</div>
+</section>
+<!-- Lista de Concessões em Cartões Compactos -->
+<section class="px-container_margin_mobile pb-md flex flex-col gap-2.5">
+<div class="flex items-center justify-between px-0.5">
+<span class="font-label-md text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Concessões Pactuadas</span>
+<span class="font-label-md text-[11px] text-outline font-medium">Toque para inspecionar</span>
+</div>
+<!-- Card 1: Ativo / Selecionado -->
+<div class="p-3.5 rounded-2xl bg-surface-container-lowest shadow-md flex flex-col gap-2 relative overflow-hidden transition-all duration-200">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="flex items-start justify-between gap-2 pl-1.5">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed shrink-0 font-bold text-[13px]">
+            CA
+          </div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-h3 text-[14px] leading-tight text-on-surface truncate">Profª. Clarice Antunes</h3>
+<span class="font-label-md text-[11px] text-primary font-medium truncate">Docência Compartilhada</span>
+</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-[10px] font-bold">
+          Em vigor
+        </span>
+</div>
+<div class="pl-1.5 flex flex-col gap-1">
+<p class="font-body-sm text-[12px] text-on-surface-variant leading-snug line-clamp-1">
+<strong class="text-on-surface font-semibold">Finalidade:</strong> Apoio interdisciplinar no Núcleo Singular
+        </p>
+<div class="flex items-center justify-between text-[11px] text-outline font-label-md pt-0.5">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+            14/10 a 14/11/2026
+          </span>
+<span class="text-primary font-semibold flex items-center gap-0.5">
+            Visualizando detalhes abaixo <span class="material-symbols-outlined text-[13px]">south</span>
+</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="p-3.5 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-2 active:bg-surface-container-low transition-colors">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0 font-bold text-[13px]">
+            RD
+          </div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-h3 text-[14px] leading-tight text-on-surface truncate">Coord. Roberto Dias</h3>
+<span class="font-label-md text-[11px] text-on-surface-variant truncate">Supervisão Pedagógica em Violino</span>
+</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-[10px] font-bold">
+          Em vigor
+        </span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline font-label-md pt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">calendar_today</span>
+          18/10 a 05/11/2026
+        </span>
+<button class="text-on-surface-variant font-semibold flex items-center gap-0.5">
+          Ver detalhes <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="p-3.5 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-2 active:bg-surface-container-low transition-colors">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed/40 flex items-center justify-center text-secondary shrink-0 font-bold text-[13px]">
+            LA
+          </div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-h3 text-[14px] leading-tight text-on-surface truncate">Prof. Lucas Almeida</h3>
+<span class="font-label-md text-[11px] text-on-surface-variant truncate">Substituição em Flauta Doce</span>
+</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-[10px] font-bold">
+          Programada
+        </span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline font-label-md pt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">event_upcoming</span>
+          26/10 a 06/11/2026
+        </span>
+<button class="text-on-surface-variant font-semibold flex items-center gap-0.5">
+          Ver detalhes <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="p-3.5 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-2 opacity-80 active:opacity-100 transition-opacity">
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-outline shrink-0 font-bold text-[13px]">
+            CA
+          </div>
+<div class="flex flex-col min-w-0">
+<h3 class="font-h3 text-[14px] leading-tight text-on-surface truncate">Comissão de Acolhimento</h3>
+<span class="font-label-md text-[11px] text-outline truncate">Bolsas Comunitárias</span>
+</div>
+</div>
+<span class="shrink-0 px-2 py-0.5 rounded-full bg-surface-container text-outline font-label-md text-[10px] font-bold">
+          Encerrada
+        </span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline font-label-md pt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">history</span>
+          Setembro/2026
+        </span>
+<button class="text-outline font-semibold flex items-center gap-0.5">
+          Registro arquivado <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Painel de Detalhes da Concessão Selecionada (Divulgação Progressiva) -->
+<section class="px-container_margin_mobile pb-md">
+<div class="rounded-2xl bg-surface-container-lowest shadow-md overflow-hidden flex flex-col">
+<!-- Banner de Identificação -->
+<div class="p-4 bg-primary text-on-primary flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-[11px] tracking-wider uppercase opacity-90">Detalhes da Concessão</span>
+<span class="px-2 py-0.5 rounded-full bg-white/20 text-on-primary font-label-md text-[10px] font-bold">
+            Ativa
+          </span>
+</div>
+<h3 class="font-h2 text-[18px] leading-tight font-bold text-on-primary">
+          #CON-2026-004
+        </h3>
+<p class="font-body-sm text-[12px] opacity-90">Profª. Clarice Antunes · Docente Colaboradora</p>
+</div>
+<!-- Seção 1: Finalidade Institucional (Expandida) -->
+<div class="p-4 bg-surface-container-lowest flex flex-col gap-2">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+<h4 class="font-h3 text-[14px] text-on-surface">1. Finalidade Institucional</h4>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface-variant leading-relaxed pl-7">
+          Acompanhamento transitório e apoio interdisciplinar ao estudante <strong class="text-on-surface">Gabriel Souza</strong> no Núcleo Singular sem transferência de titularidade da turma.
+        </p>
+<div class="ml-7 mt-1 p-2 rounded-xl bg-surface-container-low flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-outline">account_circle</span>
+<span class="font-label-md text-[11px] text-on-surface-variant">
+            Registrado por: <strong class="text-on-surface">Helena Albuquerque (Direção Geral)</strong> em 14/10/2026
+          </span>
+</div>
+</div>
+<!-- Seção 2: Escopo e Limites Autorizados (Expandida) -->
+<div class="p-4 bg-surface-container-low/40 flex flex-col gap-2.5">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<h4 class="font-h3 text-[14px] text-on-surface">2. Escopo e Limites Autorizados</h4>
+</div>
+<div class="ml-7 flex flex-col gap-2">
+<div class="flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-outline uppercase">Papel</span>
+<span class="font-body-sm text-[13px] text-on-surface">Docente colaboradora temporária</span>
+</div>
+</div>
+<div class="flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-outline uppercase">Funcionalidades Liberadas</span>
+<span class="font-body-sm text-[13px] text-on-surface">Consulta ao histórico formativo e anotação de registros de escuta musical singular.</span>
+</div>
+</div>
+<div class="flex items-start gap-2 p-2.5 rounded-xl bg-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px] text-secondary shrink-0">block</span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-secondary font-bold uppercase">Limites Rígidos</span>
+<span class="font-body-sm text-[12px] text-on-surface-variant">Sem alteração de diário principal, sem acesso financeiro ou dados sensíveis externos de filiação.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Seção 3: Período de Vigência (Expandida) -->
+<div class="p-4 bg-surface-container-lowest flex flex-col gap-2">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]">date_range</span>
+<h4 class="font-h3 text-[14px] text-on-surface">3. Período de Vigência</h4>
+</div>
+<div class="ml-7 flex flex-col gap-2">
+<div class="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low">
+<div class="flex flex-col">
+<span class="font-body-sm text-[13px] font-semibold text-on-surface">14/10/2026 a 14/11/2026</span>
+<span class="font-label-md text-[11px] text-outline">Duração de 30 dias regulamentares</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-[11px] font-bold">
+              Restam 21 dias
+            </span>
+</div>
+<div class="flex items-center gap-1.5 text-outline font-label-md text-[11px]">
+<span class="material-symbols-outlined text-[15px]">info</span>
+<span>Sem renovação automática · Reavaliação obrigatória</span>
+</div>
+</div>
+</div>
+<!-- Seção 4: Histórico da Concessão (Recolhível Interativo) -->
+<div class="p-4 bg-surface-container-low/40 flex flex-col gap-2">
+<button class="flex items-center justify-between text-left w-full group" id="btn-toggle-historico">
+<div class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-[20px] text-primary">history</span>
+<h4 class="font-h3 text-[14px] text-on-surface">4. Histórico da Concessão</h4>
+</div>
+<span class="material-symbols-outlined text-outline transition-transform duration-200" id="icon-historico">expand_more</span>
+</button>
+<div class="hidden ml-7 mt-2 flex flex-col gap-3 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-outline-variant" id="content-historico">
+<!-- Evento 1 -->
+<div class="flex items-start gap-3 relative pl-6">
+<span class="absolute left-1 top-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-outline font-semibold">14/10 · 10:15</span>
+<p class="font-body-sm text-[12px] text-on-surface">Deliberação e motivo pedagógico registrados por Helena Albuquerque.</p>
+</div>
+</div>
+<!-- Evento 2 -->
+<div class="flex items-start gap-3 relative pl-6">
+<span class="absolute left-1 top-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-outline font-semibold">14/10 · 10:30</span>
+<p class="font-body-sm text-[12px] text-on-surface">Escopo pactuado e validado junto à Coordenação Pedagógica.</p>
+</div>
+</div>
+<!-- Evento 3 -->
+<div class="flex items-start gap-3 relative pl-6">
+<span class="absolute left-1 top-1.5 w-2.5 h-2.5 rounded-full bg-primary-container ring-2 ring-surface-container-lowest"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-[11px] text-outline font-semibold">20/10 · 16:00</span>
+<p class="font-body-sm text-[12px] text-on-surface">Primeiro acesso efetivo de consulta ao diário pedagógico.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Ações no Mobile -->
+<div class="p-4 bg-surface-container-lowest flex flex-col gap-2">
+<button class="h-11 rounded-xl bg-surface-container-high text-primary font-body-sm text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+<span class="material-symbols-outlined text-[18px]">edit_calendar</span>
+<span>Editar Vigência / Escopo</span>
+</button>
+<button class="h-11 rounded-xl bg-error-container text-on-error-container font-body-sm text-[13px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+<span class="material-symbols-outlined text-[18px]">lock_reset</span>
+<span>Encerrar Concessão Antecipadamente</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Bloco Pedagógico & Institucional -->
+<section class="px-container_margin_mobile pb-md">
+<div class="p-4 rounded-2xl bg-surface-container-low flex flex-col gap-3">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[20px]">school</span>
+<h4 class="font-h3 text-[14px] text-on-surface">Acessos e Responsabilidades Institucionais</h4>
+</div>
+<p class="font-body-sm text-[12px] text-on-surface-variant leading-relaxed">
+        No Portal Larmonia, a gestão de privilégios obedece ao princípio da proporcionalidade pedagógica. Compreenda as três categorias:
+      </p>
+<div class="flex flex-col gap-2">
+<!-- Conceito 1 -->
+<div class="p-2.5 rounded-xl bg-surface-container-lowest shadow-xs flex flex-col gap-0.5">
+<div class="flex items-center gap-1.5 text-primary font-label-md text-[12px] font-bold">
+<span class="material-symbols-outlined text-[15px]">timer</span>
+<span>1. Concessão Extraordinária</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant pl-5">
+            Acesso delimitado a objetivos específicos (ex: apoio inclusivo, auditoria formativa). <strong class="text-on-surface">Não transfere a titularidade da Jornada.</strong>
+</p>
+</div>
+<!-- Conceito 2 -->
+<div class="p-2.5 rounded-xl bg-surface-container-lowest shadow-xs flex flex-col gap-0.5">
+<div class="flex items-center gap-1.5 text-secondary font-label-md text-[12px] font-bold">
+<span class="material-symbols-outlined text-[15px]">swap_horiz</span>
+<span>2. Substituição Temporária</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant pl-5">
+            Atribuição provisória de um docente a uma turma por período determinado (licenças ou afastamentos breves).
+          </p>
+</div>
+<!-- Conceito 3 -->
+<div class="p-2.5 rounded-xl bg-surface-container-lowest shadow-xs flex flex-col gap-0.5">
+<div class="flex items-center gap-1.5 text-outline font-label-md text-[12px] font-bold">
+<span class="material-symbols-outlined text-[15px]">sync_alt</span>
+<span>3. Troca Definitiva de Titularidade</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant pl-5">
+            Reatribuição formal da turma no quadro de horários permanente, com encerramento de vínculos anteriores.
+          </p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<script>
+  // Toggle Histórico da Concessão
+  const btnHistorico = document.getElementById('btn-toggle-historico');
+  const contentHistorico = document.getElementById('content-historico');
+  const iconHistorico = document.getElementById('icon-historico');
+
+  if (btnHistorico && contentHistorico && iconHistorico) {
+    btnHistorico.addEventListener('click', () => {
+      const isHidden = contentHistorico.classList.contains('hidden');
+      if (isHidden) {
+        contentHistorico.classList.remove('hidden');
+        iconHistorico.classList.add('rotate-180');
+      } else {
+        contentHistorico.classList.add('hidden');
+        iconHistorico.classList.remove('rotate-180');
+      }
+    });
+  }
+
+  // Toggle Formulário de Nova Concessão
+  const btnToggleNovo = document.getElementById('btn-toggle-novo');
+  const btnFecharForm = document.getElementById('btn-fechar-form');
+  const formNovo = document.getElementById('form-novo-registro');
+
+  if (btnToggleNovo && formNovo) {
+    btnToggleNovo.addEventListener('click', () => {
+      formNovo.classList.toggle('hidden');
+      if (!formNovo.classList.contains('hidden')) {
+        formNovo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  if (btnFecharForm && formNovo) {
+    btnFecharForm.addEventListener('click', () => {
+      formNovo.classList.add('hidden');
+    });
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-semibold [&amp;_span.material-symbols-outlined]:font-variation-fill"><div class="h-16 px-container_margin_mobile grid grid-cols-4 items-center"><a class="flex flex-col items-center justify-center h-full gap-0.5 text-on-surface-variant transition-colors min-h-[44px]" data-path="visao-geral" href="#"><span class="material-symbols-outlined text-[22px]">insights</span><span class="font-label-md text-label-md">Visão</span></a><a class="flex flex-col items-center justify-center h-full gap-0.5 text-on-surface-variant transition-colors min-h-[44px]" data-path="dados-sensiveis" href="#"><span class="material-symbols-outlined text-[22px]">security</span><span class="font-label-md text-label-md">Sensíveis</span></a><a aria-current="page" class="flex flex-col items-center justify-center h-full gap-0.5 transition-colors min-h-[44px] text-primary font-semibold [&amp;_span.material-symbols-outlined]:font-variation-fill" data-path="gestao-de-acessos" href="#"><span class="material-symbols-outlined text-[22px]">key</span><span class="font-label-md text-label-md">Acessos</span></a><a class="flex flex-col items-center justify-center h-full gap-0.5 text-on-surface-variant transition-colors min-h-[44px]" data-path="trilha-de-auditoria" href="#"><span class="material-symbols-outlined text-[22px]">history_edu</span><span class="font-label-md text-label-md">Auditoria</span></a></div></nav><script>document.getElementById('menu-trigger')?.addEventListener('click', function(e) { e.stopPropagation(); const dd = document.getElementById('menu-dropdown'); const isHidden = dd.classList.contains('hidden'); dd.classList.toggle('hidden'); this.setAttribute('aria-expanded', isHidden ? 'true' : 'false'); }); document.addEventListener('click', function(e) { const dd = document.getElementById('menu-dropdown'); const trigger = document.getElementById('menu-trigger'); if (!trigger?.contains(e.target) && !dd?.contains(e.target)) { dd?.classList.add('hidden'); trigger?.setAttribute('aria-expanded', 'false'); } });</script></body></html>

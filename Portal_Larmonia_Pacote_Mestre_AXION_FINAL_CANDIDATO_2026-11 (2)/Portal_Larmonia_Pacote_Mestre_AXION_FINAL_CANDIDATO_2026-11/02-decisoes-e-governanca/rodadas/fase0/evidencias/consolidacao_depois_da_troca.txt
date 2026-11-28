@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: DV-04 · ESC-04 envio do relatório: caminho da P-09 = submitReport
+ok 1 - DV-04 · ESC-04 envio do relatório: caminho da P-09 = submitReport
+  ---
+  duration_ms: 1792.325717
+  type: 'test'
+  ...
+# Subtest: DV-04 · ESC-05 decisão sobre relatório: caminho da C-07 = decideReport (aprovar e ajustar)
+ok 2 - DV-04 · ESC-05 decisão sobre relatório: caminho da C-07 = decideReport (aprovar e ajustar)
+  ---
+  duration_ms: 1011.331347
+  type: 'test'
+  ...
+# Subtest: DV-04 · ESC-08 observação MISA: P-16 (com dimensões) e P-08 IM (sem dimensões) = saveMisaObservation
+ok 3 - DV-04 · ESC-08 observação MISA: P-16 (com dimensões) e P-08 IM (sem dimensões) = saveMisaObservation
+  ---
+  duration_ms: 157.852584
+  type: 'test'
+  ...
+# Subtest: DV-04 · ESC-15 disponibilidade: caminho do mural (P-01) = setAvailability
+ok 4 - DV-04 · ESC-15 disponibilidade: caminho do mural (P-01) = setAvailability
+  ---
+  duration_ms: 38.212945
+  type: 'test'
+  ...
+# Subtest: DV-04 · ESC-51 recuperação de acesso: caminho ativo (S-04) não grava o e-mail como registro (D1)
+ok 5 - DV-04 · ESC-51 recuperação de acesso: caminho ativo (S-04) não grava o e-mail como registro (D1)
+  ---
+  duration_ms: 0.444242
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3239.099583

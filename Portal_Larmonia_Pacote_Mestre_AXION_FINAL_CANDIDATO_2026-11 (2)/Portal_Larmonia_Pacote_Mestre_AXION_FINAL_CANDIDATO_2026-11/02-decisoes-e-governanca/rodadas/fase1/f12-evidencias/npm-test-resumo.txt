@@ -1,0 +1,11 @@
+exit=0
+# tests 145
+# pass 145
+# fail 0
+# todo 0
+BASE C FINAL: 56 verificações OK.
+DS-LARMONIA · tokens: OK (33 arquivos CSS dentro da linha de base).
+# tests 68
+# pass 54
+# fail 0
+# todo 14

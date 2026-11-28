@@ -1,0 +1,153 @@
+auto_stories
+Larmonia
+COORDENAÇÃO
+ROTINA PEDAGÓGICA
+dashboard
+Visão Geral
+track_changes
+Central de Acompanhamento
+group
+Professores
+school
+Alunos
+CICLOS E PROCESSOS
+cached
+Ciclos Pedagógicos
+summarize
+Relatórios Semestrais
+tune
+Nivelamento MIL
+psychology
+Experiências
+warning_amber
+Inconsistências
+EXPANSÃO DA JORNADA
+stars
+Núcleo Singular
+music_note
+Recital
+forum
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+2º semestre · 2026
+help_outline
+Suporte Técnico
+search
+notifications
+Profª Helena Rocha
+Coordenação Pedagógica
+person
+arrow_back
+Voltar para Central de Acompanhamento
+Contexto ativo: Fila: Com a Coordenação · Pedido de Apoio
+help_center
+PEDIDO DE APOIO
+Beatriz Lima · Piano (Individual)
+
+person
+Prof. Rafael Mendonça
+•
+Protocolo #2026-PA042
+•
+Aberto em 26 de setembro de 2026
+
+Situação
+Aguardando decisão da Coordenação
+Prioridade
+Prioridade normal
+Responsável
+Camila Souza
+Prazo
+30 set 2026
+chat_bubble_outline
+Pedido original
+Encaminhado pelo professor da disciplina
+26 set · 14:30
+ASSUNTO PEDAGÓGICO
+
+Dificuldade de retomada rítmica e insegurança após pausas e interrupções no repertório
+
+RELATO DO PROFESSOR
+"Beatriz tem apresentado insegurança expressiva nas retomadas após interrupções de compasso no estudo da Sonatina. Já reduzimos o trecho para dois compassos e trabalhamos com pulsação compartilhada corporalmente, mas a frustração reaparece ao retornar para o teclado. Gostaria de uma orientação metodológica sobre estratégias de escuta ou adaptação temporária do andamento para restaurar a confiança antes do recital."
+Tentativas e mediações já realizadas pelo docente
+
+Estratégias já aplicadas em aula antes do acionamento da coordenação
+
+task_alt
+Tentativa 1
+Redução do trecho para frases de 2 compassos
+task_alt
+Tentativa 2
+Pulsação compartilhada com palmas e movimento corporal
+task_alt
+Tentativa 3
+Retomada por partes separadas (mão direita isolada)
+task_alt
+Tentativa 4
+Demonstração expressiva prévia pelo professor
+Contexto da Jornada Musical
+
+Síntese consultiva da Jornada e do Momento Atual
+
+Consultar Jornada Completa (P-03)
+north_east
+OBJETIVO ATUAL
+
+Desenvolver segurança e continuidade nas retomadas do repertório.
+
+FOCO PEDAGÓGICO
+
+Organização rítmica e retomada com maior autonomia.
+
+CONTINUIDADE RECENTE
+
+Trabalhar trechos menores, pulsação compartilhada e retomada progressiva.
+
+ESTRATÉGIAS / CUIDADOS
+
+Reduzir a extensão da proposta quando necessário e preservar segurança na retomada.
+
+Histórico da situação
+
+Linha do tempo institucional e registro de movimentações
+
+26 set · 14:30
+Registro Inicial
+
+Prof. Rafael Mendonça registrou o Pedido de Apoio pedagógico com relato de tentativas.
+
+27 set · 09:15
+Atribuição
+
+Coordenação assumiu o caso (Responsável: Camila Souza).
+
+28 set · 10:00
+Em Análise
+
+Caso categorizado e colocado em pauta para orientação metodológica institucional.
+
+Condução da Situação
+
+Selecione o próximo passo institucional e registre o direcionamento
+
+Orientar Professor
+Pedir Complemento
+Encaminhar
+Concluir Caso
+send
+Destinatário: Prof. Rafael Mendonça
+
+Visibilidade: Esta orientação será compartilhada diretamente com o docente e arquivada em Orientações (P-12).
+
+TEXTO DA ORIENTAÇÃO AO PROFESSOR
+Diretriz metodológica acolhedora
+JUSTIFICATIVA INSTITUCIONAL
+lock
+Visibilidade: Somente Coordenação autorizada 
+check_circle
+Registrar e Enviar Orientação
+Responsável: Camila Souza
+Prazo: 30 set
+
+Status após envio: A situação passará para "Aguardando Professor" com orientação metodológica ativa.

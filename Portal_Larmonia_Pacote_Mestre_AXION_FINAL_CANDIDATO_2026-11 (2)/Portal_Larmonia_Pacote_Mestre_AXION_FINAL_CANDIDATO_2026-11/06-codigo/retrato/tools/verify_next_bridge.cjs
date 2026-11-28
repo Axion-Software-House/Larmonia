@@ -1,0 +1,18 @@
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const {createSupport,decide,reply}=require('../src/domain/support.ts');
+const seed=JSON.parse(fs.readFileSync('src/data/legacy-v18.json','utf8')).integrated;
+let migrated=createSupport(seed,{person:'caio-g',kind:'Condução da aula',context:'Pedido compartilhado entre versões',strategies:['Oferecer modelo sonoro'],priority:'É urgente'},'bridge-test','2026-09-15T10:00:00Z');
+migrated=decide(migrated,'bridge-test',{action:'Orientar o professor',internal:false,text:'Orientação da nova implementação',owner:'Ana Lima',priority:'Regular',deadline:'2026-09-20',expectedLogLength:1},'2026-09-15T11:00:00Z');
+migrated=reply(migrated,'bridge-test','Retorno da nova implementação','Ajudou','2026-09-15T12:00:00Z');
+const harness=fs.readFileSync('tools/verify_connections.cjs','utf8').split('function set(n,v)')[0];
+const {run,ctx,el}=Function('require',harness+'\nreturn {run,ctx,el};')(require);
+ctx.migrated=migrated;
+run("integrated=JSON.parse(JSON.stringify(migrated));integrated.person='caio-g';activeSupport='bridge-test';go('C-03')");
+assert(el('#app').innerHTML.includes('Retorno da nova implementação'));
+assert.equal(run("cActor(integrated.supports.find(r=>r.id==='bridge-test'))"),'Ação da coordenação');
+run("aHandle('orientation-thread','bridge-test')");
+assert(el('#app').innerHTML.includes('Orientação da nova implementação'));
+assert.equal(run("integrated.supports.find(r=>r.id==='bridge-test').teacherPriority"),'É urgente');
+assert.deepEqual(JSON.parse(run('JSON.stringify(integrated.lessons)')),seed.lessons);
+console.log('PASS: registros Next lidos nas telas P/C da referência; histórico e prioridade originais preservados.');

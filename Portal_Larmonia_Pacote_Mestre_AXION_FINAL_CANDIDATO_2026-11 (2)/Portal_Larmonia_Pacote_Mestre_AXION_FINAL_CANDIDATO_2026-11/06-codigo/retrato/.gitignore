@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+dist/nova/
+.sites-runtime/
+.env*
+*.tsbuildinfo
+prototipo/dist/
+!.env.example
+src/server/db/prisma/

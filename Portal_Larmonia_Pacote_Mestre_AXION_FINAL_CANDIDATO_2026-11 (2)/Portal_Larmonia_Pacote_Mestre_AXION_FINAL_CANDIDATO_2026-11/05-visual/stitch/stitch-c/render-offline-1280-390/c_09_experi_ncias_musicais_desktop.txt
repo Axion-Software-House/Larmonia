@@ -1,0 +1,235 @@
+queue_music
+Larmonia
+COORDENAÇÃO PEDAGÓGICA
+JORNADA MUSICAL
+space_dashboard
+Visão Geral
+hub
+Central
+supervisor_account
+Professores
+groups
+Alunos
+event_repeat
+Ciclos
+description
+Relatórios
+tune
+Nivelamentos
+music_note
+Experiências
+rule
+Inconsistências
+EXPANSÃO DA JORNADA
+star_outline
+Núcleo Singular
+theater_comedy
+Recital
+groups_2
+Encontros e Sessões
+swap_horiz
+Trocas e Substituições
+settings
+Configurações
+help
+Suporte
+Coordenação Pedagógica
+chevron_right
+Experiências Musicais
+search
+notifications
+help_outline
+Helena Rocha
+Coordenadora
+person
+Experiências Musicais
+
+Analise indicações e organize os próximos passos de cada experiência.
+
+5 AGUARDANDO ANÁLISE
+2 AGUARDANDO VAGA
+12 FAVORÁVEIS
+3 NÃO INDICADAS AGORA
+Experiência: Todas
+Recital Larmonia
+Encontros Musicais
+Sessões Musicais
+expand_more
+Edição: Todas
+Outubro 2026
+Novembro 2026
+expand_more
+Situação: Todas
+Aguardando análise
+Em análise
+Aguardando vaga
+Favorável
+Não indicada agora
+Participação confirmada
+expand_more
+Modalidade: Todas
+Piano
+Violino
+Teclado
+Iniciação Musical
+expand_more
+Professor: Todos
+Prof. Rafael Mendonça
+Profª Marina Alves
+expand_more
+search
+FILA DE INDICAÇÕES (1 DE 5)
+swap_vert
+Por data
+BL
+Beatriz Lima
+Matrícula: 2024-089
+Aguardando análise
+
+Piano · Formação Musical
+
+Prof. Rafael Mendonça
+
+theater_comedy
+Recital Outubro 2026
+28/09/2026
+Em análise ativa
+chevron_right
+SR
+Samuel Rocha
+Matrícula: 2024-052
+Aguardando vaga
+
+Piano · Formação Musical
+
+Prof. Rafael Mendonça
+
+groups
+Encontro Musical · Nov 2026
+26/09/2026
+CS
+Clara Sousa
+Matrícula: 2023-118
+Não indicada agora
+
+Canto · Formação Musical
+
+Profª Marina Alves
+
+mic
+Sessão Musical · Nov 2026
+24/09/2026
+DM
+Davi Melo
+Matrícula: 2025-014
+Favorável
+Ainda não confirmada
+
+Violino · Base Musical
+
+Profª Marina Alves
+
+theater_comedy
+Recital Outubro 2026
+22/09/2026
+BL
+Beatriz Lima
+Matrícula 2024-089
+Piano
+·
+Formação Musical
+·
+Núcleo Formação Musical
+Aguardando análise
+Indicado em 28/09/2026
+person_outline
+Docente autor:
+Prof. Rafael Mendonça
+theater_comedy
+Experiência solicitada:
+Recital Larmonia — Edição Outubro 2026
+verified_user
+AUTORIA DOCENTE PRESERVADA: A Coordenação analisa a indicação sem alterar o registro original do professor.
+format_quote
+Objetivo pedagógico da indicação
+“Fortalecer a segurança na execução pública de repertório já consolidado e proporcionar a vivência de palco compatível com o momento atual de maturidade da aluna.”
+Autor da indicação: Prof. Rafael Mendonça
+Data da indicação: 28/09/2026
+timeline
+Momento da Jornada
+FOCO PEDAGÓGICO ATUAL
+
+Estruturação formal, fraseado barroco e leitura polifônica a duas vozes.
+
+REPERTÓRIO RELACIONADO
+
+Sonatinas de Clementi (Op. 36) e Pequenos Prelúdios de J.S. Bach.
+
+CONTINUIDADE RECENTE
+
+Registros contínuos de acompanhamento pedagógico e consolidação do repertório da Jornada.
+
+ORIENTAÇÕES VIGENTES
+
+Atenção ao relaxamento escapular em passagens rápidas.
+
+favorite_border
+Cuidados e condições de participação
+schedule
+Acompanhamento calmo no tempo de apresentação e preparação de palco pelo professor tutor.
+sentiment_satisfied
+Preservar peça musical compatível com o domínio técnico atual para assegurar experiência positiva e acolhedora.
+handshake
+Condições já alinhadas com o docente em aula regular, com consentimento formativo prévio da estudante.
+CONDIÇÃO DE PARTICIPAÇÃO
+check_circle
+Condições atendidas
+
+Repertório compatível com o formato do Recital e maturidade musical alinhada aos objetivos pedagógicos.
+
+DISPONIBILIDADE DE VAGAS NA EDIÇÃO
+chair_alt
+2 vagas disponíveis (Sessão A)
+
+Disponibilidade operacional independente da análise pedagógica. As vagas são preenchidas após a confirmação final.
+
+gavel
+Decisão da Coordenação
+
+A análise pedagógica favorável autoriza a oferta de vaga, mas não equivale à confirmação imediata de participação da família.
+
+thumb_up
+Registrar Decisão: Favorável
+hourglass_top
+Aguardar vaga
+update_disabled
+Não indicada agora
+JUSTIFICATIVA/ORIENTAÇÃO DA DECISÃO
+Opcional para orientar o professor e o fluxo seguinte.
+Responsável pela análise:
+Helena Rocha (Coordenadora)
+Data de conferência:
+30 de setembro de 2026
+family_restroom
+Resposta da família
+RESPOSTA DA FAMÍLIA
+Aguardando resposta da família
+
+O contato com a família ocorre após a decisão favorável da Coordenação para verificar o interesse e disponibilidade.
+
+STATUS DE PARTICIPAÇÃO
+Ainda não confirmada
+
+A confirmação ocorre conforme o fluxo operacional autorizado após o retorno da família.
+
+policy
+REGRA INSTITUCIONAL: Aprovação pedagógica, disponibilidade de vaga e confirmação de participação são etapas distintas.
+history
+Histórico do Registro
+Versão 1.2
+Indicação submetida pelo docente
+28/09 · 14h30 — Prof. Rafael Mendonça (Recital Outubro 2026)
+Abertura de análise pela Coordenação
+29/09 · 09h15 — Helena Rocha (Coordenadora Pedagógica)
+Em andamento na Fila Ativa
+30/09 · Em andamento — Aguardando validação de decisão

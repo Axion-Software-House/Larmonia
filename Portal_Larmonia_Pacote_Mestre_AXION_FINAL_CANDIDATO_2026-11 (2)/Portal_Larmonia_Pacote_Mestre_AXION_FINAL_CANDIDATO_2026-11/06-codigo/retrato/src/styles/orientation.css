@@ -1,0 +1,268 @@
+/* B2.3 · VIS-03: finalidade e situação das orientações (tokens existentes). */
+.op-purpose {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.op-purpose-legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.op-purpose-options {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.op-purpose-option {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-container-lowest, #fff);
+  border: 1px solid var(--outline-variant);
+  cursor: pointer;
+}
+.op-purpose-option:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* Rádio nativo: protegido das regras de largura e altura dos campos de texto. */
+.op-purpose .op-purpose-option input[type="radio"] {
+  accent-color: var(--primary);
+  appearance: auto;
+  margin: 3px 0 0 !important;
+  padding: 0 !important;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 0 !important;
+  max-width: 18px;
+  border: 0;
+  box-shadow: none;
+  flex: none;
+}
+.op-purpose-option > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 2px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-purpose-option strong {
+  color: var(--on-surface);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-purpose-option small {
+  color: var(--on-surface-variant);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-purpose-option.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.op-purpose-help,
+.op-after {
+  color: var(--on-surface-variant);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  margin: 0;
+}
+.op-purpose-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.op-purpose-note p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.op-purpose-note strong {
+  display: block;
+}
+/* Situação da orientação nas telas do professor e da Direção */
+.op-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+}
+.op-status small,
+.op-line {
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.op-line {
+  margin: 6px 0 0;
+}
+.op-line-sm {
+  font-size: 0.8125rem;
+}
+.op-pending-title {
+  margin: 4px 0 -4px;
+}
+.op-tl-purpose {
+  display: block;
+}
+
+/* B2.4 · Orientação respondida pelo retorno (DEC-02, DV-03) */
+.op-target .op-purpose-options {
+  flex-direction: column;
+}
+.op-target .op-purpose-option {
+  flex: none;
+}
+.op-target > legend.op-target-legend {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-target > legend.op-target-legend::after {
+  content: " *";
+  color: var(--error);
+}
+.op-target-state {
+  font-weight: 600;
+}
+.op-target-one {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.op-target-one p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.op-target-one small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+}
+.op-update-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.lp-state-tag.op-answered {
+  background: var(--success-container);
+  color: var(--success);
+}
+.op-answer {
+  margin-top: 6px;
+  font-size: 0.875rem;
+}
+.op-answer > summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+}
+.op-answer > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.op-answer p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+/* B2.5.1 · DB25-01: pedido de complemento, distinto da orientação pedagógica
+   (rótulo próprio e tom terciário dos tokens existentes). */
+.lp-ori-current.op-complement {
+  border-left-color: var(--tertiary);
+  background: color-mix(in srgb, var(--tertiary-fixed) 35%, white);
+}
+
+/* B2.6.1 · DB26-01 · avaliação das solicitações anteriores na reabertura (C-03). */
+.op-pertinence {
+  gap: 0.625rem;
+}
+.op-pertinence-item {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  background: var(--surface-container-lowest, #fff);
+}
+.op-pertinence-legend {
+  padding: 0 4px;
+  font-weight: 700;
+  color: var(--on-surface);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.op-pertinence-syn {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.op-pertinence .op-purpose-options {
+  flex-direction: column;
+}
+.op-pertinence .op-purpose-option {
+  flex: 0 0 auto;
+}
+.op-pertinence .op-purpose-option:has(input:checked) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.op-pertinence-next {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  color: var(--on-surface);
+  font-size: 0.875rem;
+}
+.op-pertinence-error {
+  margin: 0;
+}
+/* B2.6.1 · DB26-01 · P-12: solicitação sem efeito (tom neutro) e retomada. */
+.lp-ori-current.is-withdrawn {
+  border-left-color: var(--outline);
+  background: var(--surface-container-low, #f4f5f8);
+}
+.op-resumed {
+  color: var(--on-surface-variant);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.op-resumed strong {
+  color: var(--on-surface);
+}

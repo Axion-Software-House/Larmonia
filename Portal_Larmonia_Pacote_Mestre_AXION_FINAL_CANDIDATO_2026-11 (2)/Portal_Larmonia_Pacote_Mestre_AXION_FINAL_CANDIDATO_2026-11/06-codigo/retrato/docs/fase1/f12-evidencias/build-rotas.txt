@@ -1,0 +1,7 @@
+Route (app)
+├ ƒ /api/saude
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+▲ Next.js 16.3.5 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 2.8s

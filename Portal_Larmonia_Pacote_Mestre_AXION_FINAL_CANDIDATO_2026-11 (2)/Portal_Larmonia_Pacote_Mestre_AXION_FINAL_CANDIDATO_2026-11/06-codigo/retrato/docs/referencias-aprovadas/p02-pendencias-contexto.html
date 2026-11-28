@@ -1,0 +1,173 @@
+<div id="p02-pendencias-contexto">
+<style>
+#p02-pendencias-contexto .l-frame{container:lhome / inline-size;width:100%;max-width:100%;margin:16px auto 0}
+#p02-pendencias-contexto:has(#p02-mobile:checked) .l-frame{width:390px}
+#p02-pendencias-contexto .l-app{color-scheme:light dark;--bg:light-dark(#f7f9fd,#171e2a);--paper:light-dark(#ffffff,#202a39);--ink:light-dark(#182b45,#edf2fb);--muted:light-dark(#596b81,#b4c1d4);--line:light-dark(#e3e9f2,#39475c);--soft:light-dark(#edf2fa,#293a53);--accent:light-dark(#2545a2,#c0d0ff);--blue:light-dark(#a9bfed,#617bab);--amber:light-dark(#ddbc7a,#a28a5f);--teal:light-dark(#9ac9bd,#527f74);background:var(--bg);color:var(--ink);font:14px/1.55 Manrope,system-ui,sans-serif;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#p02-pendencias-contexto .l-app *{box-sizing:border-box}
+#p02-pendencias-contexto .l-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 24px;background:var(--paper);border-bottom:1px solid var(--line)}
+#p02-pendencias-contexto .l-brand{font-size:17px;font-weight:600;letter-spacing:.08em}
+#p02-pendencias-contexto .l-shell{display:grid;grid-template-columns:160px minmax(0,1fr)}
+#p02-pendencias-contexto .l-nav{display:flex;flex-direction:column;gap:6px;padding:24px 12px;border-right:1px solid var(--line);background:var(--paper)}
+#p02-pendencias-contexto .l-nav span{display:flex;align-items:center;gap:10px;padding:12px;border-radius:8px;color:var(--muted)}
+#p02-pendencias-contexto .l-nav .l-active{background:var(--soft);color:var(--accent)}
+#p02-pendencias-contexto .l-app svg{width:18px;height:18px;flex-shrink:0}
+#p02-pendencias-contexto main{padding:28px 32px;min-width:0;width:100%;max-width:1040px;margin:auto}
+#p02-pendencias-contexto h1{font-size:25px;font-weight:600;line-height:1.3;letter-spacing:-.025em;margin:4px 0 8px}
+#p02-pendencias-contexto h2{font-size:16px;font-weight:600;margin:0}
+#p02-pendencias-contexto h3{font-size:14px;font-weight:600;margin:0 0 6px}
+#p02-pendencias-contexto p{margin:6px 0 12px}
+#p02-pendencias-contexto small{font-size:12px;color:var(--muted)}
+#p02-pendencias-contexto .l-muted{color:var(--muted)}
+#p02-pendencias-contexto .l-overview{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+#p02-pendencias-contexto .l-panel{background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--blue);border-radius:12px;padding:20px;min-width:0}
+#p02-pendencias-contexto .l-attention{border-bottom-color:var(--amber)}
+#p02-pendencias-contexto .l-mural{border-bottom-color:var(--teal);margin-top:20px}
+#p02-pendencias-contexto .l-heading{display:flex;gap:10px;align-items:center;margin-bottom:4px}
+#p02-pendencias-contexto .l-heading svg{color:var(--muted)}
+#p02-pendencias-contexto .l-count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+#p02-pendencias-contexto .l-date{display:block;margin:4px 0 18px}
+#p02-pendencias-contexto .l-row{border-top:1px solid var(--line)}
+#p02-pendencias-contexto summary{list-style:none;cursor:pointer;min-height:44px}
+#p02-pendencias-contexto summary::-webkit-details-marker{display:none}
+#p02-pendencias-contexto .l-row>summary{display:flex;align-items:center;gap:12px;padding:15px 0}
+#p02-pendencias-contexto .l-time{font-size:13px;font-weight:500;align-self:flex-start;padding-top:2px;min-width:40px}
+#p02-pendencias-contexto .l-desc{flex:1;min-width:0;overflow-wrap:anywhere}
+#p02-pendencias-contexto .l-desc strong{font-weight:500;display:block}
+#p02-pendencias-contexto .l-desc small{display:block;margin-top:2px}
+#p02-pendencias-contexto summary>svg:last-child{color:var(--muted)}
+#p02-pendencias-contexto details[open]>summary>svg:last-child{transform:rotate(180deg)}
+#p02-pendencias-contexto .l-detail{padding:14px;background:var(--soft);border-radius:8px;margin:0 0 14px}
+#p02-pendencias-contexto .l-detail p:last-child{margin-bottom:0}
+#p02-pendencias-contexto .l-cancel{color:var(--muted)}
+#p02-pendencias-contexto .l-cancel small{font-weight:500}
+#p02-pendencias-contexto .l-sync{display:block;margin-top:8px;font-size:11px}
+#p02-pendencias-contexto .l-expand{border:1px solid var(--line);border-radius:8px;margin-top:12px;background:var(--paper)}
+#p02-pendencias-contexto .l-expand>summary{display:flex;align-items:center;gap:10px;padding:12px 14px}
+#p02-pendencias-contexto .l-expand>summary>span{flex:1}
+#p02-pendencias-contexto .l-expand[open]>summary{border-bottom:1px solid var(--line)}
+#p02-pendencias-contexto .l-expand-content{padding:14px}
+#p02-pendencias-contexto .l-mural-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px}
+#p02-pendencias-contexto .l-mural-column{min-width:0}
+#p02-pendencias-contexto .l-mural-column+ .l-mural-column{border-left:1px solid var(--line);padding-left:20px}
+#p02-pendencias-contexto .l-notice{padding:14px 0;border-top:1px solid var(--line)}
+#p02-pendencias-contexto .l-notice small{display:block;margin-bottom:4px}
+#p02-pendencias-contexto .l-choice{display:flex;flex-wrap:wrap;gap:6px 16px}
+#p02-pendencias-contexto .l-choice label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:13px;cursor:pointer}
+#p02-pendencias-contexto input[type=radio]{accent-color:var(--accent)}
+#p02-pendencias-contexto .l-rsvp-status{color:var(--muted);font-size:12px;margin-top:5px}
+#p02-pendencias-contexto .l-rsvp-status span{display:none}
+#p02-pendencias-contexto .l-rsvp-status .l-unanswered{display:inline}
+#p02-pendencias-contexto .l-event:has(input:checked) .l-unanswered{display:none}
+#p02-pendencias-contexto .l-event:has(.l-yes:checked) .l-yes-text,#p02-pendencias-contexto .l-event:has(.l-no:checked) .l-no-text{display:inline}
+#p02-pendencias-contexto .l-field{display:block;font-size:13px;margin-bottom:12px}
+#p02-pendencias-contexto .l-field input,#p02-pendencias-contexto .l-field textarea{display:block;width:100%;min-width:0;padding:10px 12px;margin-top:5px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;resize:vertical}
+#p02-pendencias-contexto .l-field input::placeholder,#p02-pendencias-contexto .l-field textarea::placeholder{color:var(--muted)}
+#p02-pendencias-contexto .l-button{padding:11px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--accent);font:500 13px Manrope,system-ui,sans-serif;min-height:44px;cursor:pointer}
+#p02-pendencias-contexto .l-saved{font-size:12px;margin:10px 0 0;color:var(--muted)}
+#p02-pendencias-contexto .l-footer{padding:12px 24px;border-top:1px solid var(--line);background:var(--paper)}
+@container lhome (max-width:760px){#p02-pendencias-contexto .l-shell{grid-template-columns:1fr}#p02-pendencias-contexto .l-nav{flex-direction:row;flex-wrap:wrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}#p02-pendencias-contexto .l-nav span{padding:8px;gap:6px}#p02-pendencias-contexto main{padding:20px 16px}#p02-pendencias-contexto h1{font-size:22px}#p02-pendencias-contexto .l-overview{grid-template-columns:1fr;gap:16px}#p02-pendencias-contexto .l-panel{padding:16px}#p02-pendencias-contexto .l-mural-grid{grid-template-columns:1fr;gap:16px}#p02-pendencias-contexto .l-mural-column+ .l-mural-column{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:16px}#p02-pendencias-contexto .l-top{padding:16px}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+#p02-pendencias-contexto .l-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 10px}
+#p02-pendencias-contexto .l-stat{padding:16px 18px;background:var(--paper);border:1px solid var(--line);border-bottom:3px solid var(--blue);border-radius:12px;min-width:0}
+#p02-pendencias-contexto .l-stat:nth-child(2){border-bottom-color:var(--teal)}
+#p02-pendencias-contexto .l-stat:nth-child(3){border-bottom-color:var(--amber)}
+#p02-pendencias-contexto .l-stat strong{display:block;font-size:25px;font-weight:600;line-height:1.3;margin:4px 0}
+#p02-pendencias-contexto .l-stat span{display:block;font-size:13px}
+#p02-pendencias-contexto .l-composition{display:flex;gap:6px 18px;flex-wrap:wrap;margin:12px 0 24px;color:var(--muted);font-size:12px}
+#p02-pendencias-contexto .l-search{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-width:0}
+#p02-pendencias-contexto .l-search svg{color:var(--muted);flex:0 0 18px}
+#p02-pendencias-contexto .l-search input{width:100%;min-width:0;min-height:46px;padding:10px 0;border:0;background:transparent;color:var(--ink);font:16px Manrope,system-ui,sans-serif}
+#p02-pendencias-contexto .l-toolbar{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}
+#p02-pendencias-contexto .l-filter{margin:0;border-radius:8px}
+#p02-pendencias-contexto .l-filter>summary{min-height:46px}
+#p02-pendencias-contexto .l-filter-body{display:grid;gap:12px;padding:14px}
+#p02-pendencias-contexto .l-filter-body label{font-size:13px;display:block}
+#p02-pendencias-contexto select{display:block;margin-top:6px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink);font:16px Manrope,system-ui,sans-serif}
+#p02-pendencias-contexto .l-filter[open]{grid-column:1/-1}
+#p02-pendencias-contexto .l-switch{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:10px;width:fit-content;margin:18px 0}
+#p02-pendencias-contexto .l-switch label{display:flex;align-items:center;gap:6px;padding:9px 14px;min-height:44px;border-radius:7px;cursor:pointer;font-size:13px}
+#p02-pendencias-contexto .l-switch label:has(input:checked){background:var(--paper);color:var(--accent)}
+#p02-pendencias-contexto .l-day{margin-top:18px}
+#p02-pendencias-contexto .l-day h3{margin-bottom:10px;color:var(--muted);font-size:13px}
+#p02-pendencias-contexto .l-roster{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:0 16px}
+#p02-pendencias-contexto .l-roster .l-row:first-child{border-top:0}
+#p02-pendencias-contexto .l-tag{font-size:11px;color:var(--muted);margin-top:4px;display:block}
+#p02-pendencias-contexto .l-student{padding:12px 0;border-top:1px solid var(--line)}
+#p02-pendencias-contexto .l-student:first-child{padding-top:0;border-top:0}
+#p02-pendencias-contexto .l-student strong{font-weight:500;display:block}
+#p02-pendencias-contexto .l-report{margin-top:24px}
+#p02-pendencias-contexto [hidden]{display:none!important}
+#p02-pendencias-contexto .l-empty{padding:24px;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+@container lhome (max-width:500px){#p02-pendencias-contexto .l-stats{gap:8px}#p02-pendencias-contexto .l-stat{padding:12px 10px}#p02-pendencias-contexto .l-stat strong{font-size:22px}#p02-pendencias-contexto .l-stat span{font-size:12px}#p02-pendencias-contexto .l-stat small{font-size:11px}#p02-pendencias-contexto .l-filter-body{grid-template-columns:1fr}#p02-pendencias-contexto .l-switch label{padding:8px 12px}}
+</style>
+<style>
+#p02-pendencias-contexto .l-task{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+#p02-pendencias-contexto .l-task:first-child{border-top:0;padding-top:0}
+#p02-pendencias-contexto .l-task:last-child{padding-bottom:0}
+#p02-pendencias-contexto .l-task p{margin-bottom:0;color:var(--muted)}
+#p02-pendencias-contexto .l-task button{flex-shrink:0}
+#p02-pendencias-contexto .l-student .l-button{margin-top:10px}
+@container lhome (max-width:500px){#p02-pendencias-contexto .l-task{align-items:flex-start;flex-direction:column}}
+</style>
+<div class="viz-controls"><label class="form-check"><input class="form-check-input" type="checkbox" id="p02-mobile"><span class="form-check-label">Largura de celular</span></label></div>
+<div class="l-frame"><div class="l-app">
+<header class="l-top"><span class="l-brand">LARMONIA</span><span>Prof(a) Marina <small>· Demonstração</small></span></header>
+<div class="l-shell"><nav class="l-nav" aria-label="Referência de navegação"><span><i data-lucide="house" aria-hidden="true"></i>Início</span><span class="l-active" aria-current="page"><i data-lucide="users" aria-hidden="true"></i>Meus alunos</span><span><i data-lucide="calendar-days" aria-hidden="true"></i>Agenda</span></nav>
+<main><div id="p02-carteira"><small>Portal do professor</small><h1>Meus alunos</h1><p class="l-muted">Cada aluno, seu percurso e os próximos cuidados.</p>
+<div class="l-stats" aria-label="Resumo completo da carteira">
+<div class="l-stat"><span>Alunos</span><strong>6</strong><small>Sem duplicidade</small></div>
+<div class="l-stat"><span>Jornadas acompanhadas</span><strong>6</strong><small>Aluno e modalidade</small></div>
+<button type="button" class="l-stat" id="p02-open-pending" style="font:inherit;text-align:left;color:var(--ink);cursor:pointer"><span>Pendências</span><strong>4</strong><small>Ver pendências →</small></button>
+</div>
+<div class="l-composition"><span>3 atendimentos individuais</span><span>1 dupla</span><span>1 turma</span></div>
+<div class="l-toolbar"><label class="l-search"><i data-lucide="search" aria-hidden="true"></i><input id="p02-search" type="search" aria-label="Buscar aluno ou grupo" placeholder="Buscar aluno ou grupo"></label><details class="l-expand l-filter"><summary><i data-lucide="list-filter" aria-hidden="true"></i><span>Filtros</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-filter-body"><label>Formato<select id="p02-format"><option value="all">Todos os formatos</option><option value="individual">Individual</option><option value="dupla">Dupla</option><option value="turma">Turma</option></select></label><label>Mapa de nivelamento<select id="p02-map"><option value="all">Todos os mapas</option><option value="pending">Com avaliação ou revisão pendente</option><option value="done">Sem avaliação ou revisão pendente</option></select></label><button class="l-button" id="p02-clear" type="button">Limpar filtros</button></div></details></div>
+<div class="l-switch" role="group" aria-label="Período da lista"><label><input type="radio" name="p02-period" value="today" checked>Hoje</label><label><input type="radio" name="p02-period" value="all">Todos</label></div>
+<p><small id="p02-result" role="status" aria-live="polite">Quinta-feira, 10/09 · 3 alunos em 3 atendimentos</small></p>
+<div id="p02-list">
+<section class="l-day" data-day="tuesday" hidden><h3>Terça-feira</h3><div class="l-roster">
+<details class="l-row" data-format="individual" data-people="joao"><summary><span class="l-time">14h</span><span class="l-desc"><strong>João Santos</strong><small>Violino · Formação Musical · Individual</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-detail"><div class="l-student" data-person="joao" data-map="done"><strong>João Santos</strong><small>Sem avaliação ou revisão pendente</small><p>Última aula: exploração da continuidade do arco.</p></div></div></details>
+<details class="l-row" data-format="dupla" data-people="luiza pedro"><summary><span class="l-time">15h</span><span class="l-desc"><strong>Luiza e Pedro</strong><small>Violino · Dupla · 2 alunos</small><span class="l-tag">1 avaliação ou revisão pendente</span></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-detail"><div class="l-student" data-person="luiza" data-map="done"><strong>Luiza Rocha</strong><small>Sem avaliação ou revisão pendente</small></div><div class="l-student" data-person="pedro" data-map="pending"><strong>Pedro Silva</strong><small>Avaliação ou revisão do mapa pendente</small></div></div></details>
+</div></section>
+<section class="l-day" data-day="thursday"><h3>Quinta-feira</h3><div class="l-roster">
+<details class="l-row" data-format="individual" data-people="bruno"><summary><span class="l-time">14h</span><span class="l-desc"><strong>Bruno Almeida</strong><small>Violino · Formação Musical · Individual</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-detail"><div class="l-student" data-person="bruno" data-map="done"><strong>Bruno Almeida</strong><small>Sem avaliação ou revisão pendente</small><p>Também participa da turma de Violino, às 16h.</p></div></div></details>
+<details class="l-row" data-format="individual" data-people="helena"><summary><span class="l-time">15h</span><span class="l-desc"><strong>Helena Costa</strong><small>Violino · Formação Musical · Individual</small></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-detail"><div class="l-student" data-person="helena" data-map="done"><strong>Helena Costa</strong><small>Sem avaliação ou revisão pendente</small><p>Continuidade: retomar a mudança de cordas. Também participa da turma às 16h.</p></div></div></details>
+<details class="l-row" data-format="turma" data-people="helena bruno ana"><summary><span class="l-time">16h</span><span class="l-desc"><strong>Turma de Violino</strong><small>Helena, Bruno e Ana · 3 alunos</small><span class="l-tag">1 avaliação ou revisão pendente</span></span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-detail"><div class="l-student" data-person="helena" data-map="done"><strong>Helena Costa</strong><small>Sem avaliação ou revisão pendente</small></div><div class="l-student" data-person="bruno" data-map="done"><strong>Bruno Almeida</strong><small>Sem avaliação ou revisão pendente</small></div><div class="l-student" data-person="ana" data-map="pending"><strong>Ana Lima</strong><small>Avaliação ou revisão do mapa pendente</small></div></div></details>
+</div></section></div>
+<div class="l-empty" id="p02-empty" hidden><h3>Nenhum aluno encontrado</h3><p>Altere a busca, os filtros ou selecione Todos.</p></div>
+<details class="l-expand l-report"><summary><i data-lucide="user-round-plus" aria-hidden="true"></i><span>Está faltando algum aluno ou turma?</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-expand-content"><form id="p02-report"><label class="l-field">Quem não aparece na sua lista?<input name="aluno" required placeholder="Nome do aluno ou turma"></label><label class="l-field">Informações para a conferência<textarea name="descricao" required rows="3" placeholder="Informe a modalidade e o horário, se souber."></textarea></label><button class="l-button" type="submit">Enviar para conferência</button><p id="p02-feedback" role="status" hidden>Relato registrado apenas nesta prévia. Nenhuma informação foi enviada.</p></form></div></details>
+<p><small>Dados de agenda e vínculos · Emusys · Sincronização ilustrativa: 10/09, 13h45.</small></p>
+</div>
+<section id="p02-pending-view" hidden>
+<button class="l-button" type="button" data-back-list>← Meus alunos</button>
+<h1 style="margin-top:20px">Pendências</h1><p class="l-muted">O que precisa da sua atenção em toda a carteira.</p>
+<div class="l-panel l-attention" style="margin-top:20px">
+<div class="l-task"><div><small>Registro de aula · 10/09</small><h3>Helena Costa</h3><p>Concluir o registro da aula individual.</p></div><button class="l-button" data-task="Registrar aula" data-name="Helena Costa">Registrar aula</button></div>
+<div class="l-task"><div><small>Nivelamento · Revisão solicitada</small><h3>Ana Lima</h3><p>Revisar o mapa de Violino.</p></div><button class="l-button" data-task="Revisar mapa" data-name="Ana Lima">Revisar mapa</button></div>
+<div class="l-task"><div><small>Nivelamento · Avaliação inicial</small><h3>Pedro Silva</h3><p>Concluir a avaliação inicial de Violino.</p></div><button class="l-button" data-task="Concluir avaliação" data-name="Pedro Silva">Concluir avaliação</button></div>
+<div class="l-task"><div><small>Recital · Participação confirmada</small><h3>Helena Costa</h3><p>Informar a música e a duração da apresentação.</p></div><button class="l-button" data-task="Dados do recital" data-name="Helena Costa">Preencher dados</button></div>
+</div></section>
+<section id="p02-context-view" hidden><button class="l-button" type="button" id="p02-back-context">← Voltar</button><small style="display:block;margin-top:20px" id="p02-context-type">Jornada do aluno</small><h1 id="p02-context-name"></h1><p class="l-muted">Violino · Prof(a) Marina</p>
+<div class="l-panel" style="margin-top:20px"><h2 id="p02-context-heading">Dados do acompanhamento</h2><p id="p02-context-description"></p></div>
+<details class="l-expand l-report" id="p02-context-report"><summary><i data-lucide="message-square-warning" aria-hidden="true"></i><span>Informar inconsistência</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary><div class="l-expand-content"><form id="p02-issue-form"><label class="l-field">Aluno ou turma<input id="p02-issue-entity" readonly></label><label class="l-field">O que precisa ser conferido?<textarea required rows="3" placeholder="Descreva a diferença no cadastro, horário ou vínculo."></textarea></label><button class="l-button" type="submit">Enviar para conferência</button><p id="p02-issue-feedback" hidden role="status">Relato registrado apenas nesta prévia. Nenhuma informação foi enviada.</p></form></div></details></section>
+</main></div><footer class="l-footer"><small>P-02 · Proposta visual · Dados fictícios · Navegação demonstrativa</small></footer>
+</div></div>
+<script>
+(()=>{function init(){const r=document.getElementById('p02-pendencias-contexto');if(!r||r.dataset.ready)return;r.dataset.ready='yes';const q=r.querySelector('#p02-search'),format=r.querySelector('#p02-format'),map=r.querySelector('#p02-map');const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();function update(){const query=norm(q.value.trim()),today=r.querySelector('[name="p02-period"]:checked').value==='today';const found=new Set();let count=0;r.querySelectorAll('.l-day').forEach(day=>{let visible=0;day.querySelectorAll('.l-row').forEach(row=>{const groupMatch=norm(row.querySelector('summary').textContent).includes(query);let matches=0;row.querySelectorAll('[data-person]').forEach(person=>{const ok=(!query||groupMatch||norm(person.textContent).includes(query))&&(map.value==='all'||person.dataset.map===map.value);person.hidden=!ok;if(ok){matches++;}});const show=(!today||day.dataset.day==='thursday')&&(format.value==='all'||format.value===row.dataset.format)&&matches>0;row.hidden=!show;if(show){count++;visible++;row.querySelectorAll('[data-person]').forEach(p=>{if(!p.hidden)found.add(p.dataset.person);});}});day.hidden=visible===0;});r.querySelector('#p02-empty').hidden=count>0;r.querySelector('#p02-result').textContent=(today?'Quinta-feira, 10/09':'Todos · Por dia e horário')+' · '+found.size+' aluno(s) em '+count+' atendimento(s)';}q.addEventListener('input',update);format.addEventListener('change',update);map.addEventListener('change',update);r.querySelectorAll('[name="p02-period"]').forEach(el=>el.addEventListener('change',update));r.querySelector('#p02-clear').addEventListener('click',()=>{q.value='';format.value='all';map.value='all';update();});r.querySelector('#p02-report').addEventListener('submit',e=>{e.preventDefault();r.querySelector('#p02-feedback').hidden=false;});update();}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+<script>
+(()=>{function init(){const r=document.getElementById('p02-pendencias-contexto');if(!r||r.dataset.contextReady)return;r.dataset.contextReady='yes';
+const list=r.querySelector('#p02-carteira'),pending=r.querySelector('#p02-pending-view'),context=r.querySelector('#p02-context-view');let previous=list;
+function show(view){[list,pending,context].forEach(el=>el.hidden=el!==view);}
+r.querySelector('#p02-open-pending').addEventListener('click',()=>show(pending));
+r.querySelectorAll('[data-back-list]').forEach(b=>b.addEventListener('click',()=>show(list)));
+r.querySelector('#p02-back-context').addEventListener('click',()=>show(previous));
+function openContext(name,group,task){previous=task?pending:list;r.querySelector('#p02-context-name').textContent=name;r.querySelector('#p02-context-type').textContent=task?'Pendências · '+task:group?'Acompanhamento da turma':'Jornada do aluno';r.querySelector('#p02-context-heading').textContent=task||'Dados do acompanhamento';r.querySelector('#p02-context-description').textContent=task?'Prévia do destino: '+task.toLowerCase()+' de '+name+'. O formulário completo pertence à tela correspondente.':group?'Turma de Violino · Quinta-feira, 16h · Helena, Bruno e Ana.':'Acompanhamento individual de '+name+'. A conferência abaixo já identifica o aluno.';r.querySelector('#p02-context-report').hidden=Boolean(task);r.querySelector('#p02-context-report').open=false;r.querySelector('#p02-issue-form').reset();r.querySelector('#p02-issue-entity').value=name;r.querySelector('#p02-issue-feedback').hidden=true;show(context);}
+r.querySelectorAll('.l-student').forEach(p=>{const name=p.querySelector('strong').textContent;const b=document.createElement('button');b.type='button';b.className='l-button';b.textContent='Abrir jornada';b.setAttribute('aria-label','Abrir jornada de '+name);b.addEventListener('click',()=>openContext(name,false));p.append(b);});
+r.querySelectorAll('.l-row[data-format="turma"],.l-row[data-format="dupla"]').forEach(row=>{const name=row.querySelector('summary strong').textContent;const b=document.createElement('button');b.type='button';b.className='l-button';b.textContent=row.dataset.format==='dupla'?'Abrir dupla':'Abrir turma';b.addEventListener('click',()=>{openContext(name,true);if(row.dataset.format==='dupla')r.querySelector('#p02-context-description').textContent='Dupla de Violino · Terça-feira, 15h · Luiza e Pedro.';});row.querySelector('.l-detail').append(b);});
+r.querySelectorAll('[data-task]').forEach(b=>b.addEventListener('click',()=>openContext(b.dataset.name,false,b.dataset.task)));
+r.querySelector('#p02-issue-form').addEventListener('submit',e=>{e.preventDefault();r.querySelector('#p02-issue-feedback').hidden=false;});
+}init();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});})();
+</script>
+</div>

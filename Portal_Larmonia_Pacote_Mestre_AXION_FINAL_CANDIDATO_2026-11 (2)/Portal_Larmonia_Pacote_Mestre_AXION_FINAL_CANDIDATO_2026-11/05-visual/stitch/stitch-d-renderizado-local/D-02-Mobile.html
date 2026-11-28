@@ -1,0 +1,2081 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type">
+<style>@layer base{html,body{width:100vw;margin:0;padding:0;font-family:'Nunito Sans',sans-serif;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  <style>@font-face{font-family:'Nunito Sans';font-weight:200 1000;src:url(file:///home/claude/work2/base/codigo/node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Material Symbols Outlined';font-weight:100 700;src:url(file:///home/claude/work2/base/codigo/node_modules/@fontsource/material-symbols-outlined/files/material-symbols-outlined-latin-400-normal.woff2) format('woff2')}
+.material-symbols-outlined{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga'}
+*, ::before, ::after {
+  --tw-border-spacing-x: 0;
+  --tw-border-spacing-y: 0;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-pan-x:  ;
+  --tw-pan-y:  ;
+  --tw-pinch-zoom:  ;
+  --tw-scroll-snap-strictness: proximity;
+  --tw-gradient-from-position:  ;
+  --tw-gradient-via-position:  ;
+  --tw-gradient-to-position:  ;
+  --tw-ordinal:  ;
+  --tw-slashed-zero:  ;
+  --tw-numeric-figure:  ;
+  --tw-numeric-spacing:  ;
+  --tw-numeric-fraction:  ;
+  --tw-ring-inset:  ;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: rgb(59 130 246 / 0.5);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  --tw-blur:  ;
+  --tw-brightness:  ;
+  --tw-contrast:  ;
+  --tw-grayscale:  ;
+  --tw-hue-rotate:  ;
+  --tw-invert:  ;
+  --tw-saturate:  ;
+  --tw-sepia:  ;
+  --tw-drop-shadow:  ;
+  --tw-backdrop-blur:  ;
+  --tw-backdrop-brightness:  ;
+  --tw-backdrop-contrast:  ;
+  --tw-backdrop-grayscale:  ;
+  --tw-backdrop-hue-rotate:  ;
+  --tw-backdrop-invert:  ;
+  --tw-backdrop-opacity:  ;
+  --tw-backdrop-saturate:  ;
+  --tw-backdrop-sepia:  ;
+  --tw-contain-size:  ;
+  --tw-contain-layout:  ;
+  --tw-contain-paint:  ;
+  --tw-contain-style:  ;
+}
+
+::backdrop {
+  --tw-border-spacing-x: 0;
+  --tw-border-spacing-y: 0;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-pan-x:  ;
+  --tw-pan-y:  ;
+  --tw-pinch-zoom:  ;
+  --tw-scroll-snap-strictness: proximity;
+  --tw-gradient-from-position:  ;
+  --tw-gradient-via-position:  ;
+  --tw-gradient-to-position:  ;
+  --tw-ordinal:  ;
+  --tw-slashed-zero:  ;
+  --tw-numeric-figure:  ;
+  --tw-numeric-spacing:  ;
+  --tw-numeric-fraction:  ;
+  --tw-ring-inset:  ;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: rgb(59 130 246 / 0.5);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  --tw-blur:  ;
+  --tw-brightness:  ;
+  --tw-contrast:  ;
+  --tw-grayscale:  ;
+  --tw-hue-rotate:  ;
+  --tw-invert:  ;
+  --tw-saturate:  ;
+  --tw-sepia:  ;
+  --tw-drop-shadow:  ;
+  --tw-backdrop-blur:  ;
+  --tw-backdrop-brightness:  ;
+  --tw-backdrop-contrast:  ;
+  --tw-backdrop-grayscale:  ;
+  --tw-backdrop-hue-rotate:  ;
+  --tw-backdrop-invert:  ;
+  --tw-backdrop-opacity:  ;
+  --tw-backdrop-saturate:  ;
+  --tw-backdrop-sepia:  ;
+  --tw-contain-size:  ;
+  --tw-contain-layout:  ;
+  --tw-contain-paint:  ;
+  --tw-contain-style:  ;
+}
+
+/*
+! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com
+*/
+
+/*
+1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)
+2. Allow adding a border to an element by just adding a border-width. (https://github.com/tailwindcss/tailwindcss/pull/116)
+*/
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  /* 1 */
+  border-width: 0;
+  /* 2 */
+  border-style: solid;
+  /* 2 */
+  border-color: #e5e7eb;
+  /* 2 */
+}
+
+::before,
+::after {
+  --tw-content: '';
+}
+
+/*
+1. Use a consistent sensible line-height in all browsers.
+2. Prevent adjustments of font size after orientation changes in iOS.
+3. Use a more readable tab size.
+4. Use the user's configured `sans` font-family by default.
+5. Use the user's configured `sans` font-feature-settings by default.
+6. Use the user's configured `sans` font-variation-settings by default.
+7. Disable tap highlights on iOS
+*/
+
+html,
+:host {
+  line-height: 1.5;
+  /* 1 */
+  -webkit-text-size-adjust: 100%;
+  /* 2 */
+  -moz-tab-size: 4;
+  /* 3 */
+  -o-tab-size: 4;
+     tab-size: 4;
+  /* 3 */
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  /* 4 */
+  font-feature-settings: normal;
+  /* 5 */
+  font-variation-settings: normal;
+  /* 6 */
+  -webkit-tap-highlight-color: transparent;
+  /* 7 */
+}
+
+/*
+1. Remove the margin in all browsers.
+2. Inherit line-height from `html` so users can set them as a class directly on the `html` element.
+*/
+
+body {
+  margin: 0;
+  /* 1 */
+  line-height: inherit;
+  /* 2 */
+}
+
+/*
+1. Add the correct height in Firefox.
+2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
+3. Ensure horizontal rules are visible by default.
+*/
+
+hr {
+  height: 0;
+  /* 1 */
+  color: inherit;
+  /* 2 */
+  border-top-width: 1px;
+  /* 3 */
+}
+
+/*
+Add the correct text decoration in Chrome, Edge, and Safari.
+*/
+
+abbr:where([title]) {
+  -webkit-text-decoration: underline dotted;
+          text-decoration: underline dotted;
+}
+
+/*
+Remove the default font size and weight for headings.
+*/
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/*
+Reset links to optimize for opt-in styling instead of opt-out.
+*/
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+/*
+Add the correct font weight in Edge and Safari.
+*/
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+/*
+1. Use the user's configured `mono` font-family by default.
+2. Use the user's configured `mono` font-feature-settings by default.
+3. Use the user's configured `mono` font-variation-settings by default.
+4. Correct the odd `em` font sizing in all browsers.
+*/
+
+code,
+kbd,
+samp,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* 1 */
+  font-feature-settings: normal;
+  /* 2 */
+  font-variation-settings: normal;
+  /* 3 */
+  font-size: 1em;
+  /* 4 */
+}
+
+/*
+Add the correct font size in all browsers.
+*/
+
+small {
+  font-size: 80%;
+}
+
+/*
+Prevent `sub` and `sup` elements from affecting the line height in all browsers.
+*/
+
+sub,
+sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+/*
+1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
+2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
+3. Remove gaps between table borders by default.
+*/
+
+table {
+  text-indent: 0;
+  /* 1 */
+  border-color: inherit;
+  /* 2 */
+  border-collapse: collapse;
+  /* 3 */
+}
+
+/*
+1. Change the font styles in all browsers.
+2. Remove the margin in Firefox and Safari.
+3. Remove default padding in all browsers.
+*/
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  /* 1 */
+  font-feature-settings: inherit;
+  /* 1 */
+  font-variation-settings: inherit;
+  /* 1 */
+  font-size: 100%;
+  /* 1 */
+  font-weight: inherit;
+  /* 1 */
+  line-height: inherit;
+  /* 1 */
+  letter-spacing: inherit;
+  /* 1 */
+  color: inherit;
+  /* 1 */
+  margin: 0;
+  /* 2 */
+  padding: 0;
+  /* 3 */
+}
+
+/*
+Remove the inheritance of text transform in Edge and Firefox.
+*/
+
+button,
+select {
+  text-transform: none;
+}
+
+/*
+1. Correct the inability to style clickable types in iOS and Safari.
+2. Remove default button styles.
+*/
+
+button,
+input:where([type='button']),
+input:where([type='reset']),
+input:where([type='submit']) {
+  -webkit-appearance: button;
+  /* 1 */
+  background-color: transparent;
+  /* 2 */
+  background-image: none;
+  /* 2 */
+}
+
+/*
+Use the modern Firefox focus style for all focusable elements.
+*/
+
+:-moz-focusring {
+  outline: auto;
+}
+
+/*
+Remove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)
+*/
+
+:-moz-ui-invalid {
+  box-shadow: none;
+}
+
+/*
+Add the correct vertical alignment in Chrome and Firefox.
+*/
+
+progress {
+  vertical-align: baseline;
+}
+
+/*
+Correct the cursor style of increment and decrement buttons in Safari.
+*/
+
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+  height: auto;
+}
+
+/*
+1. Correct the odd appearance in Chrome and Safari.
+2. Correct the outline style in Safari.
+*/
+
+[type='search'] {
+  -webkit-appearance: textfield;
+  /* 1 */
+  outline-offset: -2px;
+  /* 2 */
+}
+
+/*
+Remove the inner padding in Chrome and Safari on macOS.
+*/
+
+::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/*
+1. Correct the inability to style clickable types in iOS and Safari.
+2. Change font properties to `inherit` in Safari.
+*/
+
+::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  /* 1 */
+  font: inherit;
+  /* 2 */
+}
+
+/*
+Add the correct display in Chrome and Safari.
+*/
+
+summary {
+  display: list-item;
+}
+
+/*
+Removes the default spacing and border for appropriate elements.
+*/
+
+blockquote,
+dl,
+dd,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+hr,
+figure,
+p,
+pre {
+  margin: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+ol,
+ul,
+menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+Reset default styling for dialogs.
+*/
+
+dialog {
+  padding: 0;
+}
+
+/*
+Prevent resizing textareas horizontally by default.
+*/
+
+textarea {
+  resize: vertical;
+}
+
+/*
+1. Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)
+2. Set the default placeholder color to the user's configured gray 400 color.
+*/
+
+input::-moz-placeholder, textarea::-moz-placeholder {
+  opacity: 1;
+  /* 1 */
+  color: #9ca3af;
+  /* 2 */
+}
+
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+  /* 1 */
+  color: #9ca3af;
+  /* 2 */
+}
+
+/*
+Set the default cursor for buttons.
+*/
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+/*
+Make sure disabled buttons don't get the pointer cursor.
+*/
+
+:disabled {
+  cursor: default;
+}
+
+/*
+1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)
+2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)
+   This can trigger a poorly considered lint error in some tools but is included by design.
+*/
+
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  display: block;
+  /* 1 */
+  vertical-align: middle;
+  /* 2 */
+}
+
+/*
+Constrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)
+*/
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Make elements with the HTML hidden attribute stay hidden by default */
+
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none;
+}
+
+[type='text'],input:where(:not([type])),[type='email'],[type='url'],[type='password'],[type='number'],[type='date'],[type='datetime-local'],[type='month'],[type='search'],[type='tel'],[type='time'],[type='week'],[multiple],textarea,select {
+  -webkit-appearance: none;
+     -moz-appearance: none;
+          appearance: none;
+  background-color: #fff;
+  border-color: #6b7280;
+  border-width: 1px;
+  border-radius: 0px;
+  padding-top: 0.5rem;
+  padding-right: 0.75rem;
+  padding-bottom: 0.5rem;
+  padding-left: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  --tw-shadow: 0 0 #0000;
+}
+
+[type='text']:focus, input:where(:not([type])):focus, [type='email']:focus, [type='url']:focus, [type='password']:focus, [type='number']:focus, [type='date']:focus, [type='datetime-local']:focus, [type='month']:focus, [type='search']:focus, [type='tel']:focus, [type='time']:focus, [type='week']:focus, [multiple]:focus, textarea:focus, select:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  --tw-ring-inset: var(--tw-empty,/*!*/ /*!*/);
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: #2563eb;
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  border-color: #2563eb;
+}
+
+input::-moz-placeholder, textarea::-moz-placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+input::placeholder,textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: inherit;
+}
+
+::-webkit-datetime-edit {
+  display: inline-flex;
+}
+
+::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  padding-right: 2.5rem;
+  -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+}
+
+[multiple],[size]:where(select:not([size="1"])) {
+  background-image: initial;
+  background-position: initial;
+  background-repeat: unset;
+  background-size: initial;
+  padding-right: 0.75rem;
+  -webkit-print-color-adjust: unset;
+          print-color-adjust: unset;
+}
+
+[type='checkbox'],[type='radio'] {
+  -webkit-appearance: none;
+     -moz-appearance: none;
+          appearance: none;
+  padding: 0;
+  -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+  display: inline-block;
+  vertical-align: middle;
+  background-origin: border-box;
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+  flex-shrink: 0;
+  height: 1rem;
+  width: 1rem;
+  color: #2563eb;
+  background-color: #fff;
+  border-color: #6b7280;
+  border-width: 1px;
+  --tw-shadow: 0 0 #0000;
+}
+
+[type='checkbox'] {
+  border-radius: 0px;
+}
+
+[type='radio'] {
+  border-radius: 100%;
+}
+
+[type='checkbox']:focus,[type='radio']:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  --tw-ring-inset: var(--tw-empty,/*!*/ /*!*/);
+  --tw-ring-offset-width: 2px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: #2563eb;
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
+[type='checkbox']:checked,[type='radio']:checked {
+  border-color: transparent;
+  background-color: currentColor;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[type='checkbox']:checked {
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+}
+
+@media (forced-colors: active)  {
+  [type='checkbox']:checked {
+    -webkit-appearance: auto;
+       -moz-appearance: auto;
+            appearance: auto;
+  }
+}
+
+[type='radio']:checked {
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3ccircle cx='8' cy='8' r='3'/%3e%3c/svg%3e");
+}
+
+@media (forced-colors: active)  {
+  [type='radio']:checked {
+    -webkit-appearance: auto;
+       -moz-appearance: auto;
+            appearance: auto;
+  }
+}
+
+[type='checkbox']:checked:hover,[type='checkbox']:checked:focus,[type='radio']:checked:hover,[type='radio']:checked:focus {
+  border-color: transparent;
+  background-color: currentColor;
+}
+
+[type='checkbox']:indeterminate {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 16'%3e%3cpath stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M4 8h8'/%3e%3c/svg%3e");
+  border-color: transparent;
+  background-color: currentColor;
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+@media (forced-colors: active)  {
+  [type='checkbox']:indeterminate {
+    -webkit-appearance: auto;
+       -moz-appearance: auto;
+            appearance: auto;
+  }
+}
+
+[type='checkbox']:indeterminate:hover,[type='checkbox']:indeterminate:focus {
+  border-color: transparent;
+  background-color: currentColor;
+}
+
+[type='file'] {
+  background: unset;
+  border-color: inherit;
+  border-width: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: unset;
+  line-height: inherit;
+}
+
+[type='file']:focus {
+  outline: 1px solid ButtonText;
+  outline: 1px auto -webkit-focus-ring-color;
+}
+
+.pointer-events-none {
+  pointer-events: none;
+}
+
+.fixed {
+  position: fixed;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.relative {
+  position: relative;
+}
+
+.inset-x-0 {
+  left: 0px;
+  right: 0px;
+}
+
+.bottom-0 {
+  bottom: 0px;
+}
+
+.bottom-6 {
+  bottom: 1.5rem;
+}
+
+.left-0 {
+  left: 0px;
+}
+
+.left-3\.5 {
+  left: 0.875rem;
+}
+
+.left-6 {
+  left: 1.5rem;
+}
+
+.right-2\.5 {
+  right: 0.625rem;
+}
+
+.right-container_margin_mobile {
+  right: 16px;
+}
+
+.top-0 {
+  top: 0px;
+}
+
+.top-16 {
+  top: 4rem;
+}
+
+.top-2 {
+  top: 0.5rem;
+}
+
+.top-2\.5 {
+  top: 0.625rem;
+}
+
+.z-10 {
+  z-index: 10;
+}
+
+.z-50 {
+  z-index: 50;
+}
+
+.-mx-container_margin_mobile {
+  margin-left: -16px;
+  margin-right: -16px;
+}
+
+.mr-1 {
+  margin-right: 0.25rem;
+}
+
+.mt-0\.5 {
+  margin-top: 0.125rem;
+}
+
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
+.block {
+  display: block;
+}
+
+.flex {
+  display: flex;
+}
+
+.inline-flex {
+  display: inline-flex;
+}
+
+.grid {
+  display: grid;
+}
+
+.hidden {
+  display: none;
+}
+
+.h-11 {
+  height: 2.75rem;
+}
+
+.h-12 {
+  height: 3rem;
+}
+
+.h-16 {
+  height: 4rem;
+}
+
+.h-2 {
+  height: 0.5rem;
+}
+
+.h-4 {
+  height: 1rem;
+}
+
+.h-8 {
+  height: 2rem;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.min-h-screen {
+  min-height: 100vh;
+}
+
+.w-0\.5 {
+  width: 0.125rem;
+}
+
+.w-1\.5 {
+  width: 0.375rem;
+}
+
+.w-11 {
+  width: 2.75rem;
+}
+
+.w-2 {
+  width: 0.5rem;
+}
+
+.w-4 {
+  width: 1rem;
+}
+
+.w-64 {
+  width: 16rem;
+}
+
+.w-8 {
+  width: 2rem;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.min-w-0 {
+  min-width: 0px;
+}
+
+.min-w-\[64px\] {
+  min-width: 64px;
+}
+
+.flex-1 {
+  flex: 1 1 0%;
+}
+
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.select-none {
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+}
+
+.list-none {
+  list-style-type: none;
+}
+
+.grid-cols-1 {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.items-start {
+  align-items: flex-start;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-around {
+  justify-content: space-around;
+}
+
+.gap-0\.5 {
+  gap: 0.125rem;
+}
+
+.gap-1 {
+  gap: 0.25rem;
+}
+
+.gap-1\.5 {
+  gap: 0.375rem;
+}
+
+.gap-2 {
+  gap: 0.5rem;
+}
+
+.gap-2\.5 {
+  gap: 0.625rem;
+}
+
+.gap-3 {
+  gap: 0.75rem;
+}
+
+.gap-xs {
+  gap: 4px;
+}
+
+.space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
+
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.375rem * var(--tw-space-y-reverse));
+}
+
+.space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));
+}
+
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.625rem * var(--tw-space-y-reverse));
+}
+
+.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+
+.space-y-3\.5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.875rem * var(--tw-space-y-reverse));
+}
+
+.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+
+.space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.25rem * var(--tw-space-y-reverse));
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.overflow-x-auto {
+  overflow-x: auto;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rounded-2xl {
+  border-radius: 1rem;
+}
+
+.rounded-full {
+  border-radius: 9999px;
+}
+
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+
+.rounded-md {
+  border-radius: 0.375rem;
+}
+
+.rounded-xl {
+  border-radius: 0.75rem;
+}
+
+.rounded-l-2xl {
+  border-top-left-radius: 1rem;
+  border-bottom-left-radius: 1rem;
+}
+
+.border {
+  border-width: 1px;
+}
+
+.border-b {
+  border-bottom-width: 1px;
+}
+
+.border-t {
+  border-top-width: 1px;
+}
+
+.border-surface-container {
+  --tw-border-opacity: 1;
+  border-color: rgb(238 237 243 / var(--tw-border-opacity, 1));
+}
+
+.bg-primary {
+  --tw-bg-opacity: 1;
+  background-color: rgb(59 92 148 / var(--tw-bg-opacity, 1));
+}
+
+.bg-primary-container {
+  --tw-bg-opacity: 1;
+  background-color: rgb(84 117 175 / var(--tw-bg-opacity, 1));
+}
+
+.bg-primary-fixed {
+  --tw-bg-opacity: 1;
+  background-color: rgb(215 226 255 / var(--tw-bg-opacity, 1));
+}
+
+.bg-primary\/10 {
+  background-color: rgb(59 92 148 / 0.1);
+}
+
+.bg-secondary {
+  --tw-bg-opacity: 1;
+  background-color: rgb(134 83 0 / var(--tw-bg-opacity, 1));
+}
+
+.bg-secondary-container {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 181 86 / var(--tw-bg-opacity, 1));
+}
+
+.bg-secondary-fixed {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 221 184 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface {
+  --tw-bg-opacity: 1;
+  background-color: rgb(250 249 254 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface-container {
+  --tw-bg-opacity: 1;
+  background-color: rgb(238 237 243 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface-container-high {
+  --tw-bg-opacity: 1;
+  background-color: rgb(232 231 237 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface-container-high\/60 {
+  background-color: rgb(232 231 237 / 0.6);
+}
+
+.bg-surface-container-low {
+  --tw-bg-opacity: 1;
+  background-color: rgb(244 243 248 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface-container-lowest {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface-variant {
+  --tw-bg-opacity: 1;
+  background-color: rgb(227 226 231 / var(--tw-bg-opacity, 1));
+}
+
+.bg-surface\/85 {
+  background-color: rgb(250 249 254 / 0.85);
+}
+
+.bg-surface\/90 {
+  background-color: rgb(250 249 254 / 0.9);
+}
+
+.bg-tertiary-fixed {
+  --tw-bg-opacity: 1;
+  background-color: rgb(255 224 125 / var(--tw-bg-opacity, 1));
+}
+
+.bg-white\/20 {
+  background-color: rgb(255 255 255 / 0.2);
+}
+
+.p-2\.5 {
+  padding: 0.625rem;
+}
+
+.p-3 {
+  padding: 0.75rem;
+}
+
+.p-3\.5 {
+  padding: 0.875rem;
+}
+
+.p-4 {
+  padding: 1rem;
+}
+
+.px-1 {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+.px-2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.px-2\.5 {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+
+.px-3\.5 {
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+
+.px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.px-container_margin_mobile {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.px-sm {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.px-xs {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.py-0\.5 {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+
+.py-1 {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.py-1\.5 {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+.pb-1 {
+  padding-bottom: 0.25rem;
+}
+
+.pb-1\.5 {
+  padding-bottom: 0.375rem;
+}
+
+.pb-24 {
+  padding-bottom: 6rem;
+}
+
+.pb-4 {
+  padding-bottom: 1rem;
+}
+
+.pb-8 {
+  padding-bottom: 2rem;
+}
+
+.pl-1\.5 {
+  padding-left: 0.375rem;
+}
+
+.pl-10 {
+  padding-left: 2.5rem;
+}
+
+.pr-4 {
+  padding-right: 1rem;
+}
+
+.pt-0\.5 {
+  padding-top: 0.125rem;
+}
+
+.pt-1 {
+  padding-top: 0.25rem;
+}
+
+.pt-16 {
+  padding-top: 4rem;
+}
+
+.pt-2 {
+  padding-top: 0.5rem;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.font-body-md {
+  font-family: Nunito Sans;
+}
+
+.font-body-sm {
+  font-family: Nunito Sans;
+}
+
+.font-h2 {
+  font-family: Nunito Sans;
+}
+
+.font-h3 {
+  font-family: Nunito Sans;
+}
+
+.font-label-md {
+  font-family: Nunito Sans;
+}
+
+.text-\[14px\] {
+  font-size: 14px;
+}
+
+.text-\[16px\] {
+  font-size: 16px;
+}
+
+.text-\[18px\] {
+  font-size: 18px;
+}
+
+.text-\[20px\] {
+  font-size: 20px;
+}
+
+.text-\[22px\] {
+  font-size: 22px;
+}
+
+.text-body-md {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+.text-body-sm {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.text-h2 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.text-h3 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.text-label-md {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.text-xs {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.uppercase {
+  text-transform: uppercase;
+}
+
+.leading-none {
+  line-height: 1;
+}
+
+.leading-relaxed {
+  line-height: 1.625;
+}
+
+.leading-snug {
+  line-height: 1.375;
+}
+
+.leading-tight {
+  line-height: 1.25;
+}
+
+.tracking-tight {
+  letter-spacing: -0.025em;
+}
+
+.tracking-wide {
+  letter-spacing: 0.025em;
+}
+
+.tracking-wider {
+  letter-spacing: 0.05em;
+}
+
+.text-on-primary {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+}
+
+.text-on-primary-container {
+  --tw-text-opacity: 1;
+  color: rgb(254 252 255 / var(--tw-text-opacity, 1));
+}
+
+.text-on-primary-fixed {
+  --tw-text-opacity: 1;
+  color: rgb(0 27 63 / var(--tw-text-opacity, 1));
+}
+
+.text-on-secondary-container {
+  --tw-text-opacity: 1;
+  color: rgb(115 71 0 / var(--tw-text-opacity, 1));
+}
+
+.text-on-secondary-fixed {
+  --tw-text-opacity: 1;
+  color: rgb(43 23 0 / var(--tw-text-opacity, 1));
+}
+
+.text-on-surface {
+  --tw-text-opacity: 1;
+  color: rgb(26 27 31 / var(--tw-text-opacity, 1));
+}
+
+.text-on-surface-variant {
+  --tw-text-opacity: 1;
+  color: rgb(67 71 80 / var(--tw-text-opacity, 1));
+}
+
+.text-on-tertiary-fixed-variant {
+  --tw-text-opacity: 1;
+  color: rgb(86 69 0 / var(--tw-text-opacity, 1));
+}
+
+.text-primary {
+  --tw-text-opacity: 1;
+  color: rgb(59 92 148 / var(--tw-text-opacity, 1));
+}
+
+.text-secondary {
+  --tw-text-opacity: 1;
+  color: rgb(134 83 0 / var(--tw-text-opacity, 1));
+}
+
+.text-white {
+  --tw-text-opacity: 1;
+  color: rgb(255 255 255 / var(--tw-text-opacity, 1));
+}
+
+.antialiased {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.opacity-90 {
+  opacity: 0.9;
+}
+
+.shadow-\[0_-2px_12px_rgba\(0\2c 0\2c 0\2c 0\.04\)\] {
+  --tw-shadow: 0 -2px 12px rgba(0,0,0,0.04);
+  --tw-shadow-colored: 0 -2px 12px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.shadow-\[0_1px_8px_rgba\(0\2c 0\2c 0\2c 0\.04\)\] {
+  --tw-shadow: 0 1px 8px rgba(0,0,0,0.04);
+  --tw-shadow-colored: 0 1px 8px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.shadow-md {
+  --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.shadow-sm {
+  --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --tw-shadow-colored: 0 1px 2px 0 var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.outline {
+  outline-style: solid;
+}
+
+.ring-4 {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(4px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.ring-surface-container-lowest {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(255 255 255 / var(--tw-ring-opacity, 1));
+}
+
+.backdrop-blur-xl {
+  --tw-backdrop-blur: blur(24px);
+  -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+  backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+}
+
+.transition-all {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.transition-shadow {
+  transition-property: box-shadow;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.transition-transform {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.duration-200 {
+  transition-duration: 200ms;
+}
+
+.selection\:bg-primary-fixed *::-moz-selection {
+  --tw-bg-opacity: 1;
+  background-color: rgb(215 226 255 / var(--tw-bg-opacity, 1));
+}
+
+.selection\:bg-primary-fixed *::selection {
+  --tw-bg-opacity: 1;
+  background-color: rgb(215 226 255 / var(--tw-bg-opacity, 1));
+}
+
+.selection\:bg-primary-fixed::-moz-selection {
+  --tw-bg-opacity: 1;
+  background-color: rgb(215 226 255 / var(--tw-bg-opacity, 1));
+}
+
+.selection\:bg-primary-fixed::selection {
+  --tw-bg-opacity: 1;
+  background-color: rgb(215 226 255 / var(--tw-bg-opacity, 1));
+}
+
+.placeholder\:text-on-surface-variant::-moz-placeholder {
+  --tw-text-opacity: 1;
+  color: rgb(67 71 80 / var(--tw-text-opacity, 1));
+}
+
+.placeholder\:text-on-surface-variant::placeholder {
+  --tw-text-opacity: 1;
+  color: rgb(67 71 80 / var(--tw-text-opacity, 1));
+}
+
+.hover\:bg-surface-container:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(238 237 243 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:bg-surface-container-high:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(232 231 237 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:bg-surface-container-low:hover {
+  --tw-bg-opacity: 1;
+  background-color: rgb(244 243 248 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:text-on-surface:hover {
+  --tw-text-opacity: 1;
+  color: rgb(26 27 31 / var(--tw-text-opacity, 1));
+}
+
+.hover\:opacity-95:hover {
+  opacity: 0.95;
+}
+
+.hover\:shadow-md:hover {
+  --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --tw-shadow-colored: 0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.focus\:outline-none:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.focus\:ring-2:focus {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
+
+.focus\:ring-primary:focus {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(59 92 148 / var(--tw-ring-opacity, 1));
+}
+
+.active\:scale-\[0\.99\]:active {
+  --tw-scale-x: 0.99;
+  --tw-scale-y: 0.99;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+
+.group[open] .group-open\:rotate-180 {
+  --tw-rotate: 180deg;
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+
+.group:hover .group-hover\:text-primary {
+  --tw-text-opacity: 1;
+  color: rgb(59 92 148 / var(--tw-text-opacity, 1));
+}</style></head><body class="bg-surface font-body-md text-on-surface min-h-screen flex flex-col antialiased selection:bg-primary-fixed"><header class="fixed top-0 inset-x-0 z-50 bg-surface/85 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-container_margin_mobile flex items-center justify-between gap-2 relative"><div class="flex flex-col justify-center min-w-0 flex-1"><div class="flex items-center gap-1.5"><span class="font-label-md text-label-md text-primary font-bold uppercase tracking-wider truncate">Portal Larmonia · Direção</span></div><h1 class="font-h3 text-h3 text-on-surface tracking-tight truncate leading-tight">Situações Sensíveis</h1></div><div class="flex items-center gap-xs shrink-0"><button aria-label="Notificações" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-secondary"></span></button><button id="btnInstitutionalMenu" aria-label="Menu Institucional Helena Albuquerque" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-surface-container transition-colors cursor-pointer" title="Helena Albuquerque · Direção" type="button"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold font-label-md text-label-md shadow-sm">HA</div></button></div><!-- Dropdown Popover Menu Institucional --><div id="menuDropdown" class="hidden absolute right-container_margin_mobile top-16 w-64 p-3 rounded-2xl bg-surface-container-lowest shadow-md border border-surface-container flex-col space-y-2 z-50"><div class="flex items-center justify-between px-1 pb-1 border-b border-surface-container"><div class="flex flex-col"><span class="font-body-sm text-body-sm font-bold text-on-surface">Helena Albuquerque</span><span class="font-label-md text-label-md text-on-surface-variant">Diretora Pedagógica</span></div><span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-label-md text-label-md font-bold">D-02</span></div><a href="#" class="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors group"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-primary text-[20px]">swap_horiz</span><div class="flex flex-col"><span class="font-body-sm text-body-sm font-semibold text-on-surface">Acessar Coordenação</span><span class="font-label-md text-label-md text-on-surface-variant">C-01 a C-14</span></div></div><span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[18px]">chevron_right</span></a><a href="#" class="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">settings</span><span class="font-body-sm text-body-sm font-semibold text-on-surface">Configurações (D-05)</span></div><span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span></a></div></div></header><main class="flex flex-col relative w-full px-container_margin_mobile pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full pb-8 space-y-5">
+<!-- Institutional Header & Context -->
+<section class="flex flex-col space-y-2 pt-2">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-md text-label-md font-bold tracking-wide uppercase">
+<span class="material-symbols-outlined text-[14px] mr-1" style="font-variation-settings: 'FILL' 1;">assured_workload</span>
+        Governança Transversal
+      </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md">
+        D-02
+      </span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-h2 text-h2 text-on-surface tracking-tight">Situações Sensíveis</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 leading-snug">
+        Contexto, responsabilidade e decisões institucionais conduzidas com respeito às pessoas e às suas Jornadas.
+      </p>
+</div>
+<!-- Institutional Notice (No session reference) -->
+<div class="flex items-start gap-2.5 p-3 rounded-xl bg-surface-container-low text-on-surface-variant mt-1 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">policy</span>
+<p class="font-body-sm text-body-sm leading-tight text-on-surface">
+        Informações destinadas à análise institucional da Direção.
+      </p>
+</div>
+</section>
+<!-- Controls: Search & Horizontal Filter Bar -->
+<section class="flex flex-col space-y-3">
+<!-- Search Bar -->
+<div class="relative w-full flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="searchCases" placeholder="Buscar por assunto ou origem..." type="search">
+</div>
+<!-- Horizontal Scrollable Filter Pills -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 -mx-container_margin_mobile px-container_margin_mobile scrollbar-none" role="tablist">
+<button aria-pressed="true" class="shrink-0 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold shadow-sm transition-all" type="button">
+        Todas (3)
+      </button>
+<button aria-pressed="false" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+        Em análise (1)
+      </button>
+<button aria-pressed="false" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+        Aguardando deliberação (1)
+      </button>
+<button aria-pressed="false" class="shrink-0 px-3.5 py-1.5 rounded-full bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" type="button">
+        Em acompanhamento (1)
+      </button>
+</div>
+</section>
+<!-- Lista de Situações (Compact Cards) -->
+<section class="flex flex-col space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant font-bold">Casos em Pauta</span>
+<span class="font-label-md text-label-md text-primary font-semibold">3 registros</span>
+</div>
+<!-- Card 1: Active / Selected -->
+<div class="w-full p-4 rounded-2xl bg-surface-container-lowest shadow-md flex flex-col space-y-3 relative overflow-hidden transition-all">
+<div class="absolute top-0 left-0 w-1.5 h-full bg-primary rounded-l-2xl"></div>
+<div class="flex items-center justify-between gap-2 pl-1.5">
+<span class="font-label-md text-label-md tracking-wider text-primary font-bold uppercase truncate">
+          Coordenação Pedagógica
+        </span>
+<span class="px-2 py-0.5 rounded-md bg-secondary-container text-on-secondary-container font-label-md text-label-md font-bold shrink-0">
+          Em análise
+        </span>
+</div>
+<div class="pl-1.5">
+<h3 class="font-h3 text-h3 text-on-surface leading-snug">
+          Adequação de Carga Horária e Continuidade Pedagógica
+        </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+          Aluno em acompanhamento no Núcleo Singular
+        </p>
+</div>
+<div class="pl-1.5 pt-1 space-y-1.5 text-on-surface-variant font-body-sm text-body-sm">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">event_available</span>
+<span class="truncate">14/10/2026 · Resp: Helena Albuquerque</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">update</span>
+<span class="truncate text-secondary font-medium">Alinhamento com família e coordenação em 28/10</span>
+</div>
+</div>
+<div class="pl-1.5 pt-2 flex items-center justify-between">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-md text-label-md font-bold">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+          Situação Selecionada
+        </span>
+<span class="font-label-md text-label-md text-primary font-bold flex items-center gap-0.5">
+          Visualizando abaixo
+          <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+</span>
+</div>
+</div>
+<!-- Card 2: Aguardando deliberação -->
+<div class="w-full p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 hover:shadow-md transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md tracking-wider text-on-surface-variant font-bold uppercase truncate">
+          Coordenação · C-14
+        </span>
+<span class="px-2 py-0.5 rounded-md bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-md text-label-md font-bold shrink-0">
+          Aguardando deliberação
+        </span>
+</div>
+<div>
+<h3 class="font-h3 text-h3 text-on-surface leading-snug">
+          Transição Definitiva de Titularidade em Jornada de Violino
+        </h3>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span class="material-symbols-outlined text-[16px]">next_plan</span>
+<span class="truncate">Formalização de termo de transição</span>
+</div>
+</div>
+<!-- Card 3: Em acompanhamento -->
+<div class="w-full p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col space-y-2 hover:shadow-md transition-shadow cursor-pointer">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-md text-label-md tracking-wider text-on-surface-variant font-bold uppercase truncate">
+          Secretaria Integrada
+        </span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface font-label-md text-label-md font-bold shrink-0">
+          Em acompanhamento
+        </span>
+</div>
+<div>
+<h3 class="font-h3 text-h3 text-on-surface leading-snug">
+          Acolhimento Comunitário · Programa de Bolsas e Permanência
+        </h3>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm pt-1">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="truncate">Parecer na sessão diretiva 04/11</span>
+</div>
+</div>
+</section>
+<!-- Progressive Mobile Detail: Detalhamento da Situação Selecionada 1 -->
+<section class="flex flex-col space-y-3.5 pt-2">
+<!-- Banner Detalhes -->
+<div class="flex items-center justify-between p-3.5 rounded-2xl bg-primary text-on-primary shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+<span class="font-label-md text-label-md font-bold uppercase tracking-wider">
+          Detalhes da Deliberação · SIT-2026-003
+        </span>
+</div>
+<span class="text-xs px-2 py-0.5 rounded-full bg-white/20 text-white font-semibold">Ativo</span>
+</div>
+<!-- Expandable Section 1: Contexto da Situação -->
+<details class="group w-full rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden" open="">
+<summary class="flex items-center justify-between p-4 cursor-pointer select-none list-none">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">info</span>
+</div>
+<span class="font-h3 text-h3 text-on-surface">1. Contexto da Situação</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 group-open:rotate-180">
+          expand_more
+        </span>
+</summary>
+<div class="px-4 pb-4 pt-1 flex flex-col space-y-3 text-on-surface">
+<div class="grid grid-cols-1 gap-2.5 p-3 rounded-xl bg-surface-container-low font-body-sm text-body-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase block">Origem</span>
+<span class="font-semibold text-on-surface">Coordenação Pedagógica (Prof. Roberto Dias)</span>
+</div>
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase block">Referência</span>
+<span class="font-semibold text-on-surface">Jornada de Iniciação / Teclado no Núcleo Singular</span>
+</div>
+</div>
+<div class="flex flex-col space-y-1">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase font-bold">Descrição da Demanda</span>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            Identificada necessidade de readequação da rotina de aulas individuais para compatibilizar o tempo de concentração do estudante com as recomendações de mediação pactuadas com a família, mantendo o vínculo formativo sem rótulos ou prejuízos.
+          </p>
+</div>
+</div>
+</details>
+<!-- Expandable Section 2: Registros e Contexto Disponível -->
+<details class="group w-full rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden" open="">
+<summary class="flex items-center justify-between p-4 cursor-pointer select-none list-none">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">folder_shared</span>
+</div>
+<span class="font-h3 text-h3 text-on-surface">2. Registros e Contexto Disponível</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 group-open:rotate-180">
+          expand_more
+        </span>
+</summary>
+<div class="px-4 pb-4 pt-1 flex flex-col space-y-2.5">
+<!-- Item Parecer C-11 -->
+<div class="flex items-start gap-3 p-3 rounded-xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">description</span>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Parecer da Coordenação C-11</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Emitido em 18/10/2026 · Relatório pedagógico favorável</span>
+</div>
+</div>
+<!-- Item Alinhamento C-03 -->
+<div class="flex items-start gap-3 p-3 rounded-xl bg-surface-container-low">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0 mt-0.5">diversity_1</span>
+<div class="flex flex-col min-w-0">
+<span class="font-body-sm text-body-sm font-semibold text-on-surface">Alinhamento prévio com família C-03</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Sessão em 15/10/2026 · Acordo preliminar de formato</span>
+</div>
+</div>
+<!-- Alerta Neutro / Sem outros registros -->
+<div class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-container-high/60 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span class="font-label-md text-label-md">Nenhum registro complementar clínico ou externo nesta seleção.</span>
+</div>
+</div>
+</details>
+<!-- Card Section 3: Decisão da Direção -->
+<div class="w-full p-4 rounded-2xl bg-surface-container-lowest shadow-md flex flex-col space-y-4">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+</div>
+<div>
+<h3 class="font-h3 text-h3 text-on-surface">3. Decisão da Direção</h3>
+<span class="font-label-md text-label-md text-on-surface-variant block">Posicionamento Institucional Homologado</span>
+</div>
+</div>
+<div class="space-y-3.5">
+<!-- Campo Decisão -->
+<div class="flex flex-col space-y-1">
+<label class="font-label-md text-label-md font-bold text-on-surface uppercase tracking-wide">
+            Decisão Proposta
+          </label>
+<div class="p-3 rounded-xl bg-surface-container font-body-md text-body-md text-on-surface font-medium leading-snug">
+            Aprovar adequação de carga horária e formato
+          </div>
+</div>
+<!-- Fundamentação -->
+<div class="flex flex-col space-y-1">
+<label class="font-label-md text-label-md font-bold text-on-surface uppercase tracking-wide">
+            Fundamentação Pedagógica &amp; Diretiva
+          </label>
+<div class="p-3 rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+            A flexibilização assegura a permanência confortável e respeita o tempo singular de aprendizado do estudante, preservando sua autonomia sem estigmatização curricular.
+          </div>
+</div>
+<!-- Meta Grid -->
+<div class="grid grid-cols-1 gap-2.5 p-3 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase block">Próxima Ação</span>
+<span class="font-medium">Reunião de pactuação final com família e formalização de aditivo.</span>
+</div>
+<div class="flex justify-between items-center pt-1 border-t border-surface-container">
+<div>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase block">Responsável</span>
+<span class="font-medium text-xs">Helena Albuquerque &amp; Prof. Dias</span>
+</div>
+<div class="text-right">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase block">Prazo</span>
+<span class="font-bold text-primary">28/10/2026</span>
+</div>
+</div>
+</div>
+<!-- Action CTAs -->
+<div class="flex flex-col space-y-2 pt-1">
+<button class="w-full h-12 rounded-xl bg-primary text-on-primary font-body-sm text-body-sm font-bold flex items-center justify-center gap-2 shadow-sm hover:opacity-95 active:scale-[0.99] transition-all" id="btnRegisterDecision" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+            Registrar decisão institucional
+          </button>
+<button class="w-full h-11 rounded-xl bg-surface-container text-primary font-body-sm text-body-sm font-semibold flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors" id="btnDraftNotes" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_note</span>
+            Salvar anotações preliminares
+          </button>
+</div>
+</div>
+</div>
+<!-- Card Section 4: Próximos Encaminhamentos -->
+<div class="w-full p-4 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col space-y-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">checklist</span>
+</div>
+<h3 class="font-h3 text-h3 text-on-surface">4. Próximos Encaminhamentos</h3>
+</div>
+<div class="flex flex-col space-y-2 pt-1">
+<!-- Step 1 -->
+<div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-surface-container-low">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5">event</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-bold text-on-surface">28/10 · Reunião presencial</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Pactuação com a família e núcleo pedagógico</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md font-bold shrink-0">
+            Agendado
+          </span>
+</div>
+<!-- Step 2 -->
+<div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-surface-container-low">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] shrink-0 mt-0.5">pending_actions</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-bold text-on-surface">30/10 · Ajuste de horários</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Lançamento na secretaria escolar e sistema</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md font-semibold shrink-0">
+            Pendente
+          </span>
+</div>
+</div>
+</div>
+<!-- Expandable Section 5: Histórico Institucional -->
+<details class="group w-full rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden">
+<summary class="flex items-center justify-between p-4 cursor-pointer select-none list-none">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</div>
+<span class="font-h3 text-h3 text-on-surface">5. Histórico Institucional</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant transition-transform duration-200 group-open:rotate-180">
+          expand_more
+        </span>
+</summary>
+<!-- Resumed Timeline -->
+<div class="px-4 pb-4 pt-1 flex flex-col space-y-3 relative">
+<div class="absolute left-6 top-2 bottom-6 w-0.5 bg-surface-container"></div>
+<!-- Timeline 1 -->
+<div class="flex items-start gap-3 relative z-10">
+<div class="w-4 h-4 rounded-full bg-primary mt-1 ring-4 ring-surface-container-lowest shrink-0"></div>
+<div class="flex flex-col bg-surface-container-low p-2.5 rounded-xl w-full">
+<span class="font-label-md text-label-md text-primary font-bold">21/10/2026 · Direção</span>
+<span class="font-body-sm text-body-sm text-on-surface">Consolidação da proposta de aditivo pedagógico.</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Autora: Helena Albuquerque</span>
+</div>
+</div>
+<!-- Timeline 2 -->
+<div class="flex items-start gap-3 relative z-10">
+<div class="w-4 h-4 rounded-full bg-surface-variant mt-1 ring-4 ring-surface-container-lowest shrink-0"></div>
+<div class="flex flex-col bg-surface-container-low p-2.5 rounded-xl w-full">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">16/10/2026 · Coordenação</span>
+<span class="font-body-sm text-body-sm text-on-surface">Inclusão do relatório de mediação e observação de sala.</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Autor: Prof. Roberto Dias</span>
+</div>
+</div>
+<!-- Timeline 3 -->
+<div class="flex items-start gap-3 relative z-10">
+<div class="w-4 h-4 rounded-full bg-surface-variant mt-1 ring-4 ring-surface-container-lowest shrink-0"></div>
+<div class="flex flex-col bg-surface-container-low p-2.5 rounded-xl w-full">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">14/10/2026 · Abertura de Pauta</span>
+<span class="font-body-sm text-body-sm text-on-surface">Solicitação inicial de escuta para readequação formativa.</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Registrado via Secretaria Integrada</span>
+</div>
+</div>
+</div>
+</details>
+</section>
+</div>
+<script>
+  // Simple micro-interactions for button feedback and search
+  const btnRegister = document.getElementById('btnRegisterDecision');
+  if (btnRegister) {
+    btnRegister.addEventListener('click', function() {
+      const originalText = this.innerHTML;
+      this.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span> Gravando Decisão...';
+      this.classList.add('opacity-90');
+      setTimeout(() => {
+        this.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Decisão Homologada com Sucesso';
+        this.classList.remove('opacity-90');
+        setTimeout(() => {
+          this.innerHTML = originalText;
+        }, 2200);
+      }, 700);
+    });
+  }
+
+  const btnDraft = document.getElementById('btnDraftNotes');
+  if (btnDraft) {
+    btnDraft.addEventListener('click', function() {
+      const originalText = this.innerHTML;
+      this.innerHTML = '<span class="material-symbols-outlined text-[18px]">check</span> Anotações Salvas!';
+      setTimeout(() => {
+        this.innerHTML = originalText;
+      }, 1600);
+    });
+  }
+</script><script>const menuBtn = document.getElementById('btnInstitutionalMenu'); const menuDropdown = document.getElementById('menuDropdown'); if (menuBtn && menuDropdown) { menuBtn.addEventListener('click', (e) => { e.stopPropagation(); menuDropdown.classList.toggle('hidden'); menuDropdown.classList.toggle('flex'); }); document.addEventListener('click', (e) => { if (!menuDropdown.contains(e.target) && e.target !== menuBtn) { menuDropdown.classList.add('hidden'); menuDropdown.classList.remove('flex'); } }); }</script></main><nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="bg-primary-container text-on-primary-container font-bold shadow-sm"><div class="flex items-center justify-around h-16 px-xs"><a class="flex flex-col items-center justify-center gap-xs min-w-[64px] h-12 px-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all" data-path="visao" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-label-md text-label-md leading-none">Visão</span></a><a aria-current="page" class="flex flex-col items-center justify-center gap-xs min-w-[64px] h-12 px-sm rounded-xl transition-all bg-primary-container text-on-primary-container font-bold shadow-sm" data-path="sensiveis" href="#"><span class="material-symbols-outlined text-[22px]">shield_person</span><span class="font-label-md text-label-md leading-none">Sensíveis</span></a><a class="flex flex-col items-center justify-center gap-xs min-w-[64px] h-12 px-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all" data-path="acessos" href="#"><span class="material-symbols-outlined text-[22px]">vpn_key</span><span class="font-label-md text-label-md leading-none">Acessos</span></a><a class="flex flex-col items-center justify-center gap-xs min-w-[64px] h-12 px-sm rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all" data-path="auditoria" href="#"><span class="material-symbols-outlined text-[22px]">history_edu</span><span class="font-label-md text-label-md leading-none">Auditoria</span></a></div></nav>
+
+</body></html>

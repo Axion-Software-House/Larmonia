@@ -1,0 +1,271 @@
+piano
+Portal Larmonia
+COORDENAÇÃO
+JORNADA MUSICAL
+dashboard
+Visão Geral
+C-01
+monitoring
+Central Acompanhamento
+C-02
+troubleshoot
+Detalhe da Situação
+C-03
+group
+Professores
+C-04
+school
+Alunos
+C-05
+event_repeat
+Ciclos Pedagógicos
+C-06
+description
+Revisão de Relatórios
+C-07
+stacked_line_chart
+Nivelamentos
+C-08
+music_note
+Experiências Musicais
+C-09
+notification_important
+Inconsistências
+C-10
+EXPANSÃO DA JORNADA
+auto_awesome
+Núcleo Singular
+C-11
+theater_comedy
+Recital
+diversity_3
+Encontros e Sessões
+published_with_changes
+Trocas e Substituições
+help
+Suporte institucional
+logout
+Sair
+Coordenação Pedagógica
+|
+Ambiente Integrado de Gestão Pedagógica
+notifications
+Coord. Helena Silveira
+helena.silveira@larmonia.edu
+person
+Coordenação Pedagógica
+chevron_right
+Expansão da Jornada
+chevron_right
+Núcleo Singular
+Núcleo Singular
+SUPORTE PEDAGÓGICO TRANSVERSAL
+verified_user
+TRIAGEM HUMANA OBRIGATÓRIA
+
+Organize suportes pedagógicos com continuidade, responsabilidade e revisão.
+
+search
+Filtro Rápido
+person_add
+Registrar Acompanhamento (Pós-Triagem)
+info
+
+Princípio Institucional: O Núcleo Singular atua transversalmente, fortalecendo a permanência do aluno em sua Jornada e núcleo de origem. Não substitui diagnósticos nem atua como prontuário clínico. As mediações são exclusivamente de natureza pedagógica e musical.
+
+search
+PRÓXIMA REVISÃO:
+Próximos 15 dias
+Este mês
+Semestral
+Todas as datas
+RESPONSÁVEL:
+Todos
+Coord. Helena Silveira
+Prof. Marcos Vinicius
+SITUAÇÃO:
+Todos (18)
+Em triagem (4)
+Plano em definição (3)
+Suporte ativo (8)
+Em revisão (2)
+Encerrado (1)
+Acompanhamentos
+4 visíveis de 18
+Ordem: Próx. Revisão
+swap_vert
+SUPORTE ATIVO
+event
+15 out 2026
+Beatriz Lima
+piano
+Piano · Formação Musical
+Professor:
+Prof. Rafael Mendonça
+Intensidade do suporte:
+Nível 1 — Consultivo
+Responsável:
+Coord. Helena Silveira
+EM REVISÃO
+event
+22 out 2026
+Samuel Rocha
+noise_aware
+Bateria · Formação Musical
+Professor:
+Profª. Larissa Torres
+Intensidade do suporte:
+Nível 2 — Integrado
+PLANO EM DEFINIÇÃO
+event
+05 nov 2026
+Gabriel Nogueira
+graphic_eq
+Violino · Prática Instrumental
+Professor:
+Prof. André Costa
+Intensidade do suporte:
+Nível 1 — Consultivo
+ENCERRADO
+Revisão final concluída
+Clara Vasconcelos
+mic
+Canto Coral · Vivência Musical
+Professor:
+Profª. Camila Duarte
+Permanência:
+Integralmente autônoma
+ACOMPANHAMENTO PEDAGÓGICO
+v1.1
+Beatriz Lima
+Núcleo de Origem: Formação Musical
+·
+Modalidade: Piano
+SUPORTE ATIVO
+Intensidade: Nível 1 — Consultivo
+PROFESSOR TITULAR
+Prof. Rafael Mendonça
+RESPONSÁVEL PELO SUPORTE
+Coord. Helena Silveira
+DATA DE ABERTURA
+12/09/2026
+PRÓXIMA REVISÃO
+15/10/2026
+Situação: Agendada
+route
+Origem: Encaminhamento validado após escuta pedagógica e triagem institucional da Coordenação.
+BARREIRA OBSERVADA EM AULA
+Registro Factual
+“Quando recebe duas ou mais instruções consecutivas durante a execução técnica ao piano, interrompe a atividade antes de iniciar a segunda etapa demonstrando dúvida na sequência. Retoma com foco e segurança quando a proposta é subdividida em passos únicos com demonstração visual prévia.”
+
+* Linguagem estritamente factual e descritiva de sala de aula, sem atribuição de diagnósticos ou termos clínicos.
+
+psychology_alt
+Contexto & Estratégias já Experimentadas
+CONTEXTO DE OCORRÊNCIA
+
+Momentos de introdução de novos repertórios e transição de dinâmicas (mão direita para ambas as mãos).
+
+MEDIAÇÕES JÁ APLICADAS PELO PROFESSOR TITULAR:
+1
+Uso de partitura com marcação colorida:
+Resposta parcial. A aluna ainda hesita na troca de compasso quando há muitas notas novas.
+2
+Demonstração prática direta antes da explicação verbal:
+Resposta altamente positiva, com retenção imediata do ritmo e postura relaxada.
+3
+Pausas estruturadas de 2 minutos a cada bloco de 15 minutos:
+Sustentação comprovada da atenção durante todo o restante da aula.
+assignment_turned_in
+Plano de Suporte Singular
+Nível 1 — Consultivo
+DEFINIÇÃO DO NÍVEL 1 — CONSULTIVO
+
+O aluno permanece no núcleo regular e com o professor titular. A equipe Singular orienta o docente em estratégias, adaptações e comunicação pedagógica, sem intervenção direta individual com a criança. Não constitui nível musical.
+
+OBJETIVO DO SUPORTE
+
+Criar condições de previsibilidade e estruturação para que a aluna sustente propostas musicais sequenciais com autonomia e segurança rítmica.
+
+ESTRATÉGIAS DEFINIDAS NO PLANO:
+check_circle
+Uma proposta por vez: subdivisão de tarefas em etapas atômicas.
+check_circle
+Referência visual prévia: demonstração prática no instrumento antes de orientações conceituais extensas.
+check_circle
+Transições anunciadas: antecipação do próximo passo da aula com aviso de 1 minuto.
+check_circle
+Pausas planejadas: pausa combinada de 2 minutos para respiração e relaxamento postural.
+co_present
+Orientação ao Professor Titular
+Prof. Rafael Mendonça
+“Antecipar mudanças de atividade, apresentar uma instrução por vez e utilizar demonstração como primeira referência sempre que possível. Em passagens que combinem mão esquerda e direita, trabalhe primeiro a subdivisão motora antes de exigir a leitura rítmica contínua.”
+sync
+Registros relacionados
+Orientações integradas ao Acompanhamento do professor e à Ficha da aluna.
+Revisão Agendada
+family_restroom
+Comunicação com a Família
+Encontro presencial em 18/09/2026
+Coord. Helena Silveira com Renata Lima (mãe)
+
+Apresentada a rotina de adaptação pedagógica com foco em demonstração prática das aulas de piano. A família expressou satisfação pela escuta e alinhou a mesma rotina de prática em casa com etapas curtas. Não foram utilizados termos clínicos ou diagnósticos.
+
+rule
+Revisão do Plano & Decisão
+15 de outubro de 2026
+
+Durante a janela de revisão institucional, a Coordenação pode manter, recalibrar ou formalizar o encerramento do acompanhamento.
+
+check
+Manter Plano
+edit_note
+Ajustar Plano
+task_alt
+Encerrar Suporte
+history
+Histórico e Linha do Tempo
+4 eventos registrados
+25/09/2026 · Versão v1.1
+
+Ajuste pontual: inclusão de pausas de 2 minutos a cada bloco de 15 minutos de prática técnica.
+
+18/09/2026 · Comunicação com Família
+
+Encontro presencial registrado pela Coord. Helena Silveira com a mãe da aluna.
+
+15/09/2026 · Orientação Docente
+
+Definição do Nível 1 (Consultivo) e alinhamento prático enviado para o Prof. Rafael.
+
+12/09/2026 · Abertura v1.0
+
+Triagem humana aprovada pela Coordenação após escuta e triagem institucional.
+
+Resumo do Status
+badge
+SITUAÇÃO
+SUPORTE ATIVO
+INTENSIDADE DO SUPORTE
+Nível 1 — Consultivo
+ALUNO & PROFESSOR
+Beatriz Lima
+Prof. Rafael Mendonça
+PRÓXIMA REVISÃO
+15 de outubro de 2026
+Situação da Revisão: Agendada
+AÇÃO RECOMENDADA
+
+Acompanhar aplicação das orientações em sala na aula de 02/10.
+
+verified
+Regras do Núcleo
+check
+Três níveis de intensidade pedagógica (Consultivo, Integrado, Especializado).
+check
+Sem filtros clínicos nem diagnósticos automáticos.
+check
+Preservação integral do histórico e versionamento factual.
+lock
+Acesso Restrito
+Somente Coordenação Pedagógica Autorizada.

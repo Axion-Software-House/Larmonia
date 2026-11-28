@@ -1,0 +1,1447 @@
+{
+  "matrices": {
+    "Violino": [
+      {
+        "title": "Descoberta Sonora e Organização Corporal",
+        "columns": [
+          [
+            "Aproximação segura com o instrumento",
+            "Construção da escuta ativa por imitação",
+            "Organização corporal sem rigidez",
+            "Segurança para produzir som sem tensão",
+            "Vivência musical guiada no individual e compartilhada no coletivo."
+          ],
+          [
+            "Escuta ativa e imitação melódica",
+            "Altura sonora (grave × agudo)",
+            "Pulsação básica aplicada à melodia",
+            "Duração simples (sons longos e curtos)",
+            "Melodias curtas e repetitivas",
+            "Relação ouvir - cantar - tocar"
+          ],
+          [
+            "Postura geral com o instrumento",
+            "Apoio do violino e posição básica do corpo",
+            "Empunhadura inicial do arco",
+            "Produção de som em cordas soltas",
+            "Coordenação básica arco × mão esquerda (preparatória)",
+            "Toque inicial sem rigidez"
+          ],
+          [
+            "Produz som com menor tensão",
+            "Mantém pulsação em melodias simples",
+            "Reconhece diferenças de altura",
+            "Consegue iniciar e finalizar exercícios",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Organização Sonora e Estabilidade",
+        "columns": [
+          [
+            "Estabilização da postura e do som",
+            "Organização da afinação inicial",
+            "Continuidade melódica básica",
+            "Desenvolvimento da escuta como referência"
+          ],
+          [
+            "Pulsação mais estável",
+            "Duração organizada (figuras simples)",
+            "Frases melódicas curtas",
+            "Continuidade com menos interrupções",
+            "Introdução à leitura musical simples (clave de sol)"
+          ],
+          [
+            "Postura mais regular",
+            "Coordenação arco × mão esquerda",
+            "Introdução à colocação dos dedos",
+            "Controle básico de arco (direção e pressão)",
+            "Início de controle de dinâmica"
+          ],
+          [
+            "Mantém som mais estável",
+            "Sustenta frases curtas",
+            "Ajusta afinação com orientação",
+            "Retoma exercícios com apoio",
+            "Demonstra mais consciência sonora"
+          ]
+        ]
+      },
+      {
+        "title": "Integração Técnica e Musical",
+        "columns": [
+          [
+            "Integração entre escuta, leitura e técnica",
+            "Ampliação da linguagem melódica",
+            "Consciência do próprio som"
+          ],
+          [
+            "Leitura musical mais fluida",
+            "Organização estrutural das músicas",
+            "Fraseado mais consciente",
+            "Controle de andamento",
+            "Repertório intermediário, preferencialmente memorizado"
+          ],
+          [
+            "Coordenação mais precisa arco × dedos",
+            "Escalas simples aplicadas ao repertório",
+            "Articulação básica do arco",
+            "Controle mais refinado de dinâmica",
+            "Ajustes conscientes de afinação"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Mantém afinação com mais constância",
+            "Entende onde está na música",
+            "Demonstra escuta crítica inicial"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez Sonora",
+        "columns": [
+          [
+            "Refinamento técnico do som",
+            "Clareza melódica e expressiva",
+            "Continuidade musical com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado expressivo intencional",
+            "Dinâmica aplicada à interpretação",
+            "Ampliação do repertório melódico"
+          ],
+          [
+            "Controle mais refinado do arco",
+            "Coordenação avançada da mão esquerda",
+            "Ajustes finos de articulação",
+            "Fluidez técnica aplicada ao repertório"
+          ],
+          [
+            "Retoma o fluxo musical com autonomia progressiva",
+            "Sustenta escolhas expressivas",
+            "Capacidade de perceber e ajustar aspectos de afinação durante a prática",
+            "Demonstra maior compreensão e consistência musical"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical e Identidade Sonora",
+        "columns": [
+          [
+            "Consolidação da identidade sonora",
+            "Autonomia musical",
+            "Técnica integrada à expressão musical",
+            "Preparação para a prática em conjunto avançada"
+          ],
+          [
+            "Interpretação consciente por estilo",
+            "Organização estrutural global das obras",
+            "Construção de identidade musical"
+          ],
+          [
+            "Controle refinado de arco e afinação",
+            "Dinâmica e timbre com intenção artística",
+            "Recursos técnicos avançados compatíveis",
+            "Repertório avançado adequado ao nível"
+          ],
+          [
+            "Sustenta performance com segurança",
+            "Faz escolhas sonoras conscientes",
+            "Atua bem em contextos coletivos",
+            "Demonstra identidade musical clara"
+          ]
+        ]
+      }
+    ],
+    "Guitarra": [
+      {
+        "title": "Descoberta Sonora e Familiarização",
+        "columns": [
+          [
+            "Aproximação segura com o instrumento",
+            "Relação som ↔ gesto ↔ amplificação",
+            "Organização rítmica e melódica básica",
+            "Segurança e continuidade progressivas ao tocar"
+          ],
+          [
+            "Reconhecimento das cordas e regiões do braço",
+            "Pulsação básica",
+            "Duração simples (sons longos e curtos)",
+            "Escuta ativa e imitação.",
+            "Frases musicais curtas",
+            "Relação som ↔ timbre ↔ intenção"
+          ],
+          [
+            "Postura funcional (sentado ou com correia)",
+            "Posicionamento inicial das mãos",
+            "Uso básico da palheta",
+            "Notas em cordas soltas e uma corda",
+            "Introdução a power chords simples ou acordes básicos",
+            "Controle inicial de volume (amplificador)"
+          ],
+          [
+            "Mantém pulsação em exercícios simples",
+            "Produz som sem tensão excessiva",
+            "Executa frases curtas com apoio",
+            "Consegue iniciar e finalizar exercícios",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Organização e Estabilidade",
+        "columns": [
+          [
+            "Estabilização rítmica",
+            "Organização da coordenação mão direita × esquerda",
+            "Clareza sonora básica"
+          ],
+          [
+            "Pulsação mais estável",
+            "Frases musicais mais longas. Improviso simples com professor na base, ou vice-versa",
+            "Continuidade musical com menos interrupções",
+            "Introdução à leitura funcional (cifra / shapes)",
+            "Noção básica de forma musical"
+          ],
+          [
+            "Trocas mais seguras entre acordes ou shapes",
+            "Palhetada alternada simples",
+            "Coordenação mais estável entre as mãos",
+            "Controle inicial de dinâmica",
+            "Limpeza sonora básica (evitar ruídos)"
+          ],
+          [
+            "Mantém fluxo em trechos curtos",
+            "Retoma com orientação",
+            "Demonstra maior controle do som",
+            "Menor rigidez corporal ao tocar"
+          ]
+        ]
+      },
+      {
+        "title": "Ampliação Integração",
+        "columns": [
+          [
+            "Autonomia funcional no instrumento (compreende como e o que está tocando)",
+            "Ampliação da linguagem rítmica e melódica",
+            "Consciência do papel musical da guitarra"
+          ],
+          [
+            "Organização estrutural da música",
+            "Campo harmônico aplicado (introdução)",
+            "Ritmos e grooves característicos por estilo",
+            "Frases melódicas mais elaboradas",
+            "Repertório com maior extensão formal"
+          ],
+          [
+            "Escalas simples aplicadas ao repertório",
+            "Palhetada alternada mais consistente",
+            "Bends, slides ou ligados simples (quando pertinentes)",
+            "Coordenação mais refinada",
+            "Articulação básica"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Alterna base e frases melódicas",
+            "Reconhece funções harmônicas básicas",
+            "Demonstra maior autonomia no estudo (percebe e revisa, organiza o estudo)"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez",
+        "columns": [
+          [
+            "Refinamento técnico e sonoro",
+            "Clareza estética do tocar",
+            "Continuidade musical com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado melódico intencional",
+            "Dinâmica aplicada ao estilo",
+            "Ampliação do repertório por linguagem musical"
+          ],
+          [
+            "Controle mais refinado de palhetada",
+            "Uso consciente de recursos expressivos",
+            "Ajustes finos de articulação",
+            "Fluidez técnica no repertório intermediário"
+          ],
+          [
+            "Sustenta escolhas sonoras conscientes",
+            "Retoma o fluxo musical com autonomia progressiva",
+            "Demonstra intenção musical clara"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical e Identidade",
+        "columns": [
+          [
+            "Autonomia artística (atua com responsabilidade em práticas coletivas)",
+            "Consolidação da identidade musical",
+            "Técnica integrada à expressão musical"
+          ],
+          [
+            "Harmonia funcional ampliada",
+            "Interpretação consciente por estilo",
+            "Construção de identidade sonora",
+            "Preparação para prática em conjunto e performance"
+          ],
+          [
+            "Recursos expressivos avançados conforme repertório",
+            "Controle refinado de timbre, dinâmica e articulação",
+            "Fluidez técnica consistente em repertório compatível",
+            "Repertório avançado compatível"
+          ],
+          [
+            "Sustenta performance com consistência musical",
+            "Atua bem em contextos coletivos",
+            "Faz escolhas musicais conscientes",
+            "Demonstra identidade artística clara"
+          ]
+        ]
+      }
+    ],
+    "Baixo": [
+      {
+        "title": "Descoberta Rítmico-harmônica e Organização Básica",
+        "columns": [
+          [
+            "Aproximação segura com o instrumento",
+            "Construção da pulsação e do tempo interno",
+            "Compreensão do papel do baixo na música",
+            "Segurança e continuidade progressivas ao tocar"
+          ],
+          [
+            "Pulsação básica",
+            "Duração simples (sons longos e curtos)",
+            "Relação grave ↔ base musical",
+            "Escuta ativa e imitação",
+            "Estruturas rítmicas simples",
+            "Noção inicial de função harmônica (nota fundamental)"
+          ],
+          [
+            "Postura funcional (sentado ou com correia)",
+            "Posicionamento das mãos",
+            "Uso inicial dos dedos da mão direita",
+            "Notas em cordas soltas e uma corda",
+            "Sincronização básica mão direita × esquerda",
+            "Toque sem tensão excessiva"
+          ],
+          [
+            "Mantém pulsação em exercícios simples",
+            "Executa padrões curtos com apoio",
+            "Reconhece o papel do grave na música",
+            "Consegue iniciar e finalizar exercícios",
+            "Realiza sequências com apoio/ orientação e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Estabilidade Rítmica e Organização do Groove",
+        "columns": [
+          [
+            "Estabilização do tempo",
+            "Organização rítmica do acompanhamento",
+            "Clareza sonora e coordenação"
+          ],
+          [
+            "Pulsação mais estável",
+            "Continuidade rítmica com menos interrupções",
+            "Frases rítmicas mais longas",
+            "Noção básica de compasso (4/4)",
+            "Relação baixo ↔ bateria (escuta do groove)"
+          ],
+          [
+            "Alternância de dedos mais regular",
+            "Trocas de notas com mais fluidez",
+            "Introdução a padrões rítmicos simples",
+            "Controle inicial de dinâmica",
+            "Limpeza sonora básica (evitar ruídos)"
+          ],
+          [
+            "Mantém groove por mais tempo",
+            "Retoma com orientação",
+            "Demonstra maior controle do tempo",
+            "Menor rigidez corporal ao tocar"
+          ]
+        ]
+      },
+      {
+        "title": "Integração Rítmica e Harmônica",
+        "columns": [
+          [
+            "Autonomia funcional no groove",
+            "Integração entre ritmo e harmonia",
+            "Consciência do papel do baixo no conjunto"
+          ],
+          [
+            "Organização estrutural da música",
+            "Campo harmônico básico aplicado",
+            "Variações rítmicas no groove",
+            "Frases de ligação (walk simples, quando pertinente)",
+            "Repertório com maior extensão formal"
+          ],
+          [
+            "Coordenação mais refinada das mãos",
+            "Uso de escalas simples aplicadas",
+            "Articulação básica",
+            "Controle mais consciente de dinâmica",
+            "Introdução a ghost notes simples (quando adequado)"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Mantém groove com mais consistência",
+            "Reconhece funções harmônicas básicas",
+            "Demonstra maior autonomia musical"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento do Groove e Fluidez",
+        "columns": [
+          [
+            "Refinamento rítmico",
+            "Clareza harmônica",
+            "Continuidade musical com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado rítmico intencional",
+            "Variações de groove por estilo",
+            "Expressividade aplicada ao acompanhamento"
+          ],
+          [
+            "Controle refinado de articulação",
+            "Dinâmica intencional",
+            "Fluidez no groove",
+            "Ajustes finos de sincronização com bateria"
+          ],
+          [
+            "Retoma o fluxo musical com autonomia progressiva",
+            "Sustenta groove com segurança",
+            "Escolhe padrões adequados ao repertório",
+            "Demonstra intenção musical clara"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical e Identidade Rítmico-Harmônica",
+        "columns": [
+          [
+            "Consolidação da identidade musical",
+            "Autonomia artística no conjunto",
+            "Técnica integrada à realização musical"
+          ],
+          [
+            "Harmonia funcional ampliada",
+            "Interpretação consciente por estilo",
+            "Construção de identidade rítmico-harmônica",
+            "Preparação para prática em conjunto e performance"
+          ],
+          [
+            "Controle refinado de groove, timbre e dinâmica",
+            "Recursos técnicos avançados compatíveis com repertório",
+            "Fluidez técnica consistente em repertório compatível",
+            "Repertório avançado adequado ao nível"
+          ],
+          [
+            "Sustenta performance com consistência musical",
+            "Atua com segurança em conjunto",
+            "Faz escolhas musicais conscientes",
+            "Demonstra identidade musical clara"
+          ]
+        ]
+      }
+    ],
+    "Teclado": [
+      {
+        "title": "Descoberta e construção da base",
+        "columns": [
+          [
+            "Familiarização com o instrumento",
+            "Organização espacial básica",
+            "Relação som ↔ gesto ↔ escuta",
+            "Construção de segurança musical inicial"
+          ],
+          [
+            "Reconhecimento do teclado (grupos de teclas, notas naturais)",
+            "Pulsação e ritmo simples",
+            "Melodias curtas (uma mão por vez)",
+            "Introdução à leitura musical (pré-notação à clave de sol)",
+            "Coordenação inicial entre escuta e execução",
+            "Exploração inicial de timbres (sem excesso)"
+          ],
+          [
+            "Postura funcional ao teclado",
+            "Uso básico das mãos",
+            "Coordenação de uma mão por vez",
+            "Padrões simples de dedilhado",
+            "Ajustes iniciais de toque"
+          ],
+          [
+            "Localiza notas com apoio",
+            "Mantém pulsação em propostas simples",
+            "Executa melodias curtas com segurança",
+            "Demonstra menor tensão ao tocar"
+          ]
+        ]
+      },
+      {
+        "title": "Estabilizar o início, a base",
+        "columns": [
+          [
+            "Estabilização da coordenação inicial",
+            "Organização rítmica e de leitura",
+            "Início da função harmônica"
+          ],
+          [
+            "Ampliação da leitura (frases maiores)",
+            "Uso coordenado das duas mãos (funções complementares simples)",
+            "Introdução a acordes básicos (tríades maiores e menores)",
+            "Padrões rítmicos mais organizados",
+            "Início de acompanhamento harmônico simples",
+            "Consciência básica de dinâmica"
+          ],
+          [
+            "Postura mais estável",
+            "Coordenação entre as duas mãos",
+            "Padrões simples de acompanhamento",
+            "Trocas básicas entre acordes",
+            "Controle inicial de intensidade sonora",
+            "Uso inicial de pedal"
+          ],
+          [
+            "Toca com menos interrupções",
+            "Coordena melodia e base simples",
+            "Lê com menor dependência do professor",
+            "Reconhece acordes básicos no contexto musical"
+          ]
+        ]
+      },
+      {
+        "title": "Ampliação e Integração",
+        "columns": [
+          [
+            "Integração entre leitura, ritmo e harmonia",
+            "Ampliação da linguagem musical",
+            "Construção de autonomia funcional"
+          ],
+          [
+            "Leitura mais fluida (clave de sol e introdução à clave de fá)",
+            "Acompanhamentos rítmico-harmônicos variados",
+            "Campo harmônico maior (introdução)",
+            "Uso consciente de timbres e estilos",
+            "Independência funcional entre as mãos",
+            "Repertório com maior extensão formal"
+          ],
+          [
+            "Coordenação mais independente entre as mãos",
+            "Aplicação de acordes e padrões harmônicos",
+            "Variações rítmicas de acompanhamento",
+            "Ajustes de articulação",
+            "Controle mais refinado de dinâmica"
+          ],
+          [
+            "Mantém execução contínua",
+            "Sustenta músicas mais longas",
+            "Demonstra escuta crítica inicial",
+            "Inicia estudo com maior autonomia"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez",
+        "columns": [
+          [
+            "Refinamento técnico e musical",
+            "Consciência harmônica aplicada",
+            "Organização estética do tocar"
+          ],
+          [
+            "Campo harmônico aplicado ao repertório",
+            "Introdução a acordes com sétima",
+            "Variações de acompanhamento (balada, pop, latino, etc.)",
+            "Leitura funcional aplicada à prática",
+            "Introdução à improvisação guiada simples"
+          ],
+          [
+            "Ajustes finos de coordenação",
+            "Aplicação consciente de timbres",
+            "Dinâmica e articulação com intenção",
+            "Fluidez nos acompanhamentos"
+          ],
+          [
+            "Escolhe acompanhamentos adequados",
+            "Sustenta estrutura musical com segurança",
+            "Demonstra intenção musical clara",
+            "Ajusta timbre conforme o contexto"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical",
+        "columns": [
+          [
+            "Expressão, estilo e consolidação da identidade musical",
+            "Autonomia artística",
+            "Aplicação musical consciente"
+          ],
+          [
+            "Harmonia funcional ampliada",
+            "Repertório por estilo",
+            "Improvisação guiada aplicada",
+            "Arranjos simples - criação",
+            "Preparação para prática em conjunto"
+          ],
+          [
+            "Coordenação consistente entre as mãos em repertório compatível",
+            "Controle consciente de recursos sonoros",
+            "Dinâmica expressiva",
+            "Fluidez técnica a serviço da música"
+          ],
+          [
+            "Toca com fluidez e intenção",
+            "Faz escolhas musicais conscientes",
+            "Atua bem em contextos coletivos",
+            "Demonstra identidade musical"
+          ]
+        ]
+      }
+    ],
+    "Canto": [
+      {
+        "title": "Descoberta Vocal e Segurança para Cantar",
+        "columns": [
+          [
+            "Construção de relação positiva e segura com a própria voz",
+            "Exploração vocal confortável",
+            "Consciência corporal básica ligada ao som",
+            "Relação voz ↔ escuta ↔ emoção",
+            "Segurança emocional para cantar em grupo ou individualmente"
+          ],
+          [
+            "Pulsação básica aplicada ao canto",
+            "Duração simples (sons longos e curtos)",
+            "Altura (grave × agudo)",
+            "Escuta ativa e imitação vocal",
+            "Melodias curtas e simples",
+            "Quando criança, pode ser repetitiva.",
+            "Relação som ↔ intenção expressiva"
+          ],
+          [
+            "Postura corporal funcional e relaxada",
+            "Respiração natural e consciente (sem controle técnico excessivo)",
+            "Emissão vocal leve e confortável - sem forçar",
+            "Exploração de registros de forma intuitiva",
+            "Quando criança, explorar a tessitura de forma restrita e segura",
+            "Articulação básica das palavras",
+            "Quando criança, uso de jogos vocais e vocalizações simples"
+          ],
+          [
+            "Canta sem medo, fica mais à vontade",
+            "Mantém pulsação em melodias simples",
+            "Ajusta a voz com orientação",
+            "Demonstra menor tensão corporal ao cantar"
+          ]
+        ]
+      },
+      {
+        "title": "Organização vocal e estabilidade",
+        "columns": [
+          [
+            "Estabilização da emissão vocal e afinação confortável",
+            "Organização rítmica e melódica",
+            "Continuidade no cantar"
+          ],
+          [
+            "Pulsação mais estável",
+            "Frases musicais mais longas",
+            "Estrutura básica das músicas (início, meio e fim)",
+            "Continuidade melódica com menos interrupções",
+            "Escuta mais atenta da própria voz"
+          ],
+          [
+            "Respiração mais organizada (apoio funcional)",
+            "Emissão vocal mais estável e leve",
+            "Controle inicial de dinâmica (forte / suave)",
+            "Quando criança, controle para não gritar",
+            "Articulação mais clara do texto",
+            "Ajustes simples de afinação com apoio",
+            "Atenção à tessitura adequada da criança",
+            "Vocalizações curtas dentro do conforto vocal"
+          ],
+          [
+            "Sustenta frases mais longas",
+            "Mantém afinação com mais constância",
+            "Retoma frases com orientação",
+            "Demonstra maior controle vocal básico"
+          ]
+        ]
+      },
+      {
+        "title": "Consciência vocal e ampliação da linguagem",
+        "columns": [
+          [
+            "Integração entre técnica, escuta e expressão",
+            "Quando criança: entre escuta, ritmo e melodia",
+            "Ampliação da linguagem musical vocal",
+            "Consciência do próprio instrumento (voz)"
+          ],
+          [
+            "Organização estrutural da música cantada",
+            "Fraseado consciente",
+            "Controle de andamento",
+            "Interpretação inicial do texto musical",
+            "Repertório intermediário/ adequado para a idade"
+          ],
+          [
+            "Ajustes conscientes de afinação",
+            "Coordenação respiração × emissão",
+            "Ampliação cuidadosa da tessitura",
+            "Controle mais refinado de dinâmica aplicado à música",
+            "Variações simples de articulação",
+            "Introdução à ornamentos simples (quando adequado)"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Entende onde está na música",
+            "Quando criança, mantém afinação com menor dependência",
+            "Ajusta a voz com menor dependência, sem esforço excessivo",
+            "Demonstra escuta crítica inicial"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento técnico e expressivo",
+        "columns": [
+          [
+            "Refinamento da técnica vocal",
+            "Clareza expressiva",
+            "Continuidade vocal com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado expressivo intencional adequado à idade",
+            "Dinâmica aplicada à interpretação",
+            "Construção de narrativa musical (intenção musical)"
+          ],
+          [
+            "Emissão vocal mais equilibrada",
+            "Ajustes finos de articulação",
+            "Dinâmica e timbre com intenção",
+            "Fluidez vocal no repertório",
+            "Prevenção de tensões vocais",
+            "Controle consciente de registros - de acordo com a idade"
+          ],
+          [
+            "Retoma o fluxo musical com autonomia progressiva",
+            "Sustenta escolhas interpretativas",
+            "Mantém referências musicais por períodos progressivamente maiores",
+            "Demonstra maior maturidade expressiva de acordo com a idade"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência vocal e identidade artística",
+        "columns": [
+          [
+            "Consolidação da identidade vocal",
+            "Autonomia artística (escolhas interpretativas conscientes)",
+            "Atua com responsabilidade em práticas coletivas.",
+            "Técnica integrada à expressão musical"
+          ],
+          [
+            "Interpretação consciente por estilo",
+            "Construção de identidade vocal",
+            "Repertório avançado compatível e adequado com a idade",
+            "Preparação para prática em conjunto e performance"
+          ],
+          [
+            "Uso eficiente e confortável da voz, com consciência e saúde",
+            "Controle refinado de emissão, dinâmica e timbre",
+            "Ajustes vocais avançados conforme repertório",
+            "Resistência vocal aplicada",
+            "Para crianças, sem sobrecarga"
+          ],
+          [
+            "Sustenta performance vocal com segurança",
+            "Faz escolhas vocais conscientes",
+            "Atua bem em contextos coletivos",
+            "Demonstra identidade vocal clara"
+          ]
+        ]
+      }
+    ],
+    "Piano": [
+      {
+        "title": "Descoberta e construção da base",
+        "columns": [
+          [
+            "Aproximação segura com o instrumento",
+            "Construção da base perceptiva, rítmica e espacial",
+            "Início da relação entre som, gesto e símbolo",
+            "Segurança emocional para tocar compatível com o momento (com fluência construída progressivamente)"
+          ],
+          [
+            "Reconhecimento do teclado (altura, notas, direções)",
+            "Pulsação básica",
+            "Duração simples: sons longos e curtos",
+            "Figuras musicais e pausas até semínimas (compreensão e reconhecimento)",
+            "Escuta ativa e imitação. Improviso com professor na base",
+            "Início da (pré) leitura musical (até pentacorde) - introdução de uma ou duas linhas",
+            "Relação som ↔ símbolo"
+          ],
+          [
+            "Postura geral ao piano",
+            "Posicionamento inicial das mãos",
+            "Coordenação de uma mão por vez",
+            "Dedilhados simples e padrões curtos",
+            "Toque inicial (sem rigidez)"
+          ],
+          [
+            "Entende início e fim de exercícios",
+            "Consegue tocar com apoio constante",
+            "Localiza e toca melodias simples com 5 notas;",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Estabilizar o início, a base",
+        "columns": [
+          [
+            "Consolidação da pulsação e da coordenação inicial",
+            "Organização do fluxo musical",
+            "Qualidade do que já foi apresentado (sem aumento de complexidade)"
+          ],
+          [
+            "Pulsação (deixar mais estável)",
+            "Constância rítmica em exercícios simples",
+            "Figuras musicais e pausas: colcheias e semicolcheias (execução e compreensão)",
+            "Leitura funcional inicial (não leitura precisa; mas sim noção intervalar, leitura relativa)",
+            "Compreensão básica de frases curtas",
+            "Continuidade musical com menos interrupções"
+          ],
+          [
+            "Postura mais regular",
+            "Mãos posicionadas corretamente com mais constância",
+            "Escalas (organização, não velocidade)",
+            "Coordenação mãos alternadas",
+            "Início de simultaneidade (baixo na esquerda)",
+            "Padrões técnicos iniciais repetidos com segurança",
+            "Início de controle de dinâmica (forte/piano)"
+          ],
+          [
+            "Consegue retomar com orientação",
+            "Mantém o fluxo musical em trechos curtos",
+            "Demonstra mais estabilidade e consciência corporal e sonora"
+          ]
+        ]
+      },
+      {
+        "title": "Ampliação e Integração",
+        "columns": [
+          [
+            "Integração entre leitura, técnica e musicalidade",
+            "Ampliação da linguagem musical (não só toca, mas compreende o que está fazendo)",
+            "Técnica começando a servir à expressão"
+          ],
+          [
+            "Leitura progressiva em duas pautas (clave de fá e sol)",
+            "Fraseado mais consciente",
+            "Organização estrutural da música (frases, pausas, continuidade)",
+            "Controle de andamento em contextos variados",
+            "Escuta mais refinada",
+            "Campo harmônico aplicado ao repertório",
+            "Repertório intermediário"
+          ],
+          [
+            "Coordenação entre as mãos mais organizada (padrões claros e previsíveis)",
+            "Acordes e arpejos",
+            "Baixo Alberti",
+            "Independência funcional das mãos (polirritmia simples)",
+            "Articulação básica e ornamentos simples (legato/ staccato)",
+            "Dinâmicas aplicadas com intenção",
+            "Uso inicial de pedal"
+          ],
+          [
+            "Sustenta peças mais longas",
+            "Entende onde está na música",
+            "Retoma de pontos específicos com menos ajuda",
+            "Demonstra maior consciência musical"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez",
+        "columns": [
+          [
+            "Refinamento do que já foi adquirido",
+            "Continuidade musical e fluidez",
+            "Consolidação da intenção expressiva"
+          ],
+          [
+            "Leitura fluida com mãos simultâneas",
+            "Organização estrutural clara da obra",
+            "Fraseado com intenção musical",
+            "Expressividade mais consciente"
+          ],
+          [
+            "Independência das mãos com mais precisão",
+            "Controle refinado de articulação",
+            "Dinâmica intencional",
+            "Fluidez no repertório intermediário"
+          ],
+          [
+            "Mantém referências musicais por períodos maiores",
+            "Retoma o fluxo musical com autonomia progressiva",
+            "Sustenta escolhas musicais com consciência"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical",
+        "columns": [
+          [
+            "Consolidação da identidade musical",
+            "Compreende o que e como está tocando",
+            "Escolhas interpretativas conscientes."
+          ],
+          [
+            "Leitura fluida em repertórios compatíveis com o momento",
+            "Organização estrutural global da obra",
+            "Interpretação consciente",
+            "Construção de identidade musical"
+          ],
+          [
+            "Independência funcional e progressivamente consolidada entre as mãos",
+            "Controle de timbre e toque",
+            "Dinâmicas e nuances artísticas",
+            "Repertório avançado compatível"
+          ],
+          [
+            "Compreensão consistente da forma musical",
+            "Retomada com autonomia e consciência crescente diante de imprevistos",
+            "Sustenta a apresentação com segurança compatível com seu momento",
+            "Demonstra clareza artística e expressiva"
+          ]
+        ]
+      }
+    ],
+    "Bateria": [
+      {
+        "title": "Descoberta rítmica e organização corporal",
+        "columns": [
+          [
+            "Construção da pulsação interna",
+            "Relação corpo ↔ som ↔ tempo",
+            "Coordenação global inicial",
+            "Segurança e continuidade progressivas ao tocar"
+          ],
+          [
+            "Pulsação básica",
+            "Duração simples (sons longos e curtos)",
+            "Figuras musicais básicas (semibreve, mínima e semínima)",
+            "Relação som ↔ gesto ↔ tempo",
+            "Escuta ativa e imitação rítmica",
+            "Estruturas rítmicas simples (células curtas)"
+          ],
+          [
+            "Postura ao instrumento",
+            "Pegada inicial das baquetas",
+            "Reconhecimento das peças da bateria",
+            "Coordenação básica de membros (um de cada vez)",
+            "Batidas simples no bumbo e caixa",
+            "Uso inicial do hi-hat (aberto/fechado de forma intuitiva)"
+          ],
+          [
+            "Mantém pulsação com apoio",
+            "Executa padrões simples com orientação",
+            "Coordena braços e pernas separadamente",
+            "Consegue iniciar e finalizar exercícios",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Estabilidade e Coordenação",
+        "columns": [
+          [
+            "Estabilização da pulsação",
+            "Organização da coordenação entre membros",
+            "Continuidade rítmica básica"
+          ],
+          [
+            "Pulsação mais estável",
+            "Figuras musicais e pausas (colcheias e introdução às semicolcheias)",
+            "Padrões rítmicos organizados",
+            "Continuidade rítmica com menos interrupções",
+            "Noção básica de compasso (4/4)"
+          ],
+          [
+            "Coordenação simultânea básica (mãos + bumbo)",
+            "Batidas simples de grooves básicos",
+            "Uso mais organizado do hi-hat",
+            "Início do controle de dinâmica (forte / fraco)",
+            "Regularidade de movimento"
+          ],
+          [
+            "Mantém groove por mais tempo",
+            "Mantém referências musicais por períodos progressivamente maiores",
+            "Retoma com orientação",
+            "Demonstra maior controle corporal"
+          ]
+        ]
+      },
+      {
+        "title": "Integração e Independência Inicial",
+        "columns": [
+          [
+            "Integração entre escuta, coordenação e forma",
+            "Ampliação da linguagem rítmica",
+            "Construção de independência funcional"
+          ],
+          [
+            "Organização estrutural do groove",
+            "Variações rítmicas dentro do compasso",
+            "Introdução a fills simples",
+            "Controle de andamento",
+            "Repertório rítmico intermediário",
+            "Escuta mais refinada (tempo e dinâmica)"
+          ],
+          [
+            "Independência básica entre membros",
+            "Coordenação cruzada simples",
+            "Fills organizados (entrada e saída)",
+            "Controle mais consciente do hi-hat",
+            "Articulação básica (acentos simples)"
+          ],
+          [
+            "Sustenta grooves mais longos",
+            "Insere fills sem perder o tempo",
+            "Entende onde está na música",
+            "Retoma de pontos específicos com menos ajuda"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento Rítmico e Fluidez",
+        "columns": [
+          [
+            "Refinamento da independência",
+            "Clareza rítmica e musical",
+            "Preserva ou recupera o fluxo musical durante a execução"
+          ],
+          [
+            "Variações de groove por estilo",
+            "Organização formal da música",
+            "Fraseado rítmico consciente",
+            "Expressividade rítmica aplicada"
+          ],
+          [
+            "Independência entre membros com mais precisão",
+            "Controle refinado de dinâmica",
+            "Fills mais organizados e musicais",
+            "Fluidez entre groove e viradas"
+          ],
+          [
+            "Recupera o fluxo musical durante a execução, quando há algum equívoco",
+            "Sustenta groove com segurança",
+            "Demonstra intenção rítmica clara",
+            "Mantém continuidade por períodos progressivamente maiores"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Rítmica e Musical",
+        "columns": [
+          [
+            "Autonomia artística (atua com responsabilidade em práticas coletivas)",
+            "Consciência de linguagem rítmica",
+            "Técnica integrada à realização musical",
+            "Capacidade inicial de improvisação"
+          ],
+          [
+            "Linguagem rítmica ampliada",
+            "Interpretação consciente por estilo",
+            "Identidade rítmica em construção",
+            "Preparação para prática em conjunto",
+            "Criação de novos ritmos e combinação de padrões rítmicos já estudados."
+          ],
+          [
+            "Independência avançada entre membros",
+            "Controle expressivo de dinâmica e timbre",
+            "Fills e variações complexas organizadas",
+            "Repertório avançado compatível"
+          ],
+          [
+            "Sustenta performance com consistência musical",
+            "Atua com segurança em conjunto",
+            "Desenvolve autoria e identidade com maior consistência",
+            "Regula-se musicalmente com segurança crescente diante de imprevistos"
+          ]
+        ]
+      }
+    ],
+    "Violão": [
+      {
+        "title": "Descoberta e construção da base",
+        "columns": [
+          [
+            "Aproximação segura com o instrumento",
+            "Coordenação inicial/ básica entre as mãos",
+            "Organização rítmica inicial",
+            "Segurança e continuidade progressivas ao tocar"
+          ],
+          [
+            "Reconhecimento das cordas",
+            "Pulsação básica",
+            "Duração simples (sons longos e curtos)",
+            "Escuta ativa e imitação",
+            "Introdução à leitura funcional (cifra + ritmo)",
+            "Relação som ↔ gesto ↔ símbolo"
+          ],
+          [
+            "Postura funcional (sentado e/ou com correia)",
+            "Posicionamento inicial das mãos",
+            "Batida simples (movimento para baixo)",
+            "Melodias em cordas soltas ou em uma corda",
+            "Primeiros acordes abertos",
+            "Toque sem rigidez ou tensão excessiva"
+          ],
+          [
+            "Mantém pulsação em batidas simples",
+            "Consegue trocar acordes com apoio",
+            "Toca exercícios com começo e fim",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Organização e Estabilidade",
+        "columns": [
+          [
+            "Estabilização rítmica",
+            "Organização do acompanhamento",
+            "Qualidade sonora e coordenação (sem aumento de dificuldade)"
+          ],
+          [
+            "Pulsação mais estável",
+            "Ampliação da leitura funcional",
+            "Compreensão de frases musicais curtas",
+            "Continuidade musical com menos interrupções",
+            "Padrões rítmicos simples mais organizados"
+          ],
+          [
+            "Ampliação do repertório de acordes abertos",
+            "Trocas de acordes com mais fluidez",
+            "Variações rítmicas simples de batida",
+            "Introdução ao dedilhado básico",
+            "Controle inicial de dinâmica"
+          ],
+          [
+            "Mantém batida estável",
+            "Sustenta músicas curtas",
+            "Retoma com orientação do professor",
+            "Demonstra menor rigidez corporal"
+          ]
+        ]
+      },
+      {
+        "title": "Ampliação e Integração",
+        "columns": [
+          [
+            "Autonomia funcional no instrumento",
+            "Ampliação rítmica e harmônica",
+            "Consciência sonora e musical do que está tocando"
+          ],
+          [
+            "Organização estrutural da música (início, desenvolvimento e final)",
+            "Campo harmônico maior aplicado",
+            "Ritmos brasileiros e populares básicos",
+            "Leitura funcional ampliada",
+            "Repertório com maior extensão formal"
+          ],
+          [
+            "Dedilhados variados",
+            "Introdução às pestanas",
+            "Aplicação de acordes e arpejos",
+            "Articulação básica",
+            "Controle rítmico mais refinado"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Alterna batida e dedilhado com consciência",
+            "Reconhece funções harmônicas básicas",
+            "Demonstra maior autonomia no estudo"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez",
+        "columns": [
+          [
+            "Refinamento técnico do acompanhamento",
+            "Clareza rítmica e estética",
+            "Continuidade musical com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado rítmico consciente",
+            "Expressividade aplicada ao acompanhamento",
+            "Variações rítmicas por estilo"
+          ],
+          [
+            "Pestanas com mais conforto",
+            "Acordes com sétima",
+            "Dinâmica intencional",
+            "Fluidez no acompanhamento"
+          ],
+          [
+            "Mantém continuidade por períodos progressivamente maiores",
+            "Escolhe batidas adequadas ao repertório",
+            "Sustenta músicas com segurança",
+            "Demonstra intenção musical clara"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical",
+        "columns": [
+          [
+            "Consolidação da identidade musical",
+            "Autonomia artística (atua com responsabilidade em práticas coletivas)",
+            "Técnica a serviço da expressão"
+          ],
+          [
+            "Harmonia funcional ampliada",
+            "Interpretação consciente",
+            "Construção de identidade musical",
+            "Preparação para prática em conjunto - banda, duo"
+          ],
+          [
+            "Arranjos simples para violão solo",
+            "Improvisação aplicada",
+            "Controle refinado de dinâmica",
+            "Repertório avançado compatível"
+          ],
+          [
+            "Sustenta performance com segurança",
+            "Atua bem em contextos coletivos",
+            "Faz escolhas musicais conscientes",
+            "Toca com fluidez e personalidade"
+          ]
+        ]
+      }
+    ],
+    "Ukulele": [
+      {
+        "title": "Descoberta Sonora e Relação com o Instrumento",
+        "columns": [
+          [
+            "Aproximação segura e prazerosa com o instrumento",
+            "Organização rítmica básica",
+            "Coordenação inicial entre mão direita e esquerda",
+            "Construção de segurança para tocar e cantar junto"
+          ],
+          [
+            "Reconhecimento das cordas",
+            "Pulsação básica",
+            "Duração simples (sons longos e curtos)",
+            "Estruturas musicais curtas",
+            "Escuta ativa e imitação",
+            "Relação som ↔ gesto ↔ ritmo"
+          ],
+          [
+            "Postura funcional com o instrumento",
+            "Posicionamento inicial das mãos",
+            "Batida simples (movimento contínuo para baixo)",
+            "Primeiros acordes básicos",
+            "Trocas iniciais de acordes",
+            "Toque leve, sem tensão"
+          ],
+          [
+            "Mantém pulsação em batidas simples",
+            "Consegue trocar acordes com apoio",
+            "Inicia e finaliza exercícios",
+            "Realiza sequências com apoio e amplia progressivamente sua continuidade"
+          ]
+        ]
+      },
+      {
+        "title": "Organização Rítmica e Estabilidade",
+        "columns": [
+          [
+            "Estabilização da pulsação",
+            "Organização do acompanhamento",
+            "Qualidade do som e da coordenação"
+          ],
+          [
+            "Pulsação mais estável",
+            "Frases musicais mais longas",
+            "Continuidade musical com menos interrupções",
+            "Estrutura básica de músicas (início, meio e fim)",
+            "Integração simples entre tocar e cantar",
+            "Leitura funcional simples (cifra)"
+          ],
+          [
+            "Ampliação de acordes básicos",
+            "Trocas de acordes com mais fluidez",
+            "Variações rítmicas simples",
+            "Introdução à dinâmica (forte / suave)",
+            "Coordenação mais estável das mãos"
+          ],
+          [
+            "Mantém batida estável",
+            "Sustenta músicas curtas",
+            "Retoma com orientação",
+            "Demonstra maior conforto corporal"
+          ]
+        ]
+      },
+      {
+        "title": "Ampliação Musical e Autonomia Inicial",
+        "columns": [
+          [
+            "Autonomia funcional no acompanhamento",
+            "Ampliação rítmica e harmônica",
+            "Integração consciente entre tocar e cantar"
+          ],
+          [
+            "Organização estrutural da música",
+            "Campo harmônico básico aplicado",
+            "Variações rítmicas por estilo",
+            "Repertório com maior extensão formal"
+          ],
+          [
+            "Dedilhado básico (quando aplicável)",
+            "Coordenação mais refinada entre as mãos",
+            "Acordes com mais variações",
+            "Controle rítmico mais consciente",
+            "Ajustes de articulação"
+          ],
+          [
+            "Sustenta músicas completas",
+            "Alterna batida e dedilhado",
+            "Mantém canto e acompanhamento com mais autonomia",
+            "Demonstra escuta mais consciente"
+          ]
+        ]
+      },
+      {
+        "title": "Refinamento e Fluidez Musical",
+        "columns": [
+          [
+            "Refinamento rítmico e harmônico",
+            "Clareza estética do acompanhamento",
+            "Continuidade musical com segurança"
+          ],
+          [
+            "Organização estrutural clara do repertório",
+            "Fraseado rítmico intencional",
+            "Expressividade aplicada ao acompanhamento",
+            "A Ampliação do repertório por estilo"
+          ],
+          [
+            "Acordes com sétima (quando pertinente)",
+            "Dinâmica intencional",
+            "Fluidez no acompanhamento",
+            "Ajustes finos de coordenação"
+          ],
+          [
+            "Mantém referências musicais por períodos progressivamente maiores",
+            "Escolhe batidas adequadas ao repertório",
+            "Sustenta músicas com consiência",
+            "Demonstra intenção musical clara"
+          ]
+        ]
+      },
+      {
+        "title": "Consistência Musical e Identidade Sonora",
+        "columns": [
+          [
+            "Consolidação da identidade sonora",
+            "Autonomia musical",
+            "Técnica integrada à expressão musical"
+          ],
+          [
+            "Interpretação consciente por estilo",
+            "Organização estrutural global das obras",
+            "Construção de identidade musical",
+            "Preparação para prática em conjunto"
+          ],
+          [
+            "Dinâmica e timbre com intenção artística",
+            "Recursos técnicos avançados compatíveis",
+            "Repertório avançado adequado ao nível"
+          ],
+          [
+            "Sustenta performance com segurança compatível com o momento",
+            "Faz escolhas sonoras conscientes",
+            "Atua bem em contextos coletivos",
+            "Demonstra identidade musical clara"
+          ]
+        ]
+      }
+    ]
+  },
+  "im": {
+    "IM1": {
+      "age": "6 meses a 2 anos e 11 meses",
+      "summary": "Relação e descoberta",
+      "refs": [
+        "Responde ao som com o corpo.",
+        "Demonstra curiosidade sonora.",
+        "Mantém atenção por curtos períodos.",
+        "Reconhece rotinas musicais.",
+        "Participa com mais segurança emocional e confiança.",
+        "Interage musicalmente com o adulto e com o grupo."
+      ]
+    },
+    "IM2": {
+      "age": "3 anos",
+      "summary": "Exploração e intenção",
+      "refs": [
+        "Mantém pulsação com o corpo.",
+        "Consegue repetir padrões simples.",
+        "Demonstra intenção ao tocar.",
+        "Diferencia sons graves e agudos.",
+        "Sustenta a atenção por mais tempo.",
+        "Compreende comandos musicais simples."
+      ]
+    },
+    "IM3": {
+      "age": "4 anos",
+      "summary": "Organização e sustentação",
+      "refs": [
+        "Mantém pulsação de forma mais estável.",
+        "Coordena melhor mãos e corpo.",
+        "Demonstra intenção musical clara.",
+        "Responde a comandos rítmicos.",
+        "Escuta antes de agir.",
+        "Sustenta pequenas sequências musicais."
+      ]
+    }
+  },
+  "experiences": [
+    "Selecione",
+    "Recital / apresentação",
+    "Encontro Musical",
+    "Sessão Musical",
+    "Prática de Banda",
+    "Outra experiência",
+    "Quero avaliar com a Coordenação"
+  ],
+  "reportLabels": [
+    "Conteúdos e experiências",
+    "Evoluções percebidas",
+    "Aspectos em desenvolvimento",
+    "Próximos objetivos",
+    "Observações"
+  ]
+}

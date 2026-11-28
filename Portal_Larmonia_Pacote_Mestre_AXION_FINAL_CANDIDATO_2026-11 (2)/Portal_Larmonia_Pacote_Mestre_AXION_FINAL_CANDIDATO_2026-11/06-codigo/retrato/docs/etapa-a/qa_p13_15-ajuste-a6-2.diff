@@ -1,0 +1,28 @@
+--- ajuste/qa_p13_15.py.original	2026-11-11 19:39:52.776462826 -0300
++++ ajuste/qa_p13_15.py	2026-11-11 19:39:52.837608662 -0300
+@@ -11,6 +11,9 @@
+     return ctx
+ async def go(pg,path):
+     await pg.goto(B+path); await pg.wait_for_load_state('networkidle'); await pg.wait_for_timeout(350)
++# Etapa A · A6.2: a orientação é localizada pela natureza do evento (tipo "Apoios" com etiqueta de orientação),
++# não pela origem: registros sem origem têm rótulo neutro "Orientação"; com origem, "Orientação da Coordenação" ou "da Direção".
++ORI_TAG=re.compile(r"^Orientação( da (Coordenação|Direção))?$")
+ BANNED=["Notas Pedagógicas","anotação interna","Salvar anotação","nota privada","Nível geral:","nível total","média geral","score","ranking"]
+ async def main():
+   async with async_playwright() as p:
+@@ -50,13 +53,13 @@
+     await pg.locator(".lp-tl-filters button", has_text="Todos").click(); await pg.wait_for_timeout(200)
+     # AUD-01 (Correção 2): como substituta (titular: Prof(a) Titular (teste)), o evento fica como histórico,
+     # sem levar à P-12, que só lista as orientações das Jornadas da professora.
+-    ori=pg.locator(".lp-tl-event", has_text="Orientação da Coordenação").first
++    ori=pg.locator(".lp-tl-event[data-type='Apoios']").filter(has=pg.locator(".lp-tl-tag", has_text=ORI_TAG)).first
+     ok(await ori.count()==1 and await ori.locator("a", has_text="P-12").count()==0 and await ori.locator("a", has_text="P-06").count()==1,"AUD-01 P-13 substituta: orientação consultável, sem atalho para a P-12")
+     # Cenário original do atalho: a professora titular de Helena.
+     st=await state(pg); st['coordination']['teachers'].pop('helena-v',None); await setstate(pg,st)
+     await go(pg,"/professor/historico/?j=helena-v")
+     # orientation -> P-12 and back, position preserved
+-    ori=pg.locator(".lp-tl-event", has_text="Orientação da Coordenação").first
++    ori=pg.locator(".lp-tl-event[data-type='Apoios']").filter(has=pg.locator(".lp-tl-tag", has_text=ORI_TAG)).first
+     await ori.scroll_into_view_if_needed(); y0=await pg.evaluate("scrollY")
+     await ori.locator("a", has_text="P-12").first.click(); await pg.wait_for_url("**/orientacoes/**"); await pg.wait_for_timeout(400)
+     ok("s=apoio-demo-1" in pg.url and "Helena Duarte" in await pg.locator(".lp-ori-detail").first.inner_text(),"P-13 orientation opens same case in P-12 (reply stays there)")

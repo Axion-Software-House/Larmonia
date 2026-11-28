@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { PortalProvider } from "@/infrastructure/portal-provider";
+import "@fontsource-variable/nunito-sans";
+import "@fontsource/material-symbols-outlined/400.css";
+import "@/styles/tokens.css";
+import "@/styles/portal.css";
+import "@/styles/records.css";
+import "@/styles/stitch.css";
+import "@/styles/screens.css";
+import "@/styles/access.css";
+import "@/styles/ds-foundation.css";
+import "@/styles/ds-shell.css";
+import "@/styles/ds-components.css";
+import "@/styles/p01.css";
+import "@/styles/p02.css";
+import "@/styles/p03.css";
+import "@/styles/p04-p06.css";
+import "@/styles/p07-p09.css";
+import "@/styles/p10-p12.css";
+import "@/styles/p13-p15.css";
+import "@/styles/p16-p19.css";
+import "@/styles/c01.css";
+import "@/styles/c02-c03.css";
+import "@/styles/c04-c05.css";
+import "@/styles/c06-c07.css";
+import "@/styles/c08.css";
+import "@/styles/c09.css";
+import "@/styles/c10.css";
+import "@/styles/c11.css";
+import "@/styles/c12.css";
+import "@/styles/c13.css";
+import "@/styles/c14.css";
+import "@/styles/d01.css";
+import "@/styles/d02.css";
+import "@/styles/d03.css";
+import "@/styles/d04.css";
+import "@/styles/orientation.css";
+export const metadata: Metadata = {
+  title: "Portal Larmonia | Música para a vida",
+  description:
+    "Jornadas musicais, rotina docente e acompanhamento da coordenação.",
+  icons: { icon: "/nova/favicon.svg" },
+};
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="pt-BR">
+      <body>
+        <PortalProvider>{children}</PortalProvider>
+      </body>
+    </html>
+  );
+}

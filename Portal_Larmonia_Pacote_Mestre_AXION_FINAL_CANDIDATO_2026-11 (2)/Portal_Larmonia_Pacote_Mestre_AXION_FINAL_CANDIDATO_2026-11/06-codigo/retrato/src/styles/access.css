@@ -1,0 +1,302 @@
+/* Telas de acesso (padrão Stitch A01–A03): login, primeiro acesso, recuperar acesso. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.access-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 10% 0%, var(--primary-fixed) 0%, transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, var(--secondary-fixed) 0%, transparent 55%),
+    var(--surface-page);
+}
+/* Pauta musical discreta ao fundo: cinco linhas. */
+.access-staff {
+  position: absolute;
+  inset: 18% -10% auto -10%;
+  height: 132px;
+  transform: rotate(-6deg);
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(59, 92, 148, 0.14) 0 2px,
+    transparent 2px 32px
+  );
+  pointer-events: none;
+}
+.access-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.25rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2.5rem 1rem;
+}
+.access-card {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 1rem;
+  padding: 2.25rem 2rem 2rem;
+  background: var(--surface-lowest);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px -24px rgba(35, 70, 125, 0.35), var(--depth-1);
+}
+.access-brand {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.access-brand .brand-mark {
+  width: 200px;
+  height: 48px;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+.access-module {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.access-card h1 {
+  font-size: 1.75rem;
+  text-align: center;
+  margin-top: 0.5rem;
+}
+.access-card h1:focus {
+  outline: none;
+}
+.access-lead {
+  text-align: center;
+  color: var(--on-surface-variant);
+  margin: -0.25rem 0 0.25rem;
+}
+.access-form {
+  display: grid;
+  gap: 1rem;
+}
+.access-field {
+  margin: 0;
+  gap: 0.375rem;
+}
+.access-field label {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.access-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.access-link {
+  font-size: 0.8125rem;
+}
+.access-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.access-input > svg {
+  position: absolute;
+  left: 1rem;
+  color: var(--on-surface-variant);
+  pointer-events: none;
+}
+.access-input input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.75rem 3rem 0.75rem 3rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font-size: 1rem;
+}
+.access-input input:hover {
+  border-color: var(--outline);
+}
+.access-input input:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(59, 92, 148, 0.18);
+}
+.access-eye {
+  position: absolute;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+.access-eye:hover {
+  background: var(--surface-low);
+}
+.access-submit {
+  width: 100%;
+  min-height: 52px;
+  font-size: 1rem;
+  margin-top: 0.25rem;
+}
+.access-alt {
+  text-align: center;
+  color: var(--on-surface-variant);
+  font-size: 0.9375rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.access-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.access-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.access-dots {
+  display: flex;
+  gap: 0.375rem;
+}
+.access-dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--outline-variant);
+}
+.access-dots i.on {
+  width: 1.75rem;
+  background: var(--primary);
+}
+.access-rules {
+  list-style: none;
+  margin: -0.25rem 0 0;
+  padding: 0.75rem 1rem;
+  display: grid;
+  gap: 0.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-low);
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+}
+.access-rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.access-rules li.ok {
+  color: var(--success);
+  font-weight: 700;
+}
+.access-done {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  background: var(--primary-fixed);
+  color: var(--primary);
+}
+.access-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+.access-actions .button {
+  width: 100%;
+  min-height: 48px;
+}
+.access-demo {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-lowest) 80%, transparent);
+}
+.access-demo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.access-demo h2 {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.access-demo p {
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+}
+.access-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.access-area {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface-lowest);
+  font-size: 0.875rem;
+}
+.access-area:hover {
+  background: var(--soft-blue);
+}
+.access-help {
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+}
+.access-log {
+  width: min(100%, 440px);
+  font-size: 0.8125rem;
+  color: var(--on-surface-variant);
+}
+@media (max-width: 480px) {
+  .access-main {
+    align-content: start;
+    padding-top: 1.5rem;
+  }
+  .access-card {
+    padding: 1.75rem 1.25rem 1.5rem;
+    border-radius: var(--radius-md);
+  }
+  .access-card h1 {
+    font-size: 1.5rem;
+  }
+}
+.access-input input::placeholder {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+  opacity: 0.75;
+}

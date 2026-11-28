@@ -1,0 +1,414 @@
+{
+  "people": [
+    {
+      "id": "helena-v",
+      "name": "Helena Duarte",
+      "instrument": "Violino",
+      "nucleus": "Formação Musical",
+      "age": 9,
+      "personRef": "pessoa-demo-helena-duarte"
+    },
+    {
+      "id": "caio-g",
+      "name": "Caio Mendes",
+      "instrument": "Guitarra",
+      "nucleus": "Formação Musical",
+      "age": 8
+    },
+    {
+      "id": "lia-t",
+      "name": "Lia Campos",
+      "instrument": "Teclado",
+      "nucleus": "Iniciação Musical · IM2",
+      "age": 3
+    },
+    {
+      "id": "helena-c",
+      "name": "Helena Duarte",
+      "instrument": "Canto",
+      "nucleus": "Formação Musical",
+      "age": 9,
+      "other": true,
+      "personRef": "pessoa-demo-helena-duarte"
+    },
+    {
+      "id": "bruno-v",
+      "name": "Bruno Rocha",
+      "instrument": "Violino",
+      "nucleus": "Formação Musical",
+      "age": 10
+    },
+    {
+      "id": "ana-v",
+      "name": "Ana Costa",
+      "instrument": "Violino",
+      "nucleus": "Formação Musical",
+      "age": 11
+    },
+    {
+      "id": "leo-t",
+      "name": "Léo Martins",
+      "instrument": "Teclado",
+      "nucleus": "Iniciação Musical · IM2",
+      "age": 3
+    },
+    {
+      "id": "clara-im",
+      "name": "Clara Souza",
+      "instrument": "Vivência musical",
+      "nucleus": "Iniciação Musical · IM1",
+      "age": 2
+    },
+    {
+      "id": "bento-im",
+      "name": "Bento Lima",
+      "instrument": "Vivência musical",
+      "nucleus": "Iniciação Musical · IM1",
+      "age": 1
+    },
+    {
+      "id": "luiza-b",
+      "name": "Luiza Costa",
+      "instrument": "Bateria",
+      "nucleus": "Iniciação Musical · IM3",
+      "age": 4
+    },
+    {
+      "id": "davi-v",
+      "name": "Davi Melo",
+      "instrument": "Violino",
+      "nucleus": "Base Musical",
+      "age": 6
+    }
+  ],
+  "occurrences": [
+    {
+      "id": "a1",
+      "date": "2026-09-09",
+      "day": "Qua",
+      "time": "14h00",
+      "kind": "Individual",
+      "name": "Helena · Violino",
+      "members": ["helena-v"],
+      "state": "Realizada"
+    },
+    {
+      "id": "a2",
+      "date": "2026-09-09",
+      "day": "Qua",
+      "time": "15h00",
+      "kind": "Individual",
+      "name": "Caio · Guitarra",
+      "members": ["caio-g"],
+      "state": "Cancelada"
+    },
+    {
+      "id": "a3",
+      "date": "2026-09-09",
+      "day": "Qua",
+      "time": "16h00",
+      "kind": "Dupla",
+      "name": "Dupla de Teclado · IM2",
+      "members": ["lia-t", "leo-t"],
+      "state": "Agendada",
+      "group": "im2-teclado"
+    },
+    {
+      "id": "a4",
+      "date": "2026-09-10",
+      "day": "Qui",
+      "time": "14h00",
+      "kind": "Dupla",
+      "group": "dupla-1",
+      "name": "Dupla de Violino",
+      "members": ["helena-v", "bruno-v"],
+      "state": "Agendada"
+    },
+    {
+      "id": "a5",
+      "date": "2026-09-11",
+      "day": "Sex",
+      "time": "15h00",
+      "kind": "Turma",
+      "group": "turma-1",
+      "name": "Turma de Violino",
+      "members": ["helena-v", "bruno-v", "ana-v"],
+      "state": "Agendada"
+    },
+    {
+      "id": "a6",
+      "date": "2026-09-03",
+      "day": "Qui",
+      "time": "14h00",
+      "kind": "Dupla",
+      "group": "dupla-1",
+      "name": "Dupla de Violino",
+      "members": ["helena-v", "bruno-v"],
+      "state": "Realizada"
+    },
+    {
+      "id": "p-a1",
+      "date": "2026-09-14",
+      "time": "09h00",
+      "end": "09h50",
+      "kind": "Individual",
+      "name": "Helena · Violino",
+      "members": ["helena-v"],
+      "state": "Realizada",
+      "room": "Sala 1"
+    },
+    {
+      "id": "p-a2",
+      "date": "2026-09-14",
+      "time": "10h00",
+      "end": "10h45",
+      "kind": "Dupla",
+      "name": "Dupla de Teclado · IM2",
+      "group": "im2-teclado",
+      "members": ["lia-t", "leo-t"],
+      "state": "Agendada",
+      "room": "Sala 2"
+    },
+    {
+      "id": "p-a3",
+      "date": "2026-09-14",
+      "time": "11h00",
+      "end": "11h45",
+      "kind": "Turma",
+      "name": "Iniciação Musical 1",
+      "group": "im1-manha",
+      "members": ["clara-im", "bento-im"],
+      "state": "Agendada",
+      "room": "Sala de vivências"
+    },
+    {
+      "id": "p-a4",
+      "date": "2026-09-14",
+      "time": "14h00",
+      "end": "14h50",
+      "kind": "Individual",
+      "name": "Caio · Guitarra",
+      "members": ["caio-g"],
+      "state": "Cancelada",
+      "room": "Sala 3"
+    },
+    {
+      "id": "p-a5",
+      "date": "2026-09-14",
+      "time": "15h00",
+      "end": "15h50",
+      "kind": "Individual",
+      "name": "Davi · Violino",
+      "members": ["davi-v"],
+      "state": "Agendada",
+      "room": "Sala 1",
+      "substitute": true
+    },
+    {
+      "id": "p-a6",
+      "date": "2026-09-15",
+      "time": "09h00",
+      "end": "09h50",
+      "kind": "Individual",
+      "name": "Luiza · Bateria",
+      "members": ["luiza-b"],
+      "state": "Agendada",
+      "room": "Sala 3"
+    },
+    {
+      "id": "p-a7",
+      "date": "2026-09-19",
+      "time": "10h00",
+      "end": "10h50",
+      "kind": "Dupla",
+      "name": "Dupla de Violino",
+      "group": "dupla-1",
+      "members": ["helena-v", "bruno-v"],
+      "state": "Agendada",
+      "room": "Sala 1"
+    }
+  ],
+  "integrated": {
+    "person": "helena-v",
+    "occurrence": "a1",
+    "draft": {},
+    "lessons": [
+      {
+        "id": "r1",
+        "occurrence": "a6",
+        "version": 1,
+        "date": "2026-09-03",
+        "author": "Prof(a) Marina Alves",
+        "focus": "Escuta e alternância no conjunto",
+        "work": "Melodia curta em pergunta e resposta.",
+        "evidence": "O grupo alternou entradas com apoio da pulsação.",
+        "support": "Modelo sonoro e marcação corporal.",
+        "next": "Retomar as entradas e ampliar a escuta do outro.",
+        "members": [
+          {
+            "id": "helena-v",
+            "presence": "Presente",
+            "note": "Retomou a frase após ouvir o modelo."
+          },
+          {
+            "id": "bruno-v",
+            "presence": "Presente",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "moments": {},
+    "momentHistory": [],
+    "supports": [
+      {
+        "id": "apoio-demo-1",
+        "person": "helena-v",
+        "members": ["helena-v"],
+        "kind": "Adaptação da condução ou cuidado específico",
+        "scope": "Aluno",
+        "group": "",
+        "context": "Como favorecer a continuidade entre propostas?",
+        "strategies": ["Antecipar a próxima proposta"],
+        "priority": "Preciso de orientação",
+        "state": "Orientação disponível",
+        "deadline": "2026-09-18",
+        "log": [
+          {
+            "text": "Apresente uma sequência curta da aula e antecipe as transições. Após experimentar, conte o que favoreceu a participação.",
+            "author": "Ana Lima · Coordenação",
+            "at": "2026-09-12T10:00:00Z",
+            "kind": "orientation"
+          }
+        ]
+      }
+    ],
+    "indications": [],
+    "presentations": [],
+    "availability": {},
+    "notices": [],
+    "events": [],
+    "maps": {},
+    "inconsistencies": [],
+    "feedback": [],
+    "forms": {},
+    "schema": 1,
+    "professor": {
+      "date": "2026-09-14",
+      "group": null,
+      "read": {},
+      "maps": {},
+      "evolutions": [],
+      "reports": {
+        "helena-v": {
+          "state": "Devolvido para ajuste",
+          "version": 1,
+          "values": [
+            "Vivenciou melodias curtas por imitação e produção de som em cordas soltas.",
+            "Inicia pequenos trechos com apoio do modelo.",
+            "A continuidade é favorecida pela alternância entre demonstração e tentativa.",
+            "Ampliar a continuidade e a escuta do próprio som.",
+            ""
+          ],
+          "request": "Acrescente qual apoio favorece a retomada da frase.",
+          "date": "2026-09-12"
+        }
+      },
+      "continuity": {},
+      "profile": {},
+      "supportTickets": [],
+      "guidance": {},
+      "singular": {
+        "helena-v": {
+          "active": true,
+          "responsible": "Ana Lima · Coordenação",
+          "since": "2026-09-10",
+          "review": "2026-09-27",
+          "version": 2,
+          "date": "2026-09-12",
+          "focus": "Favorecer a participação nas transições e ampliar a autonomia.",
+          "plan": [
+            "Apresentar uma sequência visual curta da aula.",
+            "Antecipar a mudança de proposta.",
+            "Demonstrar antes de convidar à tentativa.",
+            "Oferecer tempo de resposta e instruções breves."
+          ],
+          "previous": {
+            "version": 1,
+            "date": "2026-09-10",
+            "plan": [
+              "Observar as transições entre propostas.",
+              "Oferecer uma instrução por vez."
+            ]
+          }
+        }
+      },
+      "version": 1,
+      "seeded": true,
+      "approved": {
+        "forms": {},
+        "drafts": {},
+        "view": {},
+        "evolution": [],
+        "substitution": {},
+        "migratedEvolution": true
+      }
+    },
+    "coordination": {
+      "cycles": [],
+      "transitions": [],
+      "seen": {},
+      "view": {},
+      "forms": {}
+    }
+  },
+  "supportKinds": [
+    "Selecione",
+    "Condução da aula",
+    "Dificuldade recorrente",
+    "Relação e comunicação com o aluno",
+    "Conversa com a família",
+    "Adaptação da condução ou cuidado específico",
+    "Continuidade, troca ou substituição",
+    "Outro"
+  ],
+  "MOMENT": [
+    [
+      "Objetivo",
+      "Construir segurança para tocar pequenas melodias com prazer."
+    ],
+    [
+      "Foco atual",
+      "Sustentar a pulsação em frases curtas, com escuta antes da execução."
+    ],
+    [
+      "Conteúdos e repertório",
+      "Melodias por imitação, cordas soltas e contrastes de duração."
+    ],
+    [
+      "Estratégias",
+      "Ouvir, cantar e tocar; alternar modelo e resposta em pequenos trechos."
+    ],
+    [
+      "Cuidados pedagógicos",
+      "Oferecer tempo para a tentativa e pausar quando houver tensão corporal."
+    ],
+    ["Próxima revisão", "23/09/2026"]
+  ],
+  "calendarOffers": [
+    {
+      "id": "encontro-set",
+      "title": "Encontro Musical · escuta em conjunto",
+      "date": "26/09/2026",
+      "time": "14h00",
+      "kind": "Encontro Musical"
+    },
+    {
+      "id": "encontro-out",
+      "title": "Encontro Musical · repertórios",
+      "date": "24/10/2026",
+      "time": "14h00",
+      "kind": "Encontro Musical"
+    }
+  ]
+}

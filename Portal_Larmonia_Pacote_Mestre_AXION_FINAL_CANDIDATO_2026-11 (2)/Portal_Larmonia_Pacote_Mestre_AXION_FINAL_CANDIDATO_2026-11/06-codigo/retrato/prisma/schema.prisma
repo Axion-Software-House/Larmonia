@@ -1,0 +1,123 @@
+// Portal Larmonia · F1.2 · Persistência mínima (dados fictícios).
+// Fonte oficial do modelo para o Prisma. As migrações em prisma/migrations
+// foram escritas à mão no formato do Prisma Migrate porque o motor do Prisma
+// não pôde ser baixado no ambiente isolado. NÃO VALIDADO pelo Prisma até a
+// Axion executar `prisma validate`, `prisma generate` e
+// `prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/server/db/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model NucleoFormacao {
+  id         String              @id
+  nome       String
+  ordem      Int
+  jornadas   Jornada[]
+  atribuicoes AtribuicaoNucleo[]
+
+  @@map("nucleo_formacao")
+}
+
+model Profissional {
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nomeExibicao       String                @map("nome_exibicao")
+  criadoEm           DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
+  periodos           PeriodoTitularidade[] @relation("PeriodoProfissional")
+  periodosRegistrados PeriodoTitularidade[] @relation("PeriodoRegistradoPor")
+  atribuicoes        AtribuicaoNucleo[]    @relation("AtribuicaoProfissional")
+  atribuicoesDecididas AtribuicaoNucleo[]  @relation("AtribuicaoDecididoPor")
+
+  @@map("profissional")
+}
+
+model Pessoa {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome                String
+  referenciaPrototipo String?   @unique @map("referencia_prototipo")
+  criadoEm            DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  jornadas            Jornada[]
+
+  @@map("pessoa")
+}
+
+model Jornada {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pessoaId            String                @map("pessoa_id") @db.Uuid
+  nucleoId            String                @map("nucleo_id")
+  descricao           String
+  etapa               String?
+  referenciaPrototipo String?               @unique @map("referencia_prototipo")
+  versao              Int                   @default(1)
+  criadoEm            DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm        DateTime              @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  pessoa              Pessoa                @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
+  nucleo              NucleoFormacao        @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  periodos            PeriodoTitularidade[]
+
+  @@index([nucleoId])
+  @@map("jornada")
+}
+
+model PeriodoTitularidade {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId      String       @map("jornada_id") @db.Uuid
+  profissionalId String       @map("profissional_id") @db.Uuid
+  tipo           String
+  inicio         DateTime     @db.Date
+  fim            DateTime?    @db.Date
+  registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  registradoPor  String       @map("registrado_por") @db.Uuid
+  jornada        Jornada      @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  profissional   Profissional @relation("PeriodoProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
+  autor          Profissional @relation("PeriodoRegistradoPor", fields: [registradoPor], references: [id], onDelete: Restrict)
+
+  @@index([jornadaId])
+  @@map("periodo_titularidade")
+}
+
+model AtribuicaoNucleo {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profissionalId String         @map("profissional_id") @db.Uuid
+  nucleoId       String         @map("nucleo_id")
+  decididoPor    String         @map("decidido_por") @db.Uuid
+  inicio         DateTime       @db.Date
+  fim            DateTime?      @db.Date
+  registradoEm   DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  profissional   Profissional   @relation("AtribuicaoProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
+  decisor        Profissional   @relation("AtribuicaoDecididoPor", fields: [decididoPor], references: [id], onDelete: Restrict)
+  nucleo         NucleoFormacao @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+
+  @@map("atribuicao_nucleo")
+}
+
+model ChaveOperacao {
+  chave     String   @id
+  operacao  String
+  atorId    String   @map("ator_id") @db.Uuid
+  resultado Json
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  @@map("chave_operacao")
+}
+
+model Auditoria {
+  id           BigInt   @id @default(autoincrement())
+  ocorridoEm   DateTime @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  atorId       String?  @map("ator_id") @db.Uuid
+  operacao     String
+  entidade     String
+  entidadeId   String   @map("entidade_id")
+  versaoAntes  Int?     @map("versao_antes")
+  versaoDepois Int?     @map("versao_depois")
+  categoria    String
+  referencias  Json     @default("{}")
+
+  @@index([entidade, entidadeId])
+  @@map("auditoria")
+}

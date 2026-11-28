@@ -1,0 +1,113 @@
+# Incorporação das telas P finais do Stitch — P-01 (tela-piloto)
+
+Data: 25/09/2026. Situação: **P-01 incorporada; aguardando revisão.** P-02 em diante **não foram alteradas** (apenas passaram a usar o shell comum — ver §4).
+
+Regra aplicada: Portal Base = fonte de verdade funcional; tela final do Stitch = fonte de verdade visual.
+
+## 1. Pacotes conferidos
+
+| Pacote | Conteúdo encontrado |
+|---|---|
+| Base_Revisao_Telas_P19_C_2026-09-24 | Código Next.js/TS (commit de origem 6d137ee), docs, catálogo de 66 telas, testes |
+| Parte 01 | P-01…P-06 (mobile + desktop), img_8028/8029 (recursos, não telas), DESIGN.md |
+| Parte 02 | P-07, P-08, P-09 (`p_09_relat_rio_semestral`), P-10, P-11 (desktop + estados mobile `_1` e `_2` da mesma tela), P-12, DESIGN.md |
+| Parte 03 | P-13, P-14, P-15, P-16, **P-18 (pasta `p09_agenda_do_professor`)**, P-19, DESIGN.md |
+
+38 pastas de tela + 2 recursos. O DESIGN.md é idêntico nos três pacotes. Mapa oficial confirmado: P-17 sem tela própria; `p09_agenda…` = P-18.
+
+## 2. Preservação e restauração
+
+- Repositório git criado sobre a base recebida. Estado original: commit `Baseline…`, **tag `baseline-p19c-2026-09-24`**.
+- Restaurar: `git checkout baseline-p19c-2026-09-24` (ou `git diff baseline-p19c-2026-09-24` para ver tudo o que mudou).
+- Build, `npm test` e `test:legacy` da base foram executados **antes** de qualquer mudança: verdes.
+- Nenhuma migration, nenhum dado inicial, nenhum domínio/regra alterados.
+
+## 3. Método de validação visual
+
+1. As `code.html` do Stitch foram compiladas **offline** (Tailwind 3 com a configuração embutida de cada tela + fontes locais), gerando referências renderizadas na mesma largura do portal. As capturas coincidem com os `screen.png` aprovados.
+2. O portal foi exportado (`npm run build`) e capturado com Playwright/Chromium em 1440, 1280, 1200, 1024, 900, 768, 390 e 360 px.
+3. Comparação lado a lado referência × portal; correções; nova captura (5 rodadas).
+4. O Mural é dinâmico e fica **vazio** nos dados iniciais (seção oculta, regra vigente). Para comparar o Mural, as capturas usam uma sessão de teste com 4 publicações criadas no formato da C-06 — **somente na sessão do navegador de teste; nada foi acrescentado ao código ou aos dados iniciais**. Também há captura sem publicações.
+
+## 4. Inventário P-01 atual × Stitch e o que foi reconstruído
+
+| Aspecto | Antes (base) | Stitch final | Agora |
+|---|---|---|---|
+| Shell | Menu 256 px branco, item ativo laranja, logo recortada | Menu 288 px `surface-low`, marca "L" + "Portal Larmonia / DOCENTE", grupos Rotina/Acompanhamento/Formação/Conta, cartão de suporte no rodapé | Reconstruído conforme Stitch |
+| Item ativo | Pílula laranja | `primary-container` (#5475AF), texto claro | Conforme Stitch |
+| Barra superior | 72 px, pessoa em pílula | 64 px translúcida; "Portal Larmonia │ Professor"; sino; avatar + nome + papel + ícone | Conforme Stitch |
+| Navegação móvel | Pílula azul no ícone ativo | 5 itens, ativo só por cor | Stitch + marcador curto e peso (acessibilidade) |
+| Cabeçalho | Voltar, ícone, título, finalidade, código da tela | Caminho "Professor › Início", título 32 px + subtítulo; à direita data e 3 pílulas-resumo | Conforme Stitch |
+| Resumo do dia | 3 cartões numéricos | Pílulas | Pílulas (continuam links para Agenda, Pendências, Orientações) |
+| Grade | Próxima ação + indicadores; Aulas × Atenção lado a lado | 7/5: esquerda Próxima ação + Atenção + nota; direita Aulas de hoje; Mural abaixo em 4 colunas | Conforme Stitch |
+| Próxima ação | Cartão azul, 2 botões | Cartão `primary`, etiquetas PRÓXIMA AÇÃO + PENDÊNCIA, nota musical, botões branco/translúcido | Conforme Stitch (mobile: gradiente, cronômetro, botões largura total) |
+| Precisa da sua atenção | Blocos com faixa lateral | Cartões brancos: ícone em caixa, título + etiqueta, meta, ação "Resolver pendência →" (mobile: botão curto) | Conforme Stitch |
+| Aulas de hoje | `AgendaList` compacta (bloco expansível com horário em caixa) | Cartões: horário com relógio, sala, título, meta, pílulas | Novo `TodayLessons`, **mantendo** o bloco expansível com participantes, alertas e Abrir jornada / Consultar substituição |
+| Mural | Grade auto-ajustável, ícones Lucide | Cartões com ícone, etiqueta de categoria, título, texto (2 linhas), botão | Conforme Stitch (mobile: lista com rodapé de ação) |
+| Tipografia | h1 clamp 26–32, pesos 700–800 | Nunito Sans; h1 32/40, h3 20/28, body 16/24, sm 14/20·500, label 12/16·600 +0,05em | Tokens `--type-*` |
+| Raios / sombras | 12–16 px, sombra de nível | Tailwind do Stitch: 12 px (`rounded-xl`), 16 px no mobile, `shadow-sm/md` | Tokens `--ds-radius*`, `--ds-shadow-*` |
+| Ícones | Lucide (traço) | Material Symbols Outlined | Material Symbols, servidos localmente (`@fontsource/material-symbols-outlined`) |
+| Responsivo | 850 px | Duas composições distintas | ≤ 850 px composição mobile; > 850 px desktop; 2 colunas a partir de 1200 px |
+
+## 5. Arquivos
+
+Criados: `src/components/atoms/icon.tsx`, `src/components/organisms/today-lessons.tsx`, `src/styles/ds-foundation.css`, `src/styles/ds-shell.css`, `src/styles/p01.css`, este documento.
+
+Alterados: `portal-shell.tsx` (markup do shell; lógica intacta), `features/professor/overview.tsx` (apenas `ProfessorHome`), `organisms/mural.tsx` (apenas `Mural`), `organisms/agenda-list.tsx` (extração de `lessonAttention`, sem mudar a saída), `templates/screen-page.tsx` (P-01 desenha o próprio cabeçalho), `app/layout.tsx` (folhas novas e fonte de ícones), `package.json`/lock (+ `@fontsource/material-symbols-outlined`).
+
+Não alterados: domínio, dados, rotas, persistência, testes, telas P-02…P-19 e C/D/A/T/F/S.
+
+## 6. Componentes
+
+Novos/compartilháveis: `Icon`; shell `ds-*` (menu, gaveta, barra superior, navegação inferior); primitivas `lp-pill`, `lp-tag`, `lp-btn` (+ `on-primary`, `tonal`), `lp-link`, `lp-block-head`/`lp-round-icon`/`lp-count`; cartões `lp-attention-item`, `lp-lesson`, `lp-mural-card`; utilitários `d-only`/`m-only`.
+Reutilizados: `PortalLink`, `Button`, `Empty`, seletores `attention`, `schedule`, `dayLabel`, `publications`/`activePublication`, lógica de alertas da Agenda.
+
+## 7. Regras funcionais preservadas
+
+- Mesmo cálculo de pendências, orientações novas, "Próxima ação" (1º item) e lista (demais, sem duplicar).
+- Mesmos destinos: Resolver/Abrir → P-04/P-10/P-06/P-08/P-09/P-05/P-07/P-17; Ver jornada → P-03; Ver agenda → P-18; Ver todas → P-11; Orientações → P-12.
+- Aulas: cancelada sem ação de registro; substituição → P-10; alertas contextualizados por ocorrência; participantes de dupla/turma com acesso individual.
+- Mural dinâmico: público, período, prioridade, ordem; oculto sem publicações; CTA só com texto + destino.
+- Sem dashboard de desempenho, ranking, meta ou percentual.
+- Identificação "Priscilla · Direção (demonstração)" mantida literalmente (contrato testado).
+- Foco no título ao trocar de tela, link "Ir para o conteúdo", Esc fecha o menu, `inert` no conteúdo com menu aberto, navegação inferior sai enquanto se digita em registros.
+
+## 8. Diferenças remanescentes para o Stitch (registradas)
+
+Conteúdo demonstrativo do Stitch **não** implementado (sem dado ou regra na base):
+1. Próxima ação: "Prazo pedagógico regular", "Aula de Violino de…" e o parágrafo descritivo.
+2. Atenção: complemento da meta ("Prática de postura…", "Família solicitou…"); etiqueta "Coordenação MIL" → usa "Orientação".
+3. Aulas: "Sala 03 · Acústica", "Planejamento e materiais sincronizados", "Tema: …", "(Lucas & Beatriz)", "Reposição a ser combinada…"; "Cancelada com aviso" → "Cancelada".
+4. Mural: subtítulo de data ("9 a 11 de outubro", "Desenvolvimento docente") e metadado à direita no mobile — a publicação não tem esse campo; "Ver todo o mural" — não existe página de mural para o professor.
+
+Decisões visuais para sua confirmação:
+5. **Marca**: segui o Stitch (quadrado "L" + "Portal Larmonia / DOCENTE"). A decisão de 19/09 dizia "a logo continua a oficial". Troca simples se preferir a logo.
+6. Assinatura do rodapé: "Larmonia · Música para a vida" no lugar de "Larmonia Educacional" (nome demonstrativo).
+7. Sino → S-02 Notificações (tela existente). O ícone de pessoa é decorativo; não criei ligação nova.
+8. Voltar e selo "P-01 · …" não aparecem no cabeçalho (Stitch). O código da tela foi para a faixa "Versão de teste", agora no rodapé da página em todas as telas.
+9. Item ativo do menu: o Stitch define o estilo (`data-active-classes`), mas o PNG não mostra item ativo; mantive o destaque (orientação de localização).
+10. Navegação inferior: acrescentado marcador curto e peso 800 no item ativo (estado não depende só da cor).
+11. Horário em azul quando a aula tem alerta (no Stitch o critério não é consistente entre desktop e mobile).
+12. Cabeçalho "Precisa da sua atenção": no Stitch o título quebra em 2 linhas a 1280 px; aqui os links descem para a linha seguinte quando falta espaço.
+13. Mobile ≤ 380 px: títulos da lista de atenção quebram linha em vez de reticências.
+14. Duas colunas só a partir de 1200 px (entre 851 e 1199 px: coluna única). No Stitch, `lg` = 1024 px, o que espremia os cartões com o menu lateral.
+15. Botões do cartão principal no mobile: 44 px (o secundário tem 40 px no Stitch).
+16. "Tempo pedagógico respeitado": texto do Stitch incorporado como está (não existia na base) — confirmar a redação.
+
+## 9. Testes executados
+
+- `npm run typecheck`: ok.
+- `npm test`: ok (8 testes de domínio + rotas P/C, catálogo de 66 telas, Direção, Suporte, Mural, Navegação). Uma falha surgiu durante o trabalho (rótulo da Direção dividido em duas linhas) e foi corrigida no código, não no teste.
+- `npm run test:legacy`: ok (igual à base).
+- `npm run build`: ok, 70 páginas estáticas.
+- Lint: o projeto não tem ESLint configurado; `prettier --check` nos arquivos alterados: ok.
+- Navegador (Playwright/Chromium): larguras 1440/1280/1200/1024/900/768/390/360 sem rolagem horizontal; gaveta do menu abre e fecha com Esc; bloco da aula expande; "Resolver agora" abre P-04 com aluno e ocorrência; ordem de Tab e destinos de todos os links conferidos; texto a 200 % sem rolagem horizontal na P-01.
+- Regressão do shell: P-02, P-03, P-04, P-11, P-18, P-19, C-01, C-02, D-01, F-01, S-02 renderizam sem erro e sem rolagem horizontal em 1280 e 390 px. A 200 % de texto, P-02 e C-01 já rolavam horizontalmente na base; continuam (fora do escopo desta etapa).
+
+## 10. Limitações reais
+
+- Validação em Chromium headless; não houve teste em aparelho físico, Safari/iOS, teclado virtual real nem leitor de tela.
+- Fonte de ícones: ~320 KB (woff2). Até carregar, o espaço do ícone fica reservado em branco.
+- Classes antigas da P-01 em `portal.css`/`screens.css` ficaram sem uso; não removi para não arriscar outras telas.
+- As demais telas usam o novo shell, mas o conteúdo delas ainda é o visual antigo até cada incorporação — o produto só ficará uniforme ao final.
+- O protótipo continua sem backend, autenticação ou Emusys.
