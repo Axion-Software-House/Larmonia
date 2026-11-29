@@ -25,13 +25,14 @@ Os pacotes anteriores continuam preservados como histórico.
 4. `01-auditoria-afi-01/v1.6/INT_EMUSYS_RESPOSTA_OFICIAL.md` e `INT_EMUSYS_ADENDO_TECNICO_V1.6.md`
 5. `01-auditoria-afi-01/v1.6/VIS_TAREFAS_AXION_V1.6.md`
 6. Versões anteriores em `01-auditoria-afi-01`, pelos índices E4C (v1.4), E4D (v1.5) e E4E (v1.6)
-7. `02-decisoes-e-governanca`, `03-pedagogico-mil`, `05-visual`, `06-codigo/CLAUDE.md`, `07-conferencia-cff-01`, `08-reconciliacao-rfd-01`, `09-testes-historicos-navegador`
+7. `02-decisoes-e-governanca`, `03-pedagogico-mil`, `05-visual`, `../codigo/CLAUDE.md`, `07-conferencia-cff-01`, `08-reconciliacao-rfd-01`, `09-testes-historicos-navegador`
 8. `00-continuidade/CHECKLIST_RECEBIMENTO_AXION.md` (versão 5; preencher e devolver)
 
 ## Código
 
 | Item | Valor |
 | --- | --- |
+| Código de trabalho | `../codigo/` (antigo `06-codigo/retrato`) |
 | Bundle | `06-codigo/portal-larmonia.bundle` (todos os ramos e marcas) |
 | Marcos | `71796a1` (original), `592f6ad` (Fase 0) |
 | Commit final | `29ae7e3968fa12738d921cc702647e6067e008c3` (ramo `fase1-fundacoes`; só documentação depois da F1.2) |
