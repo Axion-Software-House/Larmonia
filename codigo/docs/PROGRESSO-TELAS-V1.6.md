@@ -26,15 +26,26 @@ Decisões do responsável pelas telas registradas nesta rodada:
 - autorização para alterar `tools/verify_native_routes.cjs` (fluxo de ofertas v1.6);
 - teste da divergência DV-10 atualizado para o CT-19 (a parte da regra no servidor segue registrada como divergência).
 
-## Em andamento (agentes paralelos, cada um na própria branch)
+## Concluído pelos agentes paralelos e mesclado em `develop`
 
-| Tarefa | Telas | Branch prevista |
-|---|---|---|
-| VT-11 + VT-18 · Conselho Pedagógico Singular e efeitos do Nível 3 (CT-20, CT-10) | C-11 | `feature/singular-council` |
-| VT-14 + VC-08 · Jornada completa (D-PD-07) e titular único | C-05, P-03 | `feature/journey-full-view` |
-| VT-19 + VC-13, VC-14, VC-15, VC-17 · Direção | D-01, D-02, D-03, D-04 | `feature/direction-controls` |
-| VC-06 + VC-18 · fila de demandas e textos a quem comunica (CT-06, CT-07) | C-02, C-03, P-06 | `feature/support-queue-ownership` |
-| VC-01 + VC-12 · justificativa interna × devolutiva e MISA só na P-16 (CT-01, CT-13) | C-09, P-07, P-08 | `feature/c09-internal-note-misa-link` |
+| Tarefa | Telas | Branch | Arquivos principais |
+|---|---|---|---|
+| VT-11 + VT-18 · Conselho Pedagógico Singular e Nível 3 (CT-20, CT-10) | C-11 | `feature/singular-council` | `src/domain/singular-council.ts`, `singular-level3.ts`, `src/styles/c11-conselho.css` |
+| VT-14 + VC-08 · Jornada completa (D-PD-07) e titular único | C-05, P-03 | `feature/journey-full-view` | `src/domain/journey-view.ts`, `journey-full-view.tsx`, `src/styles/c05-jornada.css` |
+| VT-19 + VC-13, VC-14, VC-15, VC-17 · Direção | D-01 a D-04, P-06, P-12, C-03 | `feature/direction-controls` | `src/domain/central-audit.ts`, `occurrences.ts`, `impediments.ts`, `direction-signature.ts`, `attribution-pending.ts` |
+| VC-06 + VC-18 · fila de demandas (CT-06, CT-07, CT-18) | C-02, C-03, P-06 | `feature/support-queue-ownership` | `src/domain/support-queue.ts`, `queue-card.tsx`, `src/styles/c02-fila.css` |
+| VC-01 + VC-12 · justificativa interna × devolutiva; MISA só na P-16 (CT-01, CT-13) | C-09, P-07, P-08 | `feature/c09-internal-note-misa-link` | `src/domain/experience-internal-note.ts`, `learning.tsx` |
+
+**Todas as tarefas VT-01 a VT-20 estão implementadas no protótipo** (VT-17 e VT-18: mantido o aprovado). Verificação final em `develop`: `tsc` sem erros; `npm test` 145/145 e Fase 0 com 96 aprovados e 14 `todo`; `npm run build` ok; 28 rotas alteradas respondem 200.
+
+## Pontos para a conferência com a Direção (decisões tomadas sem referência)
+
+- Composições sem referência Stitch (VIS-AX): telas S, C-13, C-11, C-12, P-13 (marco), C-05 (Jornada completa) e controles D.
+- C1 no recorte do Conselho: recusado sempre (o CT-20 diz "por padrão", sem dizer quem autoriza exceção).
+- Assumir a condução do Conselho (D3/P-R4) e designação excepcional (CT-21) não implementados no protótipo.
+- Segunda diretora fictícia "Diretora 2 · Direção (demonstração)"; impedimento não bloqueia reenviar/encerrar encaminhamento devolvido nem registrar ocorrência (a confirmar).
+- Responsável da fila (`holder`, por conta) separado do "Responsável pelo próximo passo" (texto livre já existente).
+- P-02 e P-03 ainda exibem "Iniciação Musical · IMx" em vez dos nomes D-PD-25 (KIDS + etapa).
 
 VT-17 (P-13) e VT-18 (C-11): manter o que está aprovado; nenhuma composição nova.
 
