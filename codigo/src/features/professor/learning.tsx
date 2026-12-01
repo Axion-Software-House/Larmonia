@@ -17,6 +17,7 @@ import { Section, Disclosure, Empty } from "@/components/molecules/section";
 import { Identity } from "@/components/molecules/identity";
 import { Button } from "@/components/atoms/button";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { Icon } from "@/components/atoms/icon";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
 import { RecordForm } from "@/components/organisms/record-form";
 import {
@@ -128,8 +129,39 @@ export function LearningMap({
     );
   if (!p) return frame(<Empty>Jornada não encontrada.</Empty>);
   if (/IM[123]/.test(p.nucleus))
+    // MISA-C / CT-13 (VC-12): a P-08 só consulta a Evolução da criança e
+    // leva à P-16, único local de criação e edição da observação MISA.
     return frame(
-      <Evolution personId={personId} readOnly={readOnly} />,
+      <>
+        {!readOnly && (
+          <section
+            className="lp-rec-card rt-notice"
+            aria-label="Registro da Evolução da criança"
+          >
+            <span className="lp-rec-head-icon" aria-hidden>
+              <Icon name="spa" size={22} />
+            </span>
+            <div>
+              <h2>Observações MISA ficam na P-16</h2>
+              <p>
+                Aqui você consulta a Evolução da criança. Para registrar ou
+                editar uma observação, abra a Evolução da criança.
+              </p>
+              <p>
+                <PortalLink
+                  screen="P-16"
+                  params={{ j: p.id }}
+                  className="lp-rec-soft-button"
+                >
+                  <Icon name="edit_note" size={18} />
+                  Registrar na Evolução da criança (P-16)
+                </PortalLink>
+              </p>
+            </div>
+          </section>
+        )}
+        <Evolution personId={personId} readOnly />
+      </>,
       "A Iniciação Musical (MISA) não usa os cinco níveis instrumentais. A leitura desta jornada é a Evolução da criança.",
     );
   const data = matrices[p.instrument];
