@@ -114,6 +114,16 @@ export function LessonRecord({
         l.members.some((m) => o.members.includes(m.id)),
     )
     .sort((a, b) => b.date.localeCompare(a.date))[0];
+  // CT-09 (VT-15): Jornada com acompanhamento Singular ativo → o registro traz
+  // a natureza "Atendimento Singular" e o nível de suporte registrado pela
+  // Coordenação na C-11 (ESC-35). O professor não escolhe o nível.
+  const singularOf = (s: PortalState, id: string) => {
+    const sg = s.professor.singular[id];
+    return sg?.active ? sg : undefined;
+  };
+  const singularMembers = substitution
+    ? []
+    : o.members.filter((id) => singularOf(state, id));
   const fields: FormField[] = [
     ...(o.state !== "Realizada"
       ? [
@@ -156,6 +166,28 @@ export function LessonRecord({
         label: "Observação individual",
         group: "2. " + personById(id)?.name,
       },
+      ...(singularMembers.includes(id)
+        ? [
+            {
+              name: "singular-" + id,
+              label: "Natureza do registro",
+              options: ["Atendimento Singular"],
+              required: true,
+              group: "2. " + personById(id)?.name,
+            },
+            ...(str(singularOf(state, id)?.level)
+              ? [
+                  {
+                    name: "level-" + id,
+                    label: "Nível de suporte",
+                    options: [str(singularOf(state, id)?.level)],
+                    required: true,
+                    group: "2. " + personById(id)?.name,
+                  },
+                ]
+              : []),
+          ]
+        : []),
     ]),
     {
       name: "next",
@@ -184,6 +216,12 @@ export function LessonRecord({
         return [
           ["presence-" + id, m?.presence || "Não informada"],
           ["note-" + id, m?.note || ""],
+          ...(singularMembers.includes(id)
+            ? [
+                ["singular-" + id, "Atendimento Singular"],
+                ["level-" + id, str(singularOf(state, id)?.level)],
+              ]
+            : []),
         ];
       }),
     ),
@@ -231,11 +269,21 @@ export function LessonRecord({
       support: v.support,
       evidence: "",
       next: v.next,
-      members: o.members.map((id) => ({
-        id,
-        presence: v["presence-" + id],
-        note: v["note-" + id] || "",
-      })),
+      members: o.members.map((id) => {
+        const sg = substitution ? undefined : singularOf(s, id);
+        return {
+          id,
+          presence: v["presence-" + id],
+          note: v["note-" + id] || "",
+          // Lido do estado no momento do registro, não do formulário.
+          ...(sg
+            ? {
+                nature: "Atendimento Singular",
+                supportLevel: str(sg.level),
+              }
+            : {}),
+        };
+      }),
       correction: v.correction || "",
       previous: old || null,
     };
