@@ -101,3 +101,11 @@ test("CT-01 · leitura para telas P remove o campo C1", () => {
   assert.equal(note.appendInternalNote(i, undefined, "t", "a").length, 1, "campo ausente não muda");
   assert.equal(note.appendInternalNote(i, ` ${INTERNA} `, "t", "a").length, 1, "texto igual não gera versão");
 });
+
+test("VC-12 (MISA-C, CT-13) · a P-08 de Jornada IM só consulta e leva à P-16", () => {
+  const h = createHarness();
+  const child = h.fixture.people.find((p) => /IM[123]/.test(p.nucleus));
+  const html = h.render("P-08", child.id);
+  assert.ok(!h.forms.some((x) => String(x.id).startsWith("evolution:")), "sem formulário MISA na P-08");
+  assert.match(html, /P-16/, "ligação contextual para a P-16");
+});
