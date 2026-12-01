@@ -1,0 +1,3 @@
+# Scripts executados em Linux (contêiner, hooks) precisam de LF mesmo com core.autocrlf=true
+*.sh text eol=lf
+.githooks/* text eol=lf
