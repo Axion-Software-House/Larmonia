@@ -1,0 +1,5 @@
+# Segredos nunca entram no repositório (AGENTS.md, regra 6). O modelo sem
+# valores fica em codigo/.env.example.
+.env
+.env.*
+!.env.example
