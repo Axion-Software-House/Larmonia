@@ -647,10 +647,10 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
               {!old
                 ? "Aguardando o primeiro envio do professor."
                 : st === "Devolvido para ajuste"
-                  ? `Ajustes solicitados em ${lastReturn ? dateLabel(str(lastReturn.at)) : "data não registrada"} (${str(old.reviewBlock)}). Aguardando nova versão do professor.`
+                  ? `Ajustes solicitados${lastReturn ? ` em ${dateLabel(str(lastReturn.at))}` : ""}${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
                   : rectifying
                     ? rectificationStage(old) === "Ajustes solicitados"
-                      ? `Em retificação: ajustes solicitados (${str(old.reviewBlock)}). Aguardando nova versão do professor.`
+                      ? `Em retificação: ajustes solicitados${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
                       : "Retificação autorizada. Aguardando a nova versão do professor."
                     : st === "Retificado"
                       ? `${RECTIFICATION_DONE} Versão ${currentVersion}${approval ? ` aprovada em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}.`
