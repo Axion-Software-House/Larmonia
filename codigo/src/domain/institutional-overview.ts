@@ -451,7 +451,9 @@ export const noEnd = (r: RecordData) => !str(r["Expiração"]);
  * B. Eventos pedagógicos simples (`state.events`, gravados por `event()`):
  *    título, texto, Jornadas, autor e carimbo; não têm versões.
  * Históricos próprios de C-03, C-14, ciclos, C-07, C-08, C-11, inconsistências
- * e ofertas não são incorporados (decisão E2).
+ * e ofertas não são incorporados a esta lista (decisão E2). VT-19: os eventos
+ * referenciais do Singular e da C-03 aparecem num bloco próprio da D-04
+ * (`centralAuditEvents`, em `domain/central-audit.ts`), sem conteúdo.
  */
 export type AuditSource = "registro" | "evento";
 /** "full": campos no detalhe; "restricted": idem, com campos marcados como
@@ -576,6 +578,44 @@ export function auditOrigin(
       content: "restricted",
       restrictedFields: ["Justificativa"],
     };
+  // CT-14 · HOI (C2): só no detalhe, com descrição e providências marcadas
+  // como restritas à Direção. Nunca em notificações, P-13 ou indicadores.
+  if (prefix === "occurrence") {
+    const r = obj(institutional(state)[key]);
+    const sid = str(r.situation).replace(/^support:/, "");
+    return {
+      title: "Ocorrência institucional (HOI)",
+      subtitle: str(r.Categoria) || "Categoria não informada",
+      area: "Direção · Histórico de Ocorrências Institucionais (D-02)",
+      kind: "Ocorrência institucional",
+      screen: "D-02",
+      params: sid ? { s: sid } : undefined,
+      content: "restricted",
+      restrictedFields: ["Descrição objetiva", "Providências"],
+    };
+  }
+  // CT-15 · impedimento das diretoras (situação da D-02 ou concessão da D-03).
+  if (prefix === "impediment") {
+    const subject = rest.join(":");
+    return {
+      title: "Impedimento registrado",
+      subtitle: subject.startsWith("support:")
+        ? "Situação " + subject.slice(8)
+        : subject.startsWith("access:")
+          ? "Concessão: " + subject.slice(7)
+          : subject,
+      area: subject.startsWith("access:")
+        ? "Direção · Governança de acessos (D-03)"
+        : "Direção · Situações sensíveis (D-02)",
+      kind: "Impedimento",
+      screen: subject.startsWith("access:") ? "D-03" : "D-02",
+      params: subject.startsWith("support:")
+        ? { s: subject.slice(8) }
+        : undefined,
+      content: "restricted",
+      restrictedFields: ["Motivo"],
+    };
+  }
   if (prefix === "settings")
     return {
       title: "Configuração institucional",
