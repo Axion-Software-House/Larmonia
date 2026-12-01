@@ -29,6 +29,15 @@ import {
 import { RecordTopics } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import {
+  RECTIFICATION_DONE,
+  RECTIFICATION_DURING,
+  isFrozenReport,
+  pendingRectification,
+  rectificationHistory,
+  rectificationStage,
+  reportStateLabel,
+} from "@/domain/report-rectification";
 
 /** Nomes de exibição dos cinco blocos oficiais (a chave salva não muda). */
 export const reportBlockTitles: Record<string, string> = {
@@ -53,24 +62,170 @@ const labels = pedagogy.reportLabels;
 type Report = PortalState["professor"]["reports"][string];
 
 function stateChip(report?: Report) {
-  const st = report?.state;
-  if (!st) return <SoftChip dot>Rascunho</SoftChip>;
-  if (st === "Devolvido para ajuste")
+  // Nomes institucionais da P-R7 (CT-19; E2 v1.3 §3).
+  const label = reportStateLabel(report);
+  if (!report?.state) return <SoftChip dot>{label}</SoftChip>;
+  if (pendingRectification(report))
     return (
       <SoftChip tone="amber" dot>
-        Em ajuste · devolvido pela Coordenação
+        {label} · retificação solicitada
       </SoftChip>
     );
-  if (st === "Em análise")
+  if (
+    report.state === "Devolvido para ajuste" ||
+    rectificationStage(report) === "Ajustes solicitados"
+  )
+    return (
+      <SoftChip tone="amber" dot>
+        {report.state === "Em retificação"
+          ? "Em retificação · ajustes solicitados"
+          : "Ajustes solicitados pela Coordenação"}
+      </SoftChip>
+    );
+  if (report.state === "Em retificação")
+    return (
+      <SoftChip tone="amber" dot>
+        Em retificação
+        {rectificationStage(report) === "Em revisão"
+          ? " · em revisão pela Coordenação"
+          : ""}
+      </SoftChip>
+    );
+  if (report.state === "Em análise")
     return (
       <SoftChip tone="blue" dot>
-        Em análise pela Coordenação
+        Em revisão pela Coordenação
       </SoftChip>
     );
   return (
     <SoftChip tone="blue" dot>
-      {st}
+      {label}
     </SoftChip>
+  );
+}
+
+/**
+ * Retificação (CT-19, VT-20): solicitação com justificativa sobre versão
+ * Aprovada ou Retificada; mensagens exatas do CA v1.6 durante e depois.
+ */
+function RectificationNotice({
+  report,
+  onRequest,
+}: {
+  report?: Report;
+  onRequest?: (s: PortalState, v: Values) => PortalState;
+}) {
+  if (!report) return null;
+  const pending = pendingRectification(report);
+  const last = rectificationHistory(report).at(-1);
+  const refused = !pending && str(last?.state) === "Recusada";
+  if (report.state === "Em retificação")
+    return (
+      <section
+        className="lp-rec-card rt-notice is-warm"
+        aria-label="Retificação do relatório"
+      >
+        <span className="lp-rec-head-icon is-warm" aria-hidden>
+          <Icon name="history_edu" size={22} />
+        </span>
+        <div>
+          <h2>Retificação autorizada</h2>
+          <p role="status">{RECTIFICATION_DURING}</p>
+          {rectificationStage(report) === "Em revisão" && (
+            <p className="lp-rec-muted">
+              A nova versão está em revisão pela Coordenação.
+            </p>
+          )}
+        </div>
+      </section>
+    );
+  if (!isFrozenReport(report)) return null;
+  return (
+    <>
+      {report.state === "Retificado" && (
+        <section
+          className="lp-rec-card rt-notice is-done"
+          aria-label="Relatório retificado"
+        >
+          <span className="lp-rec-head-icon" aria-hidden>
+            <Icon name="task_alt" size={22} />
+          </span>
+          <div>
+            <h2>Retificado</h2>
+            <p role="status">{RECTIFICATION_DONE}</p>
+          </div>
+        </section>
+      )}
+      {refused && (
+        <section
+          className="lp-rec-card rt-notice"
+          aria-label="Retificação recusada"
+        >
+          <span className="lp-rec-head-icon" aria-hidden>
+            <Icon name="block" size={22} />
+          </span>
+          <div>
+            <h2>Retificação recusada pela Coordenação</h2>
+            <p>
+              O relatório continua {reportStateLabel(report)}.{" "}
+              {str(last?.comment)}
+            </p>
+          </div>
+        </section>
+      )}
+      {pending ? (
+        <section
+          className="lp-rec-card rt-notice is-warm"
+          aria-label="Solicitação de retificação"
+        >
+          <span className="lp-rec-head-icon is-warm" aria-hidden>
+            <Icon name="hourglass_top" size={22} />
+          </span>
+          <div>
+            <h2>Solicitação de retificação aguardando decisão</h2>
+            <p>
+              A Coordenação vai autorizar ou recusar. Até lá, o relatório
+              continua {reportStateLabel(report)}.
+            </p>
+            <p className="lp-rec-muted">
+              Justificativa: {str(pending.justification)}
+            </p>
+          </div>
+        </section>
+      ) : (
+        onRequest && (
+          <section
+            className="lp-rec-card rt-request"
+            aria-labelledby="rt-request-title"
+          >
+            <h2 id="rt-request-title">
+              <Icon name="history_edu" size={20} />
+              Solicitar retificação
+            </h2>
+            <p className="lp-rec-muted">
+              Esta versão foi aprovada e não pode ser reenviada. Para corrigir,
+              solicite a retificação com a justificativa. Se a Coordenação
+              autorizar, a correção vira uma nova versão e a aprovada fica no
+              histórico.
+            </p>
+            <RecordForm
+              key={report.version + ":" + rectificationHistory(report).length}
+              id={"report-rectification:" + report.version}
+              fields={[
+                {
+                  name: "justification",
+                  label: "Justificativa da retificação",
+                  required: true,
+                },
+              ]}
+              submit="Conferir solicitação"
+              reviewTitle="Conferir solicitação de retificação"
+              onSave={onRequest}
+            />
+          </section>
+        )
+      )}
+    </>
   );
 }
 
@@ -238,6 +393,7 @@ export function ReportView({
   values,
   currentVersion,
   onSave,
+  onRequestRectification,
   steps,
 }: {
   person: Person;
@@ -245,13 +401,26 @@ export function ReportView({
   values: string[];
   currentVersion: number;
   onSave: (s: PortalState, v: Values) => PortalState;
+  /** ESC-77: solicitar retificação de versão Aprovada ou Retificada. */
+  onRequestRectification?: (s: PortalState, v: Values) => PortalState;
   /** Etapas do relatório (componente existente). */
   steps?: ReactNode;
 }) {
-  const returned = old?.state === "Devolvido para ajuste";
+  const returned =
+    old?.state === "Devolvido para ajuste" ||
+    rectificationStage(old) === "Ajustes solicitados";
   const lastReturn = list(old?.decisions)
-    .filter((d) => str(d.action) === "Devolvido para ajuste")
+    .filter((d) =>
+      ["Devolvido para ajuste", "Ajuste solicitado na retificação"].includes(
+        str(d.action),
+      ),
+    )
     .at(-1);
+  // Versão aprovada fica congelada; durante a revisão da retificação também.
+  const frozen =
+    isFrozenReport(old) ||
+    (old?.state === "Em retificação" &&
+      rectificationStage(old) === "Em revisão");
   const block = str(old?.reviewBlock) || str(lastReturn?.block);
   const request = str(old?.request);
   const note = (label: string) =>
@@ -348,7 +517,7 @@ export function ReportView({
                 <span className="lp-rec-version-text">
                   <strong>Versão {str(r.version)}</strong>
                   <small>
-                    {str(r.state)}
+                    {reportStateLabel(r)}
                     {str(r.date) ? " · " + dateLabel(str(r.date)) : ""}
                   </small>
                 </span>
@@ -394,6 +563,10 @@ export function ReportView({
       />
       <RecordIdentity person={p} note={author + " (autoria)"} />
       {steps}
+      <RectificationNotice
+        report={old}
+        onRequest={onRequestRectification}
+      />
       {returned && (
         <section
           className="lp-rec-card lp-report-alert"
@@ -427,25 +600,43 @@ export function ReportView({
           {history}
         </aside>
         <div className="lp-rec-main">
-          <RecordForm
-            key={currentVersion + ":" + old?.state}
-            id={"report:" + p.id + ":" + currentVersion}
-            initial={Object.fromEntries(
-              labels.map((_, i) => ["r" + i, values[i] || ""]),
-            )}
-            fields={fields}
-            variant="stitch"
-            sections={sections}
-            draftLabel="Rascunho salvo"
-            submitIcon="send"
-            submit={
-              old
-                ? "Conferir e reenviar à Coordenação"
-                : "Conferir e enviar à Coordenação"
-            }
-            reviewTitle="Conferir envio do relatório"
-            onSave={onSave}
-          />
+          {frozen ? (
+            <section
+              className="lp-rec-card rt-frozen"
+              aria-label="Texto da versão atual"
+            >
+              <p className="lp-rec-kicker">
+                Versão {currentVersion} · {reportStateLabel(old)} · somente
+                leitura
+              </p>
+              <RecordTopics
+                record={old}
+                labels={labels.map((l) => reportBlockTitles[l] || l)}
+              />
+            </section>
+          ) : (
+            <RecordForm
+              key={currentVersion + ":" + old?.state}
+              id={"report:" + p.id + ":" + currentVersion}
+              initial={Object.fromEntries(
+                labels.map((_, i) => ["r" + i, values[i] || ""]),
+              )}
+              fields={fields}
+              variant="stitch"
+              sections={sections}
+              draftLabel="Rascunho salvo"
+              submitIcon="send"
+              submit={
+                old?.state === "Em retificação"
+                  ? "Conferir e enviar a retificação"
+                  : old
+                    ? "Conferir e reenviar à Coordenação"
+                    : "Conferir e enviar à Coordenação"
+              }
+              reviewTitle="Conferir envio do relatório"
+              onSave={onSave}
+            />
+          )}
           <p className="lp-rec-footnote lp-report-foot">
             <Icon name="info" size={16} />A autoria pedagógica deste relatório é
             do professor. A Coordenação revisa, aprova e registra a entrega à
