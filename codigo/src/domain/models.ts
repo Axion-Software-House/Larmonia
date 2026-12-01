@@ -75,6 +75,14 @@ export interface LogEntry {
    * suficiente (rótulo neutro); nada é inferido pela ausência de vínculo.
    */
   returnKind?: "atualizacao";
+  /**
+   * GOV-06 (VC-15) · só nas respostas novas da Direção: a opção "Identificar
+   * a diretora responsável" e a assinatura exibida ("Direção Larmonia" ou o
+   * nome). `author` continua sendo a autoria interna. Ausente nas entradas
+   * anteriores: nada é presumido.
+   */
+  identifyDirector?: "Sim" | "Não";
+  signature?: string;
   [key: string]: unknown;
 }
 export interface Support {

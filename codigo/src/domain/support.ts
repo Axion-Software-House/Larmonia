@@ -198,7 +198,15 @@ export const unread = (state: PortalState, s: Support) =>
 export function orientFromDirection(
   state: PortalState,
   supportId: string,
-  input: { text: string; at: string; author: string; purpose?: Purpose },
+  input: {
+    text: string;
+    at: string;
+    author: string;
+    purpose?: Purpose;
+    /** GOV-06: opção e assinatura exibida (autoria interna em `author`). */
+    identifyDirector?: "Sim" | "Não";
+    signature?: string;
+  },
   expectedLogLength: number,
 ): PortalState {
   const current = state.supports.find((x) => x.id === supportId);
@@ -214,6 +222,12 @@ export function orientFromDirection(
       author: input.author,
       kind: "orientation",
       origin: "direcao",
+      ...(input.signature
+        ? {
+            identifyDirector: input.identifyDirector,
+            signature: input.signature,
+          }
+        : {}),
     },
     position: "keep",
   });

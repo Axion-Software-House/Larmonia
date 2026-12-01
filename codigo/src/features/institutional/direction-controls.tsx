@@ -87,8 +87,8 @@ export function LegalActivationNotice({ children }: { children?: ReactNode }) {
       <Icon name="gavel" size={16} />
       <span>
         <strong>Ativação condicionada à validação jurídica</strong> dos fluxos
-        sensíveis (E8, C-01). Nesta versão, só demonstração com dados
-        fictícios. {children}
+        sensíveis (E8, C-01). Nesta versão, só demonstração com dados fictícios.{" "}
+        {children}
       </span>
     </p>
   );
@@ -126,10 +126,10 @@ export function CentralAuditBlock() {
       </div>
       <p className="dg-muted">
         Auditoria central referencial (EN-32): ato, data, autoria e origem de
-        cada registro, sem o conteúdo. Foco, plano, decisões restritas e o
-        texto dos pedidos continuam nas telas de origem, conforme a
-        competência. Nesta demonstração, os eventos são lidos dos registros da
-        sessão; no servidor, vêm da auditoria central.
+        cada registro, sem o conteúdo. Foco, plano, decisões restritas e o texto
+        dos pedidos continuam nas telas de origem, conforme a competência. Nesta
+        demonstração, os eventos são lidos dos registros da sessão; no servidor,
+        vêm da auditoria central.
       </p>
       <div className="dg-chips" role="group" aria-label="Origem dos eventos">
         {AREAS.map(([k, label]) => (
@@ -160,7 +160,9 @@ export function CentralAuditBlock() {
               {e.restricted && (
                 <p className="dg-restricted-text">
                   <Icon name="lock" size={14} />
-                  <span>Restrito à Coordenação: só a referência aparece aqui.</span>
+                  <span>
+                    Restrito à Coordenação: só a referência aparece aqui.
+                  </span>
                 </p>
               )}
               <PortalLink
@@ -323,18 +325,21 @@ export function ImpededActionNotice({
 export function ImpedimentPanel({
   subject,
   n,
+  numbered = "mobile",
 }: {
   subject: string;
-  /** Número da seção no mobile (composição numerada da tela). */
+  /** Número da seção (composição numerada da tela). */
   n?: number;
+  /** D-02 numera só no mobile; a D-03 numera sempre. */
+  numbered?: "mobile" | "always";
 }) {
   const { state } = usePortal();
   const { author } = useActingAuthor();
   const [open, setOpen] = useState(false);
   const records = impedimentsOf(state, subject);
-  const current = (state.institutional as Record<string, unknown> | undefined)?.[
-    "impediment:" + subject
-  ];
+  const current = (
+    state.institutional as Record<string, unknown> | undefined
+  )?.["impediment:" + subject];
   const impeded = impededDirectors(state, subject);
   return (
     <section
@@ -347,14 +352,18 @@ export function ImpedimentPanel({
           <Icon name="person_off" size={20} />
         </span>
         <h2>
-          {n ? <span className="m-only">{n}. </span> : null}
+          {n ? (
+            <span className={numbered === "mobile" ? "m-only" : undefined}>
+              {n}.{" "}
+            </span>
+          ) : null}
           Impedimento
         </h2>
         <ImpedimentChips subject={subject} />
       </div>
       <LegalActivationNotice>
-        A diretora impedida mantém acesso integral: consulta, mas não aprova
-        nem encerra o mérito.
+        A diretora impedida mantém acesso integral: consulta, mas não aprova nem
+        encerra o mérito.
       </LegalActivationNotice>
       {impeded.length ? (
         <dl className="dg-facts">
@@ -386,8 +395,7 @@ export function ImpedimentPanel({
               </p>
               <p className="dg-tl-author">{str(r.author) || NO_AUTHOR}</p>
               <p>
-                {str(r["Pessoas impedidas"])} · desde{" "}
-                {dateLabel(str(r.Data))}
+                {str(r["Pessoas impedidas"])} · desde {dateLabel(str(r.Data))}
               </p>
               <p className="dg-restricted-text">
                 <Icon name="lock" size={14} />
@@ -503,7 +511,9 @@ function OccurrenceForm({
       fields={OCCURRENCE_FORM}
       submit="Conferir ocorrência"
       reviewTitle={
-        (occurrence ? "Conferir nova versão da ocorrência" : "Conferir ocorrência") +
+        (occurrence
+          ? "Conferir nova versão da ocorrência"
+          : "Conferir ocorrência") +
         " · registro de " +
         author
       }
