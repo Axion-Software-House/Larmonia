@@ -76,6 +76,12 @@ export function LessonVersionTopics({
         <div key={str(m.id)}>
           <h3>{personById(str(m.id))?.name || "Aluno"}</h3>
           <p>Participação: {str(m.presence)}</p>
+          {str(m.nature) && (
+            <p>
+              Natureza: {str(m.nature)}
+              {str(m.supportLevel) ? " · " + str(m.supportLevel) : ""}
+            </p>
+          )}
           <p>{str(m.note) || "Sem observação adicional"}</p>
         </div>
       ))}
