@@ -38,6 +38,12 @@ import {
   type ActInfo,
 } from "./act-nature";
 import { DEFINITIVE, allTransitions, kindLabel, statusOf } from "./transitions";
+import {
+  PENDING_ATTRIBUTION,
+  lastReturn,
+  pendingAttribution,
+  supportNucleus,
+} from "./attribution-pending";
 
 /** Período letivo da data de referência (mesma convenção da C-01). */
 export const periodOf = (date: string = today) =>
@@ -67,7 +73,11 @@ export function panorama(
   };
 }
 
-export type AttentionKind = "support" | "transition" | "singular";
+export type AttentionKind =
+  | "support"
+  | "transition"
+  | "singular"
+  | "attribution";
 export interface AttentionItem {
   id: string;
   kind: AttentionKind;
@@ -107,8 +117,10 @@ export const needsInstitutionalAttention = (s: Support) =>
  * - pedido de apoio aberto com prioridade da coordenação Urgente ou Alta, ou
  *   com prazo já vencido na data de referência;
  * - troca definitiva programada e substituição programada ou em vigor;
- * - acompanhamento Singular ativo com revisão já alcançada.
- * Cada item leva à tela que tem a competência (D-02, C-14 ou C-11).
+ * - acompanhamento Singular ativo com revisão já alcançada;
+ * - VC-17 (CT-18): demanda pendente de atribuição institucional (devolvida
+ *   por encerramento da atribuição, sem outro coordenador vigente no núcleo).
+ * Cada item leva à tela que tem a competência (D-02, C-14, C-11 ou C-03).
  */
 export function attentionItems(state: PortalState): AttentionItem[] {
   const out: AttentionItem[] = [];
@@ -197,6 +209,32 @@ export function attentionItems(state: PortalState): AttentionItem[] {
         sortKey: "5" + g.review,
       }),
     );
+  // VC-17: a Direção só identifica (E5 v1.6, "L"); quem assume é um
+  // coordenador com o núcleo (CT-06) ou a Direção reatribui (CT-07).
+  pendingAttribution(state).forEach((s) => {
+    const r = lastReturn(s);
+    out.push({
+      id: "attribution-" + s.id,
+      kind: "attribution",
+      title: "Demanda pendente de atribuição institucional · " + s.kind,
+      person: personById(s.person),
+      status: PENDING_ATTRIBUTION,
+      origin: "Coordenação · Fila de demandas do núcleo (C-02)",
+      responsible:
+        "Sem coordenador vigente no núcleo " +
+        (supportNucleus(s) || "não identificado") +
+        (r?.previousResponsible
+          ? " · responsável anterior: " + r.previousResponsible
+          : ""),
+      milestone: r?.at
+        ? "Devolvida em " + dm(r.at) + " · encerramento da atribuição"
+        : "",
+      action: "Consultar na Coordenação",
+      screen: "C-03",
+      params: { j: s.person, s: s.id },
+      sortKey: "3z" + (r?.at || ""),
+    });
+  });
   return out.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 }
 
