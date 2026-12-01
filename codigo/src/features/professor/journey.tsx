@@ -1,6 +1,7 @@
 "use client";
 import { currentTeacher, registeredMoment } from "@/domain/people";
 import { ownsJourney } from "@/domain/responsibility";
+import { ROLE_CONDUCTOR, singularTeacherRole } from "@/domain/journey-view";
 import {
   applicableGuidance,
   guidanceLabel,
@@ -33,6 +34,17 @@ import {
   JourneyHistoryTabs,
   longDate,
 } from "@/components/organisms/journey-history-tabs";
+/** Referência institucional da orientação pedagógica (P-03 e C-05). */
+export function institutionalReference(person: Person) {
+  const im = /IM[123]/.test(person.nucleus);
+  const nucleus = im ? "Iniciação Musical" : person.nucleus;
+  const text = im
+    ? "O aprendizado passa por Movimento, Interação, Som e Acolhimento. Esses quatro pontos orientam as decisões pedagógicas e as atividades, junto ao tripé Sensibilidade, Experiência e Técnica."
+    : nucleus === "Base Musical"
+      ? "Utilize os mesmos cinco níveis do instrumento. Adapte linguagem, recursos, ludicidade, ritmo de consolidação e mediação à maturidade da criança. A escuta precede a leitura e a musicalidade precede a técnica."
+      : "Planeje a partir da escuta, dos interesses e do momento do aluno, articulando Sensibilidade, Experiência e Técnica. Consulte o mapa por conteúdo para definir próximos passos.";
+  return { im, nucleus, text };
+}
 export function Guidance({
   person,
   coordination = false,
@@ -44,14 +56,8 @@ export function Guidance({
   variant?: "disclosure" | "card";
 }) {
   const { state, update } = usePortal();
-  const im = /IM[123]/.test(person.nucleus);
-  const nucleus = im ? "Iniciação Musical" : person.nucleus;
+  const { im, nucleus, text: fallback } = institutionalReference(person);
   const guidance = applicableGuidance(state, person, occurrences);
-  const fallback = im
-    ? "O aprendizado passa por Movimento, Interação, Som e Acolhimento. Esses quatro pontos orientam as decisões pedagógicas e as atividades, junto ao tripé Sensibilidade, Experiência e Técnica."
-    : nucleus === "Base Musical"
-      ? "Utilize os mesmos cinco níveis do instrumento. Adapte linguagem, recursos, ludicidade, ritmo de consolidação e mediação à maturidade da criança. A escuta precede a leitura e a musicalidade precede a técnica."
-      : "Planeje a partir da escuta, dos interesses e do momento do aluno, articulando Sensibilidade, Experiência e Técnica. Consulte o mapa por conteúdo para definir próximos passos.";
   const unreadCount = guidance.filter(
     ([key, g]) =>
       g.at &&
@@ -467,6 +473,7 @@ export function Journey({
     .filter((l) => l.members.some((m) => m.id === p.id))
     .sort((a, b) => b.date.localeCompare(a.date) || b.version - a.version)[0];
   const singular = state.professor.singular[p.id];
+  const teacherRole = singularTeacherRole(singular, currentTeacher(state, p));
   const moment = registeredMoment(state, p.id);
   const choices = rows
     .filter((o) => o.members.includes(p.id) && o.state !== "Cancelada")
@@ -774,7 +781,7 @@ export function Journey({
               </div>
               <h2>Acompanhamento Singular</h2>
               <p className="lp-side-meta">
-                {singular.responsible} · próxima revisão{" "}
+                {ROLE_CONDUCTOR}: {singular.responsible} · próxima revisão{" "}
                 {dateLabel(singular.review)}
               </p>
               <p className="lp-singular-focus lp-clamp-2">
@@ -789,9 +796,14 @@ export function Journey({
                 <div className="lp-side-body">
                   {singular.level && (
                     <div className="lp-side-box">
-                      <span className="lp-box-label">Nível e especialista</span>
+                      <span className="lp-box-label">Nível de suporte</span>
                       <p>
-                        {singular.level} · Especialista: {singular.specialist}
+                        {singular.level}
+                        {/* VC-08 (SIN-F): no Nível 3 há um só titular, depois
+                            da troca pela C-14; nos Níveis 1 e 2, o professor
+                            especializado orienta o titular. */}
+                        {teacherRole &&
+                          ` · ${teacherRole.label}: ${teacherRole.value}`}
                       </p>
                     </div>
                   )}
