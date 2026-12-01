@@ -41,6 +41,7 @@ import {
   replyTarget,
 } from "@/domain/orientation";
 import { REPLY_CHOICE, ReplyTarget } from "@/components/molecules/reply-target";
+import { shownAuthor } from "@/domain/direction-signature";
 import {
   ContextPanel,
   RecordIdentity,
@@ -383,7 +384,7 @@ export function TeacherSupport({
                   {last && (
                     <blockquote className="lp-sup-last">
                       <span className="lp-sup-last-head">
-                        <strong>{last.author}</strong>
+                        <strong>{shownAuthor(last)}</strong>
                         <small>
                           {last.kind === "orientation" &&
                             (originName(last)

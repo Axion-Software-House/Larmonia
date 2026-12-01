@@ -20,6 +20,17 @@
  * "Solicitar parecer", "Salvar anotações preliminares", tarefas agendadas,
  * nomes e datas fictícios. Desktop e mobile leem o mesmo pedido e a mesma
  * decisão.
+ *
+ * Controles v1.6 acrescentados (VIS VT-16), sem reformular a composição:
+ * - VC-13 (CT-14): "7. Histórico de Ocorrências Institucionais", com a
+ *   seleção da categoria entre as cinco;
+ * - VC-14 (CT-15): "6. Impedimento"; com as duas diretoras impedidas, a
+ *   situação "Decisão pendente de encaminhamento institucional"; a decisão
+ *   fica indisponível à impedida (consulta mantida) e a gravação recusa
+ *   (E-PERM);
+ * - VC-15 (GOV-06): "Identificar a diretora responsável: Sim / Não" na
+ *   orientação compartilhada; padrão Não ("Direção Larmonia").
+ * HOI e impedimento: ativação condicionada à validação jurídica (E8 C-01).
  */
 import {
   SPONTANEOUS_LABEL,
@@ -70,6 +81,24 @@ import {
 import { data, saveRecord } from "./shared";
 import { applyDecision } from "@/domain/forwarding";
 import { DirectionForwardings } from "./direction-forwarding";
+import {
+  IDENTIFY,
+  IdentifyChoice,
+  ImpededActionNotice,
+  ImpedimentChips,
+  ImpedimentPanel,
+  OccurrencesPanel,
+} from "./direction-controls";
+import {
+  assertCanDecide,
+  canDecide,
+  supportSubject,
+} from "@/domain/impediments";
+import {
+  shownAuthor,
+  signatureFields,
+  signatureFor,
+} from "@/domain/direction-signature";
 
 type Cut = "atencao" | "decididos" | "todos";
 const CUTS: [Cut, string][] = [
@@ -367,6 +396,7 @@ export function DirectionSensitive() {
                             Decisão registrada
                           </span>
                         )}
+                        <ImpedimentChips subject={supportSubject(s.id)} />
                       </span>
                       <strong className="dg-row-title">{s.kind}</strong>
                       <span className="dg-row-person">
@@ -512,6 +542,9 @@ function Detail({ support, author }: { support: Support; author: string }) {
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const reviewDate = current ? str(current["Próxima revisão"]) : "";
+  // CT-15: impedimento atinge só decidir, aprovar e encerrar o mérito.
+  const subject = supportSubject(support.id);
+  const decides = canDecide(state, subject, author);
 
   const historyBody = (
     <>
@@ -569,6 +602,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
                   str(current.version)
                 : "Sem decisão institucional registrada"}
             </span>
+            <ImpedimentChips subject={subject} />
           </p>
         </div>
       </div>
@@ -718,106 +752,130 @@ function Detail({ support, author }: { support: Support; author: string }) {
             {Number(current.version || 0) + 1} e preserva as anteriores.
           </p>
         )}
-        <RecordForm
-          key={support.id + ":" + str(current?.version)}
-          id={
-            "institutional:decision:" + support.id + ":" + str(current?.version)
-          }
-          fields={FIELDS}
-          submit="Conferir decisão institucional"
-          reviewTitle="Conferir decisão institucional"
-          initial={{
-            Compartilhamento: "Somente equipe autorizada",
-            "Responsável pela continuidade": "Coordenação",
-            ...Object.fromEntries(
-              Object.entries(current || {}).filter(
-                ([, v]) => typeof v === "string",
+        <ImpededActionNotice subject={subject} action="Decisão da Direção" />
+        {decides && (
+          <RecordForm
+            key={support.id + ":" + str(current?.version)}
+            id={
+              "institutional:decision:" +
+              support.id +
+              ":" +
+              str(current?.version)
+            }
+            fields={FIELDS}
+            submit="Conferir decisão institucional"
+            reviewTitle="Conferir decisão institucional"
+            initial={{
+              Compartilhamento: "Somente equipe autorizada",
+              "Responsável pela continuidade": "Coordenação",
+              ...Object.fromEntries(
+                Object.entries(current || {}).filter(
+                  ([, v]) => typeof v === "string",
+                ),
               ),
-            ),
-            // Nunca pré-preenchida: evita recriar encaminhamento por engano.
-            [PROVIDENCE]: "",
-          }}
-          insert={{
-            after: "Orientação compartilhável",
-            render: (v, set) => (
-              <PurposeChoice
-                name={"purpose-d02-" + support.id}
-                value={v[PURPOSE] || ""}
-                closedRequest={closed(support)}
-                help="A resposta do professor vai para a Coordenação, que acompanha o pedido. A origem continua identificada como Direção."
-                onChange={(p) => set({ [PURPOSE]: p })}
-                after={<PurposeAfter support={support} purpose={v[PURPOSE]} />}
-              />
-            ),
-          }}
-          validate={(v) =>
-            v.Compartilhamento !== SPECIFIC
-              ? ""
-              : !v[PURPOSE]
-                ? PURPOSE_REQUIRED
-                : closed(support) && v[PURPOSE] === "reply"
-                  ? CLOSED_REPLY
-                  : ""
-          }
-          reviewExtra={(v) =>
-            v.Compartilhamento === SPECIFIC && v[PURPOSE] ? (
-              <div className="topic">
-                <h3>Finalidade da orientação</h3>
-                <p>
-                  {v[PURPOSE] === "reply"
-                    ? "Requer resposta · resposta à Coordenação"
-                    : "Informativa"}
-                </p>
-              </div>
-            ) : null
-          }
-          onSave={(s, values) => {
-            // A finalidade pertence à orientação, não à decisão (B2.3).
-            const { [PURPOSE]: chosen, ...v } = values;
-            const purpose =
-              chosen === "reply" || chosen === "info"
-                ? (chosen as Purpose)
-                : undefined;
-            const saved = saveRecord(
-              s,
-              "decision:" + support.id,
-              v,
-              author,
-              raw,
-            );
-            // Encaminhamento à Coordenação (B2.2): só a providência
-            // compartilhável segue; a fundamentação fica na decisão.
-            const record = obj(data(saved)["decision:" + support.id]);
-            const next = applyDecision(saved, {
-              supportId: support.id,
-              person: support.person,
-              decisionKey: "decision:" + support.id,
-              decisionVersion: Number(record.version),
-              request: v[PROVIDENCE] || "",
-              responsible: v["Responsável pela continuidade"] || "",
-              due: v["Próxima revisão"] || "",
-              at: str(record.at),
-              author,
-            });
-            if (v.Compartilhamento !== SPECIFIC) return next;
-            if (!v["Orientação compartilhável"]?.trim())
-              throw Error("Escreva a orientação que será compartilhada.");
-            // Ponto único de gravação (B2.1): mesmo efeito de antes (só o
-            // histórico recebe a orientação), com conferência do histórico
-            // exibido nesta tela.
-            return orientFromDirection(
-              next,
-              support.id,
-              {
-                text: v["Orientação compartilhável"],
-                at: stamp(),
+              // Nunca pré-preenchida: evita recriar encaminhamento por engano.
+              [PROVIDENCE]: "",
+            }}
+            insert={{
+              after: "Orientação compartilhável",
+              render: (v, set) => (
+                <>
+                  <PurposeChoice
+                    name={"purpose-d02-" + support.id}
+                    value={v[PURPOSE] || ""}
+                    closedRequest={closed(support)}
+                    help="A resposta do professor vai para a Coordenação, que acompanha o pedido. A origem continua identificada como Direção."
+                    onChange={(p) => set({ [PURPOSE]: p })}
+                    after={
+                      <PurposeAfter support={support} purpose={v[PURPOSE]} />
+                    }
+                  />
+                  {/* VC-15 · GOV-06: assinatura da resposta (padrão Não). */}
+                  <IdentifyChoice
+                    name={"identify-d02-" + support.id}
+                    value={v[IDENTIFY] || ""}
+                    author={author}
+                    onChange={(c) => set({ [IDENTIFY]: c })}
+                  />
+                </>
+              ),
+            }}
+            validate={(v) =>
+              v.Compartilhamento !== SPECIFIC
+                ? ""
+                : !v[PURPOSE]
+                  ? PURPOSE_REQUIRED
+                  : closed(support) && v[PURPOSE] === "reply"
+                    ? CLOSED_REPLY
+                    : ""
+            }
+            reviewExtra={(v) =>
+              v.Compartilhamento === SPECIFIC && v[PURPOSE] ? (
+                <div className="topic">
+                  <h3>Finalidade da orientação</h3>
+                  <p>
+                    {v[PURPOSE] === "reply"
+                      ? "Requer resposta · resposta à Coordenação"
+                      : "Informativa"}
+                  </p>
+                  <h3>Assinatura exibida</h3>
+                  <p>{signatureFor(v[IDENTIFY], author)}</p>
+                </div>
+              ) : null
+            }
+            onSave={(s, values) => {
+              // A finalidade pertence à orientação, não à decisão (B2.3).
+              const { [PURPOSE]: chosen, [IDENTIFY]: identify, ...v } = values;
+              // CT-15: diretora impedida não decide (E-PERM), mesmo com a
+              // tela aberta antes do registro do impedimento.
+              assertCanDecide(s, subject, author);
+              const purpose =
+                chosen === "reply" || chosen === "info"
+                  ? (chosen as Purpose)
+                  : undefined;
+              const saved = saveRecord(
+                s,
+                "decision:" + support.id,
+                v,
                 author,
-                purpose,
-              },
-              support.log.length,
-            );
-          }}
-        />
+                raw,
+              );
+              // Encaminhamento à Coordenação (B2.2): só a providência
+              // compartilhável segue; a fundamentação fica na decisão.
+              const record = obj(data(saved)["decision:" + support.id]);
+              const next = applyDecision(saved, {
+                supportId: support.id,
+                person: support.person,
+                decisionKey: "decision:" + support.id,
+                decisionVersion: Number(record.version),
+                request: v[PROVIDENCE] || "",
+                responsible: v["Responsável pela continuidade"] || "",
+                due: v["Próxima revisão"] || "",
+                at: str(record.at),
+                author,
+              });
+              if (v.Compartilhamento !== SPECIFIC) return next;
+              if (!v["Orientação compartilhável"]?.trim())
+                throw Error("Escreva a orientação que será compartilhada.");
+              // Ponto único de gravação (B2.1): mesmo efeito de antes (só o
+              // histórico recebe a orientação), com conferência do histórico
+              // exibido nesta tela.
+              return orientFromDirection(
+                next,
+                support.id,
+                {
+                  text: v["Orientação compartilhável"],
+                  at: stamp(),
+                  author,
+                  purpose,
+                  // GOV-06: opção e assinatura; autoria interna em `author`.
+                  ...signatureFields(identify, author),
+                },
+                support.log.length,
+              );
+            }}
+          />
+        )}
         <p className="dg-muted">
           Registrado como {author}. Identificação demonstrativa, sem
           autenticação.
@@ -864,7 +922,11 @@ function Detail({ support, author }: { support: Support; author: string }) {
                 <li key={i}>
                   <p>{l.text}</p>
                   <small>
-                    {str(l.author) || NO_AUTHOR} · {when(str(l.at))}
+                    {shownAuthor(l) || NO_AUTHOR}
+                    {shownAuthor(l) !== l.author && l.author
+                      ? " · autoria interna: " + l.author
+                      : ""}{" "}
+                    · {when(str(l.at))}
                   </small>
                   {purposeLabel(l) && (
                     <p className="op-line op-line-sm">
@@ -928,6 +990,9 @@ function Detail({ support, author }: { support: Support; author: string }) {
         </summary>
         {historyBody}
       </details>
+
+      <ImpedimentPanel subject={subject} n={6} />
+      <OccurrencesPanel situation={support.id} n={7} />
     </>
   );
 }

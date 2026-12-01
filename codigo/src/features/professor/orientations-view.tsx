@@ -44,6 +44,7 @@ import {
   withdrawnNow,
 } from "@/domain/orientation";
 import type { LogEntry } from "@/domain/models";
+import { shownAuthor } from "@/domain/direction-signature";
 
 const filters = [
   "Todas",
@@ -488,7 +489,9 @@ export function OrientationsView() {
                   </span>
                 </span>
                 <span className="lp-ori-item-foot">
-                  {latest ? when(latest.at) + " · " + latest.author : r.state}
+                  {latest
+                    ? when(latest.at) + " · " + shownAuthor(latest)
+                    : r.state}
                 </span>
               </button>
             );
@@ -541,7 +544,7 @@ function OrientationBlock({ r, l }: { r: Support; l: LogEntry }) {
         </span>
         <small>{when(l.at)}</small>
       </span>
-      <span className="lp-ori-author">{l.author}</span>
+      <span className="lp-ori-author">{shownAuthor(l)}</span>
       <Resumed r={r} l={l} />
       <p>{l.text}</p>
       {situation === "Sem efeito" && <Withdrawn r={r} l={l} />}
@@ -658,7 +661,7 @@ function ComplementBlock({ r, l }: { r: Support; l: LogEntry }) {
         </span>
         <small>{when(l.at)}</small>
       </span>
-      <span className="lp-ori-author">{l.author}</span>
+      <span className="lp-ori-author">{shownAuthor(l)}</span>
       <Resumed r={r} l={l} />
       <p>{l.text}</p>
       {situation === "Sem efeito" && <Withdrawn r={r} l={l} />}

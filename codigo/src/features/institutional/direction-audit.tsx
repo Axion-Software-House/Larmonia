@@ -10,6 +10,12 @@
  * informada" (AUD-22). Registros de formação mostram só metadados (decisão
  * E1); conteúdo restrito da D-02 e da D-03 só no detalhe. Desktop e mobile
  * leem a mesma lista e o mesmo registro selecionado.
+ *
+ * VT-19 (D-PD-06; EN-32): abaixo da consulta, o bloco "Eventos do Singular e
+ * da C-03" lista os eventos referenciais da auditoria central (ato, data,
+ * autoria e origem, sem conteúdo), com o caminho para a tela de origem. É
+ * composição dentro da D-04, sem tela nova; a lista e o detalhe aprovados
+ * não mudam.
  */
 import { useRef, useState } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -24,6 +30,7 @@ import {
   recordFields,
   type AuditEntry,
 } from "@/domain/institutional-overview";
+import { CentralAuditBlock } from "./direction-controls";
 
 const NO_AUTHOR = "Autoria não informada";
 type Source = "" | "registro" | "evento";
@@ -283,6 +290,7 @@ export function DirectionAudit() {
           )}
         </div>
       </div>
+      <CentralAuditBlock />
     </div>
   );
 }

@@ -41,11 +41,14 @@ const kindIcon = {
   support: "support",
   transition: "swap_horiz",
   singular: "psychology",
+  // VC-17 (CT-18): demanda devolvida sem coordenador vigente no núcleo.
+  attribution: "assignment_late",
 } as const;
 const kindTone = {
   support: "primary",
   transition: "secondary",
   singular: "tertiary",
+  attribution: "primary",
 } as const;
 
 function Card({
@@ -94,7 +97,9 @@ function Meta({ item }: { item: AttentionItem }) {
         <li>
           <Icon name="badge" size={16} />
           <span>
-            {item.kind === "transition" ? "" : "Com: "}
+            {item.kind === "transition" || item.kind === "attribution"
+              ? ""
+              : "Com: "}
             {item.responsible}
           </span>
         </li>
@@ -179,6 +184,11 @@ export function DirectionHome() {
     [byKind("support"), "pedido de apoio", "pedidos de apoio"],
     [byKind("transition"), "troca ou substituição", "trocas ou substituições"],
     [byKind("singular"), "revisão Singular", "revisões Singular"],
+    [
+      byKind("attribution"),
+      "demanda pendente de atribuição institucional",
+      "demandas pendentes de atribuição institucional",
+    ],
   ] as const;
   const offersUpcoming = offers.reduce((n, o) => n + o.upcoming, 0);
   const recitalIndications = recital.reduce((n, r) => n + r.indications, 0);
@@ -337,8 +347,9 @@ export function DirectionHome() {
             </h2>
             <p className="d-only">
               Pedidos de apoio com prioridade alta, urgente ou prazo vencido,
-              trocas e substituições programadas ou em vigor e revisões do
-              Núcleo Singular já alcançadas.
+              trocas e substituições programadas ou em vigor, revisões do
+              Núcleo Singular já alcançadas e demandas pendentes de atribuição
+              institucional.
             </p>
           </div>
         </div>
