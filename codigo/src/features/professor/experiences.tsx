@@ -1,4 +1,5 @@
 "use client";
+import { isProposal, reachesNucleus } from "@/domain/encounter-flow";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { people, personById } from "@/data/catalog";
@@ -194,7 +195,8 @@ export function ExperienceDecisionForm({
                 options: [
                   "Não vinculada",
                   ...list(obj(state.coordination).offers)
-                    .filter((o) => o.type === i.type)
+                    // Proposta não recebe vínculo: só oferta publicada (CT-02).
+                    .filter((o) => o.type === i.type && !isProposal(o))
                     .map((o) => str(o.title) + " · " + str(o.date)),
                 ],
                 help: "Confira as ofertas na C-13 antes de confirmar.",
@@ -332,6 +334,12 @@ export function ExperienceDecisionForm({
               ))
           )
             throw Error("Selecione uma oferta aberta do mesmo tipo.");
+          // CT-02: a publicação não amplia o acesso a Jornadas de outros núcleos.
+          const journey = personById(str(i.person));
+          if (journey && !reachesNucleus(offer, journey.nucleus))
+            throw Error(
+              "A oferta não foi publicada para o núcleo desta Jornada.",
+            );
           if (
             list(s.indications).filter(
               (x) =>

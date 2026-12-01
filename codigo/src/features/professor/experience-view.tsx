@@ -36,6 +36,12 @@ import { Empty } from "@/components/molecules/section";
 import { Icon } from "@/components/atoms/icon";
 import { presentationMatches } from "@/domain/recital";
 import { setAvailability } from "@/domain/shared-rules";
+import {
+  participationLabel,
+  reachesNucleus,
+  staffRecord,
+  staffStatus,
+} from "@/domain/encounter-flow";
 import { PortalLink } from "@/components/atoms/portal-link";
 import {
   indicationFields,
@@ -208,7 +214,11 @@ export function TeacherExperiences({ personId }: { personId: string }) {
       </div>
     );
   const first = p.name.split(" ")[0];
-  const offers = list(obj(state.coordination).offers);
+  // CT-02: o professor vê a oferta só depois de publicada para o núcleo da
+  // Jornada (ofertas antigas, sem núcleos, continuam como estavam).
+  const offers = list(obj(state.coordination).offers).filter((o) =>
+    reachesNucleus(o, p.nucleus),
+  );
   const indications = list(state.indications).filter((i) => i.person === p.id);
   const presentations = list(state.presentations).filter((x) =>
     strings(x.members).includes(p.id),
@@ -247,7 +257,12 @@ export function TeacherExperiences({ personId }: { personId: string }) {
         details: [
           ["Objetivo", str(o.objective)],
           ["Público e critérios", str(o.audience)],
-          ["Condição de acesso", str(o.conditions)],
+          [
+            "Condição de participação",
+            [participationLabel(o), str(o.conditions)]
+              .filter(Boolean)
+              .join(" · "),
+          ],
           [
             "Vagas",
             list(state.indications).filter(
@@ -521,7 +536,7 @@ export function TeacherExperiences({ personId }: { personId: string }) {
                 <strong>{o.title}</strong>
                 <small>
                   {o.date} · {o.time} ·{" "}
-                  {state.availability[o.id] || "Aguardando sua resposta"}
+                  {staffStatus(staffRecord(state, String(o.id), author))}
                 </small>
                 <div className="lp-exp-avail-actions">
                   {["Disponível", "Indisponível"].map((a, n) => (
@@ -531,6 +546,7 @@ export function TeacherExperiences({ personId }: { personId: string }) {
                       aria-pressed={state.availability[o.id] === a}
                       onClick={() => {
                         try {
+                          // CT-03: resposta por professor; após a confirmação, vira sinalização.
                           update((s) => setAvailability(s, String(o.id), a));
                           notice("Disponibilidade registrada.");
                         } catch {}
