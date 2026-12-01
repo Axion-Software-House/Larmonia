@@ -1,25 +1,12 @@
 "use client";
-import { Identity } from "@/components/molecules/identity";
 import { MuralManagement } from "./mural-management";
 import { publications } from "@/domain/mural";
-import {
-  FileText as FileTextIcon,
-  ChartColumn as ChartColumnIcon,
-  HeartHandshake as HeartHandshakeIcon,
-  ArrowLeftRight as ArrowLeftRightIcon,
-  Sparkles as SparklesIcon,
-} from "lucide-react";
-import {
-  RefreshCcw as RefreshCcwIcon,
-  BookOpenText as BookOpenTextIcon,
-} from "lucide-react";
-import { dateLabel } from "@/domain/selectors";
+import { BookOpenText as BookOpenTextIcon } from "lucide-react";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { Collection } from "@/components/organisms/collection";
-import { teacherOf } from "./directory";
 import { TeachersView } from "./teachers-view";
-import { registeredMoment } from "@/domain/people";
 import { StudentsView } from "./students-view";
+import { JourneyFullView } from "./journey-full-view";
 import { CyclesView, Complement } from "./cycles-view";
 import { ReportsView } from "./reports-view";
 import { LevelingsView } from "./levelings-view";
@@ -29,25 +16,18 @@ import { SingularView } from "./singular-view";
 import { RecitalView } from "./recital-view";
 import { EncountersView } from "./encounters-view";
 import { TransitionsView } from "./transitions-view";
-import { useRouter } from "next/navigation";
-import {
-  people,
-  personById,
-  occurrences,
-  momentLabels,
-  journeyLabel,
-} from "@/data/catalog";
+import { people, personById, occurrences, journeyLabel } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { RecordForm } from "@/components/organisms/record-form";
-import { JourneyHistory } from "@/components/organisms/journey-history";
 import { Section, Disclosure, Empty } from "@/components/molecules/section";
-import { Select } from "@/components/molecules/field";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { str, versions, today, stamp, assertVersion } from "@/domain/records";
-import { Guidance } from "@/features/professor/journey";
 import { guidanceLabel, nucleusOf } from "@/domain/guidance";
-import { MisaJourneySummary } from "./misa-reading";
-import { hrefFor } from "@/domain/navigation";
+import {
+  DEMO_COORDINATION_NUCLEI,
+  OUT_OF_SCOPE,
+  inCoordinationScope,
+} from "@/domain/journey-view";
 export function Management({
   screen,
   personId,
@@ -57,30 +37,7 @@ export function Management({
   personId: string;
   selected?: boolean;
 }) {
-  const { state } = usePortal();
-  const { direction } = useActingAuthor();
-  const router = useRouter();
   const p = personById(personId) || people[0];
-  const selection = (
-    <div className="directory-context">
-      <PortalLink screen={screen}>← Voltar à lista de jornadas</PortalLink>
-      <Select
-        label="Selecionar jornada"
-        options={people.filter((p) => !p.other).map((p) => journeyLabel(p))}
-        value={journeyLabel(p)}
-        onChange={(e) => {
-          const target = people.find((p) => journeyLabel(p) === e.target.value);
-          if (target)
-            router.push(
-              hrefFor(screen, {
-                j: target.id,
-                acting: direction ? "direcao" : undefined,
-              }),
-            );
-        }}
-      />
-    </div>
-  );
   if (selected && !personById(personId))
     return (
       <Empty>
@@ -95,59 +52,7 @@ export function Management({
   if (screen === "C-08")
     return <LevelingsView personId={p.id} selected={selected} />;
   if (screen === "C-14") return <TransitionsView />;
-  if (screen === "C-05")
-    return (
-      <>
-        {selection}
-        <Identity person={p} />
-        <p className="context-chips">
-          <span className="chip">{journeyLabel(p)}</span>
-          <span className="chip">
-            Professor de referência: {teacherOf(state, p)}
-          </span>
-        </p>
-        <nav
-          className="coord-journey-actions"
-          aria-label="Acompanhamento desta jornada"
-        >
-          {(
-            [
-              ["C-06", "Ciclos e orientações", RefreshCcwIcon, "yellow"],
-              ["C-07", "Relatório", FileTextIcon, ""],
-              ["C-08", "Mapa ou evolução", ChartColumnIcon, "orange"],
-              ["C-11", "Singular", HeartHandshakeIcon, "green"],
-              ["C-14", "Substituição ou transição", ArrowLeftRightIcon, ""],
-            ] as const
-          ).map(([s, label, Icon, tone]) => (
-            <PortalLink key={s} screen={s} params={{ j: p.id }}>
-              <span className={"icon-chip " + tone} aria-hidden>
-                <Icon size={20} />
-              </span>
-              {label}
-            </PortalLink>
-          ))}
-        </nav>
-        <Disclosure
-          title="Momento Atual"
-          icon={<SparklesIcon size={22} />}
-          open
-        >
-          {registeredMoment(state, p.id) ? (
-            registeredMoment(state, p.id)!.values.map((v, i) => (
-              <div className="topic" key={i}>
-                <h3>{momentLabels[i]}</h3>
-                <p>{/^\d{4}-\d{2}-\d{2}$/.test(v) ? dateLabel(v) : v}</p>
-              </div>
-            ))
-          ) : (
-            <p>Momento Atual ainda não registrado nesta Jornada.</p>
-          )}
-        </Disclosure>
-        <Guidance person={p} coordination />
-        {/IM[123]/.test(p.nucleus) && <MisaJourneySummary personId={p.id} />}
-        <JourneyHistory personId={p.id} coordination />
-      </>
-    );
+  if (screen === "C-05") return <JourneyFullView personId={p.id} />;
   if (screen === "C-06") return <Cycles personId={p.id} />;
   if (screen === "C-09") return <ExperiencesView />;
   if (screen === "C-12") return <RecitalView />;
@@ -266,6 +171,9 @@ function GuidanceAndMural({ personId }: { personId: string }) {
                         person,
                         group,
                       ].join("|");
+                // ESC-37 · destino só nos núcleos do coordenador (GOV-03).
+                if (!inCoordinationScope(DEMO_COORDINATION_NUCLEI, v.nucleus))
+                  throw Error(OUT_OF_SCOPE);
                 const old = s.professor.guidance[key];
                 assertVersion(old, state.professor.guidance[key]);
                 if (
