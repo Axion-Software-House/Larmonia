@@ -178,7 +178,10 @@ export function ScreenPage({ screen }: { screen: string }) {
           "D-04",
         ].includes(screen) ||
         systemState ||
-        (screen === "C-05" && !q.get("j"))
+        // C-05: lista e Jornada completa (VT-14) desenham o próprio
+        // cabeçalho; Jornada inexistente mantém o cabeçalho do shell.
+        (screen === "C-05" &&
+          (!q.get("j") || people.some((p) => p.id === q.get("j"))))
       }
       title={
         titles[screen] ||
