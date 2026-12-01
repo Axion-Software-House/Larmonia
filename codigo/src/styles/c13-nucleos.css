@@ -1,0 +1,107 @@
+/*
+ * VT-10 · C-13: núcleos participantes (VC-04) e disponibilidade dos
+ * professores (VC-03, VC-05). Reuso de lr-card, le-state, le-chip, lr-btn e
+ * RecordForm; só tokens do DS-LARMONIA.
+ */
+.le-nuclei {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.le-nuclei li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.le-publish {
+  margin: var(--space-3) 0 0;
+}
+
+.le-staff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.le-staff-list,
+.le-staff-rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.le-staff-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.le-staff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.le-staff-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-lowest);
+}
+.le-staff-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.le-staff-who small {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  color: var(--on-surface-variant);
+}
+.le-staff-signal {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Marcações múltiplas do RecordForm fora da variante Stitch (opt-in por
+   campo, ex.: núcleos da oferta): mesma aparência das escolhas Stitch. */
+.record-form:not(.lp-form) .lp-choice-option {
+  display: inline-flex;
+  width: auto;
+}
+.record-form:not(.lp-form) .lp-choice-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.record-form:not(.lp-form) .lp-choice-option > span {
+  white-space: nowrap;
+}
