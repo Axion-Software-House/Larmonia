@@ -1,10 +1,6 @@
-import { Suspense } from "react";
-import { PageLoading } from "@/components/molecules/page-loading";
-import { ScreenPage } from "@/components/templates/screen-page";
+import { redirect } from "next/navigation";
+import { hrefFor } from "@/domain/navigation";
+// A entrada do Portal é o acesso (S-01, /login/). As áreas abrem depois.
 export default function Page() {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <ScreenPage screen="P-01" />
-    </Suspense>
-  );
+  redirect(hrefFor("S-01"));
 }

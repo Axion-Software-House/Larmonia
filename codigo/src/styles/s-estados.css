@@ -1,0 +1,193 @@
+/*
+ * Telas compartilhadas de sistema (S-02, S-03, S-05 a S-10) · VT-01 a VT-08.
+ * Sem referência Stitch: composição no padrão aprovado (VIS-AX), reaproveitando
+ * lp-rec, lp-rec-card, lp-pend-* e ds-segmented. Só tokens do DS-LARMONIA.
+ * Prefixo próprio: .sx-
+ */
+.sx-screen {
+  max-width: 56rem;
+}
+
+/* ---------- Cartão de estado ---------- */
+.sx-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+.sx-state h1 {
+  font: var(--type-h2);
+  color: var(--on-surface);
+}
+.sx-state h1:focus {
+  outline: none;
+}
+.sx-state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+}
+.sx-state-icon.is-blue {
+  background: var(--primary-fixed);
+  color: var(--primary);
+}
+.sx-state-icon.is-green {
+  background: var(--success-container);
+  color: var(--success);
+}
+.sx-state-icon.is-red {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+.sx-state-icon.is-orange {
+  background: var(--secondary-fixed);
+  color: var(--on-secondary-fixed-variant);
+}
+.sx-state-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 36rem;
+  font: var(--type-body-md);
+  color: var(--on-surface);
+}
+.sx-state-body p {
+  margin: 0;
+}
+.sx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+.sx-actions .lp-rec-primary {
+  align-self: auto;
+}
+.sx-code {
+  margin: 0;
+}
+.sx-status {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+
+/* ---------- Resumo (S-08, S-10) ---------- */
+.sx-summary {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  text-align: left;
+}
+.sx-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.sx-summary dt {
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.sx-summary dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.sx-summary dd .ds-icon {
+  color: var(--primary);
+}
+
+/* ---------- Comparação (S-09) ---------- */
+.sx-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+.sx-compare-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+}
+.sx-compare-col.is-draft {
+  background: var(--attention);
+}
+.sx-compare-col p {
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.sx-steps {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding-left: var(--space-5);
+  text-align: left;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+
+/* ---------- Notificações (S-02) ---------- */
+.sx-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.sx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Carregamento (S-06) ---------- */
+.sx-loading {
+  padding: var(--space-5);
+}
+
+@media (max-width: 850px) {
+  .sx-state {
+    padding: var(--space-5) var(--space-4);
+  }
+  .sx-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .sx-toolbar {
+    padding: var(--space-3) var(--space-4);
+  }
+  .sx-toolbar .ds-segmented {
+    width: 100%;
+  }
+}
