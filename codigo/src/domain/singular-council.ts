@@ -83,7 +83,7 @@ export interface Council {
 export const EXCERPT_FIELDS = [
   { key: "focus", label: "Objetivo do suporte (foco)" },
   { key: "level", label: "Intensidade do suporte" },
-  { key: "specialist", label: "Professor especialista" },
+  { key: "specialist", label: "Professor especializado" },
   { key: "plan", label: "Estratégias para a aula" },
   { key: "responsible", label: "Responsável pelo suporte" },
   { key: "review", label: "Próxima revisão" },

@@ -574,7 +574,7 @@ function SingularDetail({ p }: { p: Person }) {
                   {level && <p className="lx-meta">{level.description}</p>}
                 </div>
                 <div>
-                  <p className="ln-box-label">Professor especialista</p>
+                  <p className="ln-box-label">Professor especializado</p>
                   <p>{str(s.specialist) || "Não registrado."}</p>
                 </div>
               </div>
@@ -1268,7 +1268,7 @@ function SingularForm({ personId }: { personId: string }) {
         },
         {
           name: "specialist",
-          label: "Professor especialista do Singular",
+          label: "Professor especializado do Singular",
           type: "text",
           help: "No Nível 3, a condução passa ao novo titular só pela troca na C-14: registrar o nível não troca o titular. Registre sua formação ou experiência na síntese da decisão.",
         },
