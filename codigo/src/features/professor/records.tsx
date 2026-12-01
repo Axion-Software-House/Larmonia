@@ -49,6 +49,12 @@ import {
 } from "@/domain/records";
 import { schedule, attention } from "@/domain/selectors";
 import { decideReport, submitReport } from "@/domain/shared-rules";
+import {
+  isFrozenReport,
+  rectificationStage,
+  requestRectification,
+  submitRectification,
+} from "@/domain/report-rectification";
 import type { Lesson, PortalState } from "@/domain/models";
 import pedagogy from "@/data/pedagogy.json";
 export function LessonRecord({
@@ -351,7 +357,10 @@ export function MomentRecord({ personId }: { personId: string }) {
     />
   );
 }
-/** Etapas do relatório (padrão Stitch J07). Só leitura do estado existente. */
+/**
+ * Etapas do relatório (padrão Stitch J07). Só leitura do estado existente.
+ * Nomes da P-R7 (CT-19): a entrega à família é a última etapa, separada.
+ */
 function ReportSteps({
   report,
 }: {
@@ -359,16 +368,24 @@ function ReportSteps({
 }) {
   const st = report?.state || "";
   const delivered = list(report?.deliveries).some(
-    (d) => str(d.result) === "Entregue",
+    (d) => str(d.result) === "Entregue" && d.version === report?.version,
   );
-  const current = !report ? 0 : st === "Aprovado" ? (delivered ? 3 : 2) : 1;
+  const frozen = isFrozenReport(report);
+  const current = !report ? 0 : frozen ? (delivered ? 3 : 2) : 1;
+  const adjusting =
+    st === "Devolvido para ajuste" ||
+    rectificationStage(report) === "Ajustes solicitados";
   const steps = [
-    ["Rascunho", PenLine],
+    ["Em elaboração", PenLine],
     [
-      st === "Devolvido para ajuste" ? "Devolvido para ajuste" : "Em análise",
-      st === "Devolvido para ajuste" ? Undo2 : Send,
+      st === "Em retificação"
+        ? "Em retificação"
+        : adjusting
+          ? "Ajustes solicitados"
+          : "Em revisão",
+      adjusting ? Undo2 : Send,
     ],
-    ["Aprovado", CircleCheck],
+    [st === "Retificado" ? "Retificado" : "Aprovado", CircleCheck],
     ["Entregue", MailCheck],
   ] as const;
   return (
@@ -378,8 +395,7 @@ function ReportSteps({
           i < current || (i === 3 && delivered)
             ? "done"
             : i === current
-              ? "current" +
-                (i === 1 && st === "Devolvido para ajuste" ? " alert" : "")
+              ? "current" + (i === 1 && adjusting ? " alert" : "")
               : "";
         return (
           <li
@@ -435,14 +451,24 @@ export function ReportRecord({
         values={values}
         currentVersion={currentVersion}
         steps={<ReportSteps report={old} />}
-        onSave={(s, v) => {
-          // Regra única (DV-04): src/domain/shared-rules.ts.
-          return submitReport(s, p.id, old, v, {
-            labels: pedagogy.reportLabels,
-            author,
-            today,
-          });
-        }}
+        onSave={(s, v) =>
+          // Retificação autorizada (CT-19): nova versão sem sobrescrever a
+          // aprovada. Fora dela, regra única do envio (DV-04).
+          old?.state === "Em retificação"
+            ? submitRectification(s, p.id, old, v, {
+                labels: pedagogy.reportLabels,
+                author,
+                today,
+              })
+            : submitReport(s, p.id, old, v, {
+                labels: pedagogy.reportLabels,
+                author,
+                today,
+              })
+        }
+        onRequestRectification={(s, v) =>
+          requestRectification(s, p.id, old, v, { author, today })
+        }
       />
     );
   return (

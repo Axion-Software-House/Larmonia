@@ -18,7 +18,8 @@ export function taskStatus(s: PortalState, t: RecordData): string {
         ? s.maps[pid]
         : s.moments[pid];
   if (kind === "Relatório semestral")
-    return str(r?.state) === "Aprovado"
+    // Retificado também é versão aprovada (CT-19).
+    return ["Aprovado", "Retificado"].includes(str(r?.state))
       ? "Concluído"
       : str(r?.state) || "Em análise";
   const review = obj(t.review);

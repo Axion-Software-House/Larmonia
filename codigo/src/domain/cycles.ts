@@ -13,6 +13,11 @@
 import { people, journeyLabel } from "@/data/catalog";
 import pedagogy from "@/data/pedagogy.json";
 import { taskStatus } from "./closure";
+import {
+  isFrozenReport,
+  pendingRectification,
+  reportStateLabel,
+} from "./report-rectification";
 import { isTestRecord } from "./people";
 import { list, obj, str, versions, type RecordData } from "./records";
 import type { Person, PortalState } from "./models";
@@ -120,33 +125,42 @@ export const reportCyclesOf = (state: PortalState, pid: string) =>
       list(c.tasks).some((t) => str(t.pid) === pid),
   );
 
-/** Situação do relatório na fila da C-07, com a entrega separada da aprovação. */
+/**
+ * Situação do relatório na fila da C-07, com os nomes institucionais da P-R7
+ * (E2 v1.3 §3) e a entrega à família separada do estado (CT-19).
+ */
 export function reportStatus(r: RecordData | undefined) {
-  if (!r || !Object.keys(r).length) return "Sem relatório enviado";
-  const state = str(r.state);
-  if (state !== "Aprovado") return state || "Em análise";
+  if (!r || !Object.keys(r).length) return "Em elaboração";
+  const label = reportStateLabel(r);
+  if (pendingRectification(r)) return label + " · retificação solicitada";
+  if (!isFrozenReport(r)) return label;
   const last = list(r.deliveries)
     .filter((d) => d.version === r.version)
     .at(-1);
-  if (str(last?.result) === "Entregue") return "Entregue";
+  if (str(last?.result) === "Entregue") return label + " · entregue";
   if (str(last?.result) === "Falha na entrega")
-    return "Aprovado · falha na entrega";
-  return "Aprovado · aguarda entrega";
+    return label + " · falha na entrega";
+  return label + " · aguarda entrega";
 }
 export const STATUS_TABS = [
   ["Todos", "Todos"],
-  ["Em análise", "Aguardando revisão"],
-  ["Devolvido para ajuste", "Devolvidos"],
+  ["Em revisão", "Aguardando revisão"],
+  ["Ajustes solicitados", "Ajustes solicitados"],
   ["Aprovado", "Aprovados"],
+  ["Em retificação", "Retificação"],
+  ["Retificado", "Retificados"],
   ["Entregue", "Entregues"],
 ] as const;
 export const statusMatches = (status: string, tab: string) =>
   tab === "Todos" ||
-  (tab === "Aprovado"
-    ? status.startsWith("Aprovado")
-    : tab === "Entregue"
-      ? status === "Entregue"
-      : status === tab);
+  (tab === "Entregue"
+    ? status.endsWith("· entregue")
+    : tab === "Em retificação"
+      ? status.startsWith("Em retificação") ||
+        status.endsWith("retificação solicitada")
+      : tab === "Aprovado" || tab === "Retificado"
+        ? status.startsWith(tab)
+        : status === tab);
 
 /** Versões do relatório, da mais recente para a mais antiga (histórico). */
 export const reportVersions = (r: unknown) => versions(r);
