@@ -137,7 +137,8 @@ export function RecordForm({
         d.save({ ...d.value, [f.name]: e.target.value });
       },
     };
-    if (variant === "stitch" && f.display === "checks" && f.options) {
+    // Marcações múltiplas: opt-in por campo, em qualquer variante.
+    if (f.display === "checks" && f.options) {
       const picked = (d.value[f.name] || "")
         .split(",")
         .map((x) => x.trim())

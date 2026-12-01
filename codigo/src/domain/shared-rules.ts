@@ -12,9 +12,11 @@
  * do servidor na Fase 1.
  */
 import type { PortalState } from "./models.ts";
+import { answerAvailability } from "./encounter-flow.ts";
 import {
   approved,
   assertVersion,
+  author,
   event,
   list,
   patchApproved,
@@ -25,13 +27,18 @@ import {
 
 type Values = Record<string, string>;
 
-/* ESC-15 · Disponibilidade do professor para uma oferta (P-01 e P-07). */
+/*
+ * ESC-15 · Disponibilidade do professor para um Encontro (P-01 e P-07).
+ * CT-03 (v1.6): resposta por professor e por data; depois da confirmação,
+ * vira sinalização (src/domain/encounter-flow.ts). Autoria do protótipo.
+ */
 export function setAvailability(
   s: PortalState,
   offerId: string,
   value: string,
+  teacher = author,
 ): PortalState {
-  return { ...s, availability: { ...s.availability, [offerId]: value } };
+  return answerAvailability(s, offerId, teacher, value);
 }
 
 /* ESC-04 · Envio de nova versão do relatório semestral pelo professor (P-09). */
