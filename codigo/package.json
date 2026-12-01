@@ -25,6 +25,7 @@
     "@fontsource/material-symbols-outlined": "^5.3.7",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "better-auth": "1.7.29",
     "lucide-react": "^0.577.0",
     "next": "16.3.5",
     "pg": "8.23.1",
