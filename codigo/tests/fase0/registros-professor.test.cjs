@@ -26,6 +26,20 @@ test("ESC-01 · P-04 cria registro de aula versionado, com autoria e participaç
   assert.ok(s1.events.some((e) => e.title === "Registro de aula salvo"), "evento de atividade");
 });
 
+test("CT-09 (VT-15) · P-04 com Singular ativo grava a natureza Atendimento Singular e o nível registrado", () => {
+  const h = createHarness();
+  const o = h.fixture.occurrences.find((x) => x.id === "a1");
+  h.state.professor.singular["helena-v"] = { ...h.state.professor.singular["helena-v"], active: true, level: "Nível 3 — Atendimento especializado" };
+  h.render("P-04", "helena-v", "a1");
+  const f = h.form("lesson:a1");
+  assert.ok(f.fields.some((x) => x.name === "singular-helena-v"), "campo da natureza");
+  assert.ok(f.fields.some((x) => x.name === "level-helena-v"), "campo do nível registrado na C-11");
+  const s1 = f.onSave(h.state, { focus: "F", work: "W", ...presence(o) });
+  const m = s1.lessons.find((x) => x.occurrence === "a1").members.find((x) => x.id === "helena-v");
+  assert.equal(m.nature, "Atendimento Singular");
+  assert.equal(m.supportLevel, "Nível 3 — Atendimento especializado");
+});
+
 test("ESC-01 · P-04 recusa participação não informada e versão desatualizada", () => {
   const h = createHarness();
   const o = h.fixture.occurrences.find((x) => x.id === "a1");

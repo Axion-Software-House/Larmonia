@@ -149,9 +149,11 @@ function useTimeline(p: Person): TimelineEvent[] {
         type: "Aulas",
         tag: sub
           ? "Aula de substituição"
-          : o?.kind === "Individual" || !group
-            ? "Aula individual"
-            : "Aula em " + (o?.kind || "grupo").toLowerCase(),
+          : m?.nature === "Atendimento Singular"
+            ? "Atendimento Singular"
+            : o?.kind === "Individual" || !group
+              ? "Aula individual"
+              : "Aula em " + (o?.kind || "grupo").toLowerCase(),
         tone: sub ? "amber" : "blue",
         date: l.date,
         when: o ? weekday(o.date) + " · " + o.time : undefined,
@@ -184,6 +186,15 @@ function useTimeline(p: Person): TimelineEvent[] {
                 <dt>Participação</dt>
                 <dd>{m?.presence || "Não informada"}</dd>
               </div>
+              {m?.nature && (
+                <div>
+                  <dt>Natureza</dt>
+                  <dd>
+                    {m.nature}
+                    {m.supportLevel ? " · " + m.supportLevel : ""}
+                  </dd>
+                </div>
+              )}
               {present && (
                 <div>
                   <dt>Observação individual</dt>

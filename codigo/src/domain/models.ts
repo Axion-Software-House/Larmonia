@@ -148,7 +148,15 @@ export interface Lesson {
   evidence: string;
   next: string;
   support?: string;
-  members: { id: string; presence: string; note: string }[];
+  members: {
+    id: string;
+    presence: string;
+    note: string;
+    /** CT-09: "Atendimento Singular" quando havia acompanhamento ativo. */
+    nature?: string;
+    /** Nível de suporte registrado na C-11 no momento da aula. */
+    supportLevel?: string;
+  }[];
   [key: string]: unknown;
 }
 export interface Moment {

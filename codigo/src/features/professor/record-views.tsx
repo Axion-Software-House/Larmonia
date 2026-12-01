@@ -91,7 +91,7 @@ export function LessonRecordView({
   // Mesmos campos e nomes; muda só o agrupamento visual e as ajudas.
   const shown: FormField[] = fields
     .map((f): FormField => {
-      const member = f.name.replace(/^(presence|note)-/, "");
+      const member = f.name.replace(/^(presence|note|singular|level)-/, "");
       const memberName = collective ? personById(member)?.name : undefined;
       if (f.name === "realized")
         return {
@@ -124,6 +124,22 @@ export function LessonRecordView({
           group: "leitura",
           subgroup: memberName,
           display: "choices",
+        };
+      if (f.name.startsWith("singular-"))
+        return {
+          ...f,
+          group: "leitura",
+          subgroup: memberName,
+          display: "choices",
+          help: "Jornada com acompanhamento Singular ativo (C-11). O registro fica identificado como Atendimento Singular.",
+        };
+      if (f.name.startsWith("level-"))
+        return {
+          ...f,
+          group: "leitura",
+          subgroup: memberName,
+          display: "choices",
+          help: "Nível registrado pela Coordenação na C-11. Para mudar o nível, fale com a Coordenação.",
         };
       if (f.name.startsWith("note-"))
         return {
