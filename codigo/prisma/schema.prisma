@@ -118,6 +118,6 @@ model Auditoria {
   categoria    String
   referencias  Json     @default("{}")
 
-  @@index([entidade, entidadeId])
+  @@index([entidade, entidadeId], map: "auditoria_entidade_idx")
   @@map("auditoria")
 }
