@@ -74,6 +74,7 @@ import {
 } from "@/components/molecules/pertinence-choice";
 import { SPONTANEOUS_LABEL, actOf, natureLine } from "@/domain/act-nature";
 import type { Purpose } from "@/domain/support";
+import { shownAuthor } from "@/domain/direction-signature";
 
 const TZ = "America/Fortaleza";
 const months = [
@@ -471,7 +472,7 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
                       </span>
                     )}
                   </p>
-                  <p className="ls-history-author">{l.author}</p>
+                  <p className="ls-history-author">{shownAuthor(l)}</p>
                   {/* B2.6: natureza e competência do ato (DI-01), sem inferência. */}
                   <p className="ls-history-nature">{natureLine(actOf(r, l))}</p>
                   {l.kind === "teacher-return" && (
