@@ -154,7 +154,10 @@ export function impedimentError(
     return "E-VAL · Indique a forma do registro.";
   if (!(DIRECTORS as readonly string[]).includes(author))
     return "E-PERM · O impedimento é registrado por integrante da Direção ou pela própria pessoa, com autoria individual.";
-  if (v.form === SELF_DECLARED && (v.impeded.length !== 1 || v.impeded[0] !== author))
+  if (
+    v.form === SELF_DECLARED &&
+    (v.impeded.length !== 1 || v.impeded[0] !== author)
+  )
     return "E-VAL · Na autodeclaração, a pessoa impedida é quem registra.";
   const already = impededDirectors(state, v.subject);
   if (v.impeded.every((p) => already.includes(p as never)))
@@ -191,7 +194,14 @@ export function registerImpediment(
       ...store(state),
       [key]: record,
       audit: [
-        { id: uid(), key, at: record.at, author, before: current, after: record },
+        {
+          id: uid(),
+          key,
+          at: record.at,
+          author,
+          before: current,
+          after: record,
+        },
         ...list(store(state).audit),
       ],
     },

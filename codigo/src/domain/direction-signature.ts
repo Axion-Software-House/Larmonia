@@ -42,6 +42,8 @@ export const signatureFields = (choice: unknown, author: string) => ({
  * Autoria exibida fora da Direção: a assinatura registrada, quando a entrada
  * tem a opção do GOV-06; senão, a autoria gravada (sem presumir nada).
  */
-export const shownAuthor = (l: Pick<LogEntry, "author"> & {
-  signature?: unknown;
-}) => (typeof l.signature === "string" && l.signature) || l.author;
+export const shownAuthor = (
+  l: Pick<LogEntry, "author"> & {
+    signature?: unknown;
+  },
+) => (typeof l.signature === "string" && l.signature) || l.author;

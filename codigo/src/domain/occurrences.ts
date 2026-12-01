@@ -109,8 +109,7 @@ export function occurrenceError(v: Partial<OccurrenceInput>): string {
   if (!str(v.Data)) return "E-VAL · Informe a data da ocorrência.";
   if (!str(v["Descrição objetiva"]).trim())
     return "E-VAL · Escreva a descrição objetiva.";
-  if (!str(v.Providências).trim())
-    return "E-VAL · Registre as providências.";
+  if (!str(v.Providências).trim()) return "E-VAL · Registre as providências.";
   if (!str(v.Responsável).trim()) return "E-VAL · Informe o responsável.";
   if (
     !(OCCURRENCE_STATES as readonly string[]).includes(

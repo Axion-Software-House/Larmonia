@@ -55,9 +55,7 @@ export const lastReturn = (s: Support) => returns(s).at(-1);
  * pendente, sem apagar o histórico.
  */
 export const isPendingAttribution = (s: Support) =>
-  !closed(s) &&
-  !s.responsible &&
-  lastReturn(s)?.result === PENDING_ATTRIBUTION;
+  !closed(s) && !s.responsible && lastReturn(s)?.result === PENDING_ATTRIBUTION;
 
 export const pendingAttribution = (state: PortalState) =>
   state.supports.filter(isPendingAttribution);
@@ -77,7 +75,9 @@ export function returnOnAttributionEnd(
   },
 ): PortalState {
   if (!input.coordinator.trim() || !input.nucleus)
-    throw Error("E-VAL · Informe o coordenador e o núcleo da atribuição encerrada.");
+    throw Error(
+      "E-VAL · Informe o coordenador e o núcleo da atribuição encerrada.",
+    );
   const others = input.coordinatorsInForce.filter(
     (c) => c && c !== input.coordinator,
   );
