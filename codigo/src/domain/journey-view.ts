@@ -13,9 +13,10 @@
  *   Nível 3 há um só titular, depois da troca pela C-14 (SIN-F): titular e
  *   especializado não são exibidos separadamente.
  * - Orientação geral (ESC-37) só para destinos nos núcleos do coordenador
- *   (GOV-03). Nega por padrão.
+ *   (GOV-03). Nega por padrão. Os núcleos vêm de quem atua (no protótipo, a
+ *   conta de demonstração da Coordenação; no servidor, `nucleosVigentes`).
  */
-import { NUCLEI, nucleusOfJourney } from "./encounter-flow.ts";
+import { nucleusOfJourney } from "./encounter-flow.ts";
 import { isLevelThree } from "./singular-level3.ts";
 
 /** Rótulo único do responsável da matrícula (PDV-03 atualizada). */
@@ -57,7 +58,6 @@ interface SingularRoles {
 }
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-
 /**
  * Função docente exibida no acompanhamento Singular. No Nível 3, só o titular
  * atual da Jornada (a troca é formalizada pela C-14); o especialista
@@ -90,14 +90,6 @@ export function singularRoles(
     ...(teacher ? [teacher] : []),
   ];
 }
-
-/**
- * Núcleos da coordenação de demonstração. O protótipo não tem sessão (F1.3)
- * nem atribuição registrada: a coordenação de demonstração atua nos três
- * núcleos. No servidor, a fonte é a atribuição vigente
- * (`server/servicos/escopo-nucleos.ts`, `nucleosVigentes`).
- */
-export const DEMO_COORDINATION_NUCLEI: readonly string[] = NUCLEI;
 
 /**
  * A Jornada (ou o destino de uma orientação geral, ESC-37) está nos núcleos

@@ -6,7 +6,7 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { Collection } from "@/components/organisms/collection";
 import { TeachersView } from "./teachers-view";
 import { StudentsView } from "./students-view";
-import { JourneyFullView } from "./journey-full-view";
+import { JourneyFullView, useActingNuclei } from "./journey-full-view";
 import { CyclesView, Complement } from "./cycles-view";
 import { ReportsView } from "./reports-view";
 import { LevelingsView } from "./levelings-view";
@@ -23,11 +23,7 @@ import { Section, Disclosure, Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { str, versions, today, stamp, assertVersion } from "@/domain/records";
 import { guidanceLabel, nucleusOf } from "@/domain/guidance";
-import {
-  DEMO_COORDINATION_NUCLEI,
-  OUT_OF_SCOPE,
-  inCoordinationScope,
-} from "@/domain/journey-view";
+import { OUT_OF_SCOPE, inCoordinationScope } from "@/domain/journey-view";
 export function Management({
   screen,
   personId,
@@ -76,6 +72,7 @@ function GuidanceAndMural({ personId }: { personId: string }) {
   const { state } = usePortal();
   const { author, direction } = useActingAuthor();
   const origin = direction ? "direcao" : "coordenacao";
+  const nuclei = useActingNuclei();
   const guidanceCount = Object.keys(state.professor.guidance).length;
   const muralCount = publications(state).length;
   return (
@@ -172,7 +169,7 @@ function GuidanceAndMural({ personId }: { personId: string }) {
                         group,
                       ].join("|");
                 // ESC-37 · destino só nos núcleos do coordenador (GOV-03).
-                if (!inCoordinationScope(DEMO_COORDINATION_NUCLEI, v.nucleus))
+                if (!inCoordinationScope(nuclei, v.nucleus))
                   throw Error(OUT_OF_SCOPE);
                 const old = s.professor.guidance[key];
                 assertVersion(old, state.professor.guidance[key]);

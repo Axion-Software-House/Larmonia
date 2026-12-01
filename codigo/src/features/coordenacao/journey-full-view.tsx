@@ -44,8 +44,12 @@ import {
   shortDay,
   teacherHistory,
 } from "@/domain/people";
+import { NUCLEI } from "@/domain/encounter-flow";
 import {
-  DEMO_COORDINATION_NUCLEI,
+  COORDINATION_ACCOUNTS,
+  DEMO_COORDINATION_ACCOUNT,
+} from "@/data/coordination-accounts";
+import {
   FINANCIAL_GUARDIAN,
   ROLE_TITULAR,
   formationNucleus,
@@ -81,6 +85,21 @@ const actions = [
   ["C-14", "Substituição ou transição", "swap_horiz"],
 ] as const;
 
+/**
+ * Núcleos de quem atua (demonstração, sem sessão): a Direção tem visão
+ * consolidada (GOV-03); a Coordenação, os núcleos da conta de demonstração
+ * em uso (`data/coordination-accounts.ts`, a mesma da fila da C-02). No
+ * servidor, a atribuição vigente registrada (`nucleosVigentes`).
+ */
+export function useActingNuclei(): readonly string[] {
+  const { direction } = useActingAuthor();
+  if (direction) return NUCLEI;
+  return (
+    COORDINATION_ACCOUNTS.find((a) => a.id === DEMO_COORDINATION_ACCOUNT)
+      ?.nuclei || []
+  );
+}
+
 export function JourneyFullView({ personId }: { personId: string }) {
   const { state } = usePortal();
   const { direction } = useActingAuthor();
@@ -89,7 +108,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
   const p = personById(personId) || people[0];
   const teacher = currentTeacher(state, p);
   const nucleus = formationNucleus(p.nucleus);
-  const inScope = inCoordinationScope(DEMO_COORDINATION_NUCLEI, p.nucleus);
+  const inScope = inCoordinationScope(useActingNuclei(), p.nucleus);
   const moment = registeredMoment(state, p.id);
   const history = teacherHistory(state, p);
   const open = followUps(state, p);
