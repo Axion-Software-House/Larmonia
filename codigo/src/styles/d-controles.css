@@ -1,0 +1,106 @@
+/*
+ * Controles das decisões recentes nas telas D (VIS v1.6: VT-16 e VT-19).
+ * Só acrescenta estilos escopados em `.dc-*`; reutiliza as primitivas das
+ * telas D aprovadas (`.dg-card`, `.dg-timeline`, `.di-status`, `.da-secondary`)
+ * sem alterá-las. Somente tokens do DS-LARMONIA.
+ */
+
+/* Aviso dos fluxos sensíveis (E8 C-01). */
+.dc-legal {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--ds-radius);
+  background: var(--tertiary-fixed);
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-body-sm);
+}
+.dc-legal .ds-icon {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+/* Situação da decisão diante dos impedimentos (CT-15). */
+.dc-tone--pending {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+.dc-tone--impeded {
+  background: var(--tertiary-fixed);
+  color: var(--on-tertiary-fixed-variant);
+}
+
+/* Ação de mérito indisponível à diretora impedida. */
+.dc-unavailable {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius);
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+.dc-unavailable .ds-icon {
+  flex: none;
+  color: var(--error);
+}
+.dc-unavailable strong {
+  display: block;
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.dc-unavailable p {
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+
+/* Botões de abertura dos formulários (HOI, impedimento). */
+.dc-impediment > .da-secondary,
+.dc-occurrences > .da-secondary,
+.dc-occurrences li .da-secondary {
+  align-self: flex-start;
+}
+
+/* VT-19 · eventos do Singular e da C-03 na D-04. */
+.dc-central {
+  margin-top: var(--space-5);
+}
+.dc-events {
+  max-height: 32rem;
+  overflow-y: auto;
+}
+.dc-origin-link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: flex-start;
+  color: var(--primary);
+  font: var(--type-label-md);
+  text-decoration: none;
+}
+.dc-origin-link:hover {
+  text-decoration: underline;
+}
+.dc-origin-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-xs);
+}
+
+/* VC-15 · GOV-06 (reusa a escolha visível da finalidade da orientação). */
+.dc-identify {
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 850px) {
+  .dc-events {
+    max-height: none;
+  }
+  .dc-unavailable {
+    padding: var(--space-3);
+  }
+}
