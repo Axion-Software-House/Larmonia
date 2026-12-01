@@ -6,14 +6,19 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createHarness } = require("./harness.cjs");
 
+// CT-02/CT-16 (v1.6): a oferta nasce Proposta; o núcleo confirma e a
+// publicação vale para os confirmados. helena-v é da Formação Musical 7+.
 function newOffer(h, extra = {}) {
   const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
+  const flow = h.load("src/domain/encounter-flow.ts");
   h.renderComponent(OfferCreateForm, {});
   const f = h.form("offer-create");
-  return f.onSave(h.state, {
+  let s = f.onSave(h.state, {
     title: "Encontro de cordas", type: "Encontro Musical", objective: "Tocar em grupo", audience: "Violino",
-    access: "Incluído", conditions: "Matrícula ativa", date: "2026-09-10", time: "10:00", capacity: "1", group: "Turma A", ...extra,
+    nuclei: "Formação Musical 7+", access: "Incluída", conditions: "Matrícula ativa", date: "2026-09-10", time: "10:00", capacity: "1", group: "Turma A", ...extra,
   });
+  s = flow.respondNucleus(s, s.coordination.offers.at(-1), { nucleus: "Formação Musical 7+", answer: "Confirmado" }, "Coordenação");
+  return flow.publishOffer(s, s.coordination.offers.at(-1), "Coordenação");
 }
 const decisionForm = (h, i, props = {}) => {
   const { ExperienceDecisionForm } = h.load("src/features/professor/experiences.tsx");
@@ -26,17 +31,21 @@ test("ESC-31 · C-13 criação de oferta: tipo, condição de acesso do Encontro
   const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
   h.renderComponent(OfferCreateForm, {});
   const f = h.form("offer-create");
-  const base = { title: "T", type: "Encontro Musical", objective: "o", audience: "a", access: "Incluído", conditions: "c", date: "2026-09-10", time: "10:00", capacity: "2", group: "g" };
+  const base = { title: "T", type: "Encontro Musical", objective: "o", audience: "a", nuclei: "KIDS, Formação Musical 7+", access: "Incluída", conditions: "c", date: "2026-09-10", time: "10:00", capacity: "2", group: "g" };
   assert.throws(() => f.onSave(h.state, { ...base, type: "Recital" }), /Encontro Musical ou Sessão/);
+  assert.throws(() => f.onSave(h.state, { ...base, nuclei: "" }), /núcleo/, "CT-02: ao menos um núcleo");
   assert.throws(() => f.onSave(h.state, { ...base, access: "Selecione a condição" }), /condição de acesso/);
+  assert.throws(() => f.onSave(h.state, { ...base, access: "Pagamento" }), /condição de acesso/, "D6: sem condição financeira");
   assert.throws(() => f.onSave(h.state, { ...base, capacity: "0" }), /inteiro positivo/);
   const s1 = f.onSave(h.state, base);
   const o = s1.coordination.offers.at(-1);
-  assert.equal(o.state, "Aberta");
+  assert.equal(o.state, "Proposta", "CT-02: a oferta nasce proposta");
+  assert.equal(o.nuclei, "KIDS, Formação Musical 7+");
   assert.ok(o.id && o.author);
   assert.throws(() => f.onSave(s1, base), /Já existe oferta/);
-  const s2 = f.onSave(h.state, { ...base, type: "Sessão Musical", access: "Incluído" });
-  assert.equal(s2.coordination.offers.at(-1).access, "", "Sessão não guarda condição de acesso");
+  // CT-02 (v1.6): Encontros e Sessões registram a condição de participação D6.
+  const s2 = f.onSave(h.state, { ...base, type: "Sessão Musical", access: "Inscrição específica" });
+  assert.equal(s2.coordination.offers.at(-1).access, "Inscrição específica");
 });
 
 test("ESC-14 · P-07 indicação: obrigatórios, sem presumir aptidão, sem duplicidade", () => {
@@ -136,4 +145,48 @@ test("ESC-15 · disponibilidade do professor para oferta: mesma regra nos dois c
   assert.equal(s1.availability[offer.id], "Disponível");
   const s2 = rules.setAvailability(s1, offer.id, "Indisponível");
   assert.equal(s2.availability[offer.id], "Indisponível");
+});
+
+test("CT-02 e CT-16 · núcleos: um por resposta; publicação só para os confirmados", () => {
+  const h = createHarness();
+  const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
+  const flow = h.load("src/domain/encounter-flow.ts");
+  h.renderComponent(OfferCreateForm, {});
+  let s = h.form("offer-create").onSave(h.state, { title: "Conjunto", type: "Encontro Musical", objective: "o", audience: "a", nuclei: "KIDS, Base Musical, Formação Musical 7+", access: "Incluída", conditions: "c", date: "2026-09-20", time: "10:00", capacity: "4", group: "g" });
+  const at = () => s.coordination.offers.at(-1);
+  assert.throws(() => flow.publishOffer(s, at(), "C"), /Nenhum núcleo confirmou/);
+  s = flow.respondNucleus(s, at(), { nucleus: "Base Musical", answer: "Confirmado" }, "C");
+  assert.throws(() => flow.respondNucleus(s, at(), { nucleus: "Base Musical", answer: "Recusou" }, "C"), /já respondeu/);
+  s = flow.respondNucleus(s, at(), { nucleus: "KIDS", answer: "Recusou" }, "C");
+  assert.equal(flow.offerPhase(at()), "Aguardando confirmação dos núcleos");
+  s = flow.publishOffer(s, at(), "C");
+  assert.equal(at().state, "Aberta");
+  assert.equal(at().publishedNuclei, "Base Musical", "recusa e falta de resposta não entram");
+  assert.ok(flow.reachesNucleus(at(), "Base Musical"));
+  assert.ok(!flow.reachesNucleus(at(), "Formação Musical"), "núcleo pendente não recebe");
+  s = flow.respondNucleus(s, at(), { nucleus: "Formação Musical 7+", answer: "Confirmado" }, "C");
+  assert.ok(!flow.reachesNucleus(at(), "Formação Musical"), "confirmação tardia só entra por nova publicação");
+  s = flow.publishOffer(s, at(), "C");
+  assert.ok(flow.reachesNucleus(at(), "Formação Musical"));
+});
+
+test("CT-03, CT-05 e CT-17 · disponibilidade não é confirmação; sinalização não cancela", () => {
+  const h = createHarness();
+  const flow = h.load("src/domain/encounter-flow.ts");
+  const T = "Prof(a) Marina Alves";
+  let s = flow.answerAvailability(h.state, "encontro-set", T, "Indisponível");
+  assert.throws(() => flow.confirmParticipation(s, "encontro-set", T, "C"), /Posso participar/);
+  s = flow.answerAvailability(s, "encontro-set", T, "Disponível");
+  assert.equal(flow.staffStatus(flow.staffRecord(s, "encontro-set", T)), "Disponibilidade informada: Posso participar");
+  s = flow.confirmParticipation(s, "encontro-set", T, "Coordenação");
+  assert.equal(flow.staffStatus(flow.staffRecord(s, "encontro-set", T)), "Participação confirmada");
+  assert.throws(() => flow.confirmParticipation(s, "encontro-set", T, "C"), /já está confirmada/);
+  s = flow.answerAvailability(s, "encontro-set", T, "Indisponível");
+  const r = flow.staffRecord(s, "encontro-set", T);
+  assert.equal(r.confirmation, "Confirmada", "a sinalização não cancela");
+  assert.ok(r.signal);
+  assert.throws(() => flow.decideSignal(s, "encontro-set", T, { decision: "Cancelar", note: " " }, "C"), /justificativa/);
+  s = flow.decideSignal(s, "encontro-set", T, { decision: "Cancelar", note: "Indisponível na data" }, "Coordenação");
+  assert.equal(flow.staffStatus(flow.staffRecord(s, "encontro-set", T)), "Confirmação cancelada");
+  assert.ok(flow.staffResponses(s, "encontro-set").every((x) => x.teacher), "resposta com professor identificado");
 });
