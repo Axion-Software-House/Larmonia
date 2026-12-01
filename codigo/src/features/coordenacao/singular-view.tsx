@@ -45,6 +45,23 @@ import {
   teacherReturns,
 } from "@/domain/singular";
 import type { Person, Singular } from "@/domain/models";
+import {
+  EXCERPT_FIELDS,
+  MSG as COUNCIL_MSG,
+  closeCouncil,
+  contributeCouncil,
+  contributionVersions,
+  councilExcerpt,
+  councilsOf,
+  openCouncil,
+  reviseContribution,
+  type Council,
+} from "@/domain/singular-council";
+import {
+  SINGULAR_NATURE,
+  levelThreeTrack,
+  singularLessons,
+} from "@/domain/singular-level3";
 import { openLinked, orientSingular, type Purpose } from "@/domain/support";
 import { actOf, natureLine, singularDecisionAct } from "@/domain/act-nature";
 import {
@@ -658,6 +675,9 @@ function SingularDetail({ p }: { p: Person }) {
                 </PortalLink>
               </p>
             </Block>
+
+            <LevelThreeBlock p={p} />
+            <CouncilBlock p={p} />
           </>
         )}
       </div>
@@ -780,6 +800,405 @@ function SingularDetail({ p }: { p: Person }) {
   );
 }
 
+/**
+ * VT-11 · Efeitos do Nível 3 (CT-10, CT-09): a C-11 acompanha o caso depois
+ * da troca pela C-14. Só leitura; sem tela nova e sem vínculo do
+ * especializado (VC-07 retirado). Depois da troca, um só titular.
+ */
+function LevelThreeBlock({ p }: { p: Person }) {
+  const { state } = usePortal();
+  const track = levelThreeTrack(state, p);
+  const lessons = singularLessons(state, p.id);
+  if (!track && !lessons.length) return null;
+  const steps = track
+    ? [
+        {
+          label: "Nível 3 registrado na C-11",
+          detail:
+            dateLabel(track.levelAt) +
+            ". O registro do nível não troca o titular.",
+          done: true,
+        },
+        {
+          label: "Troca efetiva pela C-14",
+          detail: track.swap
+            ? `${track.swap.from} → ${track.swap.teacher}, desde ${dateLabel(track.swap.start)}.`
+            : track.scheduled
+              ? `Programada: ${track.scheduled.teacher} a partir de ${dateLabel(track.scheduled.start)}.`
+              : "Ainda não registrada. A troca só ocorre pelo ato da Coordenação na C-14.",
+          done: !!track.swap,
+        },
+        {
+          label: "Novo titular registra na P-04",
+          detail: track.newTitularRecords.length
+            ? `${track.newTitularRecords.length} ${track.newTitularRecords.length === 1 ? "registro" : "registros"} com a natureza "${SINGULAR_NATURE}".`
+            : "Sem registro do novo titular até agora.",
+          done: track.newTitularRecords.length > 0,
+        },
+        {
+          label: "A C-11 acompanha o caso",
+          detail: track.active
+            ? "Acompanhamento em andamento nesta tela."
+            : "Acompanhamento encerrado; histórico preservado.",
+          done: track.active,
+        },
+      ]
+    : [];
+  return (
+    <Block
+      id="lg-level3"
+      title={
+        track
+          ? "Nível 3 · troca pela C-14 e acompanhamento"
+          : "Registros de Atendimento Singular"
+      }
+      icon="swap_horiz"
+    >
+      {track && (
+        <>
+          <ol className="lg-track" aria-label="Sequência do Nível 3">
+            {steps.map((st) => (
+              <li key={st.label} className={st.done ? "is-done" : "is-pending"}>
+                <Icon
+                  name={st.done ? "check_circle" : "radio_button_unchecked"}
+                  size={18}
+                />
+                <div>
+                  <p className="lg-track-label">
+                    {st.label}
+                    <span className="visually-hidden">
+                      {st.done ? " · concluído" : " · pendente"}
+                    </span>
+                  </p>
+                  <p className="lx-meta">{st.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p>
+            Professor titular atual: <strong>{track.titular}</strong>.
+            {track.swap
+              ? " Depois da troca há um só titular; os registros do titular anterior continuam com a autoria original."
+              : ""}
+          </p>
+        </>
+      )}
+      <p className="ln-box-label">
+        Registros da P-04 com a natureza &quot;{SINGULAR_NATURE}&quot;
+      </p>
+      {lessons.length ? (
+        <ol className="lg-returns">
+          {lessons.map((r) => (
+            <li key={r.id}>
+              <p>
+                <strong>
+                  {SINGULAR_NATURE}
+                  {r.supportLevel ? " · " + r.supportLevel : ""}
+                </strong>{" "}
+                · {r.author} · {dateLabel(r.date)}
+                {r.presence ? " · " + r.presence : ""}
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="lr-empty-inline">
+          Nenhum registro com essa natureza na P-04 até agora.
+        </p>
+      )}
+      {track && !track.swap && (
+        <p className="li-links">
+          <PortalLink screen="C-14" params={{ j: p.id }} className="lr-link">
+            Registrar a troca na C-14 <Icon name="north_east" size={16} />
+          </PortalLink>
+        </p>
+      )}
+    </Block>
+  );
+}
+
+/**
+ * VT-11 · Conselho Pedagógico Singular (CT-20): abrir, contribuir, síntese,
+ * encaminhamentos e encerrar. A Direção acompanha (leitura). Sem reabertura
+ * na V1.0 (CT20-R). O Conselho não altera acompanhamento, Jornada nem
+ * titularidade; o recorte não inclui C1 por padrão nem C2.
+ */
+function CouncilBlock({ p }: { p: Person }) {
+  const { state } = usePortal();
+  const { author, direction } = useActingAuthor();
+  const origin = direction ? "direcao" : "coordenacao";
+  const councils = councilsOf(state, p.id);
+  return (
+    <Block
+      id="lg-council"
+      title="Conselho Pedagógico Singular"
+      icon="groups"
+      badge={
+        <span className="lg-vis is-shared">
+          <Icon name="visibility" size={14} /> Só o recorte disponibilizado
+        </span>
+      }
+    >
+      <p className="lx-meta">
+        Discussão colaborativa entre coordenadores, com autoria e histórico.
+        Contribuições e encaminhamentos não são decisão oficial: a decisão
+        segue pela revisão do plano nesta tela ou pela troca na C-14. Encerrar
+        a discussão não encerra o acompanhamento nem altera a Jornada, o
+        professor ou a titularidade.
+      </p>
+      {councils.length ? (
+        <ol className="lg-councils">
+          {councils.map((c) => (
+            <CouncilItem
+              key={c.id}
+              c={c}
+              author={author}
+              origin={origin}
+              direction={direction}
+            />
+          ))}
+        </ol>
+      ) : (
+        <p className="lr-empty-inline">
+          Nenhuma discussão no Conselho para este acompanhamento.
+        </p>
+      )}
+      {direction ? (
+        <p className="lr-note">
+          <Icon name="visibility" size={16} />
+          A Direção acompanha o Conselho. Abrir, contribuir e encerrar cabem à
+          Coordenação.
+        </p>
+      ) : (
+        <details className="lg-council-new">
+          <summary>
+            <Icon name="add_comment" size={18} />
+            <strong>Abrir discussão no Conselho</strong>
+            <Icon name="expand_more" size={20} className="ln-chev" />
+          </summary>
+          <p className="lx-meta">
+            Quem abre é o coordenador responsável pela Jornada e passa a
+            responder pela discussão. Disponibilize só o necessário: os
+            registros internos da Coordenação e as informações restritas não
+            entram no recorte.
+          </p>
+          <RecordForm
+            id={"council-open:" + p.id}
+            submit="Conferir abertura"
+            reviewTitle="Conferir abertura da discussão"
+            fields={[
+              {
+                name: "purpose",
+                label: "Finalidade da discussão",
+                required: true,
+              },
+              {
+                name: "excerpt",
+                label: "Recorte pedagógico disponibilizado",
+                options: EXCERPT_FIELDS.map((f) => f.label),
+                display: "checks",
+                help: "Os campos vêm da versão vigente do acompanhamento, por referência.",
+              },
+            ]}
+            onSave={(s, v) =>
+              openCouncil(
+                s,
+                p.id,
+                { purpose: v.purpose, excerpt: v.excerpt },
+                author,
+                origin,
+              )
+            }
+          />
+        </details>
+      )}
+      <p className="lx-meta">
+        <Icon name="lock" size={14} /> Participantes sem o núcleo da Jornada
+        veem só o recorte disponibilizado e as contribuições; a participação
+        não dá acesso a outras telas nem registros da Jornada. Em produção, o
+        servidor aplica o recorte, os participantes autorizados e os
+        impedimentos.
+      </p>
+    </Block>
+  );
+}
+
+function CouncilItem({
+  c,
+  author,
+  origin,
+  direction,
+}: {
+  c: Council;
+  author: string;
+  origin: "coordenacao" | "direcao";
+  direction: boolean;
+}) {
+  const { state } = usePortal();
+  const excerpt = councilExcerpt(state, c);
+  const open = c.state === "Em discussão";
+  const mine = c.contributions.filter((x) => x.author === author);
+  const mineLabel = (i: number) =>
+    "Contribuição " +
+    (c.contributions.indexOf(mine[i]) + 1) +
+    " · " +
+    dateLabel(mine[i].at);
+  return (
+    <li className="lg-council" data-council={c.id}>
+      <div className="lg-council-head">
+        <span className={`lr-tag tone-${open ? "primary" : "neutral"}`}>
+          {c.state}
+        </span>
+        <h4>{c.purpose}</h4>
+      </div>
+      <p className="lx-meta">
+        Responsável pela discussão: {c.responsible} · aberta em{" "}
+        {dateLabel(c.at)} · recorte da versão {c.singularVersion} do
+        acompanhamento
+      </p>
+      <div className="lg-pairs">
+        {excerpt.map((x) => (
+          <div key={x.key}>
+            <p className="ln-box-label">{x.label}</p>
+            <p>{x.value || "Não registrado."}</p>
+          </div>
+        ))}
+      </div>
+      <p className="ln-box-label">Contribuições</p>
+      {c.contributions.length ? (
+        <ol className="ls-history lk-history">
+          {c.contributions.map((x, i) => (
+            <li key={x.id}>
+              <p className="ls-history-meta">
+                <time>{dateLabel(x.at)}</time>
+                <span>
+                  Contribuição {i + 1} · versão {x.version}
+                </span>
+              </p>
+              <p className="ls-history-author">{x.author}</p>
+              <p className="lk-decision-line">{x.text}</p>
+              {x.version > 1 && (
+                <p className="lx-meta">
+                  {contributionVersions(x).length - 1}{" "}
+                  {contributionVersions(x).length === 2
+                    ? "versão anterior preservada"
+                    : "versões anteriores preservadas"}
+                  .
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="lr-empty-inline">Sem contribuições registradas.</p>
+      )}
+      {!open && (
+        <div className="lg-council-close">
+          <p className="ln-box-label">Síntese</p>
+          <p>{str(c.synthesis)}</p>
+          <p className="ln-box-label">Encaminhamentos</p>
+          {c.referrals?.length ? (
+            <ul className="lg-strategies">
+              {c.referrals.map((r, i) => (
+                <li key={i}>
+                  <Icon name="arrow_forward" size={16} />
+                  {r}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="lr-empty-inline">Sem encaminhamentos registrados.</p>
+          )}
+          <p className="lx-meta">
+            Encerrada em {dateLabel(str(c.closedAt))} por {str(c.closedBy)}. O
+            histórico fica disponível para consulta autorizada.
+          </p>
+        </div>
+      )}
+      {open && !direction && (
+        <details className="lg-council-actions">
+          <summary>
+            <Icon name="forum" size={18} />
+            <strong>Contribuir ou encerrar</strong>
+            <Icon name="expand_more" size={20} className="ln-chev" />
+          </summary>
+          <RecordForm
+            key={"c" + c.version}
+            id={"council-contribute:" + c.id + ":" + c.version}
+            submit="Conferir contribuição"
+            reviewTitle="Conferir contribuição ao Conselho"
+            fields={[{ name: "text", label: "Contribuição", required: true }]}
+            onSave={(s, v) => contributeCouncil(s, c.id, v.text, author, origin)}
+          />
+          {mine.length > 0 && (
+            <RecordForm
+              key={"r" + c.version}
+              id={"council-revise:" + c.id + ":" + c.version}
+              submit="Conferir nova versão"
+              reviewTitle="Conferir nova versão da contribuição"
+              initial={{ which: mineLabel(mine.length - 1) }}
+              fields={[
+                {
+                  name: "which",
+                  label: "Contribuição a alterar (sua autoria)",
+                  options: mine.map((_, i) => mineLabel(i)),
+                },
+                {
+                  name: "text",
+                  label: "Novo texto · a versão anterior é preservada",
+                  required: true,
+                },
+              ]}
+              onSave={(s, v) => {
+                const i = mine.findIndex((_, n) => mineLabel(n) === v.which);
+                if (i < 0) throw Error(COUNCIL_MSG.notAuthor);
+                return reviseContribution(
+                  s,
+                  c.id,
+                  mine[i],
+                  v.text,
+                  author,
+                  origin,
+                );
+              }}
+            />
+          )}
+          {author === c.responsible ? (
+            <RecordForm
+              key={"e" + c.version}
+              id={"council-close:" + c.id + ":" + c.version}
+              submit="Conferir encerramento"
+              reviewTitle="Conferir síntese e encerramento"
+              fields={[
+                { name: "synthesis", label: "Síntese objetiva", required: true },
+                {
+                  name: "referrals",
+                  label: "Encaminhamentos · um por linha",
+                  help: "Encaminhamento não é decisão oficial: segue o procedimento próprio (revisão do plano na C-11 ou troca na C-14).",
+                },
+              ]}
+              onSave={(s, v) =>
+                closeCouncil(
+                  s,
+                  c,
+                  { synthesis: v.synthesis, referrals: v.referrals },
+                  author,
+                  origin,
+                )
+              }
+            />
+          ) : (
+            <p className="lr-note">
+              <Icon name="lock" size={16} />
+              {COUNCIL_MSG.notResponsible} Responsável: {c.responsible}.
+            </p>
+          )}
+        </details>
+      )}
+    </li>
+  );
+}
+
 /** Rótulos da C-11 para as decisões existentes (mesmos valores gravados). */
 const DECISIONS: Record<string, string> = {
   "Manter acompanhamento": "Atualizar plano",
@@ -851,7 +1270,7 @@ function SingularForm({ personId }: { personId: string }) {
           name: "specialist",
           label: "Professor especialista do Singular",
           type: "text",
-          help: "No nível 3, assume a condução direta. Registre sua formação ou experiência na síntese da decisão.",
+          help: "No Nível 3, a condução passa ao novo titular só pela troca na C-14: registrar o nível não troca o titular. Registre sua formação ou experiência na síntese da decisão.",
         },
         {
           name: "jointDecision",
