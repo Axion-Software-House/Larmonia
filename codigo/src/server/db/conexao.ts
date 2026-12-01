@@ -22,10 +22,25 @@ export interface Executor {
 
 let pool: pg.Pool | undefined;
 
+/**
+ * Tamanho do pool. Neutro quanto ao provedor: no contêiner local o padrão
+ * (5) basta; num banco gerenciado com pooler (ex.: Supabase/Supavisor, modo
+ * transação) usa-se um valor pequeno por instância. SSL vai na própria URL
+ * (`sslmode`, `sslrootcert`), sem código específico de provedor.
+ * Ver docs/COMPATIBILIDADE-BANCO-GERENCIADO.md.
+ */
+export function tamanhoPool(valor = process.env.LARMONIA_DB_POOL_MAX): number {
+  if (valor === undefined || valor === "") return 5;
+  const n = Number(valor);
+  if (!Number.isInteger(n) || n < 1 || n > 50)
+    throw erro("E-TMP", "LARMONIA_DB_POOL_MAX deve ser inteiro de 1 a 50.");
+  return n;
+}
+
 /** Pool da aplicação, com o papel `larmonia_app` (DATABASE_URL). */
 export function poolAplicacao(url = process.env.DATABASE_URL): pg.Pool {
   if (!url) throw erro("E-TMP", "Banco não configurado.");
-  if (!pool) pool = new pg.Pool({ connectionString: url, max: 5 });
+  if (!pool) pool = new pg.Pool({ connectionString: url, max: tamanhoPool() });
   return pool;
 }
 
