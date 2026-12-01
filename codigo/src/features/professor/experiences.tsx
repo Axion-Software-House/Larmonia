@@ -1,4 +1,5 @@
 "use client";
+import { isEditionClosed } from "@/domain/recital-editions";
 import { isProposal, reachesNucleus } from "@/domain/encounter-flow";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -492,6 +493,9 @@ export function PerformanceForm({ p }: { p: RecordData }) {
           "Realizada"
         )
           throw Error("A realização já está registrada.");
+        // CT-11: edição encerrada não aceita alteração comum.
+        if (isEditionClosed(s, str(p.edition)))
+          throw Error("Edição encerrada: alterações só por retificação na C-12.");
         return event(
           {
             ...s,
@@ -695,6 +699,11 @@ export function PresentationForm({
             );
           const edition = editionOf(v);
           if (!edition) throw Error("Informe a edição do Recital.");
+          // CT-11: edição encerrada não aceita alteração comum.
+          if (isEditionClosed(s, edition))
+            throw Error(
+              "Edição encerrada: alterações só por retificação na C-12.",
+            );
           const members = confirmed
             .filter(
               (p) =>
