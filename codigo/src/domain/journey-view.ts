@@ -16,6 +16,7 @@
  *   (GOV-03). Nega por padrão.
  */
 import { NUCLEI, nucleusOfJourney } from "./encounter-flow.ts";
+import { isLevelThree } from "./singular-level3.ts";
 
 /** Rótulo único do responsável da matrícula (PDV-03 atualizada). */
 export const FINANCIAL_GUARDIAN = "Responsável financeiro (contratante)";
@@ -56,8 +57,6 @@ interface SingularRoles {
 }
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-/** Nível 3 do Núcleo Singular (MIL 10.3), pelo rótulo registrado na C-11. */
-export const isLevel3 = (level: unknown) => /^Nível 3\b/.test(text(level));
 
 /**
  * Função docente exibida no acompanhamento Singular. No Nível 3, só o titular
@@ -70,7 +69,7 @@ export function singularTeacherRole(
   titular: string,
 ): Role | null {
   if (!s) return null;
-  if (isLevel3(s.level))
+  if (isLevelThree(s.level))
     return {
       label: ROLE_TITULAR,
       value: text(titular) || "Professor não informado nesta base",
