@@ -15,23 +15,25 @@ datasource db {
 }
 
 model NucleoFormacao {
-  id         String              @id
-  nome       String
-  ordem      Int
-  jornadas   Jornada[]
+  id          String             @id
+  nome        String
+  ordem       Int
+  jornadas    Jornada[]
   atribuicoes AtribuicaoNucleo[]
 
   @@map("nucleo_formacao")
 }
 
 model Profissional {
-  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nomeExibicao       String                @map("nome_exibicao")
-  criadoEm           DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
-  periodos           PeriodoTitularidade[] @relation("PeriodoProfissional")
-  periodosRegistrados PeriodoTitularidade[] @relation("PeriodoRegistradoPor")
-  atribuicoes        AtribuicaoNucleo[]    @relation("AtribuicaoProfissional")
-  atribuicoesDecididas AtribuicaoNucleo[]  @relation("AtribuicaoDecididoPor")
+  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nomeExibicao          String                @map("nome_exibicao")
+  criadoEm              DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
+  periodos              PeriodoTitularidade[] @relation("PeriodoProfissional")
+  periodosRegistrados   PeriodoTitularidade[] @relation("PeriodoRegistradoPor")
+  atribuicoes           AtribuicaoNucleo[]    @relation("AtribuicaoProfissional")
+  atribuicoesDecididas  AtribuicaoNucleo[]    @relation("AtribuicaoDecididoPor")
+  conta                 Conta?
+  competenciasDecididas CompetenciaConta[]    @relation("CompetenciaDecididaPor")
 
   @@map("profissional")
 }
@@ -120,4 +122,129 @@ model Auditoria {
 
   @@index([entidade, entidadeId], map: "auditoria_entidade_idx")
   @@map("auditoria")
+}
+
+// ---------------------------------------------------------------------------
+// F1.3 · Identidade e sessões (AU-1, D2, D5, LF-01B). Tabelas do Better Auth
+// com nomes do Portal; o mapeamento de campos está em
+// src/server/identidade/auth.ts. Contas só por LF-01B (sem cadastro aberto).
+// ---------------------------------------------------------------------------
+
+/// Conta individual (EN-06). Sempre ligada a um profissional; nunca genérica.
+model Conta {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profissionalId    String             @unique @map("profissional_id") @db.Uuid
+  nome              String
+  email             String             @unique
+  emailVerificado   Boolean            @default(false) @map("email_verificado")
+  imagem            String?
+  segundoFatorAtivo Boolean            @default(false) @map("segundo_fator_ativo")
+  /// ativa | bloqueada | encerrada (CHECK na migração). Só muda por LF-01B.
+  situacao          String             @default("ativa")
+  /// Versão esperada nas operações LF-01B (DV-03).
+  versao            Int                @default(1)
+  criadoEm          DateTime           @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm      DateTime           @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  profissional      Profissional       @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  sessoes           Sessao[]
+  credenciais       Credencial[]
+  segundosFatores   SegundoFator[]
+  competencias      CompetenciaConta[]
+
+  @@map("conta")
+}
+
+/// Sessão no servidor, revogável (cookie HttpOnly com o token).
+model Sessao {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId       String   @map("conta_id") @db.Uuid
+  token         String   @unique
+  expiraEm      DateTime @map("expira_em") @db.Timestamptz(3)
+  enderecoIp    String?  @map("endereco_ip")
+  agenteUsuario String?  @map("agente_usuario")
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm  DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  conta         Conta    @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("sessao")
+}
+
+/// Credencial de entrada (senha com derivação lenta, feita pela biblioteca).
+model Credencial {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId                String    @map("conta_id") @db.Uuid
+  idExterno              String    @map("id_externo")
+  provedor               String
+  senhaHash              String?   @map("senha_hash")
+  tokenAcesso            String?   @map("token_acesso")
+  tokenRenovacao         String?   @map("token_renovacao")
+  tokenIdentidade        String?   @map("token_identidade")
+  tokenAcessoExpiraEm    DateTime? @map("token_acesso_expira_em") @db.Timestamptz(3)
+  tokenRenovacaoExpiraEm DateTime? @map("token_renovacao_expira_em") @db.Timestamptz(3)
+  escopo                 String?
+  criadoEm               DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm           DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  conta                  Conta     @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("credencial")
+}
+
+/// Valores temporários (convite e recuperação de acesso). Sem registro
+/// institucional (D1, ESC-51).
+model Verificacao {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identificador String
+  valor         String
+  expiraEm      DateTime @map("expira_em") @db.Timestamptz(3)
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm  DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  @@index([identificador])
+  @@map("verificacao")
+}
+
+/// Segundo fator TOTP e códigos de reserva (D5).
+model SegundoFator {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId           String    @map("conta_id") @db.Uuid
+  segredo           String
+  codigosReserva    String    @map("codigos_reserva")
+  verificado        Boolean   @default(true)
+  falhasVerificacao Int       @default(0) @map("falhas_verificacao")
+  bloqueadoAte      DateTime? @map("bloqueado_ate") @db.Timestamptz(3)
+  conta             Conta     @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@index([segredo])
+  @@map("segundo_fator")
+}
+
+/// Limite de tentativas por endereço e rota (bloqueio temporário).
+model LimiteTentativa {
+  id               String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chave            String @unique
+  contagem         Int
+  ultimaRequisicao BigInt @map("ultima_requisicao")
+
+  @@map("limite_tentativa")
+}
+
+/// Competência institucional da conta (EN-07), com decisor, vigência e
+/// histórico. Concedida só por LF-01B, por decisão da Direção (D2).
+model CompetenciaConta {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId      String       @map("conta_id") @db.Uuid
+  /// direcao | coordenacao | professor (CHECK na migração)
+  competencia  String
+  decididoPor  String       @map("decidido_por") @db.Uuid
+  inicio       DateTime     @db.Date
+  fim          DateTime?    @db.Date
+  registradoEm DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  conta        Conta        @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  decisor      Profissional @relation("CompetenciaDecididaPor", fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("competencia_conta")
 }
