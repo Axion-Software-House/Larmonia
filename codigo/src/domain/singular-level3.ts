@@ -9,14 +9,7 @@
  * titular (SIN-F). O vínculo do especializado (VC-07, CT-08) foi retirado.
  */
 import type { Person, PortalState, Singular } from "./models.ts";
-import {
-  list,
-  obj,
-  str,
-  today,
-  versions,
-  type RecordData,
-} from "./records.ts";
+import { list, obj, str, today, versions, type RecordData } from "./records.ts";
 import { currentTeacher, teacherHistory } from "./people.ts";
 
 export const SINGULAR_NATURE = "Atendimento Singular";

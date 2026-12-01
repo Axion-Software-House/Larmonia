@@ -107,12 +107,10 @@ export const MSG = {
   direction:
     "A Direção acompanha o Conselho Pedagógico Singular; abrir, contribuir e encerrar cabem à Coordenação.",
   purpose: "Informe a finalidade da discussão.",
-  excerpt:
-    "Escolha ao menos um item do recorte pedagógico a disponibilizar.",
+  excerpt: "Escolha ao menos um item do recorte pedagógico a disponibilizar.",
   protectedField:
     "O recorte não inclui registros internos da Coordenação (C1) nem informações restritas (C2).",
-  closed:
-    "A discussão está encerrada e não recebe contribuições.",
+  closed: "A discussão está encerrada e não recebe contribuições.",
   text: "Escreva a contribuição.",
   notAuthor: "Só o autor altera a própria contribuição, por nova versão.",
   notResponsible:
