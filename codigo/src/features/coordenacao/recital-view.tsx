@@ -31,7 +31,6 @@ import {
 } from "@/domain/people";
 import { nucleusOf } from "@/domain/guidance";
 import {
-  EDITIONS,
   MAX_SECONDS,
   READING_STATES,
   durationLabel,
@@ -52,6 +51,16 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { exportCsv } from "@/infrastructure/export-csv";
 import { Icon } from "@/components/atoms/icon";
 import { Pages, Pill } from "./registry-ui";
+import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { RecordForm } from "@/components/organisms/record-form";
+import {
+  createEdition,
+  editionByName,
+  editionsOf,
+  rectifyEdition,
+  updateEdition,
+  type Edition,
+} from "@/domain/recital-editions";
 
 const initial = {
   query: "",
@@ -95,7 +104,13 @@ export function RecitalView() {
     (i) => str(i.id) === (q.get("item-experiences") || ""),
   );
   const edition = picked ? editionOf(picked) : v.edition;
-  const editions = uniq(all.map(editionOf)).sort().reverse();
+  // Edições gravadas (CT-11) e as que já têm indicações.
+  const editions = uniq([
+    ...editionsOf(state).map((e) => e.name),
+    ...all.map(editionOf),
+  ])
+    .sort()
+    .reverse();
   const inEdition = all.filter((i) => editionOf(i) === edition);
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
@@ -145,7 +160,7 @@ export function RecitalView() {
       body.scrollLeft +=
         row.getBoundingClientRect().left - body.getBoundingClientRect().left;
   }, [pickedId]);
-  const info = EDITIONS[edition];
+  const info = editionByName(state, edition);
   const confirmed = inEdition.filter(
     (i) => str(i.participation) === "Confirmada",
   ).length;
@@ -269,10 +284,19 @@ export function RecitalView() {
           <Icon name="theater_comedy" size={24} />
         </span>
         <div>
-          <h2>{edition}</h2>
+          <h2>
+            {edition}
+            {info && (
+              <span
+                className={`lt-edition-state is-${info.state === "Encerrada" ? "closed" : info.state === "Realizada" ? "done" : "open"}`}
+              >
+                {info.state}
+              </span>
+            )}
+          </h2>
           <p className="lx-meta">
-            {info
-              ? `${info.period} · ${info.place} · até 3 minutos por canção`
+            {info && (info.period || info.place)
+              ? `${[info.period, info.place].filter(Boolean).join(" · ")} · até 3 minutos por canção`
               : "Edição sem datas registradas no Portal"}
           </p>
           <p className="lt-edition-counts">
@@ -294,6 +318,8 @@ export function RecitalView() {
           />
         )}
       </section>
+
+      <EditionManager edition={info} />
 
       <section
         className="lr-filters lt-filters"
@@ -926,5 +952,172 @@ function RecitalDetail({ i, p }: { i: RecordData; p: Person }) {
         </p>
       </aside>
     </div>
+  );
+}
+
+/**
+ * VC-10 · Edições do Recital (CT-11): criar, registrar realização, encerrar
+ * e retificar depois do encerramento, com justificativa e valores anteriores.
+ */
+function EditionManager({ edition: e }: { edition?: Edition }) {
+  const { author } = useActingAuthor();
+  return (
+    <details className="lr-card lt-editions" id="lt-editions">
+      <summary>
+        <Icon name="event_note" size={20} />
+        <strong>Edições do Recital</strong>
+        <span className="lx-meta">
+          criar, realizar, encerrar e retificar
+        </span>
+        <Icon name="expand_more" size={20} className="ln-chev" />
+      </summary>
+      <div className="lt-editions-body">
+        {e && e.state !== "Encerrada" && (
+          <section aria-labelledby="lt-ed-update">
+            <h3 id="lt-ed-update">
+              {e.name} · {e.state}
+            </h3>
+            <p className="lx-meta">
+              Alterações comuns valem até o encerramento. Encerrar exige a
+              realização registrada; depois, só retificação com justificativa.
+            </p>
+            <RecordForm
+              key={e.name + ":" + e.version}
+              id={"edition-update:" + e.id + ":" + e.version}
+              submit="Conferir alteração da edição"
+              reviewTitle="Conferir alteração da edição"
+              initial={{
+                period: e.period,
+                place: e.place,
+                action: "Salvar alterações",
+              }}
+              fields={[
+                { name: "period", label: "Período", type: "text" },
+                { name: "place", label: "Local", type: "text" },
+                {
+                  name: "action",
+                  label: "Ação",
+                  options:
+                    e.state === "Em preparação"
+                      ? ["Salvar alterações", "Registrar realização"]
+                      : ["Salvar alterações", "Encerrar edição"],
+                  required: true,
+                },
+                { name: "note", label: "Observação · opcional" },
+              ]}
+              onSave={(s, v) =>
+                updateEdition(
+                  s,
+                  e,
+                  {
+                    period: v.period,
+                    place: v.place,
+                    action: v.action,
+                    note: v.note,
+                  },
+                  author,
+                )
+              }
+            />
+          </section>
+        )}
+        {e && e.state === "Encerrada" && (
+          <section aria-labelledby="lt-ed-rectify">
+            <h3 id="lt-ed-rectify">Retificação posterior ao encerramento</h3>
+            <p className="lx-meta">
+              A edição continua encerrada. A retificação registra a
+              justificativa, a autoria e os valores anteriores; não exige
+              autorização prévia da Direção, que acompanha.
+            </p>
+            <RecordForm
+              key={e.name + ":" + e.version}
+              id={"edition-rectify:" + e.id + ":" + e.version}
+              submit="Conferir retificação"
+              reviewTitle="Conferir retificação da edição encerrada"
+              initial={{ period: e.period, place: e.place }}
+              fields={[
+                { name: "period", label: "Período corrigido", type: "text" },
+                { name: "place", label: "Local corrigido", type: "text" },
+                {
+                  name: "justification",
+                  label: "Justificativa da retificação",
+                  required: true,
+                },
+              ]}
+              onSave={(s, v) =>
+                rectifyEdition(
+                  s,
+                  e,
+                  {
+                    period: v.period,
+                    place: v.place,
+                    justification: v.justification,
+                  },
+                  author,
+                )
+              }
+            />
+          </section>
+        )}
+        {e && (e.history.length > 0 || e.rectifications.length > 0) && (
+          <ol className="ls-history lk-history lt-edition-history">
+            {[...e.rectifications].reverse().map((r, n) => (
+              <li key={"r" + n}>
+                <p className="ls-history-meta">
+                  <time>{dateLabel(str(r.at).slice(0, 10))}</time>
+                  <span>{str(r.kind)}</span>
+                </p>
+                <p className="ls-history-author">{str(r.author)}</p>
+                <p className="lk-decision-line">
+                  Antes: {str(obj(r.before).period)} · {str(obj(r.before).place)}
+                  . Justificativa: {str(r.justification)}
+                </p>
+              </li>
+            ))}
+            {[...e.history].reverse().map((h, n) => (
+              <li key={"h" + n}>
+                <p className="ls-history-meta">
+                  <time>{dateLabel(str(h.at).slice(0, 10))}</time>
+                  <span>{str(h.action)}</span>
+                </p>
+                <p className="ls-history-author">{str(h.author)}</p>
+                {str(h.note) && (
+                  <p className="lk-decision-line">{str(h.note)}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        <section aria-labelledby="lt-ed-new">
+          <h3 id="lt-ed-new">Nova edição</h3>
+          <p className="lx-meta">
+            Uma nova edição não substitui as anteriores e não é criada por
+            núcleo.
+          </p>
+          <RecordForm
+            id="edition-create"
+            submit="Conferir nova edição"
+            reviewTitle="Conferir nova edição do Recital"
+            fields={[
+              {
+                name: "name",
+                label: "Identificação da edição",
+                type: "text",
+                required: true,
+              },
+              { name: "period", label: "Período", type: "text" },
+              { name: "place", label: "Local", type: "text" },
+            ]}
+            onSave={(s, v) =>
+              createEdition(
+                s,
+                { name: v.name, period: v.period, place: v.place },
+                author,
+              )
+            }
+          />
+        </section>
+      </div>
+    </details>
   );
 }
