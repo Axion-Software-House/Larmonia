@@ -35,6 +35,7 @@ import {
 import { Empty } from "@/components/molecules/section";
 import { Icon } from "@/components/atoms/icon";
 import { presentationMatches } from "@/domain/recital";
+import { withoutInternalNote } from "@/domain/experience-internal-note";
 import { setAvailability } from "@/domain/shared-rules";
 import {
   participationLabel,
@@ -219,7 +220,10 @@ export function TeacherExperiences({ personId }: { personId: string }) {
   const offers = list(obj(state.coordination).offers).filter((o) =>
     reachesNucleus(o, p.nucleus),
   );
-  const indications = list(state.indications).filter((i) => i.person === p.id);
+  // CT-01: a P-07 lê a indicação sem a justificativa interna (C1).
+  const indications = list(state.indications)
+    .filter((i) => i.person === p.id)
+    .map(withoutInternalNote);
   const presentations = list(state.presentations).filter((x) =>
     strings(x.members).includes(p.id),
   );

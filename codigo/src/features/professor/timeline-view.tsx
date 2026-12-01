@@ -35,6 +35,7 @@ import {
   RecordTopics,
 } from "@/components/organisms/journey-history";
 import { SupportTimeline } from "@/components/organisms/support-timeline";
+import { withoutInternalNote } from "@/domain/experience-internal-note";
 import {
   dayLabel,
   orientationSituation,
@@ -635,8 +636,10 @@ function useTimeline(p: Person): TimelineEvent[] {
       }),
     );
 
+  // CT-01: a linha do tempo (tela P) não recebe a justificativa interna (C1).
   list(state.indications)
     .filter((r) => r.person === p.id)
+    .map(withoutInternalNote)
     .forEach((r) =>
       out.push({
         id: "experience-" + str(r.id),
