@@ -1,0 +1,120 @@
+/*
+ * VT-14 · C-05 Jornada completa (D-PD-07). Composição sobre a lista e o
+ * detalhe aprovados da C-05 (`c04-c05.css`, escopo `.lr-*`). Este arquivo só
+ * organiza a grade e acomoda os blocos já existentes (histórico da Jornada e
+ * Evolução MISA) no cartão `.lr-card`. Só tokens do DS-LARMONIA.
+ */
+.lj-back {
+  margin-bottom: 0.75rem;
+}
+.lj-select {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.lj-select .lr-pill {
+  max-width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lj-select .lr-pill select {
+  max-width: 22rem;
+  text-overflow: ellipsis;
+}
+.lj-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  align-items: start;
+  gap: 1.5rem;
+}
+.lj-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.lj-side .lr-card {
+  padding: 1.25rem;
+}
+.lj-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lj-actions .lr-btn-soft {
+  justify-content: flex-start;
+}
+.lj-page .lj-journey-title {
+  font: var(--type-h3);
+}
+.lj-page .lr-journey-head h2 span {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.lj-page .lr-journey-body .lr-detail-label {
+  margin-bottom: -0.375rem;
+}
+.lj-page .lr-flag small + small {
+  margin-top: 0.125rem;
+}
+.lj-text {
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.lj-page .lr-items > li {
+  align-items: flex-start;
+}
+.lj-publish {
+  align-self: flex-start;
+}
+
+/* Blocos existentes (Section e Disclosure) no formato do cartão `.lr-card`. */
+.lj-embed > .surface,
+.lj-embed > .disclosure {
+  margin: 0;
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lj-embed > .surface {
+  padding: 1.5rem;
+}
+.lj-embed .section-head h2 {
+  font: var(--type-h3);
+}
+
+@media (max-width: 1150px) {
+  .lj-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .lj-layout {
+    gap: 0.75rem;
+  }
+  .lj-select {
+    justify-content: stretch;
+    width: 100%;
+  }
+  .lj-select .lr-pill {
+    flex: 1;
+  }
+  .lj-select .lr-pill select {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+  }
+  .lj-side {
+    gap: 0.75rem;
+  }
+  .lj-side .lr-card,
+  .lj-embed > .surface {
+    padding: 1rem;
+  }
+  .lj-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
