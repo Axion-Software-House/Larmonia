@@ -75,7 +75,33 @@ export interface LogEntry {
    * suficiente (rótulo neutro); nada é inferido pela ausência de vínculo.
    */
   returnKind?: "atualizacao";
+  /**
+   * VC-06 · CT-06/CT-07/CT-18: entrada da condução da demanda na fila
+   * compartilhada (`kind: "assignment"`, sempre restrita). Ausente nos
+   * registros anteriores: nada é inferido.
+   */
+  assignment?: AssignmentAct;
+  /** Responsável anterior (nome da conta); "" quando a demanda estava na fila. */
+  previousHolder?: string;
+  /** Novo responsável (nome da conta); "" quando a demanda voltou à fila. */
+  newHolder?: string;
+  /** Justificativa da transferência, devolução ou reatribuição (CT-07). */
+  justification?: string;
   [key: string]: unknown;
+}
+/** VC-06 · atos da condução da demanda (CT-06, CT-07, CT-18). */
+export type AssignmentAct =
+  | "assumir"
+  | "transferir"
+  | "devolver"
+  | "reatribuir"
+  | "perda-de-atribuicao";
+/** VC-06 · responsável principal pela demanda, vinculado à conta (EN-07). */
+export interface SupportHolder {
+  /** Identificador da conta da Coordenação. */
+  id: string;
+  /** Nome de exibição da conta no momento do registro. */
+  name: string;
 }
 export interface Support {
   id: string;
@@ -95,6 +121,19 @@ export interface Support {
   state: string;
   log: LogEntry[];
   related?: string;
+  /**
+   * VC-06 · CT-06/CT-07 (D3): responsável principal pela demanda na fila
+   * compartilhada. Ausente: disponível na fila. Distinto de `responsible`
+   * ("Responsável pelo próximo passo" da decisão da C-03), que continua como
+   * estava e é o que o professor vê.
+   */
+  holder?: SupportHolder;
+  /**
+   * VC-06 · CT-18 (P-R4): devolvida por perda de atribuição sem outro
+   * coordenador vigente no núcleo; visível à Direção até ser assumida ou
+   * reatribuída.
+   */
+  pendingAssignment?: boolean;
   [key: string]: unknown;
 }
 /**

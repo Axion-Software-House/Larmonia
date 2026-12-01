@@ -16,6 +16,7 @@
  */
 import type { ForwardingEvent, LogEntry, Support } from "./models.ts";
 import { isComplementRequest } from "./support.ts";
+import { ASSIGNMENT_LABEL } from "./support-queue.ts";
 
 export type Nature =
   | "Decisão institucional"
@@ -106,6 +107,16 @@ export function actOf(s: Support, l: LogEntry): ActInfo {
       ...base,
       act: "Justificativa da decisão (restrita)",
       nature: "Acompanhamento pedagógico",
+      competence: conduct(l.origin),
+    };
+  // VC-06 · CT-06/CT-07/CT-18: condução da demanda na fila (ato gravado).
+  if (l.kind === "assignment")
+    return {
+      ...base,
+      act: l.assignment
+        ? ASSIGNMENT_LABEL[l.assignment]
+        : "Condução da demanda",
+      nature: "",
       competence: conduct(l.origin),
     };
   if (l.kind === "decision" && l.internal)

@@ -9,6 +9,9 @@
  * - Tentativas já realizadas (`strategies` e `related`);
  * - Contexto da Jornada: o Momento Atual, a mesma fonte da C-05;
  * - Histórico: o log do pedido com autoria e data preservadas;
+ * - Responsável pela demanda (VC-06, CT-06/CT-07): fila compartilhada, com
+ *   "Assumir", "Transferir", "Devolver à fila" e, para a Direção, "Reatribuir"
+ *   (`support-queue.ts`); entradas restritas no histórico;
  * - Condução: a decisão (`decide()`), com a orientação ao professor e a
  *   justificativa institucional em campos distintos. A justificativa vira uma
  *   entrada própria e restrita; nunca é fundida ao texto compartilhado.
@@ -51,6 +54,8 @@ import {
 } from "@/features/coordenacao/overview";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { ForwardingCard } from "@/features/coordenacao/forwarding-card";
+import { QueueCard } from "@/features/coordenacao/queue-card";
+import { ASSIGNMENT_LABEL } from "@/domain/support-queue";
 import {
   PurposeChoice,
   PURPOSE_REQUIRED,
@@ -170,11 +175,15 @@ const entryLabel = (l: LogEntry, r?: Support) =>
               ? WITHDRAWN_LABEL
               : complementSituation(r, l)) +
             resumedNote(l, r)
-        : l.kind === "decision-record"
-          ? "Justificativa institucional"
-          : l.internal
-            ? "Registro institucional anterior"
-            : decisionPrefix(l) + decisionAct(l, r);
+          : l.kind === "assignment"
+            ? l.assignment
+              ? ASSIGNMENT_LABEL[l.assignment]
+              : "Condução da demanda"
+            : l.kind === "decision-record"
+              ? "Justificativa institucional"
+              : l.internal
+                ? "Registro institucional anterior"
+                : decisionPrefix(l) + decisionAct(l, r);
 /** B2.6.1 · DB26-01: retomada na reabertura (data original preservada). */
 const resumedNote = (l: LogEntry, r?: Support) =>
   r && resumedAt(r, l) ? " · Retomada em " + dayLabel(resumedAt(r, l)) : "";
@@ -316,6 +325,8 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
 
       <div className="ls-layout">
         <div className="ls-main">
+          {/* VC-06 · CT-06/CT-07: responsável pela demanda na fila compartilhada. */}
+          <QueueCard key={r.id + "-" + r.log.length} r={r} />
           <section className="ls-card" aria-labelledby="ls-original">
             <div className="ls-card-head">
               <span className="ls-card-icon" aria-hidden>
@@ -467,7 +478,9 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
                         <Icon name="lock" size={13} />
                         {l.kind === "decision-record"
                           ? "Justificativa institucional · restrita à Coordenação"
-                          : "Registro institucional anterior · restrito à Coordenação"}
+                          : l.kind === "assignment"
+                            ? "Condução da demanda · restrita à Coordenação e à Direção"
+                            : "Registro institucional anterior · restrito à Coordenação"}
                       </span>
                     )}
                   </p>
@@ -489,6 +502,23 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
                     </p>
                   ))}
                   <p className="preserve-lines">{l.text}</p>
+                  {/* VC-06 · CT-07: responsável anterior, novo e justificativa. */}
+                  {l.kind === "assignment" && (
+                    <p className="ls-reason-line cq-history-line">
+                      <strong>Responsável anterior:</strong>{" "}
+                      {l.previousHolder || "Disponível na fila"} ·{" "}
+                      <strong>Novo responsável:</strong>{" "}
+                      {l.newHolder ||
+                        (l.pendingAssignment
+                          ? "Pendente de atribuição institucional"
+                          : "Disponível na fila")}
+                    </p>
+                  )}
+                  {l.kind === "assignment" && l.justification && (
+                    <p className="preserve-lines ls-reason-line">
+                      <strong>Justificativa:</strong> {l.justification}
+                    </p>
+                  )}
                   {l.changes?.length ? (
                     <details>
                       <summary>Consultar alterações</summary>
