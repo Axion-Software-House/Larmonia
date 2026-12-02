@@ -1,11 +1,14 @@
 /**
  * INT-01 · Execução da conciliação por releitura (adendo técnico, §4).
  *
- * Sem consulta incremental: relê `GET /matriculas` e, opcionalmente, as aulas
- * das pessoas vinculadas (uma chamada por pessoa, dentro do limite de 120
- * por minuto tratado pelo cliente). Resultado:
- * - matrícula minimizada gravada só para pessoas com vínculo (EN-03), sem
- *   nome, responsável, contatos ou financeiro;
+ * Sem consulta incremental: relê `GET /matriculas` (todas as páginas) e,
+ * opcionalmente, as aulas dos últimos 30 dias das pessoas vinculadas com
+ * matrícula ativa (uma consulta por pessoa, no ritmo do cliente, até
+ * `MAXIMO_PESSOAS_AULAS`). Resultado:
+ * - matrícula minimizada gravada por matrícula do Emusys, só para pessoas
+ *   com vínculo (EN-03), sem nome, responsável, contatos ou financeiro;
+ * - matrícula marcada por webhook cuja pessoa não tem vínculo: divergência
+ *   `evento_sem_vinculo` (C-10), sem cadastro automático;
  * - vínculo ausente no Emusys passa a "sem correspondente"; o histórico do
  *   Portal é preservado;
  * - divergências registradas para a C-10; nada muda automaticamente;
@@ -18,13 +21,15 @@ import type { ConectorEmusys } from "./cliente.ts";
 import {
   leituraPortalPostgres,
   registrarDivergencia,
+  type DivergenciaRegistro,
 } from "./persistencia.ts";
-import {
-  compararMatriculas,
-  indiciosDeAulas,
-  type Divergencia,
-} from "./reconciliacao.ts";
+import { compararMatriculas, indiciosDeAulas } from "./reconciliacao.ts";
 import type { MatriculaMinimizada, SituacaoSincronizacao } from "./tipos.ts";
+
+/** Máximo de pessoas com aulas relidas por execução (limite do fornecedor). */
+export const MAXIMO_PESSOAS_AULAS = 120;
+/** Janela de aulas relidas para indícios de professor (dias). */
+export const JANELA_AULAS_DIAS = 30;
 
 export interface ResultadoExecucao {
   execucaoId: string;
@@ -60,12 +65,32 @@ export async function executarReconciliacao(
     const matriculas = await conector.listarMatriculas();
     const portal = leituraPortalPostgres(db);
     const vinculados = new Set(await portal.vinculosPessoa());
-    const divergencias: Divergencia[] = await compararMatriculas(matriculas, portal);
-    if (op.incluirAulas)
-      for (const m of matriculas.filter((x) => vinculados.has(x.idPessoa)))
-        divergencias.push(
-          ...indiciosDeAulas(m, await conector.listarAulas({ pessoaId: m.idPessoa })),
-        );
+    const divergencias: DivergenciaRegistro[] = await compararMatriculas(
+      matriculas,
+      portal,
+    );
+    if (op.incluirAulas) {
+      const desde = (
+        await db.query<{ d: string }>(
+          `SELECT to_char(now() - make_interval(days => $1), 'YYYY-MM-DD HH24:MI:SS') AS d`,
+          [JANELA_AULAS_DIAS],
+        )
+      ).rows[0].d;
+      const alvo = matriculas
+        .filter((x) => x.status !== "inativa" && vinculados.has(x.idPessoa))
+        .slice(0, MAXIMO_PESSOAS_AULAS);
+      const vistas = new Set<string>();
+      for (const m of alvo) {
+        if (vistas.has(m.idPessoa)) continue;
+        vistas.add(m.idPessoa);
+        const aulas = await conector.listarAulas({
+          pessoaId: m.idPessoa,
+          desde,
+        });
+        for (const x of matriculas.filter((y) => y.idPessoa === m.idPessoa))
+          divergencias.push(...indiciosDeAulas(x, aulas));
+      }
+    }
 
     await transacao(db, async (tx) => {
       await tx.query(
@@ -76,7 +101,17 @@ export async function executarReconciliacao(
             AND situacao <> CASE WHEN id_externo = ANY($1::text[]) THEN 'ativo' ELSE 'sem_correspondente' END`,
         [matriculas.map((m) => m.idPessoa)],
       );
-      for (const m of matriculas) await gravarMatricula(tx, m);
+      for (const m of matriculas) {
+        const d = await gravarMatricula(tx, m);
+        if (d) divergencias.push(d);
+      }
+      // Marcadas por webhook e ausentes da leitura (ex.: excluídas): nada a
+      // reler; o registro fica como estava.
+      await tx.query(
+        `UPDATE matricula_emusys SET releitura_pendente = false, atualizado_em = now()
+          WHERE releitura_pendente AND NOT (id_matricula_emusys = ANY($1::text[]))`,
+        [matriculas.map((m) => m.idMatricula)],
+      );
       for (const d of divergencias) await registrarDivergencia(tx, d);
       await tx.query(
         `UPDATE execucao_conector SET situacao = 'em_dia', concluida_em = now(),
@@ -107,16 +142,33 @@ export async function executarReconciliacao(
   }
 }
 
-/** Grava a matrícula minimizada da pessoa vinculada; ignora as demais. */
+/**
+ * Grava a matrícula minimizada (por id do Emusys) quando a pessoa tem
+ * vínculo. Sem vínculo: nada é gravado, salvo a baixa da marcação de um
+ * webhook, que vira divergência `evento_sem_vinculo`.
+ */
 async function gravarMatricula(
   tx: Parameters<Parameters<typeof transacao>[1]>[0],
   m: MatriculaMinimizada,
-) {
+): Promise<DivergenciaRegistro | null> {
   const v = await tx.query<{ id: string }>(
     `SELECT id FROM vinculo_integracao WHERE tipo = 'pessoa' AND id_externo = $1`,
     [m.idPessoa],
   );
-  if (!v.rowCount) return;
+  if (!v.rowCount) {
+    const marcada = await tx.query(
+      `UPDATE matricula_emusys SET releitura_pendente = false, atualizado_em = now()
+        WHERE id_matricula_emusys = $1 AND vinculo_id IS NULL`,
+      [m.idMatricula],
+    );
+    return marcada.rowCount
+      ? {
+          tipo: "evento_sem_vinculo",
+          idPessoa: m.idPessoa,
+          idMatricula: m.idMatricula,
+        }
+      : null;
+  }
   const disciplinas = m.disciplinas.map((d) => ({
     disciplinaId: d.disciplinaId,
     tipo: d.tipo,
@@ -128,13 +180,23 @@ async function gravarMatricula(
       : null;
   // A data efetiva não vem da leitura: só do webhook de finalização.
   await tx.query(
-    `INSERT INTO matricula_emusys (vinculo_id, disciplinas, qtd_contratos, motivo_inativa,
-       data_prevista_ultima_aula, releitura_pendente, lida_em)
-     VALUES ($1, $2, $3, $4, $5::date, false, now())
-     ON CONFLICT (vinculo_id) DO UPDATE SET disciplinas = EXCLUDED.disciplinas,
+    `INSERT INTO matricula_emusys (id_matricula_emusys, vinculo_id, status, disciplinas,
+       qtd_contratos, motivo_inativa, data_prevista_ultima_aula, releitura_pendente, lida_em)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::date, false, now())
+     ON CONFLICT (id_matricula_emusys) DO UPDATE SET vinculo_id = EXCLUDED.vinculo_id,
+       status = EXCLUDED.status, disciplinas = EXCLUDED.disciplinas,
        qtd_contratos = EXCLUDED.qtd_contratos, motivo_inativa = EXCLUDED.motivo_inativa,
        data_prevista_ultima_aula = EXCLUDED.data_prevista_ultima_aula,
        releitura_pendente = false, lida_em = now(), atualizado_em = now()`,
-    [v.rows[0].id, JSON.stringify(disciplinas), m.qtdContratos, m.motivoInativa, prevista],
+    [
+      m.idMatricula,
+      v.rows[0].id,
+      m.status,
+      JSON.stringify(disciplinas),
+      m.qtdContratos,
+      m.motivoInativa,
+      prevista,
+    ],
   );
+  return null;
 }

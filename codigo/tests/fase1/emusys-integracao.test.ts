@@ -24,6 +24,13 @@ import {
 } from "../../src/server/servicos/emusys/configuracao.ts";
 import { executarReconciliacao } from "../../src/server/servicos/emusys/sincronizacao.ts";
 import { processarWebhook } from "../../src/server/servicos/emusys/webhook-http.ts";
+import {
+  chamadaAgendadaAutorizada,
+  executarAgendada,
+  reprocessarEventosPendentes,
+} from "../../src/server/servicos/emusys/execucao-http.ts";
+import { releituraDevida } from "../../src/server/servicos/emusys/persistencia.ts";
+import { MATRICULAS_SINTETICAS } from "../fixtures/emusys-simulador.ts";
 import { listarDivergencias } from "../../src/server/servicos/emusys/divergencias.ts";
 import { criarConta } from "../../src/server/servicos/contas.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
@@ -42,6 +49,25 @@ const conectorSimulado = (op: Parameters<typeof criarSimulador>[0] = {}) =>
     obterCredencial: () => TOKEN_SINTETICO,
     esperar: async () => {},
     tentativas429: 1,
+    intervaloMinimoMs: 0,
+  });
+
+/** Evento sintético no envelope documentado (1.8.3). */
+const evento = (nome: string, id: number, matriculaId: number, extra: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    evento: nome,
+    id,
+    data_hora_criacao: "2026-12-01 09:00:00",
+    escola_id: 77,
+    escola_nome: "Escola Sintética",
+    matricula: {
+      matricula_id: matriculaId,
+      nome_aluno: "Aluno Sintético",
+      email_responsavel: "r@exemplo.invalid",
+      valor: 123.45,
+      lead_id: 7001,
+    },
+    ...extra,
   });
 
 /** Ambiente ATIVADO só para exercitar a rota; o token é sintético. */
@@ -50,6 +76,7 @@ const ATIVO = {
   LARMONIA_EMUSYS_AUTORIZACAO: "AUTORIZACAO-FICTICIA-TESTE",
   LARMONIA_EMUSYS_TOKEN: TOKEN_SINTETICO,
   LARMONIA_EMUSYS_WEBHOOK_SEGREDO: "segredo-ficticio-de-teste-0123456789",
+  CRON_SECRET: "cron-ficticio-de-teste-0123456789",
 };
 const SEGREDO = ATIVO.LARMONIA_EMUSYS_WEBHOOK_SEGREDO;
 const sessao = (profissionalId: string, competencias: SessaoPortal["competencias"]): SessaoPortal => ({
@@ -116,17 +143,24 @@ test("Transporte HTTP · só GET, sem corpo, token no cabeçalho, sem seguir red
       transporte: transporteHttp({ permitirHttpLocal: true, tempoLimiteMs: 5000 }),
       obterCredencial: () => TOKEN_SINTETICO,
       urlBase: `http://127.0.0.1:${porta}/v1`,
+      intervaloMinimoMs: 0,
     });
     const m = await c.listarMatriculas();
     assert.equal(m[0].idPessoa, "77");
     assert.ok(!JSON.stringify(m).includes("000"), "CPF descartado");
-    assert.deepEqual(pedidos[0], { metodo: "GET", caminho: "/v1/matriculas", token: TOKEN_SINTETICO, corpo: "" });
+    assert.deepEqual(pedidos[0], {
+      metodo: "GET",
+      caminho: "/v1/matriculas?status=todas&limite=50",
+      token: TOKEN_SINTETICO,
+      corpo: "",
+    });
     await assert.rejects(c.listarProfessores(), { codigo: "E-TMP" });
     assert.equal(pedidos.length, 2, "o redirecionamento não foi seguido");
     const externo = criarConectorEmusys({
       transporte: transporteHttp({ permitirHttpLocal: true }),
       obterCredencial: () => TOKEN_SINTETICO,
       urlBase: "http://emusys.exemplo.invalid/v1",
+      intervaloMinimoMs: 0,
     });
     await assert.rejects(externo.listarMatriculas(), { codigo: "E-TMP" });
   } finally {
@@ -193,10 +227,21 @@ test("Conciliação · minimiza antes de gravar, registra divergências para a C
   for (const proibido of ["cpf", "000.000", "valor_mensal", "123.45", "financeiro", "Contratante", "Aluno Sintético", "lead"])
     assert.ok(!gravado.includes(proibido), proibido);
   const m501 = (await db.admin.query(
-    `SELECT m.qtd_contratos, m.data_prevista_ultima_aula::text AS prevista, m.data_efetiva_encerramento
+    `SELECT m.id_matricula_emusys, m.status, m.qtd_contratos,
+            m.data_prevista_ultima_aula::text AS prevista, m.data_efetiva_encerramento
        FROM matricula_emusys m JOIN vinculo_integracao v ON v.id = m.vinculo_id WHERE v.id_externo = '501'`,
-  )).rows[0];
-  assert.deepEqual(m501, { qtd_contratos: 2, prevista: "2027-06-30", data_efetiva_encerramento: null });
+  )).rows;
+  assert.deepEqual(m501, [
+    {
+      id_matricula_emusys: "9001",
+      status: "ativa",
+      qtd_contratos: 2,
+      prevista: "2027-06-30",
+      data_efetiva_encerramento: null,
+    },
+  ]);
+  // aula cancelada (professor 304) não vira indício
+  assert.ok(!tem("professor_da_aula_diverge_da_disciplina", (x) => x.idProfessorDaAula === "304"));
   assert.equal(await contar(`SELECT * FROM periodo_titularidade`), titularAntes);
   // Repetir não duplica divergências.
   const antes = await contar(`SELECT * FROM divergencia_integracao`);
@@ -222,12 +267,12 @@ test("Conciliação · limite do fornecedor esgotado: execução 'limitada_429' 
 });
 
 test("Webhooks · 404 sem ativação, segredo errado ou tipo desconhecido", async () => {
-  const corpo = JSON.stringify({ aluno: { id: 501 } });
+  const corpo = evento("matricula_alterada", 1, 9001);
   for (const [env, seg, tipo] of [
     [{}, SEGREDO, "matricula_alterada"],
     [{ ...ATIVO, NODE_ENV: "development" }, SEGREDO, "matricula_alterada"],
     [ATIVO, "segredo-errado", "matricula_alterada"],
-    [ATIVO, SEGREDO, "matricula_excluida"],
+    [ATIVO, SEGREDO, "lead_criado"],
   ] as const)
     assert.equal((await processarWebhook(db.app, env, seg, tipo, corpo)).status, 404);
   assert.equal(await contar(`SELECT * FROM evento_integracao`), 0);
@@ -235,11 +280,13 @@ test("Webhooks · 404 sem ativação, segredo errado ou tipo desconhecido", asyn
 
 test("Webhooks · finalização grava só a data efetiva; repetição não tem efeito; texto não muda titularidade", async () => {
   const titularAntes = await contar(`SELECT * FROM periodo_titularidade`);
-  const fim = JSON.stringify({
-    aluno: { id: 501, cpf: "000.000.000-00" },
-    motivo: "Interrompida",
-    data_ultima_aula: "2026-12-15",
-    observacao: "texto livre que não deve ser guardado",
+  assert.equal(await releituraDevida(db.app), false);
+  const fim = evento("matricula_finalizacao", 100, 9001, {
+    finalizacao: {
+      data_ultima_aula: "2026-12-15",
+      motivo: "Interrompida",
+      observacoes: "texto livre que não deve ser guardado",
+    },
   });
   const r1 = await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_finalizacao", fim);
   assert.deepEqual(r1, { status: 200, corpo: { situacao: "processado" } });
@@ -247,27 +294,50 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
   assert.deepEqual(r2, { status: 200, corpo: { situacao: "duplicado" } });
   assert.equal(await contar(`SELECT * FROM evento_integracao`), 1);
   const ev = JSON.stringify((await db.admin.query(`SELECT * FROM evento_integracao`)).rows);
-  assert.ok(!/cpf|texto livre|000\.000/.test(ev), "sem payload no registro técnico");
+  assert.ok(!/texto livre|exemplo\.invalid|123\.45|7001|Sintético/.test(ev), "sem payload no registro técnico");
   const m = (await db.admin.query(
     `SELECT m.data_efetiva_encerramento::text AS efetiva, m.releitura_pendente
-       FROM matricula_emusys m JOIN vinculo_integracao v ON v.id = m.vinculo_id WHERE v.id_externo = '501'`,
+       FROM matricula_emusys m WHERE m.id_matricula_emusys = '9001'`,
   )).rows[0];
   assert.deepEqual(m, { efetiva: "2026-12-15", releitura_pendente: true });
+  assert.equal(await releituraDevida(db.app), false, "releitura recente (menos de 10 min)");
   await processarWebhook(
     db.app,
     ATIVO,
     SEGREDO,
     "matricula_alterada",
-    JSON.stringify({ aluno: { id: 501 }, descricao: "Professor alterado para Prof(a) Sintético 3" }),
+    evento("matricula_alterada", 101, 9001, {
+      alteracao: { descricao: "Professor alterado para <b>Prof(a) Sintético 3</b>" },
+    }),
   );
   assert.equal(await contar(`SELECT * FROM periodo_titularidade`), titularAntes);
-  // Pessoa sem vínculo: vira divergência, não cadastro automático.
-  await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_renovacao", JSON.stringify({ id_aluno: 999 }));
+  // Matrícula de pessoa sem vínculo: a releitura registra divergência,
+  // sem cadastro automático e sem guardar a matrícula.
+  await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_renovacao", evento("matricula_renovacao", 102, 9003));
+  const comNova = [
+    ...MATRICULAS_SINTETICAS,
+    { id: 9003, status: "ativa", aluno: { id: 999, nome: "Aluno Sintético C", cpf: "444" }, contrato_atual: { disciplinas: [] } },
+  ];
+  await executarReconciliacao(db.app, conectorSimulado({ matriculas: comNova }));
   assert.equal(
-    await contar(`SELECT * FROM divergencia_integracao WHERE tipo = 'evento_sem_vinculo' AND referencias->>'idPessoa' = '999'`),
+    await contar(
+      `SELECT * FROM divergencia_integracao WHERE tipo = 'evento_sem_vinculo'
+          AND referencias->>'idPessoa' = '999' AND referencias->>'idMatricula' = '9003'`,
+    ),
     1,
   );
   assert.equal(await contar(`SELECT * FROM vinculo_integracao WHERE id_externo = '999'`), 0);
+  const m9003 = (await db.admin.query(
+    `SELECT vinculo_id, status, releitura_pendente FROM matricula_emusys WHERE id_matricula_emusys = '9003'`,
+  )).rows[0];
+  assert.deepEqual(m9003, { vinculo_id: null, status: null, releitura_pendente: false });
+  // A releitura não apaga a data efetiva que veio do webhook.
+  assert.equal(
+    (await db.admin.query(
+      `SELECT data_efetiva_encerramento::text AS d, releitura_pendente FROM matricula_emusys WHERE id_matricula_emusys = '9001'`,
+    )).rows[0].d,
+    "2026-12-15",
+  );
   assert.equal(
     (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", "{não é json")).status,
     400,
@@ -275,6 +345,55 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
   assert.equal(
     (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", JSON.stringify({ x: 1 }))).status,
     422,
+  );
+  assert.equal(
+    (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", evento("matricula_nova", 103, 9001))).status,
+    422,
+    "evento do corpo diferente do da URL",
+  );
+});
+
+test("Webhooks · escola configurada: evento de outra escola recusado com 403, sem registro", async () => {
+  const antes = await contar(`SELECT * FROM evento_integracao`);
+  const r = await processarWebhook(
+    db.app,
+    { ...ATIVO, LARMONIA_EMUSYS_ESCOLA_ID: "78" },
+    SEGREDO,
+    "matricula_alterada",
+    evento("matricula_alterada", 200, 9001),
+  );
+  assert.equal(r.status, 403);
+  assert.equal(await contar(`SELECT * FROM evento_integracao`), antes);
+  const ok = await processarWebhook(
+    db.app,
+    { ...ATIVO, LARMONIA_EMUSYS_ESCOLA_ID: "77" },
+    SEGREDO,
+    "matricula_alterada",
+    evento("matricula_alterada", 201, 9001),
+  );
+  assert.equal(ok.status, 200);
+});
+
+test("Execução agendada · 404 sem ativação ou sem CRON_SECRET certo; pendentes reprocessados", async () => {
+  for (const [env, auth] of [
+    [{ ...ATIVO, NODE_ENV: "development" }, "Bearer " + ATIVO.CRON_SECRET],
+    [ATIVO, null],
+    [ATIVO, "Bearer errado"],
+    [{ ...ATIVO, CRON_SECRET: "" }, "Bearer "],
+  ] as const)
+    assert.equal((await executarAgendada(db.app, env, auth)).status, 404);
+  assert.equal(chamadaAgendadaAutorizada(ATIVO, "Bearer " + ATIVO.CRON_SECRET), true);
+  assert.equal(chamadaAgendadaAutorizada({ ...ATIVO, CRON_SECRET: "curto" }, "Bearer curto"), false);
+  await db.admin.query(
+    `INSERT INTO evento_integracao (chave, tipo, situacao, tentativas, efeito)
+     VALUES ('emusys:77:matricula_nova:300', 'matricula_nova', 'falha_reprocessavel', 1,
+             '{"tipo":"conferir_matricula","idMatricula":"9004","sinal":"matricula_nova"}')`,
+  );
+  assert.deepEqual(await reprocessarEventosPendentes(db.app), { pendentes: 1, processados: 1 });
+  assert.equal(
+    (await db.admin.query(`SELECT releitura_pendente FROM matricula_emusys WHERE id_matricula_emusys = '9004'`)).rows[0]
+      .releitura_pendente,
+    true,
   );
 });
 

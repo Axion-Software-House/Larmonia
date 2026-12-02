@@ -1,48 +1,70 @@
 /**
- * INT-01 · Recebimento de webhooks do Emusys (PROTÓTIPO).
+ * INT-01 · Recebimento de webhooks do Emusys.
+ *
+ * Formato conferido na documentação pública 1.8.3 (02/12/2026): cada evento
+ * chega por `POST` JSON com o envelope `{ evento, id, data_hora_criacao,
+ * escola_id, escola_nome }` e blocos próprios (`matricula`, `finalizacao`,
+ * `renovacao`, `trancamento`, `alteracao`, `exclusao`, `aviso_previo`). O
+ * objeto `matricula` traz `matricula_id`, mas **não** traz o id da pessoa: a
+ * ligação com a pessoa vem só da releitura (`GET /matriculas`, `aluno.id`).
  *
  * Regras (adendo técnico v1.6, seções 2 e 4; CT INT-01 §4, §6, §11, §12):
  * - webhook é **gatilho**; a consulta é a verdade de reconciliação;
- * - autenticidade: o fornecedor não informou assinatura (E-01). Não se presume
- *   mecanismo inexistente: usa-se URL secreta, comparada em tempo constante;
- * - idempotência pela chave do evento; repetição não tem efeito;
+ * - autenticidade: a documentação não oferece assinatura nem cabeçalho (E-01).
+ *   Não se presume mecanismo inexistente: URL secreta comparada em tempo
+ *   constante e, se configurado, conferência do `escola_id` (webhook-http.ts);
+ * - idempotência pelo `id` do evento (único, segundo a documentação); sem
+ *   ele, pelo hash do corpo canônico. Repetição não tem efeito;
  * - fora de ordem: nenhum estado administrativo é sobrescrito pelo webhook,
  *   só sinalizado para releitura (exceto a data efetiva de encerramento, que
  *   só existe no webhook de finalização);
- * - `matricula_alterada` nunca muda titularidade nem dado pedagógico;
+ * - `matricula_alterada` nunca muda titularidade nem dado pedagógico: a
+ *   descrição textual é descartada;
  * - o registro técnico guarda chave, tipo, situação e o efeito minimizado,
- *   **sem payload completo** e sem texto livre (observações são descartadas);
+ *   **sem payload** e sem texto livre (observações, motivos e descrições);
  * - falha no efeito: situação "falha_reprocessavel", reprocessável sem perda.
- *
- * Nomes de campos do corpo: CONFERIR na documentação de cada evento.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { erro } from "../../erros.ts";
+import { id, motivo, obj } from "./minimizacao.ts";
 import type {
   Bruto,
-  IdPessoaEmusys,
   MotivoInativa,
   SituacaoEvento,
   TipoWebhook,
 } from "./tipos.ts";
 
 export const TIPOS_WEBHOOK: readonly TipoWebhook[] = Object.freeze([
+  "matricula_nova",
   "matricula_alterada",
   "matricula_finalizacao",
   "matricula_renovacao",
+  "matricula_trancamento",
+  "matricula_excluida",
+  "matricula_aviso_previo_adicionado",
+  "matricula_aviso_previo_editado",
+  "matricula_aviso_previo_removido",
 ]);
+
+export const ehTipoWebhook = (t: unknown): t is TipoWebhook =>
+  typeof t === "string" && (TIPOS_WEBHOOK as readonly string[]).includes(t);
 
 /** O que o Portal faz com o evento. Nenhum efeito carrega titularidade. */
 export type EfeitoWebhook =
-  | { tipo: "conferir_matricula"; idPessoa: IdPessoaEmusys }
+  | {
+      tipo: "conferir_matricula";
+      idMatricula: string;
+      /** Evento que pediu a conferência. */
+      sinal: TipoWebhook;
+    }
   | {
       tipo: "encerramento_administrativo";
-      idPessoa: IdPessoaEmusys;
+      idMatricula: string;
       /** Data efetiva: só deste webhook (nunca data_original_ultima_aula). */
       dataEfetivaUltimaAula: string | null;
       motivo: MotivoInativa | null;
     }
-  | { tipo: "atualizar_contagem_contratos"; idPessoa: IdPessoaEmusys };
+  | { tipo: "atualizar_contagem_contratos"; idMatricula: string };
 
 export interface RegistroEvento {
   chave: string;
@@ -56,7 +78,7 @@ export interface RegistroEvento {
   codigoFalha: string | null;
 }
 
-/** Porta de persistência do registro técnico (memória no protótipo). */
+/** Porta de persistência do registro técnico. */
 export interface RegistroEventos {
   obter(chave: string): Promise<RegistroEvento | undefined>;
   salvar(r: RegistroEvento): Promise<void>;
@@ -104,60 +126,82 @@ function canonico(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
-/** Chave de idempotência: hash do tipo e do corpo canônico. O corpo não é
- * guardado; só o hash. */
-export const chaveEvento = (tipo: TipoWebhook, corpo: unknown) =>
-  createHash("sha256")
-    .update(tipo + "\n" + canonico(corpo))
-    .digest("hex");
+export interface Envelope {
+  evento: string | null;
+  idEvento: string | null;
+  escolaId: string | null;
+}
 
-const obj = (v: unknown): Bruto =>
-  v && typeof v === "object" && !Array.isArray(v) ? (v as Bruto) : {};
-const idDe = (v: unknown) =>
-  typeof v === "string" && v.trim()
-    ? v.trim()
-    : typeof v === "number" && Number.isFinite(v)
-      ? String(v)
-      : null;
-const textoDe = (v: unknown) =>
-  typeof v === "string" && v.trim() ? v.trim() : null;
-
-/** Extrai o efeito minimizado. CONFERIR os nomes dos campos. */
-export function efeitoDe(tipo: TipoWebhook, corpo: unknown): EfeitoWebhook {
+export function lerEnvelope(corpo: unknown): Envelope {
   const b = obj(corpo);
-  const idPessoa =
-    idDe(obj(b.aluno).id) ?? idDe(b.id_aluno) ?? idDe(b.pessoa_id);
-  if (!idPessoa) throw erro("E-VAL", "Evento sem identificador da pessoa.");
+  return {
+    evento: typeof b.evento === "string" ? b.evento.trim() : null,
+    idEvento: id(b.id),
+    escolaId: id(b.escola_id),
+  };
+}
+
+/** Chave de idempotência: `id` do evento (com escola e tipo) ou, sem ele, o
+ * hash do tipo e do corpo canônico. O corpo nunca é guardado. */
+export function chaveEvento(tipo: TipoWebhook, corpo: unknown): string {
+  const e = lerEnvelope(corpo);
+  if (e.idEvento) return `emusys:${e.escolaId ?? "-"}:${tipo}:${e.idEvento}`;
+  return (
+    "emusys:hash:" +
+    createHash("sha256")
+      .update(tipo + "\n" + canonico(corpo))
+      .digest("hex")
+  );
+}
+
+/** Data da última aula do webhook de finalização: `AAAA-MM-DD` ou instante
+ * Unix em segundos (a documentação mostra os dois formatos). */
+export function dataDoWebhook(v: unknown): string | null {
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v.trim()))
+    return v.trim().slice(0, 10);
+  const n =
+    typeof v === "number" ? v : typeof v === "string" ? Number(v.trim()) : NaN;
+  if (Number.isInteger(n) && n > 0 && n < 1e11) {
+    const d = new Date(n * 1000);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+/** Extrai o efeito minimizado. Textos livres e dados pessoais ficam fora. */
+export function efeitoDe(tipo: TipoWebhook, corpo: unknown): EfeitoWebhook {
+  if (!ehTipoWebhook(tipo))
+    throw erro("E-VAL", "Tipo de webhook não suportado.");
+  const b = obj(corpo);
+  const { evento } = lerEnvelope(corpo);
+  // A URL é por evento; se o corpo disser outro, o evento é recusado.
+  if (evento && evento !== tipo)
+    throw erro("E-VAL", "Evento do corpo diferente do da URL.");
+  const idMatricula = id(obj(b.matricula).matricula_id);
+  if (!idMatricula)
+    throw erro("E-VAL", "Evento sem identificador da matrícula.");
   switch (tipo) {
-    case "matricula_alterada":
-      // A descrição textual é ignorada: não altera titularidade (INT-01 §11).
-      return { tipo: "conferir_matricula", idPessoa };
     case "matricula_finalizacao": {
-      const m = textoDe(b.motivo)
-        ?.normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
-        .toLowerCase();
+      const f = obj(b.finalizacao);
       return {
         tipo: "encerramento_administrativo",
-        idPessoa,
-        dataEfetivaUltimaAula: textoDe(b.data_ultima_aula),
-        motivo: m?.startsWith("interromp")
-          ? "interrompida"
-          : m?.startsWith("conclu")
-            ? "concluida"
-            : null,
+        idMatricula,
+        dataEfetivaUltimaAula: dataDoWebhook(f.data_ultima_aula),
+        motivo: motivo(f.motivo),
       };
     }
     case "matricula_renovacao":
-      return { tipo: "atualizar_contagem_contratos", idPessoa };
+      return { tipo: "atualizar_contagem_contratos", idMatricula };
     default:
-      throw erro("E-VAL", "Tipo de webhook não suportado.");
+      // matricula_alterada: a descrição textual é ignorada (INT-01 §11).
+      return { tipo: "conferir_matricula", idMatricula, sinal: tipo };
   }
 }
 
 export interface OpcoesWebhooks {
   registro: RegistroEventos;
-  /** Aplica o efeito no Portal (marca para conferência, agenda releitura…). */
+  /** Aplica o efeito no Portal (marca para conferência, pede releitura…).
+   * Deve ser idempotente: um reprocessamento pode repetir o efeito. */
   aplicar: (efeito: EfeitoWebhook) => Promise<void>;
   /**
    * Data e hora do servidor, obrigatória e fornecida por quem chama (por
@@ -189,8 +233,7 @@ export function criarReceptorWebhooks(op: OpcoesWebhooks) {
   return Object.freeze({
     /** Recebe um evento já autenticado (ver `origemAutentica`). */
     async receber(tipo: TipoWebhook, corpo: unknown): Promise<RegistroEvento> {
-      if (!TIPOS_WEBHOOK.includes(tipo))
-        throw erro("E-VAL", "Tipo de webhook não suportado.");
+      const efeito = efeitoDe(tipo, corpo);
       const chave = chaveEvento(tipo, corpo);
       const existente = await op.registro.obter(chave);
       if (existente) return { ...existente, situacao: "duplicado" };
@@ -200,7 +243,7 @@ export function criarReceptorWebhooks(op: OpcoesWebhooks) {
         situacao: "recebido",
         recebidoEm: agora().toISOString(),
         tentativas: 0,
-        efeito: efeitoDe(tipo, corpo),
+        efeito,
         codigoFalha: null,
       };
       await op.registro.salvar(r);
@@ -210,7 +253,7 @@ export function criarReceptorWebhooks(op: OpcoesWebhooks) {
     async reprocessar(chave: string): Promise<RegistroEvento> {
       const r = await op.registro.obter(chave);
       if (!r) throw erro("E-VAL", "Evento não encontrado.");
-      if (r.situacao !== "falha_reprocessavel") return r;
+      if (r.situacao === "processado") return r;
       return executar(r);
     },
   });
