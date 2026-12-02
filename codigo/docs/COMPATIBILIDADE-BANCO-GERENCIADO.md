@@ -1,10 +1,32 @@
 # Compatibilidade com banco gerenciado (Supabase como candidato)
 
-Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.** Este documento não muda a decisão F1.1 (PostgreSQL local em Docker + Prisma + Better Auth). O Supabase continua só como **candidato futuro** (F1.2, E1 item 7 e E5 "Banco gerenciado futuro"). Para adotá-lo é preciso:
+Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.** Atualização em 02/12/2026: esquema aplicado no Supabase de produção (ver a seção "Aplicação no Supabase de produção"). O desenvolvimento continua no PostgreSQL local em Docker (decisão F1.1), com Prisma e Better Auth. O Supabase era só **candidato futuro** (F1.2, E1 item 7 e E5 "Banco gerenciado futuro"). As condições originais para adotá-lo estão abaixo: a autorização veio como informada (ver a próxima seção) e a C-02 continua aberta.
 
 - autorização expressa da Direção (sem contratação nesta fase; AGENTS.md, regra 12);
 - análise jurídica de retenção, minimização e hospedagem (E8 v1.6, C-02);
 - conferência técnica da AXION neste documento, que **não foi validado contra um projeto Supabase real**.
+
+## Aplicação no Supabase de produção (02/12/2026)
+
+**Autorização:** informada pelo responsável pelo projeto em 02/12/2026, sem documento formal, para usar o Supabase e subir o esquema. **Só o esquema subiu. Nenhum dado pessoal foi carregado**, nem a carga fictícia.
+
+| Item | Situação |
+| --- | --- |
+| Projeto | Organização da escola no Supabase, PostgreSQL 17.12, região `us-west-2` (EUA) |
+| Conexão | Session pooler (5432) para administração e migrações; transaction pooler (6543) para a aplicação. **TLS com certificado conferido** (`sslmode=verify-full` e a CA `Supabase Root 2021 CA`). Sem esses parâmetros, o pooler aceitava conexão sem criptografia |
+| Papéis | `larmonia_migracao`, `larmonia_app` e `larmonia_auditoria`, criados por `tools/banco-gerenciado.mjs papeis`, com senhas aleatórias que nunca foram exibidas e ficam só no arquivo local ignorado pelo Git, para ir ao cofre |
+| Esquema `public` | Continua do Supabase (`pg_database_owner`). O papel de migração tem `USAGE, CREATE ... WITH GRANT OPTION` (item 3 acima). Uso revogado de `PUBLIC`, `anon` e `authenticated`, como no contêiner local |
+| Migrações | As 4 aplicadas por `prisma migrate deploy`, depois de um ensaio com todas numa transação desfeita |
+| Conferência | 22 tabelas, todas com `larmonia_migracao` como dono; `registrar_auditoria` com `larmonia_auditoria` como dono; papéis da API sem acesso a tabelas, esquema ou função de auditoria; `larmonia_app` conecta pelo pooler de transação e não apaga `pessoa` nem insere direto em `auditoria` |
+
+**RLS:** não foi ligado. Com o esquema fechado para a API, as tabelas não são alcançáveis por ela. Ligar RLS sem políticas bloquearia o `larmonia_app`, e criar políticas exigiria nova migração autorizada. O aviso "RLS disabled" do painel é esperado.
+
+**Pendências:**
+
+- **Região:** o projeto está nos EUA. O estudo DPD21 previa São Paulo (`sa-east-1`), e hospedar dados de alunos fora do Brasil depende da análise C-02 (transferência internacional). **Nenhum dado real pode entrar antes disso.** Se a região for recusada, o projeto deve ser recriado em São Paulo enquanto está vazio.
+- **Painel:** ligar "Enforce SSL on incoming connections" e conferir se a API de dados pode ser desligada para o esquema `public`.
+- **Cofre:** levar as URLs dos papéis para o cofre da hospedagem e apagá-las do arquivo local. A senha do usuário `postgres` deve ser trocada depois desta preparação.
+- **Hospedagem da aplicação:** a configuração da Vercel não foi feita.
 
 ## O que já é neutro quanto ao provedor
 

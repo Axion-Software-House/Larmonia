@@ -5,11 +5,15 @@
  * RECONSTRUÇÃO (VT-09, VIS_TAREFAS_AXION_V1.6 §3.8): as referências Stitch
  * A01 a A03 não estão no pacote. Estas telas foram reconstruídas pelos padrões
  * aprovados e pelo DS-LARMONIA; não são a recuperação das referências originais.
+ * As etapas do segundo fator (ativar o autenticador, digitar o código, códigos
+ * de reserva) são CRIAÇÃO no mesmo padrão, sem referência Stitch.
  * Registro: docs/RECONSTRUCAO-TELAS-S.md.
  *
- * Protótipo: nenhuma senha é verificada, enviada ou guardada. A autenticação
- * real (contas individuais, sessão no servidor e MFA) é da F1.3 (AU-1).
- * O usuário não escolhe perfil nem privilégios ao entrar (catálogo S-01).
+ * F1.3 (AU-1): ligadas ao servidor de identidade. Senha e código vão direto
+ * ao servidor e não ficam no navegador; a sessão fica no cookie HttpOnly. O
+ * usuário não escolhe perfil nem privilégios ao entrar: a área vem das
+ * competências da conta (catálogo S-01). Direção e Coordenação ativam o
+ * segundo fator na primeira entrada (D5).
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,23 +23,40 @@ import {
   Check,
   Eye,
   EyeOff,
+  KeyRound,
   LockKeyhole,
   Mail,
   MailCheck,
   Circle,
+  ShieldCheck,
 } from "lucide-react";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Button } from "@/components/atoms/button";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { hrefFor } from "@/domain/navigation";
-import { data, History } from "@/features/institutional/shared";
-import { obj } from "@/domain/records";
+import { chaveLegivel, regrasSenha, telaInicial } from "@/domain/acesso";
+import {
+  ErroAcesso,
+  confirmarSegundoFator,
+  definirSenha,
+  entrar,
+  iniciarSegundoFator,
+  pedirRecuperacao,
+  situacaoSessao,
+  usarCodigoReserva,
+  verificarCodigo,
+  type NovoSegundoFator,
+} from "@/infrastructure/acesso-cliente";
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
-const passwordRules = (v: string) => [
-  { ok: v.length >= 8, text: "Pelo menos 8 caracteres" },
-  { ok: /[A-Za-zÀ-ÿ]/.test(v) && /\d/.test(v), text: "Letras e números" },
-];
+const mensagemDe = (e: unknown) =>
+  e instanceof ErroAcesso
+    ? e.message
+    : "Não foi possível concluir agora. Tente de novo em instantes.";
+const LINK_INVALIDO = "O link expirou ou já foi usado. Peça um novo.";
+
+/** Destinos dos links enviados por e-mail (convite e recuperação). */
+export const DESTINO_CONVITE = "/nova/login/?modo=primeiro-acesso";
+export const DESTINO_RECUPERACAO = "/nova/compartilhado/s-04/";
 
 function AccessLayout({
   title,
@@ -161,10 +182,45 @@ function EmailField({
   );
 }
 
+/** Código do autenticador (6 dígitos) ou código de reserva. */
+function CodeField({
+  id,
+  label,
+  value,
+  onChange,
+  reserva,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  reserva?: boolean;
+}) {
+  return (
+    <div className="field access-field">
+      <label htmlFor={id}>{label}</label>
+      <span className="access-input">
+        <KeyRound size={20} aria-hidden />
+        <input
+          id={id}
+          type="text"
+          inputMode={reserva ? "text" : "numeric"}
+          autoComplete="one-time-code"
+          pattern={reserva ? undefined : "[0-9]*"}
+          maxLength={reserva ? 32 : 6}
+          value={value}
+          required
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </span>
+    </div>
+  );
+}
+
 function Rules({ id, value }: { id: string; value: string }) {
   return (
     <ul className="access-rules" id={id} aria-live="polite">
-      {passwordRules(value).map((r) => (
+      {regrasSenha(value).map((r) => (
         <li key={r.text} className={r.ok ? "ok" : ""}>
           {r.ok ? <Check size={16} aria-hidden /> : <Circle size={16} aria-hidden />}
           {r.text}
@@ -190,6 +246,20 @@ function Steps({ step, total }: { step: number; total: number }) {
   );
 }
 
+function ErrorText({ text }: { text: string }) {
+  return text ? (
+    <p className="error" role="alert">
+      {text}
+    </p>
+  ) : null;
+}
+
+function useFocoNoTitulo(chave: unknown) {
+  useEffect(() => {
+    document.getElementById("page-title")?.focus();
+  }, [chave]);
+}
+
 /* ---------------- S-01 · Acesso ao Portal ---------------- */
 export function LoginScreen() {
   const q = useSearchParams();
@@ -197,30 +267,208 @@ export function LoginScreen() {
   return <Login />;
 }
 
+type EtapaEntrada = "senha" | "codigo" | "reserva" | "chave" | "codigos";
+
 function Login() {
   const router = useRouter();
+  const [etapa, setEtapa] = useState<EtapaEntrada>("senha");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [novo, setNovo] = useState<NovoSegundoFator | null>(null);
   const [error, setError] = useState("");
-  const [entering, setEntering] = useState(false);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!emailOk(email)) {
-      setError("Informe o e-mail institucional completo, por exemplo nome@exemplo.com.");
-      return;
-    }
-    if (!password) {
-      setError("Informe sua senha.");
-      return;
-    }
-    // Protótipo: nada é verificado nem guardado. Sem servidor de identidade
-    // (F1.3), a entrada abre a área docente da demonstração; na versão real
-    // a área vem do perfil autorizado da conta.
-    setPassword("");
-    setError("");
-    setEntering(true);
-    router.push(hrefFor("P-01"));
+  const [busy, setBusy] = useState(false);
+  useFocoNoTitulo(etapa);
+
+  const irParaArea = async () => {
+    const s = await situacaoSessao();
+    if (!s.autenticado) throw new ErroAcesso("Entre novamente para continuar.");
+    router.push(hrefFor(telaInicial(s.competencias ?? [])));
   };
+  const executar = async (fn: () => Promise<void>) => {
+    setError("");
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      setError(mensagemDe(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const mudar = (e: EtapaEntrada) => {
+    setCodigo("");
+    setError("");
+    setEtapa(e);
+  };
+
+  const submitSenha = (e: FormEvent) => {
+    e.preventDefault();
+    if (!emailOk(email))
+      return setError("Informe o e-mail institucional completo, por exemplo nome@exemplo.com.");
+    if (!password) return setError("Informe sua senha.");
+    const senha = password;
+    void executar(async () => {
+      try {
+        if ((await entrar(email.trim(), senha)) === "codigo") return mudar("codigo");
+        const s = await situacaoSessao();
+        // D5: Direção e Coordenação ativam o segundo fator antes de operar.
+        if (s.autenticado && s.segundoFatorExigido && !s.segundoFatorAtivo) {
+          setNovo(await iniciarSegundoFator(senha));
+          return mudar("chave");
+        }
+        await irParaArea();
+      } finally {
+        setPassword("");
+      }
+    });
+  };
+  const submitCodigo = (e: FormEvent) => {
+    e.preventDefault();
+    if (!codigo.trim()) return setError("Informe o código.");
+    void executar(async () => {
+      if (etapa === "reserva") await usarCodigoReserva(codigo);
+      else await verificarCodigo(codigo);
+      await irParaArea();
+    });
+  };
+  const submitAtivacao = (e: FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(codigo.trim()))
+      return setError("Informe os 6 números mostrados no aplicativo.");
+    void executar(async () => {
+      await confirmarSegundoFator(codigo);
+      mudar("codigos");
+    });
+  };
+
+  if (etapa === "codigo" || etapa === "reserva") {
+    const reserva = etapa === "reserva";
+    return (
+      <AccessLayout title="Confirmar acesso">
+        <span className="access-done" aria-hidden>
+          <ShieldCheck size={30} />
+        </span>
+        <h1 id="page-title" tabIndex={-1}>
+          {reserva ? "Código de reserva" : "Confirme que é você"}
+        </h1>
+        <p className="access-lead">
+          {reserva
+            ? "Digite um dos códigos de reserva que você guardou. Cada código vale uma vez."
+            : "Abra o aplicativo autenticador e digite o código de 6 números do Portal Larmonia."}
+        </p>
+        <form className="access-form" onSubmit={submitCodigo} noValidate>
+          <CodeField
+            id="login-code"
+            label={reserva ? "Código de reserva" : "Código do aplicativo"}
+            value={codigo}
+            onChange={setCodigo}
+            reserva={reserva}
+          />
+          <ErrorText text={error} />
+          <Button
+            type="submit"
+            variant="primary"
+            className="access-submit"
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            {busy ? "Confirmando…" : "Confirmar"}
+            <ArrowRight size={20} aria-hidden />
+          </Button>
+        </form>
+        <div className="access-actions">
+          <Button onClick={() => mudar(reserva ? "codigo" : "reserva")}>
+            {reserva ? "Usar o código do aplicativo" : "Estou sem o aplicativo"}
+          </Button>
+        </div>
+        <PortalLink screen="S-01" className="access-back">
+          <ArrowLeft size={18} aria-hidden />
+          Voltar ao acesso
+        </PortalLink>
+      </AccessLayout>
+    );
+  }
+
+  if (etapa === "chave" && novo) {
+    return (
+      <AccessLayout title="Proteger o acesso">
+        <Steps step={1} total={2} />
+        <h1 id="page-title" tabIndex={-1}>
+          Proteja seu acesso
+        </h1>
+        <p className="access-lead">
+          Sua conta exige um segundo passo de segurança. Instale um aplicativo
+          autenticador no celular e adicione o Portal Larmonia.
+        </p>
+        <div className="access-key">
+          <span>Chave para digitar no aplicativo</span>
+          <code aria-label="Chave do autenticador">{chaveLegivel(novo.chave)}</code>
+          <a className="access-link" href={novo.uri}>
+            Abrir no aplicativo autenticador deste aparelho
+          </a>
+        </div>
+        <form className="access-form" onSubmit={submitAtivacao} noValidate>
+          <CodeField
+            id="setup-code"
+            label="Código de 6 números mostrado no aplicativo"
+            value={codigo}
+            onChange={setCodigo}
+          />
+          <ErrorText text={error} />
+          <Button
+            type="submit"
+            variant="primary"
+            className="access-submit"
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            {busy ? "Confirmando…" : "Confirmar e continuar"}
+            <ArrowRight size={20} aria-hidden />
+          </Button>
+        </form>
+      </AccessLayout>
+    );
+  }
+
+  if (etapa === "codigos" && novo) {
+    return (
+      <AccessLayout title="Códigos de reserva">
+        <Steps step={2} total={2} />
+        <span className="access-done" aria-hidden>
+          <Check size={30} />
+        </span>
+        <h1 id="page-title" tabIndex={-1}>
+          Guarde os códigos de reserva
+        </h1>
+        <p className="access-lead">
+          Se você ficar sem o aplicativo, use um destes códigos para entrar.
+          Cada um vale uma vez. Guarde em lugar seguro: eles não aparecem de novo.
+        </p>
+        <ul className="access-codes" aria-label="Códigos de reserva">
+          {novo.codigosReserva.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <ErrorText text={error} />
+        <Button
+          variant="primary"
+          className="access-submit"
+          disabled={busy}
+          onClick={() =>
+            void executar(async () => {
+              setNovo(null);
+              await irParaArea();
+            })
+          }
+        >
+          Guardei os códigos
+          <ArrowRight size={20} aria-hidden />
+        </Button>
+      </AccessLayout>
+    );
+  }
+
   return (
     <AccessLayout title="Acesso ao Portal">
       <h1 id="page-title" tabIndex={-1}>
@@ -229,7 +477,7 @@ function Login() {
       <p className="access-lead">
         Entre com o e-mail institucional para acompanhar as jornadas.
       </p>
-      <form className="access-form" onSubmit={submit} noValidate>
+      <form className="access-form" onSubmit={submitSenha} noValidate>
         <EmailField id="login-email" label="E-mail institucional" value={email} onChange={setEmail} />
         <PasswordField
           id="login-password"
@@ -243,75 +491,113 @@ function Login() {
             </PortalLink>
           }
         />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorText text={error} />
         <Button
           type="submit"
           variant="primary"
           className="access-submit"
-          disabled={entering}
-          aria-busy={entering || undefined}
+          disabled={busy}
+          aria-busy={busy || undefined}
         >
-          {entering ? "Entrando…" : "Entrar"}
+          {busy ? "Entrando…" : "Entrar"}
           <ArrowRight size={20} aria-hidden />
         </Button>
       </form>
-      {/* "Primeiro acesso · Ativar minha conta" oculto: a ativação por convite
-          depende do serviço de identidade (F1.3, LF-01B). O fluxo continua
-          disponível em ?modo=primeiro-acesso para conferência. */}
+      {/* Sem link "Primeiro acesso" aqui: a conta é criada pela escola
+          (LF-01B) e o primeiro acesso começa pelo link do convite, que abre
+          ?modo=primeiro-acesso com o valor temporário. */}
     </AccessLayout>
   );
 }
 
+/* Primeiro acesso: chega pelo link do convite (LF-01B), com `token`. */
 function FirstAccess() {
+  const q = useSearchParams();
+  const token = q.get("token") ?? "";
+  const linkInvalido = q.get("error") === "INVALID_TOKEN";
   const [step, setStep] = useState(1);
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => {
-    document.getElementById("page-title")?.focus();
-  }, [step]);
+  const [busy, setBusy] = useState(false);
+  useFocoNoTitulo(step);
   const next = (e: FormEvent) => {
     e.preventDefault();
-    if (step === 1) {
-      if (!emailOk(email)) return setError("Informe o e-mail em que você recebeu o convite.");
-    }
-    if (step === 2) {
-      if (passwordRules(password).some((r) => !r.ok))
-        return setError("A senha precisa atender às duas regras.");
-      if (password !== confirm) return setError("As duas senhas precisam ser iguais.");
-      setPassword("");
-      setConfirm("");
-    }
+    if (regrasSenha(password).some((r) => !r.ok))
+      return setError("A senha precisa atender às duas regras.");
+    if (password !== confirm) return setError("As duas senhas precisam ser iguais.");
     setError("");
-    setStep(step + 1);
+    setBusy(true);
+    definirSenha(token, password)
+      .then(() => setStep(2))
+      .catch((e) => setError(mensagemDe(e)))
+      .finally(() => {
+        setPassword("");
+        setConfirm("");
+        setBusy(false);
+      });
   };
+  if (!token)
+    return (
+      <AccessLayout title="Primeiro acesso">
+        <h1 id="page-title" tabIndex={-1}>
+          Primeiro acesso
+        </h1>
+        <p className="access-lead">
+          Abra o link do convite que a escola enviou para o seu e-mail. Ele
+          vale por 1 hora.
+        </p>
+        {linkInvalido && (
+          <p className="error" role="alert">
+            O link expirou ou já foi usado. Peça um novo convite à escola.
+          </p>
+        )}
+        <PortalLink screen="S-01" className="access-back">
+          <ArrowLeft size={18} aria-hidden />
+          Voltar ao acesso
+        </PortalLink>
+      </AccessLayout>
+    );
   return (
     <AccessLayout title="Primeiro acesso">
-      <Steps step={step} total={3} />
-      {step === 1 && (
-        <>
-          <h1 id="page-title" tabIndex={-1}>
-            Confirme seu e-mail
-          </h1>
-          <p className="access-lead">
-            Use o e-mail em que você recebeu o convite da escola.
-          </p>
-        </>
-      )}
-      {step === 2 && (
+      <Steps step={step} total={2} />
+      {step === 1 ? (
         <>
           <h1 id="page-title" tabIndex={-1}>
             Crie sua senha
           </h1>
           <p className="access-lead">Uma senha só sua, fácil de lembrar.</p>
+          <form className="access-form" onSubmit={next} noValidate>
+            <PasswordField
+              id="new-password"
+              label="Nova senha"
+              value={password}
+              onChange={setPassword}
+              autoComplete="new-password"
+              describedBy="new-password-rules"
+            />
+            <Rules id="new-password-rules" value={password} />
+            <PasswordField
+              id="confirm-password"
+              label="Confirme a nova senha"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+            />
+            <ErrorText text={error} />
+            <Button
+              type="submit"
+              variant="primary"
+              className="access-submit"
+              disabled={busy}
+              aria-busy={busy || undefined}
+            >
+              Criar senha
+              <ArrowRight size={20} aria-hidden />
+            </Button>
+          </form>
         </>
-      )}
-      {step === 3 && (
+      ) : (
         <>
           <span className="access-done" aria-hidden>
             <Check size={30} />
@@ -320,8 +606,8 @@ function FirstAccess() {
             Conta pronta
           </h1>
           <p className="access-lead">
-            Na versão real, sua área abre conforme o seu vínculo com a escola.
-            Nesta demonstração nada foi gravado.
+            Agora entre com seu e-mail e a nova senha. Sua área abre conforme o
+            seu vínculo com a escola.
           </p>
           <PortalLink screen="S-01" className="button primary access-submit">
             Ir para o acesso
@@ -329,94 +615,63 @@ function FirstAccess() {
           </PortalLink>
         </>
       )}
-      {step < 3 && (
-        <form className="access-form" onSubmit={next} noValidate>
-          {step === 1 && (
-            <EmailField id="invite-email" label="E-mail do convite" value={email} onChange={setEmail} />
-          )}
-          {step === 2 && (
-            <>
-              <PasswordField
-                id="new-password"
-                label="Nova senha"
-                value={password}
-                onChange={setPassword}
-                autoComplete="new-password"
-                describedBy="new-password-rules"
-              />
-              <Rules id="new-password-rules" value={password} />
-              <PasswordField
-                id="confirm-password"
-                label="Confirme a nova senha"
-                value={confirm}
-                onChange={setConfirm}
-                autoComplete="new-password"
-              />
-            </>
-          )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <Button type="submit" variant="primary" className="access-submit">
-            Próximo passo
-            <ArrowRight size={20} aria-hidden />
-          </Button>
-        </form>
+      {step === 1 && (
+        <PortalLink screen="S-01" className="access-back">
+          <ArrowLeft size={18} aria-hidden />
+          Voltar ao acesso
+        </PortalLink>
       )}
-      <PortalLink screen="S-01" className="access-back">
-        <ArrowLeft size={18} aria-hidden />
-        Voltar ao acesso
-      </PortalLink>
     </AccessLayout>
   );
 }
 
 /* ---------------- S-04 · Recuperar acesso ---------------- */
 export function RecoveryScreen() {
-  const { state } = usePortal();
-  const [step, setStep] = useState<"email" | "sent" | "reset" | "done">("email");
+  const q = useSearchParams();
+  const token = q.get("token") ?? "";
+  const [step, setStep] = useState<"email" | "sent" | "reset" | "done">(
+    token ? "reset" : "email",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState("");
-  const current = data(state)["recovery-request"];
-  useEffect(() => {
-    document.getElementById("page-title")?.focus();
-  }, [step]);
+  const [error, setError] = useState(
+    q.get("error") === "INVALID_TOKEN" ? LINK_INVALIDO : "",
+  );
+  const [busy, setBusy] = useState(false);
+  useFocoNoTitulo(step);
   const send = (e: FormEvent) => {
     e.preventDefault();
     if (!emailOk(email)) return setError("Informe um e-mail válido.");
-    // D1 (Etapa 5, ESC-51): a recuperação de acesso pertence ao futuro
-    // serviço de identidade e não grava o e-mail como registro institucional.
-    // A confirmação é genérica (não revela se a conta existe). Nenhum envio.
+    // D1 (Etapa 5, ESC-51): a recuperação pertence ao serviço de identidade e
+    // não grava o e-mail como registro institucional. A confirmação é
+    // genérica (não revela se a conta existe).
     setError("");
-    setStep("sent");
+    setBusy(true);
+    pedirRecuperacao(email.trim(), DESTINO_RECUPERACAO)
+      .then(() => setStep("sent"))
+      .catch((e) => setError(mensagemDe(e)))
+      .finally(() => setBusy(false));
   };
   const reset = (e: FormEvent) => {
     e.preventDefault();
-    if (passwordRules(password).some((r) => !r.ok))
+    if (regrasSenha(password).some((r) => !r.ok))
       return setError("A senha precisa atender às duas regras.");
     if (password !== confirm) return setError("As duas senhas precisam ser iguais.");
-    setPassword("");
-    setConfirm("");
     setError("");
-    setStep("done");
+    setBusy(true);
+    definirSenha(token, password)
+      .then(() => setStep("done"))
+      .catch((e) => setError(mensagemDe(e)))
+      .finally(() => {
+        setPassword("");
+        setConfirm("");
+        setBusy(false);
+      });
   };
   const stepNumber = { email: 1, sent: 2, reset: 3, done: 3 }[step];
   return (
-    <AccessLayout
-      title="Recuperar acesso"
-      below={
-        current !== undefined ? (
-          <details className="access-log">
-            <summary>Versão de teste · pedidos registrados</summary>
-            <History record={obj(current)} />
-          </details>
-        ) : undefined
-      }
-    >
+    <AccessLayout title="Recuperar acesso">
       <Steps step={stepNumber} total={3} />
       {step === "email" && (
         <>
@@ -443,12 +698,14 @@ export function RecoveryScreen() {
                 />
               </span>
             </div>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <Button type="submit" variant="primary" className="access-submit">
+            <ErrorText text={error} />
+            <Button
+              type="submit"
+              variant="primary"
+              className="access-submit"
+              disabled={busy}
+              aria-busy={busy || undefined}
+            >
               Enviar instruções
             </Button>
           </form>
@@ -464,16 +721,9 @@ export function RecoveryScreen() {
           </h1>
           <p className="access-lead" role="status">
             Se existir uma conta com este e-mail, as instruções chegam em
-            alguns minutos. Olhe também a caixa de spam.
-          </p>
-          <p className="callout neutral">
-            Demonstração: o pedido foi registrado, mas nenhuma mensagem é
-            enviada.
+            alguns minutos. O link vale por 1 hora. Olhe também a caixa de spam.
           </p>
           <div className="access-actions">
-            <Button variant="primary" className="access-submit" onClick={() => setStep("reset")}>
-              Abrir o link recebido (simulação)
-            </Button>
             <Button onClick={() => setStep("email")}>Usar outro e-mail</Button>
           </div>
         </>
@@ -501,12 +751,14 @@ export function RecoveryScreen() {
               onChange={setConfirm}
               autoComplete="new-password"
             />
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <Button type="submit" variant="primary" className="access-submit">
+            <ErrorText text={error} />
+            <Button
+              type="submit"
+              variant="primary"
+              className="access-submit"
+              disabled={busy}
+              aria-busy={busy || undefined}
+            >
               Redefinir senha
             </Button>
           </form>
@@ -521,15 +773,21 @@ export function RecoveryScreen() {
             Senha redefinida
           </h1>
           <p className="access-lead">
-            Demonstração: nenhuma senha foi gravada. Na versão real, você já
-            poderia entrar com a nova senha.
+            Já pode entrar com a nova senha. Por segurança, os acessos que
+            estavam abertos foram encerrados.
           </p>
+          <PortalLink screen="S-01" className="button primary access-submit">
+            Ir para o acesso
+            <ArrowRight size={20} aria-hidden />
+          </PortalLink>
         </>
       )}
-      <PortalLink screen="S-01" className="access-back">
-        <ArrowLeft size={18} aria-hidden />
-        Voltar ao acesso
-      </PortalLink>
+      {step !== "done" && (
+        <PortalLink screen="S-01" className="access-back">
+          <ArrowLeft size={18} aria-hidden />
+          Voltar ao acesso
+        </PortalLink>
+      )}
     </AccessLayout>
   );
 }

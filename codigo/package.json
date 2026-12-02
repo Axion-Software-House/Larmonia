@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node tools/next-dev.mjs",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts && node tools/verify_next_bridge.cjs && node tools/verify_native_routes.cjs && node tools/verify_base_c_final.cjs && node tools/verify_titularity.cjs && node tools/verify_temporal.cjs && node tools/verify_identity.cjs && node tools/verify_direction_home.cjs && node tools/verify_direction_sensitive.cjs && node tools/verify_direction_access.cjs && node tools/verify_direction_audit.cjs && node tools/verify_design_tokens.cjs && npm run -s test:fase0",
     "test:legacy": "node tools/verify_approved.cjs && node tools/verify_navigation.cjs && node tools/verify_support.cjs && node tools/verify_connections.cjs",

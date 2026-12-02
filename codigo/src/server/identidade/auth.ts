@@ -200,6 +200,14 @@ export function criarAutenticacao(op: OpcoesAutenticacao) {
 
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // O token da sessão só circula no cookie HttpOnly: estas rotas o
+        // devolveriam no corpo, legível por script. Por HTTP, a tela usa
+        // /nova/api/sessao/; o servidor continua chamando `api.getSession`.
+        if (
+          ctx.request &&
+          (ctx.path === "/get-session" || ctx.path === "/list-sessions")
+        )
+          throw new APIError("NOT_FOUND");
         // Identidade e e-mail só mudam por LF-01B.
         if (ctx.path === "/update-user")
           throw new APIError("FORBIDDEN", {

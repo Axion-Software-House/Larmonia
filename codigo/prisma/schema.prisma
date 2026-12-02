@@ -15,23 +15,24 @@ datasource db {
 }
 
 model NucleoFormacao {
-  id          String             @id
+  id          String                 @id
   nome        String
   ordem       Int
   jornadas    Jornada[]
   atribuicoes AtribuicaoNucleo[]
+  mapeamentos MapeamentoDisciplina[]
 
   @@map("nucleo_formacao")
 }
 
 model Profissional {
-  id                    String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nomeExibicao          String                @map("nome_exibicao")
-  criadoEm              DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
-  periodos              PeriodoTitularidade[] @relation("PeriodoProfissional")
-  periodosRegistrados   PeriodoTitularidade[] @relation("PeriodoRegistradoPor")
-  atribuicoes           AtribuicaoNucleo[]    @relation("AtribuicaoProfissional")
-  atribuicoesDecididas  AtribuicaoNucleo[]    @relation("AtribuicaoDecididoPor")
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nomeExibicao          String                 @map("nome_exibicao")
+  criadoEm              DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  periodos              PeriodoTitularidade[]  @relation("PeriodoProfissional")
+  periodosRegistrados   PeriodoTitularidade[]  @relation("PeriodoRegistradoPor")
+  atribuicoes           AtribuicaoNucleo[]     @relation("AtribuicaoProfissional")
+  atribuicoesDecididas  AtribuicaoNucleo[]     @relation("AtribuicaoDecididoPor")
   conta                 Conta?
   competenciasDecididas CompetenciaConta[]    @relation("CompetenciaDecididaPor")
   situacoesEncerradas   SituacaoInstitucional[] @relation("SituacaoEncerradaPor")
@@ -45,16 +46,19 @@ model Profissional {
   acionamentosFeitos    AcionamentoDesignacao[] @relation("AcionamentoPor")
   concessoesRecebidas   ConcessaoExtraordinaria[] @relation("ConcessaoBeneficiario")
   concessoesDecididas   ConcessaoExtraordinaria[] @relation("ConcessaoDecisor")
+  vinculo               VinculoIntegracao?
+  mapeamentosDecididos  MapeamentoDisciplina[]
 
   @@map("profissional")
 }
 
 model Pessoa {
-  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nome                String
-  referenciaPrototipo String?   @unique @map("referencia_prototipo")
-  criadoEm            DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  referenciaPrototipo String?            @unique @map("referencia_prototipo")
+  criadoEm            DateTime           @default(now()) @map("criado_em") @db.Timestamptz(3)
   jornadas            Jornada[]
+  vinculo             VinculoIntegracao?
 
   @@map("pessoa")
 }
@@ -66,6 +70,8 @@ model Jornada {
   descricao           String
   etapa               String?
   referenciaPrototipo String?               @unique @map("referencia_prototipo")
+  /// INT-01: disciplina do Emusys correspondente (nula sem correspondência).
+  disciplinaEmusysId  String?               @map("disciplina_emusys_id")
   versao              Int                   @default(1)
   criadoEm            DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm        DateTime              @default(now()) @map("atualizado_em") @db.Timestamptz(3)
@@ -372,4 +378,109 @@ model ConcessaoExtraordinaria {
 
   @@index([beneficiarioId])
   @@map("concessao_extraordinaria")
+}
+
+// ---------------------------------------------------------------------------
+// INT-01 · Conector Emusys (E7A v1.6 §2; adendo técnico v1.6). Restrições,
+// histórico protegido e permissões em
+// prisma/migrations/20261202200000_int01_conector/migration.sql.
+// ---------------------------------------------------------------------------
+
+/// Vínculo de integração (EN-34): id do Emusys ligado a Pessoa ou
+/// Profissional. Nunca é id de matrícula, contrato ou Jornada.
+model VinculoIntegracao {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// pessoa | profissional
+  tipo           String
+  idExterno      String           @map("id_externo")
+  pessoaId       String?          @unique @map("pessoa_id") @db.Uuid
+  profissionalId String?          @unique @map("profissional_id") @db.Uuid
+  /// ativo | sem_correspondente
+  situacao       String           @default("ativo")
+  criadoEm       DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm   DateTime         @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  pessoa         Pessoa?          @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
+  profissional   Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  matricula      MatriculaEmusys?
+
+  @@unique([tipo, idExterno])
+  @@map("vinculo_integracao")
+}
+
+/// Mapeamento institucional disciplina → núcleo e etapa (EN-37, PDV-06).
+model MapeamentoDisciplina {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  disciplinaId String         @map("disciplina_id")
+  tipo         String?
+  nucleoId     String         @map("nucleo_id")
+  etapa        String?
+  decididoPor  String         @map("decidido_por") @db.Uuid
+  inicio       DateTime       @db.Date
+  fim          DateTime?      @db.Date
+  registradoEm DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  nucleo       NucleoFormacao @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  decisor      Profissional   @relation(fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([disciplinaId])
+  @@map("mapeamento_disciplina")
+}
+
+/// Matrícula minimizada (EN-03): só o contrato vigente.
+model MatriculaEmusys {
+  vinculoId               String            @id @map("vinculo_id") @db.Uuid
+  disciplinas             Json              @default("[]")
+  qtdContratos            Int?              @map("qtd_contratos")
+  /// interrompida | concluida
+  motivoInativa           String?           @map("motivo_inativa")
+  /// Prevista (contrato), nunca a efetiva.
+  dataPrevistaUltimaAula  DateTime?         @map("data_prevista_ultima_aula") @db.Date
+  /// Efetiva: só pelo webhook de finalização.
+  dataEfetivaEncerramento DateTime?         @map("data_efetiva_encerramento") @db.Date
+  releituraPendente       Boolean           @default(false) @map("releitura_pendente")
+  lidaEm                  DateTime?         @map("lida_em") @db.Timestamptz(3)
+  atualizadoEm            DateTime          @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  vinculo                 VinculoIntegracao @relation(fields: [vinculoId], references: [id], onDelete: Restrict)
+
+  @@map("matricula_emusys")
+}
+
+/// Evento de webhook: chave de idempotência, sem payload nem credencial.
+model EventoIntegracao {
+  chave       String   @id
+  tipo        String
+  situacao    String
+  recebidoEm  DateTime @default(now()) @map("recebido_em") @db.Timestamptz(3)
+  tentativas  Int      @default(0)
+  efeito      Json?
+  codigoFalha String?  @map("codigo_falha")
+
+  @@index([situacao])
+  @@map("evento_integracao")
+}
+
+/// Divergência para conferência humana na C-10 (só identificadores).
+model DivergenciaIntegracao {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chave            String   @unique
+  tipo             String
+  referencias      Json     @default("{}")
+  /// aberta | conferida
+  situacao         String   @default("aberta")
+  detectadaEm      DateTime @default(now()) @map("detectada_em") @db.Timestamptz(3)
+  ultimaDeteccaoEm DateTime @default(now()) @map("ultima_deteccao_em") @db.Timestamptz(3)
+
+  @@map("divergencia_integracao")
+}
+
+/// Execução do conector (EN-32), sem conteúdo pessoal.
+model ExecucaoConector {
+  id              BigInt    @id @default(autoincrement())
+  tipo            String
+  iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz(3)
+  concluidaEm     DateTime? @map("concluida_em") @db.Timestamptz(3)
+  situacao        String    @default("em_reconciliacao")
+  matriculasLidas Int?      @map("matriculas_lidas")
+  divergencias    Int?
+
+  @@map("execucao_conector")
 }
