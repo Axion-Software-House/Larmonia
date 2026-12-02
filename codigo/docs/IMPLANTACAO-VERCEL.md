@@ -45,7 +45,7 @@ Rodam pela gestão técnica, antes do deploy que precisar delas: `prisma migrate
    - a conta da Direção é criada pelo LF-01B (`tools/lf01b.mts`) em carga inicial, e o link de criação de senha é entregue em mão;
    - antes disso, os profissionais precisam existir no banco, e não há comando para cadastrar profissionais reais (ato G-03, carga inicial).
 4. **Envio de e-mail:** não há provedor contratado. Em produção, a recuperação de senha responde que o envio não está configurado (`correioIndisponivel`). A redefinição fica pelo LF-01B até haver provedor.
-5. **Telas de acesso:** a ligação com o servidor está em `feature/f13-access-screens`, que ainda precisa de teste no navegador antes de entrar na `develop`.
+5. **Telas de acesso:** resolvido em 02/12/2026. Testadas no navegador e mescladas na `develop` (ver `RECONSTRUCAO-TELAS-S.md`).
 6. **F1.4:** a política de autorização ainda não está na `develop` nem aplicada às rotas.
 
 ## Ordem sugerida
