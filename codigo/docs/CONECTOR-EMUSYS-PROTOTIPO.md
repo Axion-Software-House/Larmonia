@@ -71,3 +71,11 @@ A prova está feita: um arquivo fora da lista que importava o cliente foi recusa
 3. Ato G-03: autorizar a configuração inicial do mapeamento e a carga inicial.
 4. Agendamento da conciliação: depende da hospedagem, que ainda não foi contratada. Hoje a execução é pelo comando.
 5. Ligar a C-10 à rota de divergências (tela aprovada; regressão visual).
+6. **Segredo dos webhooks (pendente).** O Emusys não documenta assinatura nem autenticação dos webhooks (E-01), então o segredo é criado pela escola, não pelo fornecedor (adendo técnico: URL secreta, sem presumir mecanismo inexistente). Na ativação em produção, a gestão técnica:
+   - gera o valor no próprio servidor (`openssl rand -hex 32`), nunca em ambiente de desenvolvimento;
+   - guarda no cofre como `LARMONIA_EMUSYS_WEBHOOK_SEGREDO`;
+   - cadastra no painel do Emusys uma URL por evento, com barra final: `https://<domínio>/nova/api/integracao/emusys/<segredo>/<tipo>/`, com `<tipo>` em `matricula_alterada`, `matricula_finalizacao` e `matricula_renovacao`;
+   - confere se os logs do proxy ou da hospedagem gravam o caminho e, se gravarem, mascara o segmento secreto;
+   - em caso de vazamento, gera outro valor, troca no cofre e atualiza as 3 URLs.
+
+   Se o Emusys passar a oferecer assinatura (resposta a E-01), o código deve ser ajustado para conferi-la.
