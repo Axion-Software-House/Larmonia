@@ -11,8 +11,12 @@
  *    autorizado pela Direção (depois de C-03 e E-01 a E-03);
  * 3. `LARMONIA_EMUSYS_TOKEN` no cofre do servidor.
  *
- * Faltando qualquer uma, a criação é recusada (E-PERM) e a rota de webhooks
- * responde 404. Nenhum outro nome de variável é lido.
+ * Faltando qualquer uma, a criação é recusada (E-PERM) e as rotas do
+ * conector respondem 404. Variáveis lidas (nenhuma outra):
+ * - `LARMONIA_EMUSYS_WEBHOOK_SEGREDO`: segmento secreto da URL dos webhooks;
+ * - `LARMONIA_EMUSYS_ESCOLA_ID` (opcional): recusa eventos de outra escola;
+ * - `CRON_SECRET`: protege a execução agendada (a Vercel o envia como
+ *   `Authorization: Bearer`).
  */
 import { erro } from "../../erros.ts";
 import {
@@ -27,6 +31,8 @@ export interface AmbienteEmusys {
   LARMONIA_EMUSYS_AUTORIZACAO?: string;
   LARMONIA_EMUSYS_TOKEN?: string;
   LARMONIA_EMUSYS_WEBHOOK_SEGREDO?: string;
+  LARMONIA_EMUSYS_ESCOLA_ID?: string;
+  CRON_SECRET?: string;
 }
 
 export type SituacaoAtivacao =
@@ -39,7 +45,8 @@ export function situacaoAtivacao(
   if (env.NODE_ENV !== "production")
     return {
       ativo: false,
-      motivo: "Fora de produção: credencial real não é usada (adendo técnico, §5).",
+      motivo:
+        "Fora de produção: credencial real não é usada (adendo técnico, §5).",
     };
   const autorizacao = env.LARMONIA_EMUSYS_AUTORIZACAO?.trim();
   if (!autorizacao)
