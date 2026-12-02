@@ -1,5 +1,5 @@
 /**
- * INT-01 · Reconciliação por releitura (PROTÓTIPO).
+ * INT-01 · Reconciliação por releitura.
  *
  * Não há consulta incremental: reconcilia-se relendo `GET /matriculas`. O
  * resultado são **divergências para conferência humana** (C-10). Nada é
@@ -117,7 +117,8 @@ export function indiciosDeAulas(
   const out: Divergencia[] = [];
   const vistos = new Set<string>();
   for (const a of aulas) {
-    if (a.idAluno !== matricula.idPessoa || !a.idProfessorDaAula) continue;
+    if (a.idAluno !== matricula.idPessoa || !a.idProfessorDaAula || a.cancelada)
+      continue;
     const d = matricula.disciplinas.find(
       (x) => x.disciplinaId === a.disciplinaId,
     );
