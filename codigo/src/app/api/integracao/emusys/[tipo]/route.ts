@@ -1,9 +1,9 @@
 /**
- * INT-01 · POST /nova/api/integracao/emusys/<segredo>/<tipo>/: webhooks do
- * Emusys. 404 enquanto o conector não estiver ativado (produção, autorização
- * registrada e credencial no cofre). Responde logo; a releitura, quando
- * devida, roda depois da resposta (`after`). Regras em
- * src/server/servicos/emusys/webhook-http.ts.
+ * INT-01 · POST /nova/api/integracao/emusys/<tipo>/: webhooks do Emusys.
+ * 404 enquanto o conector não estiver ativado (produção e credencial no
+ * cofre). Sem URL secreta, por decisão da Direção de 02/12/2026. Responde
+ * logo; a releitura, quando devida, roda depois da resposta (`after`).
+ * Regras em src/server/servicos/emusys/webhook-http.ts.
  */
 import { after } from "next/server";
 import { poolAplicacao } from "@/server/db/conexao";
@@ -17,18 +17,12 @@ export const maxDuration = 300;
 
 export async function POST(
   r: Request,
-  ctx: { params: Promise<{ segredo: string; tipo: string }> },
+  ctx: { params: Promise<{ tipo: string }> },
 ) {
-  const { segredo, tipo } = await ctx.params;
+  const { tipo } = await ctx.params;
   const corpo = await r.text();
   const db = poolAplicacao();
-  const resposta = await processarWebhook(
-    db,
-    process.env,
-    segredo,
-    tipo,
-    corpo,
-  );
+  const resposta = await processarWebhook(db, process.env, tipo, corpo);
   if (resposta.status === 200) after(() => releituraSeDevida(db, process.env));
   return Response.json(resposta.corpo, {
     status: resposta.status,

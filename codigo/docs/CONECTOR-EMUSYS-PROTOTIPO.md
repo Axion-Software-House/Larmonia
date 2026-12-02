@@ -4,7 +4,9 @@ Situação em 02/12/2026: **o INT-01 está implementado e testado só com simula
 
 O responsável pelo projeto pediu, em 02/12/2026, para implementar a integração. A implementação foi feita até o limite permitido: **o uso real continua dependendo de C-03, E-01 a E-03, do ato G-03 e de procedimento autorizado pela Direção.** O Emusys não tem ambiente de homologação: qualquer chamada com credencial lê dados reais da escola.
 
-**Ajuste ao formato real (02/12/2026):** o código foi conferido contra a documentação pública da API 1.8.3 (`emusys.gitbook.io/emusys/api-emusys`) e corrigido. Ver "Formato real da API". O responsável pelo projeto informou que a Direção autorizou o uso com o Emusys real, somente leitura. A referência dessa autorização é o valor de `LARMONIA_EMUSYS_AUTORIZACAO` e precisa ser registrada formalmente no Pacote Mestre.
+**Ajuste ao formato real (02/12/2026):** o código foi conferido contra a documentação pública da API 1.8.3 (`emusys.gitbook.io/emusys/api-emusys`) e corrigido. Ver "Formato real da API". O responsável pelo projeto informou que a Direção autorizou o uso com o Emusys real, somente leitura.
+
+**Decisão da Direção (02/12/2026), informada pelo responsável pelo projeto:** a ativação depende só do token do Emusys. Não há `LARMONIA_EMUSYS_AUTORIZACAO` (a referência da autorização fica na constante `REFERENCIA_AUTORIZACAO` de `ativacao.ts`) nem URL secreta para os webhooks (`LARMONIA_EMUSYS_WEBHOOK_SEGREDO` deixou de existir). Isso substitui, para o INT-01, a orientação de URL secreta do `INT_EMUSYS_ADENDO_TECNICO_V1.6.md` (linha 48) e precisa ser registrado formalmente no Pacote Mestre. Ver "Riscos aceitos".
 
 Fontes: `CT_CONTRATOS_FUNCIONAIS_V1.6.md` (INT-01), `INT_EMUSYS_ADENDO_TECNICO_V1.6.md`, `INT_EMUSYS_RESPOSTA_OFICIAL.md`, `E5_MATRIZ_PERMISSOES_V1.6.md`, `E7A_MODELO_DADOS_ESTADOS_V1.6.md` (§2), `E8_PENDENCIAS_V1.6.md` (C-03, E-01 a E-05, G-03) e `CA_CRITERIOS_ACEITE_V1.6.md`.
 
@@ -17,14 +19,14 @@ Fontes: `CT_CONTRATOS_FUNCIONAIS_V1.6.md` (INT-01), `INT_EMUSYS_ADENDO_TECNICO_V
 | `src/server/servicos/emusys/cliente.ts` | Único ponto de contato com a API. Só consultas, cabeçalho `token`, tratamento de 429 e `X-RateLimit-*` |
 | `src/server/servicos/emusys/ativacao.ts` | Trava de ativação e transporte HTTP real (GET padrão, sem corpo, HTTPS, sem seguir redirecionamento, com tempo-limite) |
 | `src/server/servicos/emusys/webhooks.ts` | Envelope documentado, URL secreta em tempo constante, idempotência pelo `id` do evento (hash do corpo como reserva), efeitos minimizados por matrícula, reprocessamento |
-| `src/server/servicos/emusys/webhook-http.ts` | Fachada HTTP dos webhooks: 404 sem ativação, com segredo errado ou com tipo desconhecido; 403 para outra escola (se `LARMONIA_EMUSYS_ESCOLA_ID`); limite de 64 KB; releitura depois da resposta, se devida |
-| `src/server/servicos/emusys/execucao-http.ts` | Fachada da execução agendada: 404 sem ativação ou sem `CRON_SECRET`; reprocessa eventos pendentes e relê o Emusys |
+| `src/server/servicos/emusys/webhook-http.ts` | Fachada HTTP dos webhooks: 404 sem ativação ou com tipo desconhecido; 403 para outra escola (se `LARMONIA_EMUSYS_ESCOLA_ID`); limite de 64 KB; releitura depois da resposta, se devida |
+| `src/server/servicos/emusys/execucao-http.ts` | Fachada da execução agendada: 404 sem ativação ou com `CRON_SECRET` configurado e errado; sem `CRON_SECRET`, no máximo uma execução a cada 20 horas (429); reprocessa eventos pendentes e relê o Emusys |
 | `src/server/servicos/emusys/persistencia.ts` | Registro técnico dos eventos no banco, efeitos do webhook (só sinal de releitura e data efetiva de encerramento), divergências, leitura do Portal para a conciliação |
 | `src/server/servicos/emusys/reconciliacao.ts` | Comparação por releitura (não grava) |
 | `src/server/servicos/emusys/sincronizacao.ts` | Execução da conciliação: matrícula minimizada, situação dos vínculos, divergências, registro e auditoria da execução |
 | `src/server/servicos/emusys/configuracao.ts` | Vínculos (EN-34), mapeamento disciplina → núcleo e etapa (EN-37) e ligação da Jornada à disciplina, decididos pela Direção |
 | `src/server/servicos/emusys/divergencias.ts` | Fachada das divergências para a C-10, com autorização (Direção: todas; Coordenação: as dos seus núcleos) |
-| `src/app/api/integracao/emusys/[segredo]/[tipo]/route.ts` | POST dos webhooks |
+| `src/app/api/integracao/emusys/[tipo]/route.ts` | POST dos webhooks |
 | `src/app/api/integracao/emusys/reconciliar/route.ts` | GET da execução agendada (Vercel Cron, `vercel.json`, diária às 09:00 UTC) |
 | `src/app/api/integracao/divergencias/route.ts` | GET das divergências (sessão com segundo fator) |
 | `prisma/migrations/20261202200000_int01_conector/` | Tabelas, restrições, histórico protegido e permissões (sem DELETE) |
@@ -36,13 +38,12 @@ Fontes: `CT_CONTRATOS_FUNCIONAIS_V1.6.md` (INT-01), `INT_EMUSYS_ADENDO_TECNICO_V
 
 ## Ativação
 
-O conector real (`criarConectorAutorizado`) e as rotas de webhook só funcionam quando as três condições valem juntas. Faltando qualquer uma, a criação é recusada (E-PERM) e a rota de webhook responde 404:
+O conector real (`criarConectorAutorizado`) e as rotas de webhook só funcionam quando as duas condições valem juntas. Faltando qualquer uma, a criação é recusada (E-PERM) e a rota de webhook responde 404:
 
 1. `NODE_ENV=production`. Pelo adendo técnico (§5), nenhuma credencial real é usada em desenvolvimento com IA.
-2. `LARMONIA_EMUSYS_AUTORIZACAO` com a referência do procedimento autorizado pela Direção.
-3. `LARMONIA_EMUSYS_TOKEN` no cofre do servidor, lida a cada chamada para permitir a rotação.
+2. `LARMONIA_EMUSYS_TOKEN` no cofre do servidor, lida a cada chamada para permitir a rotação.
 
-Também são lidas, e só elas: `LARMONIA_EMUSYS_WEBHOOK_SEGREDO`, `LARMONIA_EMUSYS_ESCOLA_ID` (opcional) e `CRON_SECRET` (execução agendada; a Vercel o envia como `Authorization: Bearer`). Nenhum outro nome de variável é lido. Uma credencial colocada num `.env` de desenvolvimento com outro nome **não é usada**. Mesmo assim, ela não deve ficar ali (adendo, §5).
+Também são lidas, e só elas, ambas opcionais: `LARMONIA_EMUSYS_ESCOLA_ID` (recusa eventos de outra escola) e `CRON_SECRET` (se configurado, a execução agendada o exige; a Vercel o envia como `Authorization: Bearer`). Nenhum outro nome de variável é lido. Uma credencial colocada num `.env` de desenvolvimento com outro nome **não é usada**. Mesmo assim, ela não deve ficar ali (adendo, §5).
 
 ## Formato real da API (documentação 1.8.3, 02/12/2026)
 
@@ -82,13 +83,16 @@ A prova está feita: um arquivo fora da lista que importava o cliente foi recusa
 1. ~~Nomes de campos marcados com `CONFERIR`~~: conferidos e corrigidos em 02/12/2026 (ver "Formato real da API").
 2. Pendências do fornecedor E-01 a E-05 e obrigação jurídica C-03.
 3. Ato G-03: autorizar a configuração inicial do mapeamento e a carga inicial.
-4. Agendamento da conciliação: Vercel Cron diário (`vercel.json`, exige `CRON_SECRET`), além da releitura disparada por webhook. Também pode ser executada pelo comando.
+4. Agendamento da conciliação: Vercel Cron diário (`vercel.json`; com `CRON_SECRET`, se configurado), além da releitura disparada por webhook. Também pode ser executada pelo comando.
 5. Ligar a C-10 à rota de divergências (tela aprovada; regressão visual).
-6. **Segredo dos webhooks (pendente).** O Emusys não documenta assinatura nem autenticação dos webhooks (E-01), então o segredo é criado pela escola, não pelo fornecedor (adendo técnico: URL secreta, sem presumir mecanismo inexistente). Na ativação em produção, a gestão técnica:
-   - gera o valor no próprio servidor (`openssl rand -hex 32`), nunca em ambiente de desenvolvimento;
-   - guarda no cofre como `LARMONIA_EMUSYS_WEBHOOK_SEGREDO`;
-   - cadastra no painel do Emusys (Administração → Funcionalidades do sistema → API → Configurar Webhooks) um webhook ativo por evento, com barra final: `https://<domínio>/nova/api/integracao/emusys/<segredo>/<tipo>/`, com `<tipo>` em cada um dos 9 eventos de matrícula;
-   - confere se os logs do proxy ou da hospedagem gravam o caminho e, se gravarem, mascara o segmento secreto;
-   - em caso de vazamento, gera outro valor, troca no cofre e atualiza as URLs.
+6. **Webhooks sem URL secreta (decisão da Direção, 02/12/2026).** Na ativação em produção, a gestão técnica cadastra no painel do Emusys (Administração → Funcionalidades do sistema → API → Configurar Webhooks) um webhook ativo por evento, com barra final: `https://<domínio>/nova/api/integracao/emusys/<tipo>/`, com `<tipo>` em cada um dos 9 eventos de matrícula.
+
+   **Riscos aceitos pela Direção** (a URL é pública e o Emusys não assina os eventos):
+   - qualquer pessoa pode enviar um evento falso. O efeito é limitado: a matrícula é marcada para releitura e os dados vêm da consulta ao Emusys, sem cadastro automático e sem mudança de titularidade;
+   - a data de encerramento informada num evento de finalização é guardada como veio (`data_efetiva_encerramento`) e não é conferida pela consulta (a leitura só traz a data prevista do contrato). Quem for usar esse campo deve tratá-lo como informado pelo webhook;
+   - eventos falsos em volume ocupam o registro técnico e disparam releituras, limitadas a uma a cada 10 minutos;
+   - sem `CRON_SECRET`, a rota de reconciliação é pública e roda no máximo uma vez a cada 20 horas.
+
+   Mitigação recomendada: configurar `LARMONIA_EMUSYS_ESCOLA_ID`.
 
    Se o Emusys passar a oferecer assinatura (resposta a E-01), o código deve ser ajustado para conferi-la.

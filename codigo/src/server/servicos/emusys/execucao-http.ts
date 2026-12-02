@@ -1,9 +1,12 @@
 /**
  * INT-01 · Execução agendada do conector (Vercel Cron ou chamada técnica).
  *
- * GET /nova/api/integracao/emusys/reconciliar/ com
- * `Authorization: Bearer <CRON_SECRET>`. Responde 404, sem detalhe, quando o
- * conector não está ativado ou o segredo não confere. Reprocessa os eventos
+ * GET /nova/api/integracao/emusys/reconciliar/. Com `CRON_SECRET`
+ * configurado, exige `Authorization: Bearer <CRON_SECRET>`. Sem ele (decisão
+ * da Direção de 02/12/2026: só o token), a rota é pública e roda no máximo
+ * uma vez a cada 20 horas, para não gastar o limite do fornecedor. Responde
+ * 404, sem detalhe, quando o conector não está ativado ou o segredo
+ * configurado não confere, e 429 quando já rodou dentro da janela. Reprocessa os eventos
  * com falha (ou parados em "recebido") e relê o Emusys, só leitura.
  * Devolve só contagens, sem dado pessoal.
  */
@@ -20,15 +23,32 @@ import { origemAutentica } from "./webhooks.ts";
 
 const NAO_ENCONTRADO: RespostaWebhook = { status: 404, corpo: {} };
 
-/** Confere `Authorization: Bearer <CRON_SECRET>` em tempo constante. */
+export const JANELA_SEM_SEGREDO_HORAS = 20;
+
+/**
+ * Confere `Authorization: Bearer <CRON_SECRET>` em tempo constante. Sem
+ * `CRON_SECRET` configurado não há o que conferir: devolve `true` e a
+ * execução fica limitada pela janela (`executarAgendada`).
+ */
 export function chamadaAgendadaAutorizada(
   env: AmbienteEmusys,
   authorization: string | null,
 ): boolean {
   const segredo = env.CRON_SECRET?.trim();
-  if (!segredo || segredo.length < 16 || !authorization) return false;
+  if (!segredo) return true;
+  if (segredo.length < 16 || !authorization) return false;
   const m = /^Bearer\s+(.+)$/.exec(authorization.trim());
   return origemAutentica(m?.[1] ?? null, segredo);
+}
+
+/** Alguma execução começou nas últimas `horas`? Relógio do banco. */
+export async function execucaoRecente(db: pg.Pool, horas: number) {
+  const r = await db.query(
+    `SELECT 1 FROM execucao_conector
+      WHERE iniciada_em > now() - make_interval(hours => $1::int) LIMIT 1`,
+    [horas],
+  );
+  return r.rows.length === 1;
 }
 
 /** Reprocessa eventos com falha e os parados em "recebido" há 5 minutos. */
@@ -54,6 +74,11 @@ export async function executarAgendada(
 ): Promise<RespostaWebhook> {
   if (!situacaoAtivacao(env).ativo) return NAO_ENCONTRADO;
   if (!chamadaAgendadaAutorizada(env, authorization)) return NAO_ENCONTRADO;
+  if (
+    !env.CRON_SECRET?.trim() &&
+    (await execucaoRecente(db, JANELA_SEM_SEGREDO_HORAS))
+  )
+    return { status: 429, corpo: {} };
   try {
     const eventos = await reprocessarEventosPendentes(db);
     const r = await executarReconciliacao(db, criarConectorAutorizado(env), {
