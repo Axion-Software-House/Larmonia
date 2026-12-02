@@ -36,5 +36,17 @@ Arquivos: `src/features/institutional/system-screens.tsx` e `src/styles/s-estado
 ## Pendente
 
 - Conferência visual e funcional pela Direção antes da homologação (VIS §3.7).
-- Ligação real aos erros do servidor (F1.4) e à sessão (F1.3).
+- Ligação real aos erros do servidor (F1.4). A sessão (F1.3) está ligada: ver "Ligação ao servidor de identidade" abaixo.
+
+## Ligação ao servidor de identidade (02/12/2026)
+
+S-01 e S-04 usam o servidor da F1.3 (commit `8ad17c5`, mesclado na `develop` em `5fba5d4`). Prova de navegador com banco descartável e contas fictícias (`@exemplo.invalid`), sem dado real:
+
+1. Convite da Direção abre o primeiro acesso; senha fraca é recusada; a conta fica pronta.
+2. Senha errada mostra "E-mail ou senha incorretos."; a Direção sem segundo fator é levada à ativação (chave em grupos), código errado é recusado, 10 códigos de reserva são exibidos e a área D-01 abre. Cookie de sessão HttpOnly e SameSite=Lax; `get-session` por HTTP responde 404.
+3. Nova entrada pede o código do aplicativo; o código de reserva também entra.
+4. Professor cria a senha pela S-04 (`?token`) e entra direto na P-01.
+5. Recuperação responde de forma genérica; link já usado é recusado ("O link expirou ou já foi usado.").
+
+Regressão visual das 13 rotas em 2 tamanhos contra a `develop` anterior: 26/26 capturas com 0% de diferença (`docs/fase1/f12-evidencias/regressao-visual-telas-acesso.json`). As capturas S-01 e S-04 ficam fora do repositório.
 - Inclusão destas telas na regressão visual (E8 v1.6, F-03).
