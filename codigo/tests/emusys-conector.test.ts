@@ -116,22 +116,44 @@ test("INT-01 · sem transporte injetado o conector não é criado (nenhuma conex
   );
 });
 
-test("INT-01 · nenhum outro módulo de src importa o conector", () => {
+// Refinado em 02/12/2026, com autorização do responsável pelo projeto: o
+// INT-01 exige receber webhooks e mostrar divergências na C-10, então duas
+// rotas precisam entrar no conector. Só elas, e só pelas fachadas; o cliente
+// da API e a ativação nunca saem da pasta (INT-01 §1 e §11). Registro:
+// docs/CONECTOR-EMUSYS-PROTOTIPO.md.
+const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
+  "src/app/api/integracao/emusys/[segredo]/[tipo]/route.ts": [
+    "@/server/servicos/emusys/webhook-http",
+  ],
+  "src/app/api/integracao/divergencias/route.ts": [
+    "@/server/servicos/emusys/divergencias",
+  ],
+};
+
+test("INT-01 · fora da pasta, só as rotas permitidas importam o conector, e só pelas fachadas", () => {
   const achados: string[] = [];
   const varrer = (dir: string) => {
     for (const n of readdirSync(dir)) {
       const p = join(dir, n);
+      const rel = p.replace(/\\/g, "/");
       if (statSync(p).isDirectory()) {
-        if (p.replace(/\\/g, "/") !== PASTA) varrer(p);
-      } else if (
-        /\.(ts|tsx)$/.test(n) &&
-        /servicos\/emusys/.test(readFileSync(p, "utf8"))
-      )
-        achados.push(p);
+        if (rel !== PASTA) varrer(p);
+        continue;
+      }
+      if (!/\.(ts|tsx)$/.test(n)) continue;
+      const texto = readFileSync(p, "utf8");
+      if (!/servicos\/emusys/.test(texto)) continue;
+      const usados = [...texto.matchAll(/["']([^"']*servicos\/emusys[^"']*)["']/g)].map((m) => m[1]);
+      const permitidos = ENTRADAS_PERMITIDAS[rel];
+      if (!permitidos || usados.some((u) => !permitidos.includes(u)))
+        achados.push(rel + " -> " + usados.join(", "));
     }
   };
   varrer("src");
   assert.deepEqual(achados, []);
+  // O cliente da API e a ativação nunca são importados fora da pasta.
+  for (const lista of Object.values(ENTRADAS_PERMITIDAS))
+    for (const u of lista) assert.doesNotMatch(u, /cliente|ativacao/);
 });
 
 test("INT-01 · o conector não importa interface, features nem infraestrutura de cliente", () => {
