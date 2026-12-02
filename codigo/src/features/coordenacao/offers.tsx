@@ -1,4 +1,5 @@
 "use client";
+import { NUCLEI, PARTICIPATION } from "@/domain/encounter-flow";
 import { initials } from "@/components/atoms/initials";
 import { Music2 as Music2Icon } from "lucide-react";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
@@ -128,20 +129,21 @@ function OfferDetail({
   );
 }
 
-/** Condições de acesso dos Encontros Musicais (regra institucional). */
-export const ENCOUNTER_ACCESS = ["Incluído", "Pagamento", "Exceção"] as const;
+/**
+ * Condições de participação (D6, D-PD-26), para Encontros e Sessões.
+ * Mantido o nome exportado; valores da v1.6, sem campo financeiro.
+ */
+export const ENCOUNTER_ACCESS = PARTICIPATION;
 const CHOOSE_ACCESS = "Selecione a condição";
 
 /**
- * Criação de oferta (`offer-create`). Encontros Musicais registram a condição
- * de acesso (incluído, pagamento ou exceção, sem presumir nenhuma); Sessões
- * Musicais registram a própria regra de acesso, configurável, em texto. A
- * oferta nasce "Aberta", sem participantes: indicação não vira inscrição.
+ * Proposta de oferta (`offer-create`, CT-02). Núcleos participantes (um,
+ * vários ou todos) e condição de participação obrigatórios. A oferta nasce
+ * "Proposta": só é publicada, para os núcleos que confirmarem (CT-16), pela
+ * ação de publicação na C-13. Indicação não vira inscrição.
  */
 export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
   const { author } = useActingAuthor();
-  const isEncounter = (v: Record<string, string>) =>
-    v.type === "Encontro Musical";
   return (
     <RecordForm
       id="offer-create"
@@ -167,16 +169,23 @@ export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
           required: true,
         },
         {
-          name: "access",
-          label: "Condição de acesso do Encontro",
-          options: [CHOOSE_ACCESS, ...ENCOUNTER_ACCESS],
+          name: "nuclei",
+          label: "Núcleos participantes",
+          options: [...NUCLEI],
+          display: "checks",
           required: true,
-          when: isEncounter,
+          help: "Cada núcleo confirma ou recusa. A oferta é publicada só para os núcleos que confirmarem.",
+        },
+        {
+          name: "access",
+          label: "Condição de participação",
+          options: [CHOOSE_ACCESS, ...PARTICIPATION],
+          required: true,
         },
         {
           name: "conditions",
-          label: "Condição de acesso",
-          help: "Encontros: detalhe da condição escolhida. Sessões: regra própria da sessão. Sem valores financeiros.",
+          label: "Detalhe da condição",
+          help: "Como a condição escolhida se aplica. Sem valores, cobrança ou pagamento.",
           required: true,
         },
         { name: "date", label: "Data", type: "date", required: true },
@@ -197,12 +206,15 @@ export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
       onSave={(s, v) => {
         if (!["Encontro Musical", "Sessão Musical"].includes(v.type))
           throw Error("Escolha Encontro Musical ou Sessão Musical.");
-        if (
-          v.type === "Encontro Musical" &&
-          !(ENCOUNTER_ACCESS as readonly string[]).includes(v.access)
-        )
+        const nuclei = (v.nuclei || "")
+          .split(",")
+          .map((x) => x.trim())
+          .filter((x) => (NUCLEI as readonly string[]).includes(x));
+        if (!nuclei.length)
+          throw Error("Escolha ao menos um núcleo participante.");
+        if (!(PARTICIPATION as readonly string[]).includes(v.access))
           throw Error(
-            "Informe a condição de acesso do Encontro: incluído, pagamento ou exceção.",
+            "Informe a condição de acesso: Incluída, Inscrição específica ou Exceção autorizada.",
           );
         if (
           list(obj(s.coordination).offers).some(
@@ -223,9 +235,10 @@ export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
               ...list(obj(s.coordination).offers),
               {
                 ...v,
-                access: v.type === "Encontro Musical" ? v.access : "",
+                nuclei: nuclei.join(", "),
+                nucleusResponses: {},
                 id: uid(),
-                state: "Aberta",
+                state: "Proposta",
                 at,
                 author,
                 history: [],

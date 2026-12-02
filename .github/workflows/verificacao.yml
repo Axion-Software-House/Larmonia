@@ -1,0 +1,55 @@
+# Portal Larmonia · verificação automática (CI)
+# Só dados fictícios; segredos do banco de teste são gerados no próprio job e descartados.
+name: verificacao
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: codigo
+    services:
+      banco:
+        image: postgres:17
+        env:
+          POSTGRES_USER: larmonia_admin
+          POSTGRES_PASSWORD: ci-ficticio
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U larmonia_admin" --health-interval 5s --health-retries 10
+    env:
+      LARMONIA_DB_ADMIN_URL: postgresql://larmonia_admin:ci-ficticio@127.0.0.1:54329/postgres
+      LARMONIA_SENHA_MIGRACAO: ci-ficticio-migracao
+      LARMONIA_SENHA_APP: ci-ficticio-app
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: codigo/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run test:fase1
+      - name: Prisma · validação do schema
+        run: npx prisma validate
+      - name: Prisma · diferença entre migrações e schema (relatório para revisão)
+        # Restrições CHECK, índices parciais, gatilhos, funções e permissões não
+        # são expressos no schema do Prisma e aparecem como diferença esperada.
+        run: |
+          PGPASSWORD=ci-ficticio psql -h 127.0.0.1 -p 54329 -U larmonia_admin -d postgres -c "CREATE DATABASE sombra"
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --shadow-database-url "postgresql://larmonia_admin:ci-ficticio@127.0.0.1:54329/sombra" --script > prisma-diff.sql || true
+          cat prisma-diff.sql
+      - run: npm run build

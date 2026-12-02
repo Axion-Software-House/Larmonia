@@ -28,6 +28,7 @@ import { OrientationsView } from "@/features/professor/orientations-view";
 import { Management } from "@/features/coordenacao/management";
 import { hrefFor, type RouteParams } from "@/domain/navigation";
 import { ExtendedScreen } from "@/features/institutional/screens";
+import { systemRequester } from "@/features/institutional/system-screens";
 import { LoginScreen, RecoveryScreen } from "@/features/access/access";
 import { screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
@@ -128,9 +129,15 @@ export function ScreenPage({ screen }: { screen: string }) {
   // Telas de acesso (padrão Stitch A01–A03) ficam fora do menu do portal.
   if (screen === "S-01") return <LoginScreen />;
   if (screen === "S-04") return <RecoveryScreen />;
+  // S-02, S-03, S-05 a S-10 abrem no shell da área de origem (VT-01 a VT-08).
+  const systemState = /^S-(0[235-9]|10)$/.test(screen);
   return (
     <PortalShell
-      profile={screenProfile(screen)}
+      profile={
+        systemState
+          ? systemRequester(q.get("requester"))
+          : screenProfile(screen)
+      }
       screen={screen}
       customHeading={
         [
@@ -170,7 +177,11 @@ export function ScreenPage({ screen }: { screen: string }) {
           "D-03",
           "D-04",
         ].includes(screen) ||
-        (screen === "C-05" && !q.get("j"))
+        systemState ||
+        // C-05: lista e Jornada completa (VT-14) desenham o próprio
+        // cabeçalho; Jornada inexistente mantém o cabeçalho do shell.
+        (screen === "C-05" &&
+          (!q.get("j") || people.some((p) => p.id === q.get("j"))))
       }
       title={
         titles[screen] ||

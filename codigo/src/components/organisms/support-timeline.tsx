@@ -17,6 +17,7 @@ import {
 } from "@/domain/orientation";
 import { isComplementRequest, originName } from "@/domain/support";
 import { actOf } from "@/domain/act-nature";
+import { shownAuthor } from "@/domain/direction-signature";
 
 /**
  * B2.6 · identificação do ato nas telas do professor, só onde o histórico
@@ -51,7 +52,7 @@ export function SupportTimeline({
         <li key={l.at + "-" + i}>
           <div className="timeline-meta">
             {/* B2.6: sem autoria registrada, rótulo neutro (nada presumido). */}
-            <strong>{l.author || "Autoria não informada"}</strong>
+            <strong>{shownAuthor(l) || "Autoria não informada"}</strong>
             <time>
               {new Date(l.at).toLocaleString("pt-BR", {
                 timeZone: "America/Fortaleza",

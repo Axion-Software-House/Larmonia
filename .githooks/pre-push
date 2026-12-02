@@ -1,0 +1,22 @@
+#!/bin/sh
+# Pre-push do Portal Larmonia.
+# Impede push direto na main e executa typecheck + testes base em codigo/.
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [ "$BRANCH" = "main" ]; then
+  echo "Push cancelado: não envie commits direto para 'main' (use Gitflow a partir de 'develop')."
+  exit 1
+fi
+
+echo "pre-push: executando tsc --noEmit e npm test em codigo/..."
+cd codigo || exit 1
+npx tsc --noEmit && npm test
+status=$?
+
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "Push cancelado: corrija os erros acima antes de enviar."
+  exit 1
+fi
+
+exit 0

@@ -35,6 +35,7 @@ import {
   RecordTopics,
 } from "@/components/organisms/journey-history";
 import { SupportTimeline } from "@/components/organisms/support-timeline";
+import { withoutInternalNote } from "@/domain/experience-internal-note";
 import {
   dayLabel,
   orientationSituation,
@@ -52,6 +53,8 @@ import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { mapStates } from "./map-view";
+import { consolidatedMilestones } from "@/domain/milestones";
+import { reportStateLabel } from "@/domain/report-rectification";
 
 /** Tipos: os mesmos filtros da lista anterior da P-13 (sem categorias novas). */
 const types = [
@@ -149,9 +152,11 @@ function useTimeline(p: Person): TimelineEvent[] {
         type: "Aulas",
         tag: sub
           ? "Aula de substituição"
-          : o?.kind === "Individual" || !group
-            ? "Aula individual"
-            : "Aula em " + (o?.kind || "grupo").toLowerCase(),
+          : m?.nature === "Atendimento Singular"
+            ? "Atendimento Singular"
+            : o?.kind === "Individual" || !group
+              ? "Aula individual"
+              : "Aula em " + (o?.kind || "grupo").toLowerCase(),
         tone: sub ? "amber" : "blue",
         date: l.date,
         when: o ? weekday(o.date) + " · " + o.time : undefined,
@@ -184,6 +189,15 @@ function useTimeline(p: Person): TimelineEvent[] {
                 <dt>Participação</dt>
                 <dd>{m?.presence || "Não informada"}</dd>
               </div>
+              {m?.nature && (
+                <div>
+                  <dt>Natureza</dt>
+                  <dd>
+                    {m.nature}
+                    {m.supportLevel ? " · " + m.supportLevel : ""}
+                  </dd>
+                </div>
+              )}
               {present && (
                 <div>
                   <dt>Observação individual</dt>
@@ -487,6 +501,60 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
+  // CT-12 (VT-13): um marco por validação da C-08, só com os conteúdos cujo
+  // nível mudou (anterior → novo, por dimensão). Sem nível geral do aluno.
+  consolidatedMilestones(state, p).forEach((m) =>
+    out.push({
+      id: "milestone-" + m.id,
+      type: "Nivelamento",
+      tag: "Marco consolidado",
+      tone: "green",
+      date: m.date,
+      author: m.author,
+      role: roleOf(m.author, titular),
+      icon: "military_tech",
+      title:
+        "Evolução validada · " +
+        m.instrument +
+        " · " +
+        (m.changes.length === 1
+          ? "1 conteúdo"
+          : m.changes.length + " conteúdos"),
+      summary:
+        "Validação formal da Coordenação sobre a leitura do mapa (versão " +
+        m.version +
+        "). Lista só os conteúdos que mudaram de nível.",
+      detailsLabel: "Ver conteúdos que mudaram",
+      details: (
+        <ul className="lp-tl-milestone">
+          {m.changes.map((c, n) => (
+            <li key={n}>
+              <span className="lp-tl-milestone-content">
+                <strong>{c.content}</strong>
+                <small>
+                  {c.dimension} · {c.level}
+                </small>
+              </span>
+              <span className="lp-tl-milestone-change">
+                {c.before}
+                <Icon name="arrow_forward" size={16} />
+                <strong>{c.after}</strong>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ),
+      links: [
+        {
+          screen: "P-08",
+          params: { j: p.id },
+          label: "Consultar mapa e versões (P-08)",
+          short: "Abrir P-08",
+        },
+      ],
+    }),
+  );
+
   const report = obj(state.professor.reports[p.id]);
   versions(report)
     .filter((r) => Number(r.version) > 0)
@@ -502,7 +570,7 @@ function useTimeline(p: Person): TimelineEvent[] {
         role: roleOf(str(r.author) || titular, titular),
         icon: "description",
         title: "Relatório semestral · versão " + str(r.version),
-        state: str(r.state),
+        state: reportStateLabel(r),
         summary: str(r.request) ? (
           <>
             <strong>Pedido da Coordenação:</strong> {str(r.request)}
@@ -568,8 +636,10 @@ function useTimeline(p: Person): TimelineEvent[] {
       }),
     );
 
+  // CT-01: a linha do tempo (tela P) não recebe a justificativa interna (C1).
   list(state.indications)
     .filter((r) => r.person === p.id)
+    .map(withoutInternalNote)
     .forEach((r) =>
       out.push({
         id: "experience-" + str(r.id),

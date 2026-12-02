@@ -40,7 +40,8 @@ export const KIND_INFO: Record<
       "Idade, núcleo, nível, instrumento, indicação e vagas, conforme os dados existentes.",
     decision:
       "O professor sinaliza interesse ou necessidade (P-07); a Coordenação compõe e organiza.",
-    access: "Incluído, pagamento ou exceção, sempre registrado na oferta.",
+    access:
+      "Incluída, inscrição específica ou exceção autorizada, sempre registrada na oferta (D6).",
     portal: [
       "Sinalização pelo professor (P-07)",
       "Oferta com objetivo, público e critérios, data e vagas",
@@ -59,7 +60,7 @@ export const KIND_INFO: Record<
     decision:
       "O professor sinaliza (P-07); a Coordenação organiza e acompanha a adesão.",
     access:
-      "Regra própria e configurável de cada sessão, registrada na oferta.",
+      "Incluída, inscrição específica ou exceção autorizada, com o detalhe da sessão registrado na oferta (D6).",
     portal: [
       "Sinalização pelo professor (P-07)",
       "Oferta com objetivo, regra de acesso, data e vagas",
@@ -68,7 +69,6 @@ export const KIND_INFO: Record<
     ],
     later: [
       "Inscrição pela família",
-      "Pagamento em status simplificado",
       "Composição estruturada de grupos",
     ],
   },

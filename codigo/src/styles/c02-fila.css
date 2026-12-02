@@ -1,0 +1,85 @@
+/*
+ * VC-06 · Fila compartilhada na C-02 e na C-03 (CT-06, CT-07). Só os
+ * controles acrescentados; reaproveita `.lq-chip`, `.ls-card`, `.ls-field`,
+ * `.ls-submit` e `.ls-reason-line` das telas aprovadas. Tokens apenas.
+ */
+.cq-chip.is-available {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.cq-chip.is-held {
+  background: var(--primary-fixed);
+  color: var(--on-primary-fixed-variant);
+}
+.cq-chip.is-pending {
+  background: var(--tertiary-fixed);
+  color: var(--on-tertiary-fixed-variant);
+}
+
+/* C-02 · "Assumir" na linha da fila */
+.cq-assume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-lowest);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+.cq-assume:hover {
+  background: var(--primary-fixed);
+}
+
+/* C-03 · responsável pela demanda */
+.cq-card .ls-card-head {
+  align-items: center;
+}
+.cq-holder {
+  font: var(--type-body-md);
+  color: var(--on-surface);
+}
+.cq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cq-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-high);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+.cq-action:hover,
+.cq-action[aria-pressed="true"] {
+  background: var(--primary-fixed);
+}
+.cq-action.is-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.cq-action.is-primary:hover {
+  background: var(--on-primary-fixed-variant);
+}
+.cq-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-low);
+}
+.cq-form .ls-submit {
+  box-shadow: none;
+}

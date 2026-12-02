@@ -15,6 +15,13 @@
  * A D-03 não toca em `coordination.transitions` nem em titularidade: a C-14
  * só consulta estas concessões. Nenhuma permissão técnica é aplicada.
  * Situação temporal sempre pela data de referência (`today`).
+ *
+ * VC-14 (CT-15), onde houver decisão: impedimento das diretoras sobre a
+ * concessão ("5. Impedimento"). A diretora impedida consulta tudo, mas a nova
+ * versão (decisão sobre a concessão) fica indisponível para ela e a gravação
+ * recusa (E-PERM); com as duas impedidas, "Decisão pendente de
+ * encaminhamento institucional". Ativação condicionada à validação jurídica
+ * (E8 C-01).
  */
 import { useRef, useState } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -26,6 +33,16 @@ import { personById } from "@/data/catalog";
 import { dateLabel } from "@/domain/selectors";
 import { str, today, type RecordData } from "@/domain/records";
 import { allTransitions, kindLabel } from "@/domain/transitions";
+import {
+  accessSubject,
+  assertCanDecide,
+  canDecide,
+} from "@/domain/impediments";
+import {
+  ImpededActionNotice,
+  ImpedimentChips,
+  ImpedimentPanel,
+} from "./direction-controls";
 import {
   concessionPhase,
   concessions,
@@ -436,6 +453,9 @@ export function DirectionAccess() {
             if (v.Expiração < v.Início)
               throw Error("A expiração deve ocorrer após o início.");
             if (!name) throw Error("Informe o destinatário da concessão.");
+            // CT-15: nova versão de concessão existente é decisão; a
+            // diretora impedida recebe E-PERM (a consulta continua).
+            if (existing) assertCanDecide(s, accessSubject(name), author);
             return saveRecord(s, "access:" + name, v, author, existing);
           }}
         />
@@ -512,8 +532,10 @@ function Detail({
   onNewVersion: () => void;
 }) {
   const { state } = usePortal();
+  const { author } = useActingAuthor();
   const r = c.record;
   const p = concessionPhase(r);
+  const subject = accessSubject(c.name);
   const registered = str(r["Situação"]) || "Não informada";
   const related = allTransitions(state).filter(
     (t) => str(t.teacher) === c.name || str(t.previous) === c.name,
@@ -536,6 +558,7 @@ function Detail({
             <span className="di-status da-tone--neutral">
               {str(r.Papel) || "Papel não informado"}
             </span>
+            <ImpedimentChips subject={subject} />
           </p>
         </div>
       </div>
@@ -697,11 +720,22 @@ function Detail({
           </span>
           <Icon name="chevron_right" size={18} />
         </PortalLink>
-        <button type="button" className="da-secondary" onClick={onNewVersion}>
-          <Icon name="edit_calendar" size={18} />
-          Registrar nova versão (vigência, escopo ou situação)
-        </button>
+        <ImpededActionNotice
+          subject={subject}
+          action="Nova versão da concessão"
+        />
+        {canDecide(state, subject, author) && (
+          <button
+            type="button"
+            className="da-secondary"
+            onClick={onNewVersion}
+          >
+            <Icon name="edit_calendar" size={18} />
+            Registrar nova versão (vigência, escopo ou situação)
+          </button>
+        )}
       </section>
+      <ImpedimentPanel subject={subject} n={5} numbered="always" />
     </>
   );
 }

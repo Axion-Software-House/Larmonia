@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const {execSync}=require('child_process'); execSync('node tools/verify_design_tokens.cjs',{cwd:'codigo',stdio:'inherit'});\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const {execSync}=require('child_process'); execSync('node tools/verify_design_tokens.cjs',{cwd:'codigo',stdio:'inherit'});\""
+          }
+        ]
+      }
+    ]
+  }
+}

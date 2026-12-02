@@ -11,6 +11,10 @@ import { author } from "@/domain/records";
 import { Icon } from "@/components/atoms/icon";
 import { presentationMatches } from "@/domain/recital";
 import { setAvailability } from "@/domain/shared-rules";
+import {
+  staffRecord,
+  staffStatus,
+} from "@/domain/encounter-flow";
 /** Apresentação por categoria editorial (só aparência; o conteúdo vem da publicação). */
 function muralKind(category: string) {
   if (/forma/i.test(category))
@@ -146,7 +150,7 @@ export function ParticipationProgramming() {
                   {o.date} · {o.time}
                 </p>
                 <small>
-                  {state.availability[o.id] || "Aguardando sua resposta"}
+                  {staffStatus(staffRecord(state, String(o.id), author))}
                 </small>
                 <div className="inline-actions">
                   {["Disponível", "Indisponível"].map((a, i) => (
@@ -155,6 +159,7 @@ export function ParticipationProgramming() {
                       aria-pressed={state.availability[o.id] === a}
                       onClick={() => {
                         try {
+                          // CT-03: resposta por professor; após a confirmação, vira sinalização.
                           update((s) => setAvailability(s, String(o.id), a));
                           notice("Disponibilidade registrada.");
                         } catch {}

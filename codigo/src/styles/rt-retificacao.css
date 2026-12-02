@@ -1,0 +1,101 @@
+/*
+ * VT-20 · Retificação do relatório (P-09 e C-07), CT-19 e P-R7.
+ * Reuso de lp-rec-card, lp-rec-head-icon e RecordForm; só tokens do DS.
+ * Prefixo próprio: .rt-
+ */
+
+/* ---------- P-09 · avisos de estado ---------- */
+.rt-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-low);
+  box-shadow: none;
+}
+.rt-notice.is-warm {
+  background: var(--attention);
+}
+.rt-notice.is-done {
+  background: var(--success-container);
+}
+.rt-notice h2 {
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.rt-notice p {
+  margin: var(--space-1) 0 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.rt-notice .lp-rec-muted {
+  color: var(--on-surface-variant);
+}
+
+/* ---------- P-09 · solicitar retificação ---------- */
+.rt-request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.rt-request h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-h3);
+  color: var(--on-surface);
+}
+.rt-request h2 .ds-icon {
+  color: var(--primary);
+}
+
+/* ---------- P-09 · versão congelada (somente leitura) ---------- */
+.rt-frozen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+/* ---------- C-07 · solicitação e histórico ---------- */
+.rt-request-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.rt-request-box blockquote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--space-1) solid var(--secondary-container);
+  border-radius: var(--ds-radius-sm);
+  background: var(--attention);
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.rt-history {
+  margin-top: var(--space-3);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.rt-history summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+}
+.rt-history ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+@media (max-width: 850px) {
+  .rt-notice {
+    padding: var(--space-4);
+  }
+  .rt-request,
+  .rt-frozen {
+    padding: var(--space-4);
+  }
+}

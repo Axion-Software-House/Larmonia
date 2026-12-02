@@ -23,6 +23,7 @@ import {
   exceptionSignature,
 } from "@/domain/closure";
 import { personById } from "@/data/catalog";
+import { isFrozenReport } from "@/domain/report-rectification";
 import pedagogy from "@/data/pedagogy.json";
 
 export function ReportDelivery({
@@ -44,7 +45,7 @@ export function ReportDelivery({
           ? str(list(r.deliveries).at(-1)?.result)
           : "Entrega não registrada"}
       </p>
-      {coordination && r.state === "Aprovado" && (
+      {coordination && isFrozenReport(r) && (
         <RecordForm
           key={JSON.stringify(r)}
           id={"delivery:" + personId + ":" + r.version}
@@ -82,7 +83,8 @@ export function ReportDelivery({
           ]}
           onSave={(s, v) => {
             assertVersion(s.professor.reports[personId], r);
-            if (r.state !== "Aprovado")
+            // CT-19: a entrega vale para a versão Aprovada ou Retificada.
+            if (!isFrozenReport(r))
               throw Error("A entrega exige uma versão aprovada.");
             if (v.date > today)
               throw Error("A entrega não pode ter data futura.");

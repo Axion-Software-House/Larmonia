@@ -4,6 +4,10 @@
  *
  * Fonte funcional: os pedidos de apoio (`state.supports`), os mesmos que a
  * C-03 detalha. Nada é copiado: a C-03 abre o mesmo registro pelo `s`.
+ * - VC-06 (CT-06): cada pedido aberto mostra o responsável principal na fila
+ *   compartilhada ("Disponível na fila" ou "Em condução · conta") e, quando a
+ *   conta em uso tem o núcleo, "Assumir". A coluna "Responsável" continua
+ *   sendo o responsável pelo próximo passo registrado na decisão da C-03.
  * - Filas = `actor()` do domínio: "Ação da coordenação" (exibida como "Com a
  *   Coordenação"), "Aguardando professor" e "Encerrados".
  * - Situação = estado real do pedido; prioridade = prioridade da coordenação
@@ -30,6 +34,7 @@ import { useDraft } from "@/infrastructure/use-draft";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { AssumeButton, QueueChip } from "@/features/coordenacao/queue-card";
 
 const initial = {
   tab: "Ação da coordenação",
@@ -434,6 +439,8 @@ export function SupportQueue() {
                       Encaminhamento da Direção · {forwardingStatus(fw)}
                     </span>
                   )}
+                  {/* VC-06 · CT-06: responsável identificado na fila compartilhada. */}
+                  {!closed(r) && <QueueChip r={r} />}
                 </p>
                 <h2>
                   {p?.name || "Jornada"}
@@ -445,6 +452,7 @@ export function SupportQueue() {
                   {requester(state, r)}
                 </p>
                 <p className="lq-row-text">{r.kind}</p>
+                <AssumeButton r={r} />
               </div>
               <div className="lq-row-meta">
                 <span className="d-only">

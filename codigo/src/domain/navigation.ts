@@ -38,7 +38,8 @@ export const screenRoutes: Record<string, string> = {
   "D-03": "/direcao/d-03/",
   "D-04": "/direcao/d-04/",
   "D-05": "/direcao/d-05/",
-  "S-01": "/compartilhado/s-01/",
+  // Entrada do Portal: rota própria (a raiz redireciona para cá).
+  "S-01": "/login/",
   "S-02": "/compartilhado/s-02/",
   "S-03": "/compartilhado/s-03/",
   "S-04": "/compartilhado/s-04/",

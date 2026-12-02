@@ -1,0 +1,48 @@
+/*
+ * VT-12 · C-12: edições do Recital (VC-10, CT-11). Reuso de lr-card,
+ * ls-history e RecordForm; só tokens do DS-LARMONIA.
+ */
+.lt-edition-state {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  vertical-align: middle;
+}
+.lt-edition-state.is-open {
+  background: var(--primary-fixed);
+  color: var(--primary);
+}
+.lt-edition-state.is-done {
+  background: var(--success-container);
+  color: var(--success);
+}
+.lt-edition-state.is-closed {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.lt-editions > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  list-style: none;
+  cursor: pointer;
+}
+.lt-editions > summary::-webkit-details-marker {
+  display: none;
+}
+.lt-editions-body {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+.lt-editions-body h3 {
+  margin: 0 0 var(--space-1);
+  font: var(--type-body-md);
+  font-weight: 700;
+  color: var(--on-surface);
+}

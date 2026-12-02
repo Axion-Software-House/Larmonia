@@ -1,11 +1,18 @@
 "use client";
 /*
- * Telas de acesso no padrão Stitch (A01 login, A02 primeiro acesso, A03 recuperar acesso).
- * Protótipo: nenhuma senha é verificada, enviada ou guardada. A autenticação real
- * pertence ao backend (06-CONTRATO-BACKEND-EMUSYS.md: "Identidade/permissões").
+ * S-01 Acesso ao Portal e S-04 Recuperar acesso.
+ *
+ * RECONSTRUÇÃO (VT-09, VIS_TAREFAS_AXION_V1.6 §3.8): as referências Stitch
+ * A01 a A03 não estão no pacote. Estas telas foram reconstruídas pelos padrões
+ * aprovados e pelo DS-LARMONIA; não são a recuperação das referências originais.
+ * Registro: docs/RECONSTRUCAO-TELAS-S.md.
+ *
+ * Protótipo: nenhuma senha é verificada, enviada ou guardada. A autenticação
+ * real (contas individuais, sessão no servidor e MFA) é da F1.3 (AU-1).
+ * O usuário não escolhe perfil nem privilégios ao entrar (catálogo S-01).
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +27,7 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Button } from "@/components/atoms/button";
 import { usePortal } from "@/infrastructure/portal-provider";
-import { areaEntries } from "@/domain/areas";
+import { hrefFor } from "@/domain/navigation";
 import { data, History } from "@/features/institutional/shared";
 import { obj } from "@/domain/records";
 
@@ -191,10 +198,11 @@ export function LoginScreen() {
 }
 
 function Login() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [demo, setDemo] = useState(false);
+  const [entering, setEntering] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!emailOk(email)) {
@@ -205,41 +213,16 @@ function Login() {
       setError("Informe sua senha.");
       return;
     }
-    // Nada é verificado nem guardado nesta versão.
+    // Protótipo: nada é verificado nem guardado. Sem servidor de identidade
+    // (F1.3), a entrada abre a área docente da demonstração; na versão real
+    // a área vem do perfil autorizado da conta.
     setPassword("");
     setError("");
-    setDemo(true);
-    requestAnimationFrame(() =>
-      document.getElementById("demo-areas")?.focus(),
-    );
+    setEntering(true);
+    router.push(hrefFor("P-01"));
   };
   return (
-    <AccessLayout
-      title="Acesso ao Portal"
-      below={
-        <section
-          className="access-demo"
-          id="demo-areas"
-          tabIndex={-1}
-          aria-labelledby="demo-title"
-        >
-          <h2 id="demo-title">Versão de demonstração</h2>
-          <p>
-            Escolha uma área para conferir as telas. O seletor não concede
-            permissões reais e não utiliza senha.
-          </p>
-          <div className="access-areas">
-            {areaEntries
-              .filter((a) => a.profile !== "compartilhado")
-              .map((a) => (
-                <PortalLink key={a.profile} screen={a.screen} className="access-area">
-                  {a.name} →
-                </PortalLink>
-              ))}
-          </div>
-        </section>
-      }
-    >
+    <AccessLayout title="Acesso ao Portal">
       <h1 id="page-title" tabIndex={-1}>
         Boas-vindas
       </h1>
@@ -265,23 +248,20 @@ function Login() {
             {error}
           </p>
         )}
-        {demo && (
-          <p className="callout neutral" role="status">
-            Nesta versão de demonstração não há verificação de senha. Escolha
-            abaixo a área que deseja conferir.
-          </p>
-        )}
-        <Button type="submit" variant="primary" className="access-submit">
-          Entrar
+        <Button
+          type="submit"
+          variant="primary"
+          className="access-submit"
+          disabled={entering}
+          aria-busy={entering || undefined}
+        >
+          {entering ? "Entrando…" : "Entrar"}
           <ArrowRight size={20} aria-hidden />
         </Button>
       </form>
-      <p className="access-alt">
-        Primeiro acesso?{" "}
-        <PortalLink screen="S-01" params={{ modo: "primeiro-acesso" }}>
-          Ativar minha conta
-        </PortalLink>
-      </p>
+      {/* "Primeiro acesso · Ativar minha conta" oculto: a ativação por convite
+          depende do serviço de identidade (F1.3, LF-01B). O fluxo continua
+          disponível em ?modo=primeiro-acesso para conferência. */}
     </AccessLayout>
   );
 }

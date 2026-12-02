@@ -49,6 +49,12 @@ import {
 } from "@/domain/records";
 import { schedule, attention } from "@/domain/selectors";
 import { decideReport, submitReport } from "@/domain/shared-rules";
+import {
+  isFrozenReport,
+  rectificationStage,
+  requestRectification,
+  submitRectification,
+} from "@/domain/report-rectification";
 import type { Lesson, PortalState } from "@/domain/models";
 import pedagogy from "@/data/pedagogy.json";
 export function LessonRecord({
@@ -108,6 +114,16 @@ export function LessonRecord({
         l.members.some((m) => o.members.includes(m.id)),
     )
     .sort((a, b) => b.date.localeCompare(a.date))[0];
+  // CT-09 (VT-15): Jornada com acompanhamento Singular ativo → o registro traz
+  // a natureza "Atendimento Singular" e o nível de suporte registrado pela
+  // Coordenação na C-11 (ESC-35). O professor não escolhe o nível.
+  const singularOf = (s: PortalState, id: string) => {
+    const sg = s.professor.singular[id];
+    return sg?.active ? sg : undefined;
+  };
+  const singularMembers = substitution
+    ? []
+    : o.members.filter((id) => singularOf(state, id));
   const fields: FormField[] = [
     ...(o.state !== "Realizada"
       ? [
@@ -150,6 +166,28 @@ export function LessonRecord({
         label: "Observação individual",
         group: "2. " + personById(id)?.name,
       },
+      ...(singularMembers.includes(id)
+        ? [
+            {
+              name: "singular-" + id,
+              label: "Natureza do registro",
+              options: ["Atendimento Singular"],
+              required: true,
+              group: "2. " + personById(id)?.name,
+            },
+            ...(str(singularOf(state, id)?.level)
+              ? [
+                  {
+                    name: "level-" + id,
+                    label: "Nível de suporte",
+                    options: [str(singularOf(state, id)?.level)],
+                    required: true,
+                    group: "2. " + personById(id)?.name,
+                  },
+                ]
+              : []),
+          ]
+        : []),
     ]),
     {
       name: "next",
@@ -178,6 +216,12 @@ export function LessonRecord({
         return [
           ["presence-" + id, m?.presence || "Não informada"],
           ["note-" + id, m?.note || ""],
+          ...(singularMembers.includes(id)
+            ? [
+                ["singular-" + id, "Atendimento Singular"],
+                ["level-" + id, str(singularOf(state, id)?.level)],
+              ]
+            : []),
         ];
       }),
     ),
@@ -225,11 +269,21 @@ export function LessonRecord({
       support: v.support,
       evidence: "",
       next: v.next,
-      members: o.members.map((id) => ({
-        id,
-        presence: v["presence-" + id],
-        note: v["note-" + id] || "",
-      })),
+      members: o.members.map((id) => {
+        const sg = substitution ? undefined : singularOf(s, id);
+        return {
+          id,
+          presence: v["presence-" + id],
+          note: v["note-" + id] || "",
+          // Lido do estado no momento do registro, não do formulário.
+          ...(sg
+            ? {
+                nature: "Atendimento Singular",
+                supportLevel: str(sg.level),
+              }
+            : {}),
+        };
+      }),
       correction: v.correction || "",
       previous: old || null,
     };
@@ -351,7 +405,10 @@ export function MomentRecord({ personId }: { personId: string }) {
     />
   );
 }
-/** Etapas do relatório (padrão Stitch J07). Só leitura do estado existente. */
+/**
+ * Etapas do relatório (padrão Stitch J07). Só leitura do estado existente.
+ * Nomes da P-R7 (CT-19): a entrega à família é a última etapa, separada.
+ */
 function ReportSteps({
   report,
 }: {
@@ -359,16 +416,24 @@ function ReportSteps({
 }) {
   const st = report?.state || "";
   const delivered = list(report?.deliveries).some(
-    (d) => str(d.result) === "Entregue",
+    (d) => str(d.result) === "Entregue" && d.version === report?.version,
   );
-  const current = !report ? 0 : st === "Aprovado" ? (delivered ? 3 : 2) : 1;
+  const frozen = isFrozenReport(report);
+  const current = !report ? 0 : frozen ? (delivered ? 3 : 2) : 1;
+  const adjusting =
+    st === "Devolvido para ajuste" ||
+    rectificationStage(report) === "Ajustes solicitados";
   const steps = [
-    ["Rascunho", PenLine],
+    ["Em elaboração", PenLine],
     [
-      st === "Devolvido para ajuste" ? "Devolvido para ajuste" : "Em análise",
-      st === "Devolvido para ajuste" ? Undo2 : Send,
+      st === "Em retificação"
+        ? "Em retificação"
+        : adjusting
+          ? "Ajustes solicitados"
+          : "Em revisão",
+      adjusting ? Undo2 : Send,
     ],
-    ["Aprovado", CircleCheck],
+    [st === "Retificado" ? "Retificado" : "Aprovado", CircleCheck],
     ["Entregue", MailCheck],
   ] as const;
   return (
@@ -378,8 +443,7 @@ function ReportSteps({
           i < current || (i === 3 && delivered)
             ? "done"
             : i === current
-              ? "current" +
-                (i === 1 && st === "Devolvido para ajuste" ? " alert" : "")
+              ? "current" + (i === 1 && adjusting ? " alert" : "")
               : "";
         return (
           <li
@@ -435,14 +499,24 @@ export function ReportRecord({
         values={values}
         currentVersion={currentVersion}
         steps={<ReportSteps report={old} />}
-        onSave={(s, v) => {
-          // Regra única (DV-04): src/domain/shared-rules.ts.
-          return submitReport(s, p.id, old, v, {
-            labels: pedagogy.reportLabels,
-            author,
-            today,
-          });
-        }}
+        onSave={(s, v) =>
+          // Retificação autorizada (CT-19): nova versão sem sobrescrever a
+          // aprovada. Fora dela, regra única do envio (DV-04).
+          old?.state === "Em retificação"
+            ? submitRectification(s, p.id, old, v, {
+                labels: pedagogy.reportLabels,
+                author,
+                today,
+              })
+            : submitReport(s, p.id, old, v, {
+                labels: pedagogy.reportLabels,
+                author,
+                today,
+              })
+        }
+        onRequestRectification={(s, v) =>
+          requestRectification(s, p.id, old, v, { author, today })
+        }
       />
     );
   return (

@@ -26,6 +26,20 @@ test("ESC-01 · P-04 cria registro de aula versionado, com autoria e participaç
   assert.ok(s1.events.some((e) => e.title === "Registro de aula salvo"), "evento de atividade");
 });
 
+test("CT-09 (VT-15) · P-04 com Singular ativo grava a natureza Atendimento Singular e o nível registrado", () => {
+  const h = createHarness();
+  const o = h.fixture.occurrences.find((x) => x.id === "a1");
+  h.state.professor.singular["helena-v"] = { ...h.state.professor.singular["helena-v"], active: true, level: "Nível 3 — Atendimento especializado" };
+  h.render("P-04", "helena-v", "a1");
+  const f = h.form("lesson:a1");
+  assert.ok(f.fields.some((x) => x.name === "singular-helena-v"), "campo da natureza");
+  assert.ok(f.fields.some((x) => x.name === "level-helena-v"), "campo do nível registrado na C-11");
+  const s1 = f.onSave(h.state, { focus: "F", work: "W", ...presence(o) });
+  const m = s1.lessons.find((x) => x.occurrence === "a1").members.find((x) => x.id === "helena-v");
+  assert.equal(m.nature, "Atendimento Singular");
+  assert.equal(m.supportLevel, "Nível 3 — Atendimento especializado");
+});
+
 test("ESC-01 · P-04 recusa participação não informada e versão desatualizada", () => {
   const h = createHarness();
   const o = h.fixture.occurrences.find((x) => x.id === "a1");
@@ -110,16 +124,66 @@ test("ESC-04 · P-09 envio do relatório cria nova versão em análise e preserv
   assert.throws(() => f.onSave(s1, { r0: "a", r1: "b", r2: "c", r3: "d" }), /mudou/);
 });
 
-test("ESC-04 · DIVERGÊNCIA DV-10: versão aprovada pode ser reenviada (nem a interface nem a regra impedem)", () => {
-  // Requisito: a aprovação congela a versão (Etapa 3, EN-15). A regra de envio não confere o estado.
+test("ESC-04 · DV-10 (CT-19, VT-20): a P-09 não oferece reenvio da versão aprovada; oferece a retificação", () => {
+  // DV-10 ratificada (F1.1) e CT-19 v1.6: reenvio comum sobre versão aprovada é
+  // recusado; a correção segue pela retificação (ESC-77/ESC-78).
   const h = createHarness();
   h.state.professor.reports["helena-v"] = { ...h.state.professor.reports["helena-v"], state: "Aprovado" };
   const { ReportRecord } = h.load("src/features/professor/records.tsx");
   h.renderComponent(ReportRecord, { personId: "helena-v" });
-  const f = h.forms.find((x) => String(x.id).startsWith("report:"));
-  assert.ok(f, "a P-09 oferece o formulário de envio mesmo com a versão aprovada");
-  const s1 = f.onSave(h.state, { r0: "a", r1: "b", r2: "c", r3: "d" });
-  assert.equal(s1.professor.reports["helena-v"].state, "Em análise", "registrado como divergência: a função aceita reenviar versão aprovada");
+  assert.ok(!h.forms.some((x) => String(x.id).startsWith("report:")), "a P-09 não oferece o formulário de envio com a versão aprovada");
+  const req = h.forms.find((x) => String(x.id).startsWith("report-rectification:"));
+  assert.ok(req, "a P-09 oferece a solicitação de retificação");
+  assert.throws(() => req.onSave(h.state, { justification: " " }), /justificativa/);
+  const s1 = req.onSave(h.state, { justification: "Corrigir repertório do bloco 1" });
+  const r = s1.professor.reports["helena-v"];
+  assert.equal(r.state, "Aprovado", "a solicitação não muda o estado até a decisão");
+  assert.equal(r.rectification.state, "Aguardando decisão");
+});
+
+test("ESC-04 · DIVERGÊNCIA DV-10 remanescente na regra: submitReport ainda aceita versão aprovada (bloqueio no servidor, F2)", () => {
+  // A interface já não oferece o caminho (teste acima). A regra compartilhada
+  // continua sem conferir o estado; a recusa (E-VAL) é do serviço de servidor.
+  const h = createHarness();
+  const rules = h.load("src/domain/shared-rules.ts");
+  const old = { ...h.state.professor.reports["helena-v"], state: "Aprovado" };
+  h.state.professor.reports["helena-v"] = old;
+  const s1 = rules.submitReport(h.state, "helena-v", old, { r0: "a", r1: "b", r2: "c", r3: "d" }, { labels: ["a", "b", "c", "d"], author: "Prof(a) Marina Alves", today: "2026-09-14" });
+  assert.equal(s1.professor.reports["helena-v"].state, "Em análise", "registrado como divergência remanescente na regra");
+});
+
+test("CT-19 · retificação: autorizar, enviar nova versão, pedir ajuste e aprovar como Retificado", () => {
+  const h = createHarness();
+  const rr = h.load("src/domain/report-rectification.ts");
+  const approvedReport = { ...h.state.professor.reports["helena-v"], state: "Aprovado" };
+  h.state.professor.reports["helena-v"] = approvedReport;
+  const ctx = { author: "Prof(a) Marina Alves", today: "2026-09-14" };
+  let s = rr.requestRectification(h.state, "helena-v", approvedReport, { justification: "Corrigir bloco 1" }, ctx);
+  assert.throws(() => rr.requestRectification(s, "helena-v", s.professor.reports["helena-v"], { justification: "de novo" }, ctx), /aguardando/);
+  // Recusa exige comentário e mantém Aprovado.
+  assert.throws(() => rr.decideRectification(s, "helena-v", s.professor.reports["helena-v"], { action: "Recusar retificação", comment: "" }, "Coordenação"), /motivo/);
+  s = rr.decideRectification(s, "helena-v", s.professor.reports["helena-v"], { action: "Autorizar retificação", comment: "" }, "Coordenação");
+  let r = s.professor.reports["helena-v"];
+  assert.equal(r.state, "Em retificação");
+  const labels = ["a", "b", "c", "d"];
+  s = rr.submitRectification(s, "helena-v", r, { r0: "novo", r1: "b", r2: "c", r3: "d" }, { labels, ...ctx });
+  r = s.professor.reports["helena-v"];
+  assert.equal(r.state, "Em retificação");
+  assert.equal(r.version, approvedReport.version + 1);
+  assert.equal(r.previous.state, "Aprovado", "a versão aprovada fica preservada como aprovada");
+  assert.equal(r.previous.version, approvedReport.version, "e ligada à nova versão");
+  s = rr.decideRectifiedVersion(s, "helena-v", r, { action: "Solicitar ajuste", block: "a", comment: "Detalhar" }, "Coordenação");
+  r = s.professor.reports["helena-v"];
+  assert.equal(r.state, "Em retificação", "ajuste durante a revisão da correção não muda o estado");
+  s = rr.submitRectification(s, "helena-v", r, { r0: "novo 2", r1: "b", r2: "c", r3: "d" }, { labels, ...ctx });
+  r = s.professor.reports["helena-v"];
+  s = rr.decideRectifiedVersion(s, "helena-v", r, { action: "Aprovar retificação", block: "a", comment: "" }, "Coordenação");
+  r = s.professor.reports["helena-v"];
+  assert.equal(r.state, "Retificado");
+  assert.equal(rr.reportStateLabel(r), "Retificado");
+  assert.equal(rr.reportStateLabel({ state: "Em análise" }), "Em revisão");
+  assert.equal(rr.reportStateLabel({ state: "Devolvido para ajuste" }), "Ajustes solicitados");
+  assert.equal(rr.reportStateLabel(undefined), "Em elaboração");
 });
 
 test("ESC-05 · C-07 decisão: ajuste exige comentário; aprovação congela; só em análise", () => {

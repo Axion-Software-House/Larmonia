@@ -15,33 +15,39 @@ datasource db {
 }
 
 model NucleoFormacao {
-  id         String              @id
-  nome       String
-  ordem      Int
-  jornadas   Jornada[]
+  id          String                 @id
+  nome        String
+  ordem       Int
+  jornadas    Jornada[]
   atribuicoes AtribuicaoNucleo[]
+  mapeamentos MapeamentoDisciplina[]
 
   @@map("nucleo_formacao")
 }
 
 model Profissional {
-  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nomeExibicao       String                @map("nome_exibicao")
-  criadoEm           DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
-  periodos           PeriodoTitularidade[] @relation("PeriodoProfissional")
-  periodosRegistrados PeriodoTitularidade[] @relation("PeriodoRegistradoPor")
-  atribuicoes        AtribuicaoNucleo[]    @relation("AtribuicaoProfissional")
-  atribuicoesDecididas AtribuicaoNucleo[]  @relation("AtribuicaoDecididoPor")
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nomeExibicao          String                 @map("nome_exibicao")
+  criadoEm              DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  periodos              PeriodoTitularidade[]  @relation("PeriodoProfissional")
+  periodosRegistrados   PeriodoTitularidade[]  @relation("PeriodoRegistradoPor")
+  atribuicoes           AtribuicaoNucleo[]     @relation("AtribuicaoProfissional")
+  atribuicoesDecididas  AtribuicaoNucleo[]     @relation("AtribuicaoDecididoPor")
+  conta                 Conta?
+  competenciasDecididas CompetenciaConta[]     @relation("CompetenciaDecididaPor")
+  vinculo               VinculoIntegracao?
+  mapeamentosDecididos  MapeamentoDisciplina[]
 
   @@map("profissional")
 }
 
 model Pessoa {
-  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nome                String
-  referenciaPrototipo String?   @unique @map("referencia_prototipo")
-  criadoEm            DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  referenciaPrototipo String?            @unique @map("referencia_prototipo")
+  criadoEm            DateTime           @default(now()) @map("criado_em") @db.Timestamptz(3)
   jornadas            Jornada[]
+  vinculo             VinculoIntegracao?
 
   @@map("pessoa")
 }
@@ -53,6 +59,8 @@ model Jornada {
   descricao           String
   etapa               String?
   referenciaPrototipo String?               @unique @map("referencia_prototipo")
+  /// INT-01: disciplina do Emusys correspondente (nula sem correspondência).
+  disciplinaEmusysId  String?               @map("disciplina_emusys_id")
   versao              Int                   @default(1)
   criadoEm            DateTime              @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm        DateTime              @default(now()) @map("atualizado_em") @db.Timestamptz(3)
@@ -118,6 +126,236 @@ model Auditoria {
   categoria    String
   referencias  Json     @default("{}")
 
-  @@index([entidade, entidadeId])
+  @@index([entidade, entidadeId], map: "auditoria_entidade_idx")
   @@map("auditoria")
+}
+
+// ---------------------------------------------------------------------------
+// F1.3 · Identidade e sessões (AU-1, D2, D5, LF-01B). Tabelas do Better Auth
+// com nomes do Portal; o mapeamento de campos está em
+// src/server/identidade/auth.ts. Contas só por LF-01B (sem cadastro aberto).
+// ---------------------------------------------------------------------------
+
+/// Conta individual (EN-06). Sempre ligada a um profissional; nunca genérica.
+model Conta {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profissionalId    String             @unique @map("profissional_id") @db.Uuid
+  nome              String
+  email             String             @unique
+  emailVerificado   Boolean            @default(false) @map("email_verificado")
+  imagem            String?
+  segundoFatorAtivo Boolean            @default(false) @map("segundo_fator_ativo")
+  /// ativa | bloqueada | encerrada (CHECK na migração). Só muda por LF-01B.
+  situacao          String             @default("ativa")
+  /// Versão esperada nas operações LF-01B (DV-03).
+  versao            Int                @default(1)
+  criadoEm          DateTime           @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm      DateTime           @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  profissional      Profissional       @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  sessoes           Sessao[]
+  credenciais       Credencial[]
+  segundosFatores   SegundoFator[]
+  competencias      CompetenciaConta[]
+
+  @@map("conta")
+}
+
+/// Sessão no servidor, revogável (cookie HttpOnly com o token).
+model Sessao {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId       String   @map("conta_id") @db.Uuid
+  token         String   @unique
+  expiraEm      DateTime @map("expira_em") @db.Timestamptz(3)
+  enderecoIp    String?  @map("endereco_ip")
+  agenteUsuario String?  @map("agente_usuario")
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm  DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  conta         Conta    @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("sessao")
+}
+
+/// Credencial de entrada (senha com derivação lenta, feita pela biblioteca).
+model Credencial {
+  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId                String    @map("conta_id") @db.Uuid
+  idExterno              String    @map("id_externo")
+  provedor               String
+  senhaHash              String?   @map("senha_hash")
+  tokenAcesso            String?   @map("token_acesso")
+  tokenRenovacao         String?   @map("token_renovacao")
+  tokenIdentidade        String?   @map("token_identidade")
+  tokenAcessoExpiraEm    DateTime? @map("token_acesso_expira_em") @db.Timestamptz(3)
+  tokenRenovacaoExpiraEm DateTime? @map("token_renovacao_expira_em") @db.Timestamptz(3)
+  escopo                 String?
+  criadoEm               DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm           DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  conta                  Conta     @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("credencial")
+}
+
+/// Valores temporários (convite e recuperação de acesso). Sem registro
+/// institucional (D1, ESC-51).
+model Verificacao {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identificador String
+  valor         String
+  expiraEm      DateTime @map("expira_em") @db.Timestamptz(3)
+  criadoEm      DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm  DateTime @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+
+  @@index([identificador])
+  @@map("verificacao")
+}
+
+/// Segundo fator TOTP e códigos de reserva (D5).
+model SegundoFator {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId           String    @map("conta_id") @db.Uuid
+  segredo           String
+  codigosReserva    String    @map("codigos_reserva")
+  verificado        Boolean   @default(true)
+  falhasVerificacao Int       @default(0) @map("falhas_verificacao")
+  bloqueadoAte      DateTime? @map("bloqueado_ate") @db.Timestamptz(3)
+  conta             Conta     @relation(fields: [contaId], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@index([segredo])
+  @@map("segundo_fator")
+}
+
+/// Limite de tentativas por endereço e rota (bloqueio temporário).
+model LimiteTentativa {
+  id               String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chave            String @unique
+  contagem         Int
+  ultimaRequisicao BigInt @map("ultima_requisicao")
+
+  @@map("limite_tentativa")
+}
+
+/// Competência institucional da conta (EN-07), com decisor, vigência e
+/// histórico. Concedida só por LF-01B, por decisão da Direção (D2).
+model CompetenciaConta {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaId      String       @map("conta_id") @db.Uuid
+  /// direcao | coordenacao | professor (CHECK na migração)
+  competencia  String
+  decididoPor  String       @map("decidido_por") @db.Uuid
+  inicio       DateTime     @db.Date
+  fim          DateTime?    @db.Date
+  registradoEm DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  conta        Conta        @relation(fields: [contaId], references: [id], onDelete: Restrict)
+  decisor      Profissional @relation("CompetenciaDecididaPor", fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([contaId])
+  @@map("competencia_conta")
+}
+
+// ---------------------------------------------------------------------------
+// INT-01 · Conector Emusys (E7A v1.6 §2; adendo técnico v1.6). Restrições,
+// histórico protegido e permissões em
+// prisma/migrations/20261202200000_int01_conector/migration.sql.
+// ---------------------------------------------------------------------------
+
+/// Vínculo de integração (EN-34): id do Emusys ligado a Pessoa ou
+/// Profissional. Nunca é id de matrícula, contrato ou Jornada.
+model VinculoIntegracao {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// pessoa | profissional
+  tipo           String
+  idExterno      String           @map("id_externo")
+  pessoaId       String?          @unique @map("pessoa_id") @db.Uuid
+  profissionalId String?          @unique @map("profissional_id") @db.Uuid
+  /// ativo | sem_correspondente
+  situacao       String           @default("ativo")
+  criadoEm       DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm   DateTime         @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  pessoa         Pessoa?          @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
+  profissional   Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  matricula      MatriculaEmusys?
+
+  @@unique([tipo, idExterno])
+  @@map("vinculo_integracao")
+}
+
+/// Mapeamento institucional disciplina → núcleo e etapa (EN-37, PDV-06).
+model MapeamentoDisciplina {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  disciplinaId String         @map("disciplina_id")
+  tipo         String?
+  nucleoId     String         @map("nucleo_id")
+  etapa        String?
+  decididoPor  String         @map("decidido_por") @db.Uuid
+  inicio       DateTime       @db.Date
+  fim          DateTime?      @db.Date
+  registradoEm DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  nucleo       NucleoFormacao @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  decisor      Profissional   @relation(fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([disciplinaId])
+  @@map("mapeamento_disciplina")
+}
+
+/// Matrícula minimizada (EN-03): só o contrato vigente.
+model MatriculaEmusys {
+  vinculoId               String            @id @map("vinculo_id") @db.Uuid
+  disciplinas             Json              @default("[]")
+  qtdContratos            Int?              @map("qtd_contratos")
+  /// interrompida | concluida
+  motivoInativa           String?           @map("motivo_inativa")
+  /// Prevista (contrato), nunca a efetiva.
+  dataPrevistaUltimaAula  DateTime?         @map("data_prevista_ultima_aula") @db.Date
+  /// Efetiva: só pelo webhook de finalização.
+  dataEfetivaEncerramento DateTime?         @map("data_efetiva_encerramento") @db.Date
+  releituraPendente       Boolean           @default(false) @map("releitura_pendente")
+  lidaEm                  DateTime?         @map("lida_em") @db.Timestamptz(3)
+  atualizadoEm            DateTime          @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  vinculo                 VinculoIntegracao @relation(fields: [vinculoId], references: [id], onDelete: Restrict)
+
+  @@map("matricula_emusys")
+}
+
+/// Evento de webhook: chave de idempotência, sem payload nem credencial.
+model EventoIntegracao {
+  chave       String   @id
+  tipo        String
+  situacao    String
+  recebidoEm  DateTime @default(now()) @map("recebido_em") @db.Timestamptz(3)
+  tentativas  Int      @default(0)
+  efeito      Json?
+  codigoFalha String?  @map("codigo_falha")
+
+  @@index([situacao])
+  @@map("evento_integracao")
+}
+
+/// Divergência para conferência humana na C-10 (só identificadores).
+model DivergenciaIntegracao {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chave            String   @unique
+  tipo             String
+  referencias      Json     @default("{}")
+  /// aberta | conferida
+  situacao         String   @default("aberta")
+  detectadaEm      DateTime @default(now()) @map("detectada_em") @db.Timestamptz(3)
+  ultimaDeteccaoEm DateTime @default(now()) @map("ultima_deteccao_em") @db.Timestamptz(3)
+
+  @@map("divergencia_integracao")
+}
+
+/// Execução do conector (EN-32), sem conteúdo pessoal.
+model ExecucaoConector {
+  id              BigInt    @id @default(autoincrement())
+  tipo            String
+  iniciadaEm      DateTime  @default(now()) @map("iniciada_em") @db.Timestamptz(3)
+  concluidaEm     DateTime? @map("concluida_em") @db.Timestamptz(3)
+  situacao        String    @default("em_reconciliacao")
+  matriculasLidas Int?      @map("matriculas_lidas")
+  divergencias    Int?
+
+  @@map("execucao_conector")
 }

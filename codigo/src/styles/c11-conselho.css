@@ -1,0 +1,90 @@
+/*
+ * VT-11 · C-11: Conselho Pedagógico Singular (CT-20) e efeitos do Nível 3
+ * (CT-10). Reuso de lr-card, lg-block, lg-pairs, ls-history e RecordForm;
+ * só tokens do DS-LARMONIA.
+ */
+.lg-track {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-track > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--ds-radius-xs);
+  background: var(--surface-low);
+  font: var(--type-body-sm);
+}
+.lg-track > li > .ds-icon {
+  flex: none;
+  color: var(--outline-variant);
+}
+.lg-track > li.is-done > .ds-icon {
+  color: var(--success);
+}
+.lg-track p {
+  margin: 0;
+}
+.lg-track-label {
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.lg-councils {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-council {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--ds-radius-sm);
+  background: var(--surface-lowest);
+  box-shadow: var(--ds-shadow-sm);
+}
+.lg-council p {
+  margin: 0;
+}
+.lg-council-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lg-council-head h4 {
+  flex: 1;
+  margin: 0;
+  font: var(--type-body-md);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.lg-council-close {
+  display: grid;
+  gap: var(--space-1);
+}
+.lg-council-new > summary,
+.lg-council-actions > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+  color: var(--primary);
+}
+.lg-council-new > summary::-webkit-details-marker,
+.lg-council-actions > summary::-webkit-details-marker {
+  display: none;
+}
+.lg-council-new[open],
+.lg-council-actions[open] {
+  display: grid;
+  gap: var(--space-3);
+}

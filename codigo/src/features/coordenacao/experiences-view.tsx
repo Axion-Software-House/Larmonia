@@ -36,6 +36,7 @@ import {
 } from "@/domain/experiences";
 import { teacherOf } from "./directory";
 import { ExperienceDecisionForm } from "@/features/professor/experiences";
+import { internalNotesOf } from "@/domain/experience-internal-note";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -369,6 +370,7 @@ function IndicationDetail({ i }: { i: RecordData }) {
   const vac = offer ? vacancies(state, offer) : undefined;
   const done = realizationOf(state, i);
   const transitions = transitionsOf(i);
+  const internalNotes = internalNotesOf(i);
   const [historyOpen, setHistoryOpen] = useState(false);
   const requested = [
     typeLabel(str(i.type)),
@@ -620,8 +622,9 @@ function IndicationDetail({ i }: { i: RecordData }) {
             <>
               <ExperienceDecisionForm i={i} c09 />
               <p className="lx-meta">
-                Responsável pela análise: {actingAuthor}. A orientação é a
-                devolutiva mostrada ao professor na P-07. Cancelar exige motivo.
+                Responsável pela análise: {actingAuthor}. A devolutiva é
+                mostrada ao professor na P-07; a justificativa interna fica só
+                com a Coordenação e a Direção. Cancelar exige motivo.
               </p>
             </>
           )}
@@ -704,9 +707,17 @@ function IndicationDetail({ i }: { i: RecordData }) {
                   )}
                   {str(t.justification) && (
                     <p className="lk-decision-line">
-                      Orientação: {str(t.justification)}
+                      Devolutiva: {str(t.justification)}
                     </p>
                   )}
+                  {internalNotes
+                    .filter((note) => note.at === str(t.at))
+                    .map((note) => (
+                      <p className="lk-decision-line" key={note.version}>
+                        Justificativa interna (versão {note.version}):{" "}
+                        {note.text || "removida"}
+                      </p>
+                    ))}
                 </li>
               ))}
               <li className={transitions.length ? "" : "is-current"}>

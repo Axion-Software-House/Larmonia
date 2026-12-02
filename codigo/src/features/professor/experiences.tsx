@@ -1,4 +1,6 @@
 "use client";
+import { isEditionClosed } from "@/domain/recital-editions";
+import { isProposal, reachesNucleus } from "@/domain/encounter-flow";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { people, personById } from "@/data/catalog";
@@ -25,6 +27,11 @@ import {
 } from "@/domain/records";
 import pedagogy from "@/data/pedagogy.json";
 import { confirmedEditions, confirmedIn } from "@/domain/recital";
+import {
+  appendInternalNote,
+  currentInternalNote,
+  withoutInternalNote,
+} from "@/domain/experience-internal-note";
 
 const CHOOSE = "Selecione a edição";
 
@@ -145,7 +152,11 @@ const c09Label = (state: string) =>
  * exibida como "Não indicada neste momento" (mesmo valor gravado) e a
  * disponibilidade passa a poder registrar "Aguardando vaga", com motivo,
  * separada da aprovação pedagógica (campos aditivos `availability` e
- * `availabilityReason`; a transição registra a mudança).
+ * `availabilityReason`; a transição registra a mudança). Na C-09 (CT-01, D1),
+ * a devolutiva ao professor (`text`, gravada em `response`) e a justificativa
+ * interna C1 (`internalNote`, opcional) são campos distintos, sem cópia
+ * automática; a justificativa interna é versionada em
+ * `domain/experience-internal-note.ts` e nunca vai ao histórico da P-07.
  */
 export function ExperienceDecisionForm({
   i,
@@ -177,6 +188,7 @@ export function ExperienceDecisionForm({
           ? {
               availability: str(i.availability) || "Não registrada",
               availabilityReason: str(i.availabilityReason),
+              internalNote: currentInternalNote(i),
             }
           : {}),
         participation: str(i.participation) || "Não confirmada",
@@ -194,7 +206,8 @@ export function ExperienceDecisionForm({
                 options: [
                   "Não vinculada",
                   ...list(obj(state.coordination).offers)
-                    .filter((o) => o.type === i.type)
+                    // Proposta não recebe vínculo: só oferta publicada (CT-02).
+                    .filter((o) => o.type === i.type && !isProposal(o))
                     .map((o) => str(o.title) + " · " + str(o.date)),
                 ],
                 help: "Confira as ofertas na C-13 antes de confirmar.",
@@ -265,9 +278,19 @@ export function ExperienceDecisionForm({
         {
           name: "text",
           ...(recital ? { group: "Camada 2 · Decisão da Coordenação" } : {}),
-          label: "Orientação / justificativa",
+          label: c09 ? "Devolutiva ao professor" : "Orientação / justificativa",
+          ...(c09 ? { help: "Mostrada ao professor na P-07." } : {}),
           required: true,
         },
+        ...(c09
+          ? [
+              {
+                name: "internalNote",
+                label: "Justificativa interna · Coordenação e Direção (C1)",
+                help: "Não aparece ao professor e não é copiada para a devolutiva.",
+              },
+            ]
+          : []),
       ]}
       onSave={(s, raw) => {
         const v = c09
@@ -332,6 +355,12 @@ export function ExperienceDecisionForm({
               ))
           )
             throw Error("Selecione uma oferta aberta do mesmo tipo.");
+          // CT-02: a publicação não amplia o acesso a Jornadas de outros núcleos.
+          const journey = personById(str(i.person));
+          if (journey && !reachesNucleus(offer, journey.nucleus))
+            throw Error(
+              "A oferta não foi publicada para o núcleo desta Jornada.",
+            );
           if (
             list(s.indications).filter(
               (x) =>
@@ -355,8 +384,16 @@ export function ExperienceDecisionForm({
         // Histórico: cada decisão guarda o estado anterior (snapshot)
         // e a transição — autoria, data, anterior → posterior por
         // camada e justificativa. Nada é sobrescrito em silêncio.
+        const at = stamp();
+        // CT-01: justificativa interna (C1) só na C-09; nova versão quando muda.
+        const internalNotes = c09
+          ? appendInternalNote(current || i, v.internalNote, at, actingAuthor)
+          : undefined;
+        const internalNoteChanged =
+          !!internalNotes &&
+          internalNotes.length !== list(current?.internalNotes).length;
         const transition = {
-          at: stamp(),
+          at,
           author: actingAuthor,
           changes: (
             [
@@ -393,6 +430,9 @@ export function ExperienceDecisionForm({
                     `Disponibilidade: ${str(current?.availability) || "Não registrada"} → ${v.availability}`,
                   ]
                 : [],
+            )
+            .concat(
+              internalNoteChanged ? ["Justificativa interna atualizada"] : [],
             ),
           justification: v.text,
         };
@@ -416,6 +456,7 @@ export function ExperienceDecisionForm({
                     ...(recital && v.accompanimentPlan !== undefined
                       ? { accompanimentPlan: v.accompanimentPlan }
                       : {}),
+                    ...(internalNoteChanged ? { internalNotes } : {}),
                     ...(c09
                       ? {
                           availability:
@@ -429,7 +470,13 @@ export function ExperienceDecisionForm({
                         }
                       : {}),
                     history: [
-                      { ...r, history: undefined, transition },
+                      // O snapshot do histórico não leva a justificativa
+                      // interna (C1): ela tem versões próprias.
+                      {
+                        ...withoutInternalNote(r),
+                        history: undefined,
+                        transition,
+                      },
                       ...list(r.history),
                     ],
                   }
@@ -484,6 +531,9 @@ export function PerformanceForm({ p }: { p: RecordData }) {
           "Realizada"
         )
           throw Error("A realização já está registrada.");
+        // CT-11: edição encerrada não aceita alteração comum.
+        if (isEditionClosed(s, str(p.edition)))
+          throw Error("Edição encerrada: alterações só por retificação na C-12.");
         return event(
           {
             ...s,
@@ -687,6 +737,11 @@ export function PresentationForm({
             );
           const edition = editionOf(v);
           if (!edition) throw Error("Informe a edição do Recital.");
+          // CT-11: edição encerrada não aceita alteração comum.
+          if (isEditionClosed(s, edition))
+            throw Error(
+              "Edição encerrada: alterações só por retificação na C-12.",
+            );
           const members = confirmed
             .filter(
               (p) =>

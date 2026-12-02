@@ -1,0 +1,7 @@
+{
+  "projeto": "portal-larmonia",
+  "codigoDir": "codigo",
+  "documentacaoDir": "documentacao",
+  "designSystem": "codigo/docs/design-system/DS-LARMONIA.md",
+  "tokens": "codigo/src/styles/tokens.css"
+}

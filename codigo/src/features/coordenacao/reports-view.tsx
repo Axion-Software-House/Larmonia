@@ -7,7 +7,9 @@
  * - Cinco blocos institucionais (`pedagogy.reportLabels`), exibidos sem edição.
  * - Decisão: o formulário existente `report-decision` (devolver um bloco com
  *   orientação ou aprovar a versão), com autoria, data e versão em
- *   `decisions`. Só existe enquanto a versão está "Em análise".
+ *   `decisions`. Só existe enquanto a versão está "Em revisão".
+ * - Retificação (CT-19, VT-20): decidir a solicitação do professor (autorizar
+ *   ou recusar) e revisar a nova versão; estados e mensagens da P-R7.
  * - Aprovação congela a versão: a C-07 não altera o texto; uma nova versão só
  *   nasce de um reenvio na P-09, e a aprovada continua no histórico
  *   (`previous`).
@@ -33,6 +35,17 @@ import {
 } from "@/domain/cycles";
 import { isTestRecord } from "@/domain/people";
 import { decideReport } from "@/domain/shared-rules";
+import {
+  RECTIFICATION_DONE,
+  RECTIFICATION_DURING,
+  decideRectification,
+  decideRectifiedVersion,
+  isFrozenReport,
+  pendingRectification,
+  rectificationHistory,
+  rectificationStage,
+  reportStateLabel,
+} from "@/domain/report-rectification";
 import type { Person } from "@/domain/models";
 import { teacherOf } from "./directory";
 import { ReportDelivery } from "./closure";
@@ -53,22 +66,27 @@ const initial = {
   page: 1,
 };
 const uniq = (xs: string[]) => [...new Set(xs)];
+// Situações com os nomes da P-R7 (reportStatus, src/domain/cycles.ts).
+const needsCoordination = (s: string) =>
+  s === "Em revisão" ||
+  s.endsWith("retificação solicitada") ||
+  s === "Em retificação · em revisão";
 const order = (s: string) =>
-  s === "Em análise"
+  needsCoordination(s)
     ? 0
-    : s === "Devolvido para ajuste"
+    : s === "Ajustes solicitados" || s.startsWith("Em retificação")
       ? 1
-      : s.startsWith("Aprovado")
+      : s.endsWith("aguarda entrega") || s.endsWith("falha na entrega")
         ? 2
-        : s === "Entregue"
+        : s.endsWith("entregue")
           ? 3
           : 4;
 const tone = (s: string) =>
-  s === "Em análise"
+  needsCoordination(s)
     ? "secondary"
-    : s === "Devolvido para ajuste"
+    : s === "Ajustes solicitados" || s.startsWith("Em retificação")
       ? "tertiary"
-      : s === "Entregue" || s.startsWith("Aprovado")
+      : s.startsWith("Aprovado") || s.startsWith("Retificado")
         ? "primary"
         : "neutral";
 
@@ -104,7 +122,14 @@ export function ReportsView({
   );
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const status = (p: Person) => reportStatus(state.professor.reports[p.id]);
+  const status = (p: Person) => {
+    const r = state.professor.reports[p.id];
+    const s = reportStatus(r);
+    // Nova versão da retificação aguardando a Coordenação.
+    return s === "Em retificação" && rectificationStage(r) === "Em revisão"
+      ? "Em retificação · em revisão"
+      : s;
+  };
   const query = searchText(v.query);
   const filtered = base.filter(
     (p) =>
@@ -129,7 +154,7 @@ export function ReportsView({
   /** No mobile, "Outros relatórios" inicia recolhido quando há relatório aberto. */
   const [queueOpen, setQueueOpen] = useState(false);
   const queueCollapsed = !!current && !queueOpen;
-  const awaiting = base.filter((p) => status(p) === "Em análise").length;
+  const awaiting = base.filter((p) => needsCoordination(status(p))).length;
   const keep = {
     ...(cycleId ? { c: cycleId } : {}),
     ...(tests ? { registros: "teste" } : {}),
@@ -342,7 +367,17 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
   const old = state.professor.reports[p.id];
   const values = strings(old?.values);
   const currentVersion = old?.version || 0;
-  const formId = "report-decision:" + p.id + ":" + currentVersion;
+  const st0 = str(old?.state);
+  const pending = pendingRectification(old);
+  const rectifying = st0 === "Em retificação";
+  const reviewingRectification =
+    rectifying && rectificationStage(old) === "Em revisão";
+  // Mesmo formulário para devolver um bloco: revisão comum ou da retificação.
+  const formId =
+    (reviewingRectification ? "rectified-decision:" : "report-decision:") +
+    p.id +
+    ":" +
+    currentVersion;
   const [formKey, setFormKey] = useState(0);
   /** No mobile, o histórico completo de versões inicia recolhido. */
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -351,21 +386,31 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
     .flatMap((r) => list(r.decisions))
     .sort((a, b) => str(a.at).localeCompare(str(b.at)));
   const lastReturn = decisions
-    .filter((d) => str(d.action) === "Devolvido para ajuste")
+    .filter((d) =>
+      ["Devolvido para ajuste", "Ajuste solicitado na retificação"].includes(
+        str(d.action),
+      ),
+    )
     .at(-1);
-  const approval = decisions.filter((d) => str(d.action) === "Aprovado").at(-1);
+  const approval = decisions
+    .filter((d) =>
+      ["Aprovado", "Retificação aprovada"].includes(str(d.action)),
+    )
+    .at(-1);
   const cycles = reportCyclesOf(state, p.id);
   const cycle = cycles.find((c) => str(c.id) === cycleId) || cycles.at(-1);
   const st = str(old?.state);
   const status = reportStatus(old);
   // Bloco com orientação: o devolvido na versão atual ou, na revisão de uma
   // nova versão, o bloco devolvido na versão anterior (contexto do ajuste).
+  const underReview = st === "Em análise" || reviewingRectification;
   const priorGuidance =
-    st === "Em análise" &&
+    underReview &&
     !!lastReturn &&
     Number(lastReturn.version) < currentVersion;
   const returnedBlock =
-    st === "Devolvido para ajuste"
+    st === "Devolvido para ajuste" ||
+    rectificationStage(old) === "Ajustes solicitados"
       ? str(old?.reviewBlock)
       : priorGuidance
         ? str(lastReturn?.block)
@@ -481,7 +526,7 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
                     <blockquote>{str(lastReturn.comment)}</blockquote>
                   </div>
                 )}
-                {st === "Em análise" && (
+                {underReview && (
                   <button
                     type="button"
                     className="lq-link lk-block-action"
@@ -516,17 +561,61 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
               </span>
             )}
           </div>
-          {old && st === "Em análise" ? (
+          {pending && old ? (
+            // ESC-78 · decidir a solicitação de retificação do professor.
             <RecordForm
-              key={formKey}
-              id={formId}
+              id={"rectification-decision:" + p.id + ":" + currentVersion}
               submit="Conferir decisão"
-              reviewTitle="Conferir decisão sobre a versão"
+              reviewTitle="Conferir decisão sobre a retificação"
               fields={[
                 {
                   name: "action",
                   label: "Decisão",
-                  options: ["Solicitar ajuste", "Aprovar esta versão"],
+                  options: ["Autorizar retificação", "Recusar retificação"],
+                  required: true,
+                },
+                { name: "comment", label: "Comentário ao professor" },
+              ]}
+              initial={{ action: "Autorizar retificação" }}
+              onSave={(s, v) =>
+                decideRectification(s, p.id, old, v, actingAuthor)
+              }
+            >
+              <div className="rt-request-box">
+                <p className="lk-note">
+                  <strong>Retificação solicitada</strong> por{" "}
+                  {str(pending.requestedBy)} em{" "}
+                  {dateLabel(str(pending.requestedAt))} sobre a versão{" "}
+                  {str(pending.version)} ({reportStateLabel(old)}).
+                </p>
+                <blockquote>{str(pending.justification)}</blockquote>
+                <p className="lk-note">
+                  Autorizar abre uma nova versão para o professor, que passa
+                  por nova análise; a versão aprovada fica no histórico.
+                  Recusar mantém o relatório {reportStateLabel(old)}.
+                </p>
+              </div>
+            </RecordForm>
+          ) : old && underReview ? (
+            <RecordForm
+              key={formKey}
+              id={formId}
+              submit="Conferir decisão"
+              reviewTitle={
+                reviewingRectification
+                  ? "Conferir decisão sobre a retificação"
+                  : "Conferir decisão sobre a versão"
+              }
+              fields={[
+                {
+                  name: "action",
+                  label: "Decisão",
+                  options: [
+                    "Solicitar ajuste",
+                    reviewingRectification
+                      ? "Aprovar retificação"
+                      : "Aprovar esta versão",
+                  ],
                   required: true,
                 },
                 {
@@ -541,14 +630,16 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
                 block: labels[0],
               }}
               onSave={(s, v) =>
-                // Regra única (DV-04): src/domain/shared-rules.ts.
-                decideReport(s, p.id, old, v, actingAuthor)
+                reviewingRectification
+                  ? decideRectifiedVersion(s, p.id, old, v, actingAuthor)
+                  : // Regra única (DV-04): src/domain/shared-rules.ts.
+                    decideReport(s, p.id, old, v, actingAuthor)
               }
             >
               <p className="lk-note">
-                Devolver identifica um bloco e preserva a versão enviada.
-                Aprovar congela esta versão; a entrega à família é uma etapa
-                separada.
+                {reviewingRectification
+                  ? RECTIFICATION_DURING
+                  : "Devolver identifica um bloco e preserva a versão enviada. Aprovar congela esta versão; a entrega à família é uma etapa separada."}
               </p>
             </RecordForm>
           ) : (
@@ -556,9 +647,34 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
               {!old
                 ? "Aguardando o primeiro envio do professor."
                 : st === "Devolvido para ajuste"
-                  ? `Devolvida em ${lastReturn ? dateLabel(str(lastReturn.at)) : "data não registrada"} (${str(old.reviewBlock)}). Aguardando nova versão do professor.`
-                  : `Versão ${currentVersion} aprovada${approval ? ` em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}. Conteúdo congelado: uma nova versão só existe por reenvio do professor, e esta permanece no histórico.`}
+                  ? `Ajustes solicitados${lastReturn ? ` em ${dateLabel(str(lastReturn.at))}` : ""}${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
+                  : rectifying
+                    ? rectificationStage(old) === "Ajustes solicitados"
+                      ? `Em retificação: ajustes solicitados${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
+                      : "Retificação autorizada. Aguardando a nova versão do professor."
+                    : st === "Retificado"
+                      ? `${RECTIFICATION_DONE} Versão ${currentVersion}${approval ? ` aprovada em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}.`
+                      : `Versão ${currentVersion} aprovada${approval ? ` em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}. Conteúdo congelado: uma correção só existe por retificação solicitada pelo professor e autorizada aqui; esta versão permanece no histórico.`}
             </p>
+          )}
+          {rectificationHistory(old).length > 0 && (
+            <details className="rt-history">
+              <summary>
+                Retificações ({rectificationHistory(old).length})
+              </summary>
+              <ul>
+                {rectificationHistory(old).map((r, n) => (
+                  <li key={n}>
+                    <strong>{str(r.state)}</strong> · versão {str(r.version)}{" "}
+                    · {str(r.requestedBy)} ({dateLabel(str(r.requestedAt))}):{" "}
+                    {str(r.justification)}
+                    {str(r.decidedBy)
+                      ? ` · decisão de ${str(r.decidedBy)} em ${dateLabel(str(r.decidedAt))}${str(r.comment) ? ": " + str(r.comment) : ""}`
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </section>
 
@@ -599,7 +715,9 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
                   <li key={i} className={i === 0 ? "is-current" : ""}>
                     <p className="ls-history-meta">
                       <time>Versão {str(r.version)}</time>
-                      <span>{i === 0 ? reportStatus(r) : str(r.state)}</span>
+                      <span>
+                        {i === 0 ? status : reportStateLabel(r)}
+                      </span>
                     </p>
                     <p className="ls-history-author">
                       {str(r.author) || "Professor"} ·{" "}
@@ -638,7 +756,7 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
 
         <div className="lk-delivery">
           <ReportDelivery personId={p.id} coordination />
-          {old && st !== "Aprovado" && (
+          {old && !isFrozenReport(old) && (
             <p className="lr-note">
               <Icon name="local_shipping" size={16} />
               Entrega disponível após a aprovação da versão, pelo perfil

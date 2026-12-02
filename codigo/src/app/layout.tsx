@@ -35,7 +35,16 @@ import "@/styles/d01.css";
 import "@/styles/d02.css";
 import "@/styles/d03.css";
 import "@/styles/d04.css";
+import "@/styles/s-estados.css";
+import "@/styles/rt-retificacao.css";
+import "@/styles/tl-marco.css";
+import "@/styles/c13-nucleos.css";
+import "@/styles/c12-edicoes.css";
 import "@/styles/orientation.css";
+import "@/styles/c11-conselho.css";
+import "@/styles/c02-fila.css";
+import "@/styles/c05-jornada.css";
+import "@/styles/d-controles.css";
 export const metadata: Metadata = {
   title: "Portal Larmonia | Música para a vida",
   description:

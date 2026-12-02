@@ -9,11 +9,34 @@
  * presença (`attendance`). A decisão e a confirmação de cada indicação ficam
  * na C-09 (`experience-decision:`), fonte única: a C-13 consulta e encaminha.
  * O Recital segue na C-12.
+ *
+ * VT-10 (CT-02 a CT-05, CT-16, CT-17): a oferta nasce "Proposta", os núcleos
+ * respondem (VC-04) e a publicação vale só para os confirmados; condição de
+ * participação D6; disponibilidade dos professores por Encontro, com
+ * confirmação e decisão sobre a sinalização (VC-03, VC-05).
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById, journeyLabel } from "@/data/catalog";
+import { personById, journeyLabel, calendarOffers } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import {
+  AVAILABLE,
+  confirmParticipation,
+  decideSignal,
+  isLegacyOffer,
+  isProposal,
+  nucleusAnswer,
+  offerNuclei,
+  offerPhase,
+  participationLabel,
+  publishOffer,
+  publishedNuclei,
+  respondNucleus,
+  staffResponses,
+  staffStatus,
+} from "@/domain/encounter-flow";
+import { RecordForm } from "@/components/organisms/record-form";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
@@ -42,15 +65,23 @@ import { Pages, Pill } from "./registry-ui";
 import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
 
 const initial = { query: "", kind: "Todos", state: "Todas", page: 1 };
-const STATES = ["Aberta", "Inscrições encerradas", "Realizada", "Cancelada"];
+const STATES = [
+  "Proposta",
+  "Aberta",
+  "Inscrições encerradas",
+  "Realizada",
+  "Cancelada",
+];
 const stateTone = (s: string) =>
-  s === "Aberta"
-    ? "info"
-    : s === "Realizada"
-      ? "primary"
-      : s === "Inscrições encerradas"
-        ? "secondary"
-        : "neutral";
+  s === "Proposta"
+    ? "secondary"
+    : s === "Aberta"
+      ? "info"
+      : s === "Realizada"
+        ? "primary"
+        : s === "Inscrições encerradas"
+          ? "secondary"
+          : "neutral";
 const kindTag = (k: string) =>
   k === ENCOUNTER ? "is-encounter" : "is-session";
 const pl = (n: number, one: string, many: string) =>
@@ -230,7 +261,7 @@ export function EncountersView() {
                     <span
                       className={`le-state tone-${stateTone(str(o.state))}`}
                     >
-                      {str(o.state) || "Situação não registrada"}
+                      {offerPhase(o) || "Situação não registrada"}
                     </span>
                   </p>
                   <h2>{str(o.title)}</h2>
@@ -283,6 +314,8 @@ export function EncountersView() {
           </div>
         )}
       </div>
+
+      <StaffAvailability />
 
       <section
         className="lr-card le-pending"
@@ -472,7 +505,7 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
             {str(o.type)}
           </span>
           <span className={`le-state tone-${stateTone(str(o.state))}`}>
-            {str(o.state) || "Situação não registrada"}
+            {offerPhase(o) || "Situação não registrada"}
           </span>
         </p>
         <h2 id="le-title" className="le-title">
@@ -508,6 +541,8 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
         )}
       </section>
 
+      {!isLegacyOffer(o) && <NucleiFold o={o} />}
+
       <Fold
         id="objetivo"
         title="Objetivo da experiência e condições de acesso"
@@ -527,23 +562,21 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
             </p>
           </div>
           <div className="le-box">
-            <p className="ln-box-label">
-              {isEncounter ? "Condição de acesso" : "Regra de acesso da sessão"}
-            </p>
-            {isEncounter && (
+            <p className="ln-box-label">Condição de participação</p>
+            {(isEncounter || access.mode) && (
               <p>
                 <span
                   className={`le-access ${access.mode ? "" : "is-missing"}`}
                 >
-                  {access.mode || "Condição não classificada"}
+                  {participationLabel(o) || "Condição não classificada"}
                 </span>
               </p>
             )}
             <p>{access.detail || "Não registrada."}</p>
             {access.legacy && (
               <p className="lx-meta">
-                Oferta registrada antes da classificação em incluído, pagamento
-                ou exceção; o texto original é preservado e nada é presumido.
+                Oferta registrada antes da classificação da condição de
+                participação; o texto original é preservado e nada é presumido.
               </p>
             )}
             <p className="lx-meta">
@@ -668,7 +701,14 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
             <strong>Situação da oferta, vagas e realização</strong>
             <Icon name="expand_more" size={20} className="ln-chev" />
           </summary>
-          <OfferManageForm offer={o} />
+          {isProposal(o) ? (
+            <p className="lx-meta">
+              A situação, as vagas e a realização são geridas depois da
+              publicação para os núcleos confirmados.
+            </p>
+          ) : (
+            <OfferManageForm offer={o} />
+          )}
         </details>
       </Fold>
 
@@ -678,18 +718,27 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
             <li key={n} className={n === 0 ? "is-current" : ""}>
               <p className="ls-history-meta">
                 <time>{dateLabel(str(h.at).slice(0, 10))}</time>
-                <span>{str(h.state) || "Atualização"}</span>
+                <span>
+                  {str(h.action) || str(h.state) || "Atualização"}
+                  {str(h.nucleus)
+                    ? " · " + str(h.nucleus) + ": " + str(h.answer)
+                    : str(h.nuclei)
+                      ? " · " + str(h.nuclei)
+                      : ""}
+                </span>
               </p>
               {str(h.author) && (
                 <p className="ls-history-author">{str(h.author)}</p>
               )}
-              <p className="lk-decision-line">
-                Vagas: {str(h.capacity)} ·{" "}
-                {[dateLabel(str(h.date)), str(h.time)]
-                  .filter(Boolean)
-                  .join(" · ")}
-                {str(h.group) ? " · " + str(h.group) : ""}
-              </p>
+              {str(h.capacity) && (
+                <p className="lk-decision-line">
+                  Vagas: {str(h.capacity)} ·{" "}
+                  {[dateLabel(str(h.date)), str(h.time)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  {str(h.group) ? " · " + str(h.group) : ""}
+                </p>
+              )}
               {str(h.note) && (
                 <p className="lk-decision-line">Síntese: {str(h.note)}</p>
               )}
@@ -843,5 +892,238 @@ function IndicationRow({
         Analisar na C-09 <Icon name="north_east" size={16} />
       </PortalLink>
     </li>
+  );
+}
+
+/**
+ * VC-04 · Núcleos participantes da oferta (CT-02, CT-16): resposta por núcleo
+ * (basta um coordenador do núcleo) e publicação só para os confirmados.
+ */
+function NucleiFold({ o }: { o: RecordData }) {
+  const { update } = usePortal();
+  const { author } = useActingAuthor();
+  const [error, setError] = useState("");
+  const nuclei = offerNuclei(o);
+  const pending = nuclei.filter((n) => nucleusAnswer(o, n) === "Pendente");
+  const confirmed = nuclei.filter((n) => nucleusAnswer(o, n) === "Confirmado");
+  const published = publishedNuclei(o);
+  const canPublish =
+    confirmed.length > 0 &&
+    (isProposal(o) || confirmed.some((n) => !published.includes(n)));
+  return (
+    <Fold
+      id="nucleos"
+      title="Núcleos participantes"
+      icon="hub"
+      meta={
+        <span className="le-chip">
+          {pl(confirmed.length, "confirmado", "confirmados")} de {nuclei.length}
+        </span>
+      }
+    >
+      <ul className="le-nuclei">
+        {nuclei.map((n) => {
+          const a = nucleusAnswer(o, n);
+          return (
+            <li key={n}>
+              <strong>{n}</strong>
+              <span
+                className={`le-state tone-${a === "Confirmado" ? "primary" : a === "Recusou" ? "neutral" : "secondary"}`}
+              >
+                {a}
+                {published.includes(n) ? " · publicada" : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="lx-meta">
+        A publicação alcança só os núcleos que confirmaram. Núcleo que recusou
+        ou não respondeu não recebe a oferta; confirmação tardia entra por nova
+        publicação registrada.
+      </p>
+      {pending.length > 0 && (
+        <RecordForm
+          key={JSON.stringify(o.nucleusResponses)}
+          id={"offer-nucleus:" + str(o.id)}
+          submit="Conferir resposta do núcleo"
+          reviewTitle="Conferir resposta pelo núcleo"
+          fields={[
+            {
+              name: "nucleus",
+              label: "Núcleo",
+              options: pending,
+              required: true,
+            },
+            {
+              name: "answer",
+              label: "Resposta do núcleo",
+              options: ["Confirmado", "Recusou"],
+              required: true,
+            },
+            { name: "note", label: "Observação · opcional" },
+          ]}
+          initial={{ nucleus: pending[0], answer: "Confirmado" }}
+          onSave={(s, v) =>
+            respondNucleus(
+              s,
+              o,
+              { nucleus: v.nucleus, answer: v.answer, note: v.note },
+              author,
+            )
+          }
+        />
+      )}
+      {canPublish && (
+        <p className="le-publish">
+          <button
+            type="button"
+            className="lr-btn"
+            onClick={() => {
+              try {
+                update((s) => publishOffer(s, o, author));
+                setError("");
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          >
+            <Icon name="campaign" size={18} />
+            {isProposal(o)
+              ? "Publicar para os núcleos confirmados"
+              : "Atualizar publicação com os novos confirmados"}
+          </button>
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </Fold>
+  );
+}
+
+/**
+ * VC-03 e VC-05 · Disponibilidade dos professores para os Encontros
+ * (CT-03, CT-04, CT-05, CT-17): respostas por data com o professor
+ * identificado, confirmação pela Coordenação e decisão sobre a sinalização.
+ */
+function StaffAvailability() {
+  const { state, update } = usePortal();
+  const { author } = useActingAuthor();
+  const [error, setError] = useState("");
+  return (
+    <section className="lr-card le-staff" aria-labelledby="le-staff-title">
+      <div className="le-section-head">
+        <Icon name="event_available" size={20} />
+        <h2 id="le-staff-title">Disponibilidade dos professores</h2>
+      </div>
+      <p className="lx-meta">
+        Disponibilidade não é confirmação. A Coordenação confirma cada
+        participação; depois disso, uma mudança do professor chega como
+        sinalização e a participação continua até a decisão daqui.
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <ul className="le-staff-list">
+        {calendarOffers.map((e) => {
+          const rows = staffResponses(state, String(e.id));
+          const can = rows.filter((r) => r.answer === AVAILABLE).length;
+          return (
+            <li key={e.id} className="le-staff-item">
+              <p className="le-staff-head">
+                <strong>{e.title}</strong>
+                <span className="lx-meta">
+                  {e.date} · {e.time} · {pl(can, "pode", "podem")} participar
+                </span>
+              </p>
+              {rows.length ? (
+                <ul className="le-staff-rows">
+                  {rows.map((r) => (
+                    <li key={r.teacher}>
+                      <span className="le-staff-who">
+                        <strong>{r.teacher}</strong>
+                        <small>{staffStatus(r)}</small>
+                      </span>
+                      {r.answer === AVAILABLE && !r.confirmation && (
+                        <button
+                          type="button"
+                          className="lr-btn"
+                          onClick={() => {
+                            try {
+                              update((s) =>
+                                confirmParticipation(
+                                  s,
+                                  String(e.id),
+                                  r.teacher,
+                                  author,
+                                ),
+                              );
+                              setError("");
+                            } catch (x) {
+                              setError((x as Error).message);
+                            }
+                          }}
+                        >
+                          <Icon name="how_to_reg" size={18} />
+                          Confirmar participação
+                        </button>
+                      )}
+                      {r.signal && (
+                        <div className="le-staff-signal">
+                          <p className="lx-meta">
+                            Sinalizou: {r.signal.answer}. A participação
+                            continua {r.confirmation.toLowerCase()} até a
+                            decisão.
+                          </p>
+                          <RecordForm
+                            key={r.signal.at}
+                            id={"staff-signal:" + e.id + ":" + r.teacher}
+                            submit="Conferir decisão"
+                            reviewTitle="Conferir decisão sobre a sinalização"
+                            fields={[
+                              {
+                                name: "decision",
+                                label: "Decisão",
+                                options: ["Manter", "Alterar", "Cancelar"],
+                                required: true,
+                              },
+                              {
+                                name: "note",
+                                label: "Justificativa",
+                                required: true,
+                              },
+                            ]}
+                            initial={{ decision: "Manter" }}
+                            onSave={(s, v) =>
+                              decideSignal(
+                                s,
+                                String(e.id),
+                                r.teacher,
+                                { decision: v.decision, note: v.note },
+                                author,
+                              )
+                            }
+                          />
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="lr-empty-inline">
+                  Nenhum professor respondeu ainda. As respostas chegam pela
+                  P-07.
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
