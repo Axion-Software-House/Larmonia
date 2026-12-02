@@ -10,6 +10,15 @@ const config: NextConfig = {
   devIndicators: false,
   // Driver do banco fica fora do pacote do servidor (somente Node).
   serverExternalPackages: ["pg"],
+  // CA pública do banco gerenciado (sslrootcert relativo à raiz do app).
+  // Ver docs/IMPLANTACAO-VERCEL.md.
+  outputFileTracingIncludes: { "/**": ["./certs/**"] },
   allowedDevOrigins: ["terminal.local"],
+  // O Portal vive em /nova; a raiz do domínio leva até ele.
+  async redirects() {
+    return [
+      { source: "/", destination: "/nova/", permanent: false, basePath: false },
+    ];
+  },
 };
 export default config;

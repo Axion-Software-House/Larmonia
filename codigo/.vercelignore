@@ -1,0 +1,13 @@
+# Arquivos que a CLI da Vercel nunca envia. A CLI não lê o .gitignore:
+# sem esta lista, o .env local (segredos de desenvolvimento) subiria junto.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+out
+dist
+.sites-runtime
+*.tsbuildinfo
+prototipo/dist
+src/server/db/prisma

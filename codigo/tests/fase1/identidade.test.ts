@@ -237,6 +237,10 @@ test("Convite e S-04 · senha fraca recusada no servidor; senha válida cria a c
   assert.equal(e.status, 200);
   const cookie = [...e.jarro.keys()].find((k) => k.includes("session_token"));
   assert.ok(cookie, "cookie de sessão");
+  // O token só circula no cookie HttpOnly: por HTTP, get-session e
+  // list-sessions não respondem; o servidor continua lendo a sessão.
+  for (const rota of ["/get-session", "/list-sessions"])
+    assert.equal((await chamar("GET", rota, { jarro: e.jarro, ip })).status, 404, rota);
   // Autoria (DV-06, DV-07): o ator vem da sessão, não do formulário.
   const s = await exigirSessao(auth, db.app, cabecalhos(e.jarro));
   assert.deepEqual(atorDaSessao(s), { profissionalId: P.titular });
