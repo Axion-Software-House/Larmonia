@@ -82,8 +82,9 @@ async function comChave(
   });
 }
 
-/** O decisor precisa ter competência vigente de Direção, salvo carga inicial. */
-async function conferirDecisor(
+/** O decisor precisa ter competência vigente de Direção, salvo carga inicial.
+ * Também usada pelas configurações do INT-01 (vínculos e mapeamento). */
+export async function conferirDecisor(
   tx: Executor,
   decididoPor: string,
   permiteCargaInicial: boolean,

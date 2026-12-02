@@ -1,0 +1,204 @@
+/**
+ * INT-01 · Configuração controlada do conector (procedimentos, sem tela):
+ *
+ * - vínculo de integração (EN-34): liga o id do Emusys a uma Pessoa ou a um
+ *   Profissional do Portal. Nunca é id de matrícula, contrato ou Jornada;
+ * - mapeamento disciplina → núcleo e etapa (EN-37, PDV-06, D-PD-25):
+ *   versionado; a Direção autoriza e a gestão técnica executa. Nunca por
+ *   idade ou nome informal da disciplina;
+ * - ligação da Jornada à disciplina do Emusys, para a conferência do indício
+ *   de professor (C-10).
+ *
+ * Uso real depende do ato G-03 (E8 v1.6: autorizar a configuração inicial
+ * do mapeamento e a carga inicial). Toda operação, numa transação: chave de
+ * operação, decisor com Direção vigente, auditoria referencial (categoria A).
+ */
+import type pg from "pg";
+import { transacao, type Executor } from "../../db/conexao.ts";
+import { erro } from "../../erros.ts";
+import { conferirDecisor, type PedidoLF01B } from "../contas.ts";
+
+export interface ResultadoConfiguracao {
+  id: string;
+  repetida: boolean;
+}
+
+type Operacao =
+  | "emusys.vinculo"
+  | "emusys.mapeamento"
+  | "emusys.jornada-disciplina";
+
+async function executar(
+  db: pg.Pool,
+  operacao: Operacao,
+  p: PedidoLF01B,
+  fn: (tx: Executor) => Promise<{
+    id: string;
+    entidade: string;
+    referencias: Record<string, unknown>;
+    versoes?: [number, number];
+  }>,
+): Promise<ResultadoConfiguracao> {
+  if (!p?.chaveOperacao?.trim()) throw erro("E-VAL", "Chave de operação ausente.");
+  if (!p.decididoPor) throw erro("E-VAL", "Informe quem decidiu o pedido.");
+  return transacao(db, async (tx) => {
+    const anterior = await tx.query<{
+      operacao: string;
+      ator_id: string;
+      resultado: ResultadoConfiguracao;
+    }>(`SELECT operacao, ator_id, resultado FROM chave_operacao WHERE chave = $1`, [
+      p.chaveOperacao,
+    ]);
+    if (anterior.rowCount) {
+      const a = anterior.rows[0];
+      if (a.operacao !== operacao || a.ator_id !== p.decididoPor)
+        throw erro("E-DUP", "Chave de operação já usada em outra operação.");
+      return { ...a.resultado, repetida: true };
+    }
+    await conferirDecisor(tx, p.decididoPor, false);
+    const r = await fn(tx);
+    await tx.query(
+      `SELECT registrar_auditoria($1, $2, $3, $4, $5, $6, 'A', $7)`,
+      [
+        p.decididoPor,
+        operacao,
+        r.entidade,
+        r.id,
+        r.versoes?.[0] ?? null,
+        r.versoes?.[1] ?? 1,
+        JSON.stringify({
+          executor: "gestao-tecnica",
+          ...(p.referencia ? { pedido: p.referencia } : {}),
+          ...r.referencias,
+        }),
+      ],
+    );
+    const resultado: ResultadoConfiguracao = { id: r.id, repetida: false };
+    await tx.query(
+      `INSERT INTO chave_operacao (chave, operacao, ator_id, resultado) VALUES ($1, $2, $3, $4)`,
+      [p.chaveOperacao, operacao, p.decididoPor, JSON.stringify(resultado)],
+    );
+    return resultado;
+  });
+}
+
+const textoObrigatorio = (v: unknown, msg: string) => {
+  const t = typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
+  if (!t) throw erro("E-VAL", msg);
+  return t;
+};
+
+export interface NovoVinculo {
+  tipo: "pessoa" | "profissional";
+  /** Pessoa ou Profissional do Portal. */
+  alvoId: string;
+  /** Id do Emusys (aluno.id = id_aluno = pessoa_id; ou id do professor). */
+  idExterno: string | number;
+}
+
+/** Cria o vínculo de integração (EN-34). Um por alvo e por id externo. */
+export async function vincular(db: pg.Pool, p: PedidoLF01B, v: NovoVinculo) {
+  if (v?.tipo !== "pessoa" && v?.tipo !== "profissional")
+    throw erro("E-VAL", "Tipo de vínculo inválido.");
+  const idExterno = textoObrigatorio(v.idExterno, "Informe o id do Emusys.");
+  if (!v.alvoId) throw erro("E-VAL", "Informe a pessoa ou o profissional do Portal.");
+  return executar(db, "emusys.vinculo", p, async (tx) => {
+    const tabela = v.tipo === "pessoa" ? "pessoa" : "profissional";
+    const existe = await tx.query(`SELECT 1 FROM ${tabela} WHERE id = $1`, [v.alvoId]);
+    if (!existe.rowCount) throw erro("E-VAL", "Cadastro do Portal não encontrado.");
+    const ja = await tx.query(
+      `SELECT 1 FROM vinculo_integracao
+        WHERE (tipo = $1 AND id_externo = $2) OR pessoa_id = $3 OR profissional_id = $3`,
+      [v.tipo, idExterno, v.alvoId],
+    );
+    if (ja.rowCount)
+      throw erro("E-VAL", "Já existe vínculo para este cadastro ou para este id do Emusys.");
+    const r = await tx.query<{ id: string }>(
+      `INSERT INTO vinculo_integracao (tipo, id_externo, pessoa_id, profissional_id)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [
+        v.tipo,
+        idExterno,
+        v.tipo === "pessoa" ? v.alvoId : null,
+        v.tipo === "profissional" ? v.alvoId : null,
+      ],
+    );
+    return {
+      id: r.rows[0].id,
+      entidade: "vinculo_integracao",
+      referencias: { tipo: v.tipo, alvo: v.alvoId },
+    };
+  });
+}
+
+export interface NovoMapeamento {
+  disciplinaId: string | number;
+  /** Modalidade do Emusys (individual, turma); nulo vale para qualquer tipo. */
+  tipo?: string | null;
+  nucleoId: string;
+  etapa?: string | null;
+}
+
+/**
+ * Registra o mapeamento vigente da disciplina (e tipo). Se já houver um, ele
+ * é encerrado (fim = ontem) e o novo começa hoje: versões preservadas.
+ */
+export async function mapearDisciplina(db: pg.Pool, p: PedidoLF01B, m: NovoMapeamento) {
+  const disciplinaId = textoObrigatorio(m?.disciplinaId, "Informe a disciplina do Emusys.");
+  const tipo = m.tipo?.trim() || null;
+  if (!m.nucleoId) throw erro("E-VAL", "Informe o núcleo.");
+  return executar(db, "emusys.mapeamento", p, async (tx) => {
+    const nucleo = await tx.query(`SELECT 1 FROM nucleo_formacao WHERE id = $1`, [m.nucleoId]);
+    if (!nucleo.rowCount) throw erro("E-VAL", "Núcleo não encontrado.");
+    const anterior = await tx.query<{ id: string }>(
+      `UPDATE mapeamento_disciplina SET fim = current_date - 1
+        WHERE disciplina_id = $1 AND COALESCE(tipo, '') = COALESCE($2, '') AND fim IS NULL
+        RETURNING id`,
+      [disciplinaId, tipo],
+    );
+    const r = await tx.query<{ id: string }>(
+      `INSERT INTO mapeamento_disciplina (disciplina_id, tipo, nucleo_id, etapa, decidido_por, inicio)
+       VALUES ($1, $2, $3, $4, $5, current_date) RETURNING id`,
+      [disciplinaId, tipo, m.nucleoId, m.etapa?.trim() || null, p.decididoPor],
+    );
+    return {
+      id: r.rows[0].id,
+      entidade: "mapeamento_disciplina",
+      referencias: {
+        disciplinaId,
+        tipo,
+        nucleo: m.nucleoId,
+        ...(anterior.rowCount ? { substitui: anterior.rows[0].id } : {}),
+      },
+    };
+  });
+}
+
+/** Liga uma Jornada à disciplina do Emusys correspondente. */
+export async function ligarJornadaDisciplina(
+  db: pg.Pool,
+  p: PedidoLF01B,
+  l: { jornadaId: string; disciplinaId: string | number },
+) {
+  const disciplinaId = textoObrigatorio(l?.disciplinaId, "Informe a disciplina do Emusys.");
+  return executar(db, "emusys.jornada-disciplina", p, async (tx) => {
+    const j = await tx.query<{ disciplina_emusys_id: string | null; versao: number }>(
+      `SELECT disciplina_emusys_id, versao FROM jornada WHERE id = $1 FOR UPDATE`,
+      [l.jornadaId],
+    );
+    if (!j.rowCount) throw erro("E-VAL", "Jornada não encontrada.");
+    if (j.rows[0].disciplina_emusys_id)
+      throw erro("E-VAL", "A Jornada já está ligada a uma disciplina do Emusys.");
+    const versao = j.rows[0].versao;
+    await tx.query(
+      `UPDATE jornada SET disciplina_emusys_id = $2, versao = $3, atualizado_em = now() WHERE id = $1`,
+      [l.jornadaId, disciplinaId, versao + 1],
+    );
+    return {
+      id: l.jornadaId,
+      entidade: "jornada",
+      referencias: { disciplinaId },
+      versoes: [versao, versao + 1],
+    };
+  });
+}
