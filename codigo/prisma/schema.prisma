@@ -34,7 +34,18 @@ model Profissional {
   atribuicoes           AtribuicaoNucleo[]     @relation("AtribuicaoProfissional")
   atribuicoesDecididas  AtribuicaoNucleo[]     @relation("AtribuicaoDecididoPor")
   conta                 Conta?
-  competenciasDecididas CompetenciaConta[]     @relation("CompetenciaDecididaPor")
+  competenciasDecididas CompetenciaConta[]    @relation("CompetenciaDecididaPor")
+  situacoesEncerradas   SituacaoInstitucional[] @relation("SituacaoEncerradaPor")
+  impedimentos          Impedimento[]         @relation("ImpedimentoProfissional")
+  impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
+  impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
+  designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
+  designacoesSuplencia  InstrumentoDesignacao[] @relation("DesignacaoSuplente")
+  designacoesAutoradas  InstrumentoDesignacao[] @relation("DesignacaoAutor")
+  acionamentosAtuados   AcionamentoDesignacao[] @relation("AcionamentoAtuante")
+  acionamentosFeitos    AcionamentoDesignacao[] @relation("AcionamentoPor")
+  concessoesRecebidas   ConcessaoExtraordinaria[] @relation("ConcessaoBeneficiario")
+  concessoesDecididas   ConcessaoExtraordinaria[] @relation("ConcessaoDecisor")
   vinculo               VinculoIntegracao?
   mapeamentosDecididos  MapeamentoDisciplina[]
 
@@ -253,6 +264,120 @@ model CompetenciaConta {
 
   @@index([contaId])
   @@map("competencia_conta")
+}
+
+// ---------------------------------------------------------------------------
+// F1.4 · Política de autorização, impedimento (CT-15) e designação
+// excepcional (CT-21 / A-01), além de concessões extraordinárias (E5).
+// ---------------------------------------------------------------------------
+
+/// Situação institucional sujeita a impedimento (ESC-74) ou designação (ESC-83/84).
+model SituacaoInstitucional {
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referencia        String                  @unique
+  /// esc-40 | esc-41 | esc-42 | geral (CHECK na migração)
+  tipo              String
+  /// aberta | pendente_encaminhamento | acionada | encerrada_administrativamente
+  estado            String                  @default("aberta")
+  versao            Int                     @default(1)
+  encaminhamentoRef String?                 @map("encaminhamento_ref")
+  encerradaEm       DateTime?               @map("encerrada_em") @db.Timestamptz(3)
+  encerradaPor      String?                 @map("encerrada_por") @db.Uuid
+  criadoEm          DateTime                @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm      DateTime                @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  encerrador        Profissional?           @relation("SituacaoEncerradaPor", fields: [encerradaPor], references: [id], onDelete: Restrict)
+  impedimentos      Impedimento[]
+  acionamentos      AcionamentoDesignacao[]
+
+  @@map("situacao_institucional")
+}
+
+/// Impedimento declarado ou registrado para uma situação (CT-15 / ESC-74 / PS-06).
+model Impedimento {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  situacaoId     String                @map("situacao_id") @db.Uuid
+  profissionalId String                @map("profissional_id") @db.Uuid
+  registradoPor  String                @map("registrado_por") @db.Uuid
+  motivo         String
+  ativo          Boolean               @default(true)
+  versao         Int                   @default(1)
+  registradoEm   DateTime              @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  encerradoEm    DateTime?             @map("encerrado_em") @db.Timestamptz(3)
+  encerradoPor   String?               @map("encerrado_por") @db.Uuid
+  situacao       SituacaoInstitucional @relation(fields: [situacaoId], references: [id], onDelete: Restrict)
+  profissional   Profissional          @relation("ImpedimentoProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
+  autor          Profissional          @relation("ImpedimentoRegistradoPor", fields: [registradoPor], references: [id], onDelete: Restrict)
+  encerrador     Profissional?         @relation("ImpedimentoEncerradoPor", fields: [encerradoPor], references: [id], onDelete: Restrict)
+
+  @@index([situacaoId])
+  @@index([profissionalId])
+  @@map("impedimento")
+}
+
+/// Instrumento de designação excepcional (EN-23 / CT-21 / ESC-82 / A-01 arts. 7º-13).
+model InstrumentoDesignacao {
+  id                      String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referenciaAto           String                  @map("referencia_ato")
+  designadoId             String                  @map("designado_id") @db.Uuid
+  suplenteId              String?                 @map("suplente_id") @db.Uuid
+  competenciasAutorizadas String[]                @map("competencias_autorizadas")
+  tiposSituacao           String[]                @map("tipos_situacao")
+  limites                 String
+  fundamento              String
+  inicio                  DateTime                @db.Date
+  fim                     DateTime                @db.Date
+  /// vigente | encerrado (CHECK na migração)
+  estado                  String                  @default("vigente")
+  versao                  Int                     @default(1)
+  autorId                 String                  @map("autor_id") @db.Uuid
+  registradoEm            DateTime                @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  atualizadoEm            DateTime                @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  designado               Profissional            @relation("DesignacaoDesignado", fields: [designadoId], references: [id], onDelete: Restrict)
+  suplente                Profissional?           @relation("DesignacaoSuplente", fields: [suplenteId], references: [id], onDelete: Restrict)
+  autor                   Profissional            @relation("DesignacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  acionamentos            AcionamentoDesignacao[]
+
+  @@index([designadoId])
+  @@map("instrumento_designacao")
+}
+
+/// Acionamento de instrumento de designação para uma situação pendente (CT-21 / ESC-83).
+model AcionamentoDesignacao {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  situacaoId    String                @map("situacao_id") @db.Uuid
+  instrumentoId String                @map("instrumento_id") @db.Uuid
+  atuanteId     String                @map("atuante_id") @db.Uuid
+  acionadoPor   String                @map("acionado_por") @db.Uuid
+  fundamento    String
+  ativo         Boolean               @default(true)
+  acionadoEm    DateTime              @default(now()) @map("acionado_em") @db.Timestamptz(3)
+  encerradoEm   DateTime?             @map("encerrado_em") @db.Timestamptz(3)
+  situacao      SituacaoInstitucional @relation(fields: [situacaoId], references: [id], onDelete: Restrict)
+  instrumento   InstrumentoDesignacao @relation(fields: [instrumentoId], references: [id], onDelete: Restrict)
+  atuante       Profissional          @relation("AcionamentoAtuante", fields: [atuanteId], references: [id], onDelete: Restrict)
+  acionador     Profissional          @relation("AcionamentoPor", fields: [acionadoPor], references: [id], onDelete: Restrict)
+
+  @@index([situacaoId])
+  @@index([atuanteId])
+  @@map("acionamento_designacao")
+}
+
+/// Concessão extraordinária com vigência limitada (E5 §1/§3 / D14 / RQ-29).
+model ConcessaoExtraordinaria {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  beneficiarioId String       @map("beneficiario_id") @db.Uuid
+  decididoPor    String       @map("decidido_por") @db.Uuid
+  escopo         String
+  justificativa  String
+  inicio         DateTime     @db.Date
+  fim            DateTime     @db.Date
+  encerradaEm    DateTime?    @map("encerrada_em") @db.Timestamptz(3)
+  registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  beneficiario   Profissional @relation("ConcessaoBeneficiario", fields: [beneficiarioId], references: [id], onDelete: Restrict)
+  decisor        Profissional @relation("ConcessaoDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([beneficiarioId])
+  @@map("concessao_extraordinaria")
 }
 
 // ---------------------------------------------------------------------------

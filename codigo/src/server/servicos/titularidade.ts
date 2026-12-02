@@ -15,8 +15,10 @@
  * ainda usa o caminho do protótipo; nada muda nela nesta fase.
  */
 import type pg from "pg";
+import { autorizarEscritaJornada } from "../autorizacao/politica.ts";
 import { transacao, type Executor } from "../db/conexao.ts";
 import { erro } from "../erros.ts";
+import { atorDaSessao, type SessaoPortal } from "../identidade/sessao.ts";
 
 export const SUBSTITUICAO = "Substituição pontual";
 export const TROCA_DEFINITIVA = "Troca definitiva";
@@ -48,6 +50,20 @@ export interface ResultadoTransicao {
 
 const OPERACAO = "titularidade.esc-36";
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * F1.4 · Porta autenticada e autorizada da ESC-36:
+ * exige sessão apta (MFA), verifica escopo de gestão (Direção ou Coordenação
+ * com o núcleo da Jornada) e deriva o ator exclusivamente da sessão (DV-06/07/11).
+ */
+export async function registrarTransicaoAutorizada(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  p: PedidoTransicao,
+): Promise<ResultadoTransicao> {
+  await autorizarEscritaJornada(db, sessao, p.jornadaId, "gestao");
+  return registrarTransicao(db, atorDaSessao(sessao), p);
+}
 
 export async function registrarTransicao(
   db: pg.Pool,
