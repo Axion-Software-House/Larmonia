@@ -1,14 +1,20 @@
 /**
- * INT-01 · Minimização antes de persistir (PROTÓTIPO).
+ * INT-01 · Minimização antes de persistir.
  *
  * Lista de permissão: só os campos nomeados aqui saem do conector. Qualquer
- * outro campo (CPF, endereço, dados financeiros, `lead_id`, campos novos ou
- * desconhecidos) é descartado por construção, sem precisar ser listado.
+ * outro campo (CPF, endereço, dados financeiros, contatos, `lead_id`, campos
+ * personalizados, anotações, campos novos ou desconhecidos) é descartado por
+ * construção, sem precisar ser listado.
  *
- * Nomes de campos conforme a resposta oficial do fornecedor. Onde a resposta
- * não detalha a estrutura (por exemplo, o campo de data da aula), o nome é
- * provisório e precisa de conferência na documentação 1.8.3 antes do uso
- * real (marcado com "CONFERIR").
+ * Estruturas conferidas na documentação pública 1.8.3 (02/12/2026):
+ * - GET /matriculas: `{ items: Matricula[], paginacao }`, com `id`, `status`,
+ *   `motivo_inativa`, `qtd_contratos`, `aluno.id`, `responsavel`,
+ *   `contrato_atual.data_original_ultima_aula` e
+ *   `contrato_atual.disciplinas[].{disciplina_id, tipo, id_professor}`;
+ * - GET /professores: `{ professores: [{ id, nome }] }`;
+ * - GET /aulas: `{ items: Aula[], paginacao }`, com `curso_id` (disciplina),
+ *   `tipo`, `cancelada`, `data_hora_inicio`, `professores[]` e `alunos[]`;
+ * - GET /instrumentos: `{ instrumentos: [{ id, nome }] }`.
  */
 import type {
   AulaMinimizada,
@@ -19,12 +25,13 @@ import type {
   MotivoInativa,
   ProfessorMinimizado,
   ResponsavelFinanceiroMinimizado,
+  StatusMatricula,
 } from "./tipos.ts";
 
-const obj = (v: unknown): Bruto =>
+export const obj = (v: unknown): Bruto =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Bruto) : {};
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const id = (v: unknown): string | null =>
+export const id = (v: unknown): string | null =>
   typeof v === "string" && v.trim()
     ? v.trim()
     : typeof v === "number" && Number.isFinite(v)
@@ -35,12 +42,18 @@ const texto = (v: unknown): string | null =>
 const inteiro = (v: unknown): number | null =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
 
-function motivo(v: unknown): MotivoInativa | null {
+export function motivo(v: unknown): MotivoInativa | null {
   const t = texto(v)?.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (!t) return null;
   if (t.startsWith("interromp")) return "interrompida";
   if (t.startsWith("conclu")) return "concluida";
   return null;
+}
+
+function status(v: unknown): StatusMatricula | null {
+  const t = texto(v)?.toLowerCase();
+  if (t === "finalizada") return "inativa"; // sinônimo documentado
+  return t === "ativa" || t === "inativa" || t === "trancada" ? t : null;
 }
 
 function disciplina(d: unknown): DisciplinaMinimizada | null {
@@ -64,14 +77,18 @@ function responsavel(v: unknown): ResponsavelFinanceiroMinimizado | null {
   };
 }
 
-/** Uma matrícula de `GET /matriculas`. Devolve `null` sem id da pessoa. */
+/** Uma matrícula de `GET /matriculas`. Devolve `null` sem id da matrícula ou
+ * da pessoa. */
 export function minimizarMatricula(bruta: unknown): MatriculaMinimizada | null {
   const b = obj(bruta);
   const aluno = obj(b.aluno);
   const idPessoa = id(aluno.id);
-  if (!idPessoa) return null;
+  const idMatricula = id(b.id);
+  if (!idPessoa || !idMatricula) return null;
   const contrato = obj(b.contrato_atual);
   return {
+    idMatricula,
+    status: status(b.status),
     idPessoa,
     nomeAluno: texto(aluno.nome),
     disciplinas: lista(contrato.disciplinas)
@@ -91,18 +108,26 @@ export function minimizarProfessor(bruto: unknown): ProfessorMinimizado | null {
   return { idProfessor, nome: texto(b.nome) };
 }
 
-export function minimizarAula(bruta: unknown): AulaMinimizada | null {
+/** Uma aula de `GET /aulas` do ponto de vista de um aluno (`pessoaId`). A aula
+ * só entra se o aluno estiver em `alunos[]`. */
+export function minimizarAula(
+  bruta: unknown,
+  pessoaId: string,
+): AulaMinimizada | null {
   const b = obj(bruta);
-  const idAluno = id(b.id_aluno);
-  if (!idAluno) return null;
+  const presente = lista(b.alunos).some(
+    (a) => id(obj(a).id_aluno) === pessoaId,
+  );
+  if (!presente) return null;
   const profs = lista(b.professores)
     .map((p) => id(obj(p).id))
     .filter((p): p is string => p !== null);
   return {
-    idAluno,
+    idAluno: pessoaId,
     disciplinaId: id(b.curso_id),
     tipo: texto(b.tipo),
-    data: texto(b.data), // CONFERIR: nome do campo de data da aula.
+    data: texto(b.data_hora_inicio),
+    cancelada: b.cancelada === true,
     idProfessorDaAula: profs[0] ?? null,
     idsProfessoresAdicionais: profs.slice(1),
   };
@@ -114,12 +139,24 @@ export function minimizarInstrumento(bruto: unknown): InstrumentoEscola | null {
   return i ? { id: i, nome: texto(b.nome) } : null;
 }
 
-/** Aplica `fn` a uma coleção; aceita lista direta ou `{ data: [...] }`
- * (CONFERIR o envelope real na documentação). Itens inválidos são omitidos. */
-export function minimizarColecao<T>(
-  corpo: unknown,
+/** Itens de uma resposta: `items` (paginadas), a chave nomeada
+ * (`professores`, `instrumentos`) ou lista direta. */
+export function itensDe(corpo: unknown, chave = "items"): unknown[] {
+  if (Array.isArray(corpo)) return corpo;
+  return lista(obj(corpo)[chave]);
+}
+
+/** Próximo cursor da paginação, ou `null` quando não há mais páginas. */
+export function proximoCursor(corpo: unknown): string | null {
+  const p = obj(obj(corpo).paginacao);
+  if (p.tem_mais !== true) return null;
+  return texto(p.proximo_cursor);
+}
+
+/** Aplica `fn` a uma lista de itens, omitindo os inválidos. */
+export function minimizarItens<T>(
+  itens: unknown[],
   fn: (x: unknown) => T | null,
 ): T[] {
-  const itens = Array.isArray(corpo) ? corpo : lista(obj(corpo).data);
   return itens.map(fn).filter((x): x is T => x !== null);
 }

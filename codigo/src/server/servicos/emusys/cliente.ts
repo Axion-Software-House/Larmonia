@@ -1,30 +1,32 @@
 /**
- * INT-01 · Cliente de leitura do Emusys (PROTÓTIPO).
+ * INT-01 · Cliente de leitura do Emusys.
  *
  * Único ponto de contato com a API (adendo técnico v1.6, seção 1):
- * - só consultas: o transporte não recebe método HTTP, e nenhuma função de
- *   escrita existe neste módulo (D-PD-18; a restrição é da aplicação, porque
- *   o token do fornecedor tem acesso total);
+ * - só consultas: o transporte não recebe método HTTP nem corpo, e nenhuma
+ *   função de escrita existe neste módulo (D-PD-18; a restrição é da
+ *   aplicação, porque o token do fornecedor tem acesso total);
  * - credencial no cabeçalho `token` (`Authorization: Bearer` não é aceito);
  *   nunca em mensagem de erro, log, retorno ou navegador;
- * - limite de 120 requisições por minuto (por escola e por IP): respeita
- *   `X-RateLimit-Remaining`/`X-RateLimit-Reset` e, no HTTP 429, espera o
- *   reinício e tenta de novo um número limitado de vezes, sem rajadas;
+ * - limite: a resposta oficial fala em 120 por minuto (escola e IP) e a
+ *   documentação 1.8.3 em 60 por minuto por IP. Vale o menor: intervalo
+ *   mínimo de 1 s entre chamadas, `X-RateLimit-*` respeitados quando vierem
+ *   e, no HTTP 429, espera e nova tentativa limitada, sem rajadas;
+ * - paginação por cursor (`paginacao.proximo_cursor`, `tem_mais`), até 50
+ *   itens por página, com teto de páginas para nunca entrar em laço;
  * - devolve só o modelo minimizado (minimizacao.ts).
  *
- * Não há transporte real aqui: quem cria o conector precisa injetar um. Nos
- * testes, o simulador com dados sintéticos. Conexão com o ambiente real só por
- * procedimento institucional e técnico autorizado pela Direção (INT-01 §14).
- *
- * Paginação e envelope das respostas: CONFERIR na documentação 1.8.3.
+ * O transporte é injetado: o real (`ativacao.ts`) só com o conector ativado;
+ * o simulador nos testes.
  */
 import { erro } from "../../erros.ts";
 import {
+  itensDe,
   minimizarAula,
-  minimizarColecao,
   minimizarInstrumento,
+  minimizarItens,
   minimizarMatricula,
   minimizarProfessor,
+  proximoCursor,
 } from "./minimizacao.ts";
 import type {
   AulaMinimizada,
@@ -35,13 +37,17 @@ import type {
 } from "./tipos.ts";
 
 export const URL_BASE_EMUSYS = "https://api.emusys.com.br/v1";
-export const LIMITE_POR_MINUTO = 120;
+export const LIMITE_POR_MINUTO = 60;
+/** Itens por página (máximo documentado: 50). */
+export const ITENS_POR_PAGINA = 50;
+/** Teto de páginas por listagem (50 × 200 = 10 000 itens). */
+export const MAXIMO_PAGINAS = 200;
 
 /** Caminhos de consulta permitidos. Nenhum outro é chamado. */
 export const ENDPOINTS_LEITURA = Object.freeze({
   matriculas: "/matriculas",
   professores: "/professores",
-  aulas: "/aulas", // CONFERIR: caminho de aulas com filtro por pessoa_id.
+  aulas: "/aulas",
   instrumentos: "/instrumentos",
 });
 
@@ -64,6 +70,8 @@ export interface OpcoesConector {
   urlBase?: string;
   /** Novas tentativas depois de um 429 (padrão 3). */
   tentativas429?: number;
+  /** Intervalo mínimo entre chamadas (padrão 1 000 ms). */
+  intervaloMinimoMs?: number;
   /** Relógio e espera injetáveis (testes). */
   agoraMs?: () => number;
   esperar?: (ms: number) => Promise<void>;
@@ -72,7 +80,11 @@ export interface OpcoesConector {
 export interface ConectorEmusys {
   listarMatriculas(): Promise<MatriculaMinimizada[]>;
   listarProfessores(): Promise<ProfessorMinimizado[]>;
-  listarAulas(filtro: { pessoaId: IdPessoaEmusys }): Promise<AulaMinimizada[]>;
+  listarAulas(filtro: {
+    pessoaId: IdPessoaEmusys;
+    /** `data_hora_inicial` (AAAA-MM-DD HH:MM:SS), opcional. */
+    desde?: string;
+  }): Promise<AulaMinimizada[]>;
   listarInstrumentos(): Promise<InstrumentoEscola[]>;
   /** "limitada_429" enquanto houver espera por limite; "em_dia" depois. */
   situacaoLimite(): "em_dia" | "limitada_429";
@@ -93,6 +105,7 @@ export function criarConectorEmusys(op: OpcoesConector): ConectorEmusys {
     throw erro("E-TMP", "Conector Emusys sem transporte configurado.");
   const base = (op.urlBase ?? URL_BASE_EMUSYS).replace(/\/+$/, "");
   const tentativas = op.tentativas429 ?? 3;
+  const intervalo = op.intervaloMinimoMs ?? 1000;
   const agora = op.agoraMs ?? Date.now;
   const esperar =
     op.esperar ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
@@ -111,6 +124,7 @@ export function criarConectorEmusys(op: OpcoesConector): ConectorEmusys {
       const falta = liberadoEm - agora();
       if (falta > 0) await esperar(falta);
 
+      liberadoEm = Math.max(liberadoEm, agora() + intervalo);
       const token = await op.obterCredencial();
       if (typeof token !== "string" || !token.trim())
         throw erro("E-TMP", "Credencial do conector não configurada.");
@@ -135,7 +149,10 @@ export function criarConectorEmusys(op: OpcoesConector): ConectorEmusys {
         continue;
       }
       if (r.cabecalho("X-RateLimit-Remaining") === "0")
-        liberadoEm = agora() + esperaAteReinicio(reset, agora());
+        liberadoEm = Math.max(
+          liberadoEm,
+          agora() + esperaAteReinicio(reset, agora()),
+        );
       if (r.status < 200 || r.status >= 300)
         throw erro("E-TMP", `Emusys respondeu HTTP ${r.status}.`);
       limitada = false;
@@ -147,30 +164,63 @@ export function criarConectorEmusys(op: OpcoesConector): ConectorEmusys {
     }
   }
 
+  /** Lê todas as páginas de uma coleção paginada por cursor. */
+  async function paginar(
+    caminho: string,
+    params: Record<string, string>,
+  ): Promise<unknown[]> {
+    const out: unknown[] = [];
+    let cursor: string | null = null;
+    for (let p = 0; p < MAXIMO_PAGINAS; p++) {
+      const corpo = await consultar(caminho, {
+        ...params,
+        limite: String(ITENS_POR_PAGINA),
+        ...(cursor ? { cursor } : {}),
+      });
+      out.push(...itensDe(corpo));
+      cursor = proximoCursor(corpo);
+      if (!cursor) return out;
+    }
+    throw erro("E-TMP", "Paginação do Emusys excedeu o limite de páginas.");
+  }
+
   return Object.freeze({
     async listarMatriculas() {
-      return minimizarColecao(
-        await consultar(ENDPOINTS_LEITURA.matriculas),
+      return minimizarItens(
+        await paginar(ENDPOINTS_LEITURA.matriculas, { status: "todas" }),
         minimizarMatricula,
       );
     },
     async listarProfessores() {
-      return minimizarColecao(
-        await consultar(ENDPOINTS_LEITURA.professores),
+      return minimizarItens(
+        itensDe(await consultar(ENDPOINTS_LEITURA.professores), "professores"),
         minimizarProfessor,
       );
     },
-    async listarAulas({ pessoaId }: { pessoaId: IdPessoaEmusys }) {
-      if (typeof pessoaId !== "string" || !pessoaId.trim())
+    async listarAulas({
+      pessoaId,
+      desde,
+    }: {
+      pessoaId: IdPessoaEmusys;
+      desde?: string;
+    }) {
+      if (typeof pessoaId !== "string" || !/^\d+$/.test(pessoaId.trim()))
         throw erro("E-VAL", "Informe o id da pessoa para consultar aulas.");
-      return minimizarColecao(
-        await consultar(ENDPOINTS_LEITURA.aulas, { pessoa_id: pessoaId }),
-        minimizarAula,
+      const idp = pessoaId.trim();
+      return minimizarItens(
+        await paginar(ENDPOINTS_LEITURA.aulas, {
+          pessoa_id: idp,
+          ...(desde ? { data_hora_inicial: desde } : {}),
+        }),
+        (a) => minimizarAula(a, idp),
       );
     },
     async listarInstrumentos() {
-      return minimizarColecao(
-        await consultar(ENDPOINTS_LEITURA.instrumentos),
+      return minimizarItens(
+        itensDe(
+          await consultar(ENDPOINTS_LEITURA.instrumentos),
+          "instrumentos",
+        ),
         minimizarInstrumento,
       );
     },

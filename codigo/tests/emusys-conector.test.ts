@@ -1,7 +1,7 @@
 /**
  * INT-01 · Testes de contrato do conector Emusys com simulador e dados
  * sintéticos (CA v1.6, linha INT-01; E7A v1.6, critérios INT-01).
- * PROTÓTIPO: não declara fase nem homologação. Sem credencial real.
+ * Formatos conforme a documentação pública 1.8.3. Sem credencial real.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,6 +15,7 @@ import {
 import {
   chaveEvento,
   criarReceptorWebhooks,
+  dataDoWebhook,
   origemAutentica,
   registroEventosEmMemoria,
   type EfeitoWebhook,
@@ -47,6 +48,7 @@ function montar(opSim: OpcoesSimulador = {}, tentativas429?: number) {
     transporte: sim.transporte,
     obterCredencial: () => TOKEN_SINTETICO,
     tentativas429,
+    intervaloMinimoMs: 0,
     agoraMs: () => relogio,
     esperar: async (ms) => {
       esperas.push(ms);
@@ -122,8 +124,11 @@ test("INT-01 · sem transporte injetado o conector não é criado (nenhuma conex
 // da API e a ativação nunca saem da pasta (INT-01 §1 e §11). Registro:
 // docs/CONECTOR-EMUSYS-PROTOTIPO.md.
 const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
-  "src/app/api/integracao/emusys/[segredo]/[tipo]/route.ts": [
+  "src/app/api/integracao/emusys/[tipo]/route.ts": [
     "@/server/servicos/emusys/webhook-http",
+  ],
+  "src/app/api/integracao/emusys/reconciliar/route.ts": [
+    "@/server/servicos/emusys/execucao-http",
   ],
   "src/app/api/integracao/divergencias/route.ts": [
     "@/server/servicos/emusys/divergencias",
@@ -143,7 +148,9 @@ test("INT-01 · fora da pasta, só as rotas permitidas importam o conector, e s�
       if (!/\.(ts|tsx)$/.test(n)) continue;
       const texto = readFileSync(p, "utf8");
       if (!/servicos\/emusys/.test(texto)) continue;
-      const usados = [...texto.matchAll(/["']([^"']*servicos\/emusys[^"']*)["']/g)].map((m) => m[1]);
+      const usados = [
+        ...texto.matchAll(/["']([^"']*servicos\/emusys[^"']*)["']/g),
+      ].map((m) => m[1]);
       const permitidos = ENTRADAS_PERMITIDAS[rel];
       if (!permitidos || usados.some((u) => !permitidos.includes(u)))
         achados.push(rel + " -> " + usados.join(", "));
@@ -194,6 +201,8 @@ test("INT-01 · minimização: CPF, endereço, financeiro, contatos e lead_id n�
     "Rua Fictícia",
     "123.45",
     "7001",
+    "anotacoes",
+    "Anotação livre",
   ])
     assert.ok(
       !tudo.toLowerCase().includes(proibido.toLowerCase()),
@@ -205,6 +214,8 @@ test("INT-01 · matrícula minimizada: id da pessoa, disciplinas com professor c
   const { conector } = montar();
   const [a, b] = await conector.listarMatriculas();
   assert.deepEqual(a, {
+    idMatricula: "9001",
+    status: "ativa",
     idPessoa: "501",
     nomeAluno: "Aluno Sintético A",
     disciplinas: [
@@ -218,8 +229,8 @@ test("INT-01 · matrícula minimizada: id da pessoa, disciplinas com professor c
       nome: "Contratante Sintético A",
     },
   });
-  // o id da matrícula (9001) não é usado como id de pessoa nem de Jornada
-  assert.ok(!JSON.stringify(a).includes("9001"));
+  // o id da matrícula (9001) é guardado à parte: nunca como id da pessoa
+  assert.notEqual(a.idPessoa, a.idMatricula);
   assert.equal(b.motivoInativa, "concluida");
   assert.ok(!("responsavelLegal" in (b.responsavel ?? {})));
 });
@@ -232,7 +243,7 @@ test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionai
   assert.equal(aula.disciplinaId, "12");
 });
 
-test("INT-01 · instrumentos: lista da escola (envelope { data })", async () => {
+test("INT-01 · instrumentos: lista da escola (envelope { instrumentos })", async () => {
   const { conector } = montar();
   assert.equal((await conector.listarInstrumentos()).length, 2);
 });
@@ -242,6 +253,37 @@ test("INT-01 · listarAulas exige o id da pessoa", async () => {
   await assert.rejects(
     conector.listarAulas({ pessoaId: " " }),
     codigo("E-VAL"),
+  );
+});
+
+test("INT-01 · paginação por cursor lê todas as páginas, 50 por vez", async () => {
+  const muitas = Array.from({ length: 120 }, (_, i) => ({
+    id: 10_000 + i,
+    aluno: { id: 20_000 + i, nome: "Aluno Sintético" },
+    contrato_atual: { disciplinas: [] },
+  }));
+  const { sim, conector } = montar({ matriculas: muitas });
+  const r = await conector.listarMatriculas();
+  assert.equal(r.length, 120);
+  assert.deepEqual(
+    sim.chamadas.map((c) => new URL(c.url).searchParams.get("cursor")),
+    [null, "50", "100"],
+  );
+  for (const c of sim.chamadas)
+    assert.equal(new URL(c.url).searchParams.get("limite"), "50");
+});
+
+test("INT-01 · aulas: canceladas marcadas; filtro de data opcional", async () => {
+  const { sim, conector } = montar();
+  const aulas = await conector.listarAulas({
+    pessoaId: "501",
+    desde: "2026-11-01 00:00:00",
+  });
+  assert.equal(aulas.length, 4);
+  assert.equal(aulas.filter((a) => a.cancelada).length, 1);
+  assert.equal(
+    new URL(sim.chamadas[0].url).searchParams.get("data_hora_inicial"),
+    "2026-11-01 00:00:00",
   );
 });
 
@@ -337,75 +379,134 @@ function receptor(falhar = false) {
   return { r, registro, aplicados, consertar: () => void (falha = false) };
 }
 
-test("INT-01 · webhook duplicado não tem efeito (idempotência pela chave)", async () => {
+/** Evento sintético no envelope documentado (1.8.3). */
+const evento = (
+  nome: string,
+  idEvento: number | null,
+  extra: Record<string, unknown> = {},
+) => ({
+  evento: nome,
+  ...(idEvento === null ? {} : { id: idEvento }),
+  data_hora_criacao: "2026-12-01 09:00:00",
+  escola_id: 77,
+  escola_nome: "Escola Sintética",
+  matricula: {
+    matricula_id: 9001,
+    nome_aluno: "Aluno Sintético A",
+    email_responsavel: "r@exemplo.invalid",
+    telefone_responsavel: "(00) 0000-0000",
+    valor: 123.45,
+    lead_id: 7001,
+    disciplinas: [{ disciplina_id: 11, id_professor: 309 }],
+  },
+  ...extra,
+});
+
+test("INT-01 · webhook duplicado não tem efeito (idempotência pelo id do evento)", async () => {
   const { r, aplicados } = receptor();
-  const corpo = { aluno: { id: 501 }, descricao: "Mudança sintética" };
+  const corpo = evento("matricula_alterada", 555, {
+    alteracao: { descricao: "Mudança sintética" },
+  });
   const a = await r.receber("matricula_alterada", corpo);
   const b = await r.receber("matricula_alterada", {
-    descricao: "Mudança sintética",
-    aluno: { id: 501 },
+    ...corpo,
+    data_hora_criacao: "outra",
   });
   assert.equal(a.situacao, "processado");
   assert.equal(b.situacao, "duplicado");
   assert.equal(aplicados.length, 1);
+  assert.equal(a.chave, "emusys:77:matricula_alterada:555");
   assert.equal(chaveEvento("matricula_alterada", corpo), a.chave);
+});
+
+test("INT-01 · sem id do evento, idempotência pelo hash do corpo canônico", async () => {
+  const { r, aplicados } = receptor();
+  const a = await r.receber("matricula_nova", evento("matricula_nova", null));
+  const b = await r.receber("matricula_nova", evento("matricula_nova", null));
+  assert.match(a.chave, /^emusys:hash:[0-9a-f]{64}$/);
+  assert.equal(b.situacao, "duplicado");
+  assert.equal(aplicados.length, 1);
 });
 
 test("INT-01 · matricula_alterada não muda titularidade: só sinaliza conferência", async () => {
   const { r, aplicados } = receptor();
-  await r.receber("matricula_alterada", {
-    aluno: { id: 501 },
-    descricao: "Professor alterado para Prof(a) Sintético 9",
-    id_professor: 309,
-    contrato_atual: { disciplinas: [{ disciplina_id: 11, id_professor: 309 }] },
-  });
+  await r.receber(
+    "matricula_alterada",
+    evento("matricula_alterada", 1, {
+      alteracao: {
+        descricao: "Professor alterado para <b>Prof(a) Sintético 9</b>",
+      },
+    }),
+  );
   assert.deepEqual(aplicados, [
-    { tipo: "conferir_matricula", idPessoa: "501" },
+    {
+      tipo: "conferir_matricula",
+      idMatricula: "9001",
+      sinal: "matricula_alterada",
+    },
   ]);
   assert.ok(!JSON.stringify(aplicados).includes("309"));
+  assert.ok(!JSON.stringify(aplicados).includes("Sintético 9"));
 });
 
 test("INT-01 · matricula_finalizacao: data efetiva só do webhook; observações descartadas", async () => {
   const { r, registro, aplicados } = receptor();
-  await r.receber("matricula_finalizacao", {
-    id_aluno: 502,
-    data_ultima_aula: "2026-11-28",
-    motivo: "Interrompida",
-    observacoes: "Texto livre sintético com dado sensível",
-    cpf: "222.222.222-22",
-  });
+  await r.receber(
+    "matricula_finalizacao",
+    evento("matricula_finalizacao", 2, {
+      finalizacao: {
+        data_ultima_aula: "1764288000",
+        motivo: "Interrompida",
+        observacoes: "Texto livre sintético com dado sensível",
+      },
+    }),
+  );
   assert.deepEqual(aplicados, [
     {
       tipo: "encerramento_administrativo",
-      idPessoa: "502",
-      dataEfetivaUltimaAula: "2026-11-28",
+      idMatricula: "9001",
+      dataEfetivaUltimaAula: "2025-11-28",
       motivo: "interrompida",
     },
   ]);
   const guardado = JSON.stringify(registro.todos());
-  assert.ok(!guardado.includes("Texto livre"));
-  assert.ok(!guardado.includes("222.222.222-22"));
+  for (const proibido of ["Texto livre", "exemplo.invalid", "123.45", "7001"])
+    assert.ok(!guardado.includes(proibido), proibido);
   assert.equal(registro.todos()[0].recebidoEm, "2026-12-01T12:00:00.000Z");
+});
+
+test("INT-01 · data do webhook: AAAA-MM-DD ou instante Unix; outro formato vira null", () => {
+  assert.equal(dataDoWebhook("2026-11-28"), "2026-11-28");
+  assert.equal(dataDoWebhook("1735689600"), "2025-01-01");
+  assert.equal(dataDoWebhook(1735689600), "2025-01-01");
+  assert.equal(dataDoWebhook("28/11/2026"), null);
+  assert.equal(dataDoWebhook(null), null);
 });
 
 test("INT-01 · matricula_renovacao: atualiza a contagem pela consulta, sem contratos anteriores", async () => {
   const { r, aplicados } = receptor();
-  await r.receber("matricula_renovacao", {
-    pessoa_id: "501",
-    contrato_anterior: { valor: 1 },
-  });
+  await r.receber(
+    "matricula_renovacao",
+    evento("matricula_renovacao", 3, {
+      renovacao: { data_ultima_aula: "2027-12-15" },
+      contrato_anterior: { valor: 1 },
+    }),
+  );
   assert.deepEqual(aplicados, [
-    { tipo: "atualizar_contagem_contratos", idPessoa: "501" },
+    { tipo: "atualizar_contagem_contratos", idMatricula: "9001" },
   ]);
 });
 
 test("INT-01 · falha ao aplicar: reprocessável sem perda", async () => {
   const { r, aplicados, consertar } = receptor(true);
-  const a = await r.receber("matricula_alterada", { aluno: { id: 501 } });
+  const corpo = evento("matricula_trancamento", 4, {
+    trancamento: { id: 1, motivo: "Viagem", data_inicial: "2026-12-01" },
+  });
+  const a = await r.receber("matricula_trancamento", corpo);
   assert.equal(a.situacao, "falha_reprocessavel");
   assert.equal(a.codigoFalha, "E-TMP");
   assert.equal(
-    (await r.receber("matricula_alterada", { aluno: { id: 501 } })).situacao,
+    (await r.receber("matricula_trancamento", corpo)).situacao,
     "duplicado",
   );
   consertar();
@@ -415,16 +516,25 @@ test("INT-01 · falha ao aplicar: reprocessável sem perda", async () => {
   assert.equal(aplicados.length, 1);
 });
 
-test("INT-01 · evento sem id da pessoa ou de tipo desconhecido: E-VAL", async () => {
-  const { r } = receptor();
+test("INT-01 · sem matricula_id, evento do corpo diferente da URL ou tipo desconhecido: E-VAL", async () => {
+  const { r, registro } = receptor();
   await assert.rejects(
-    r.receber("matricula_alterada", { lead_id: 7001 }),
+    r.receber("matricula_alterada", {
+      evento: "matricula_alterada",
+      id: 9,
+      matricula: { lead_id: 7001 },
+    }),
     codigo("E-VAL"),
   );
   await assert.rejects(
-    r.receber("cobranca_gerada" as never, { aluno: { id: 1 } }),
+    r.receber("matricula_alterada", evento("matricula_finalizacao", 10)),
     codigo("E-VAL"),
   );
+  await assert.rejects(
+    r.receber("lead_criado" as never, evento("lead_criado", 11)),
+    codigo("E-VAL"),
+  );
+  assert.equal(registro.todos().length, 0);
 });
 
 test("INT-01 · origem: URL secreta comparada em tempo constante; sem segredo configurado, recusa", () => {

@@ -1,16 +1,13 @@
 /**
- * INT-01 · Conector Emusys: tipos (PROTÓTIPO, sem autorização de fase).
+ * INT-01 · Conector Emusys: tipos.
  *
- * Trabalho preparatório: não declara fase nem homologação, não conecta ao
- * Emusys e não usa credencial real (AGENTS.md, regra 6; INT-01 §14). Só roda
- * contra o simulador com dados sintéticos.
+ * Estruturas conferidas na documentação pública da API 1.8.3
+ * (emusys.gitbook.io/emusys/api-emusys, 02/12/2026). O uso real depende da
+ * ativação (`ativacao.ts`): produção, autorização registrada e credencial.
  *
  * Duas famílias de tipos:
- * - `Bruto*`: o que o fornecedor devolve. Só os campos que a resposta oficial
- *   (INT_EMUSYS_RESPOSTA_OFICIAL.md) cita estão nomeados; o resto é
- *   desconhecido e **descartado** pela minimização (lista de permissão). A
- *   estrutura exata precisa ser conferida na documentação 1.8.3 antes de
- *   qualquer uso real.
+ * - `Bruto*`: o que o fornecedor devolve. Só os campos usados estão nomeados;
+ *   o resto é **descartado** pela minimização (lista de permissão).
  * - `*Minimizada` / `*Minimizado`: o único formato que chega ao Portal.
  *   Sem CPF, endereço, dados financeiros, `lead_id` ou payload completo.
  */
@@ -48,7 +45,13 @@ export interface ResponsavelFinanceiroMinimizado {
 
 export type MotivoInativa = "interrompida" | "concluida";
 
+export type StatusMatricula = "ativa" | "inativa" | "trancada";
+
 export interface MatriculaMinimizada {
+  /** Id da matrícula no Emusys (`id` em GET /matriculas; `matricula.matricula_id`
+   * nos webhooks). Não é id de contrato, de pessoa nem de Jornada. */
+  idMatricula: string;
+  status: StatusMatricula | null;
   /** Vínculo de integração da Pessoa (EN-01, EN-34). Não é id de matrícula,
    * contrato nem Jornada. */
   idPessoa: IdPessoaEmusys;
@@ -76,7 +79,10 @@ export interface AulaMinimizada {
   /** `curso_id` nas aulas refere-se à disciplina (resposta oficial, item 2). */
   disciplinaId: string | null;
   tipo: string | null;
+  /** `data_hora_inicio`. */
   data: string | null;
+  /** Aula cancelada não serve de indício de professor. */
+  cancelada: boolean;
   /** `professores[0]`: quem ministrou. */
   idProfessorDaAula: string | null;
   /** Professores seguintes (turmas): adicionais. */
@@ -104,9 +110,16 @@ export type SituacaoSincronizacao =
   | "em_reconciliacao"
   | "limitada_429";
 
-/** Webhooks citados na resposta oficial. Outros documentados podem ser
- * acrescentados só depois de conferidos na documentação. */
+/** Webhooks de matrícula documentados (1.8.3, conferidos em 02/12/2026). Os
+ * de lead, aula experimental, aula cancelada e contrato não interessam ao
+ * Portal e não têm rota. */
 export type TipoWebhook =
+  | "matricula_nova"
   | "matricula_alterada"
   | "matricula_finalizacao"
-  | "matricula_renovacao";
+  | "matricula_renovacao"
+  | "matricula_trancamento"
+  | "matricula_excluida"
+  | "matricula_aviso_previo_adicionado"
+  | "matricula_aviso_previo_editado"
+  | "matricula_aviso_previo_removido";

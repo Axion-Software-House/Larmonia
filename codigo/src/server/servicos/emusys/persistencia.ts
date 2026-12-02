@@ -3,9 +3,11 @@
  *
  * - `registroEventosPostgres`: registro técnico dos webhooks (chave,
  *   situação, efeito minimizado), sem payload e sem credencial;
- * - `aplicarEfeitoWebhook`: o webhook é gatilho, não verdade. Só sinaliza
- *   releitura; o único dado gravado direto é a data efetiva de encerramento,
- *   que só existe no webhook de finalização. Titularidade nunca muda aqui;
+ * - `aplicarEfeitoWebhook`: o webhook é gatilho, não verdade. Marca a
+ *   matrícula (pelo id do Emusys) para releitura; o único dado gravado direto
+ *   é a data efetiva de encerramento, que só existe no webhook de
+ *   finalização. O webhook não traz o id da pessoa: a ligação com o vínculo
+ *   vem da releitura. Titularidade nunca muda aqui;
  * - `registrarDivergencia`: indício para a C-10, idempotente pela chave;
  * - `leituraPortalPostgres`: o que a conciliação lê do Portal (só leitura).
  */
@@ -14,7 +16,11 @@ import type pg from "pg";
 import { transacao, type Executor } from "../../db/conexao.ts";
 import type { Divergencia, LeituraPortal } from "./reconciliacao.ts";
 import type { IdPessoaEmusys } from "./tipos.ts";
-import type { EfeitoWebhook, RegistroEvento, RegistroEventos } from "./webhooks.ts";
+import type {
+  EfeitoWebhook,
+  RegistroEvento,
+  RegistroEventos,
+} from "./webhooks.ts";
 
 export function registroEventosPostgres(db: pg.Pool): RegistroEventos {
   return {
@@ -66,9 +72,13 @@ export function registroEventosPostgres(db: pg.Pool): RegistroEventos {
   };
 }
 
-type DivergenciaRegistro =
+export type DivergenciaRegistro =
   | Divergencia
-  | { tipo: "evento_sem_vinculo"; idPessoa: IdPessoaEmusys; evento: EfeitoWebhook["tipo"] };
+  | {
+      tipo: "evento_sem_vinculo";
+      idPessoa: IdPessoaEmusys;
+      idMatricula: string;
+    };
 
 /** Referências só por identificador; o rótulo da C-10 não é guardado. */
 const referenciasDe = (d: DivergenciaRegistro) => {
@@ -79,12 +89,21 @@ const referenciasDe = (d: DivergenciaRegistro) => {
 
 const chaveDivergencia = (d: DivergenciaRegistro) => {
   const refs = referenciasDe(d);
-  const canon = JSON.stringify(Object.keys(refs).sort().map((k) => [k, refs[k]]));
-  return createHash("sha256").update(d.tipo + "\n" + canon).digest("hex");
+  const canon = JSON.stringify(
+    Object.keys(refs)
+      .sort()
+      .map((k) => [k, refs[k]]),
+  );
+  return createHash("sha256")
+    .update(d.tipo + "\n" + canon)
+    .digest("hex");
 };
 
 /** Registra (ou volta a detectar) a divergência. Não reabre a conferida. */
-export async function registrarDivergencia(tx: Executor, d: DivergenciaRegistro) {
+export async function registrarDivergencia(
+  tx: Executor,
+  d: DivergenciaRegistro,
+) {
   await tx.query(
     `INSERT INTO divergencia_integracao (chave, tipo, referencias)
      VALUES ($1, $2, $3)
@@ -95,22 +114,10 @@ export async function registrarDivergencia(tx: Executor, d: DivergenciaRegistro)
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Aplica o efeito minimizado de um webhook, numa transação. */
+/** Aplica o efeito minimizado de um webhook, numa transação. Idempotente. */
 export function aplicarEfeitoWebhook(db: pg.Pool) {
   return (efeito: EfeitoWebhook) =>
     transacao(db, async (tx) => {
-      const v = await tx.query<{ id: string }>(
-        `SELECT id FROM vinculo_integracao WHERE tipo = 'pessoa' AND id_externo = $1`,
-        [efeito.idPessoa],
-      );
-      if (!v.rowCount) {
-        await registrarDivergencia(tx, {
-          tipo: "evento_sem_vinculo",
-          idPessoa: efeito.idPessoa,
-          evento: efeito.tipo,
-        });
-        return;
-      }
       const dataEfetiva =
         efeito.tipo === "encerramento_administrativo" &&
         efeito.dataEfetivaUltimaAula &&
@@ -118,14 +125,27 @@ export function aplicarEfeitoWebhook(db: pg.Pool) {
           ? efeito.dataEfetivaUltimaAula
           : null;
       await tx.query(
-        `INSERT INTO matricula_emusys (vinculo_id, data_efetiva_encerramento, releitura_pendente)
+        `INSERT INTO matricula_emusys (id_matricula_emusys, data_efetiva_encerramento, releitura_pendente)
          VALUES ($1, $2::date, true)
-         ON CONFLICT (vinculo_id) DO UPDATE SET releitura_pendente = true,
+         ON CONFLICT (id_matricula_emusys) DO UPDATE SET releitura_pendente = true,
            data_efetiva_encerramento = COALESCE($2::date, matricula_emusys.data_efetiva_encerramento),
            atualizado_em = now()`,
-        [v.rows[0].id, dataEfetiva],
+        [efeito.idMatricula, dataEfetiva],
       );
     });
+}
+
+/** Releitura pedida por webhook e nenhuma execução nos últimos 10 minutos
+ * (nem uma em andamento há menos de 15). */
+export async function releituraDevida(db: Executor): Promise<boolean> {
+  const r = await db.query(
+    `SELECT 1 WHERE EXISTS (SELECT 1 FROM matricula_emusys WHERE releitura_pendente)
+       AND NOT EXISTS (
+         SELECT 1 FROM execucao_conector
+          WHERE (situacao = 'em_reconciliacao' AND iniciada_em > now() - interval '15 minutes')
+             OR (situacao = 'em_dia' AND concluida_em > now() - interval '10 minutes'))`,
+  );
+  return r.rows.length === 1;
 }
 
 /** Leituras do Portal para a conciliação. Data de referência: a do banco. */
