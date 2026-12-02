@@ -13,6 +13,7 @@ import {
 } from "../fixtures/emusys-simulador.ts";
 import { criarConectorEmusys } from "../../src/server/servicos/emusys/cliente.ts";
 import {
+  REFERENCIA_AUTORIZACAO,
   criarConectorAutorizado,
   situacaoAtivacao,
   transporteHttp,
@@ -25,7 +26,9 @@ import {
 import { executarReconciliacao } from "../../src/server/servicos/emusys/sincronizacao.ts";
 import { processarWebhook } from "../../src/server/servicos/emusys/webhook-http.ts";
 import {
+  JANELA_SEM_SEGREDO_HORAS,
   chamadaAgendadaAutorizada,
+  execucaoRecente,
   executarAgendada,
   reprocessarEventosPendentes,
 } from "../../src/server/servicos/emusys/execucao-http.ts";
@@ -73,12 +76,9 @@ const evento = (nome: string, id: number, matriculaId: number, extra: Record<str
 /** Ambiente ATIVADO só para exercitar a rota; o token é sintético. */
 const ATIVO = {
   NODE_ENV: "production",
-  LARMONIA_EMUSYS_AUTORIZACAO: "AUTORIZACAO-FICTICIA-TESTE",
   LARMONIA_EMUSYS_TOKEN: TOKEN_SINTETICO,
-  LARMONIA_EMUSYS_WEBHOOK_SEGREDO: "segredo-ficticio-de-teste-0123456789",
   CRON_SECRET: "cron-ficticio-de-teste-0123456789",
 };
-const SEGREDO = ATIVO.LARMONIA_EMUSYS_WEBHOOK_SEGREDO;
 const sessao = (profissionalId: string, competencias: SessaoPortal["competencias"]): SessaoPortal => ({
   contaId: "00000000-0000-0000-0000-000000000000",
   profissionalId,
@@ -109,16 +109,19 @@ after(async () => {
   await db?.encerrar();
 });
 
-test("Ativação · fora de produção, sem autorização ou sem credencial: conector real recusado", () => {
+test("Ativação · fora de produção ou sem credencial: conector real recusado; só o token ativa", () => {
   assert.equal(situacaoAtivacao({}).ativo, false);
   assert.equal(situacaoAtivacao({ ...ATIVO, NODE_ENV: "development" }).ativo, false);
-  assert.equal(situacaoAtivacao({ ...ATIVO, LARMONIA_EMUSYS_AUTORIZACAO: " " }).ativo, false);
-  assert.equal(situacaoAtivacao({ ...ATIVO, LARMONIA_EMUSYS_TOKEN: "" }).ativo, false);
-  assert.equal(situacaoAtivacao(ATIVO).ativo, true);
+  assert.equal(situacaoAtivacao({ ...ATIVO, LARMONIA_EMUSYS_TOKEN: " " }).ativo, false);
+  // Decisão da Direção (02/12/2026): produção e token bastam.
+  assert.deepEqual(situacaoAtivacao({ NODE_ENV: "production", LARMONIA_EMUSYS_TOKEN: TOKEN_SINTETICO }), {
+    ativo: true,
+    autorizacao: REFERENCIA_AUTORIZACAO,
+  });
   assert.throws(() => criarConectorAutorizado({ NODE_ENV: "test" }), { codigo: "E-PERM" });
   // Nenhuma variável com outro nome é lida (ex.: EMUSYS_API_KEY).
   assert.equal(
-    situacaoAtivacao({ NODE_ENV: "production", LARMONIA_EMUSYS_AUTORIZACAO: "X", EMUSYS_API_KEY: "y" } as never).ativo,
+    situacaoAtivacao({ NODE_ENV: "production", EMUSYS_API_KEY: "y" } as never).ativo,
     false,
   );
 });
@@ -266,15 +269,15 @@ test("Conciliação · limite do fornecedor esgotado: execução 'limitada_429' 
   assert.equal(ult.rows[0].situacao, "limitada_429");
 });
 
-test("Webhooks · 404 sem ativação, segredo errado ou tipo desconhecido", async () => {
+test("Webhooks · 404 sem ativação ou com tipo desconhecido", async () => {
   const corpo = evento("matricula_alterada", 1, 9001);
-  for (const [env, seg, tipo] of [
-    [{}, SEGREDO, "matricula_alterada"],
-    [{ ...ATIVO, NODE_ENV: "development" }, SEGREDO, "matricula_alterada"],
-    [ATIVO, "segredo-errado", "matricula_alterada"],
-    [ATIVO, SEGREDO, "lead_criado"],
+  for (const [env, tipo] of [
+    [{}, "matricula_alterada"],
+    [{ ...ATIVO, NODE_ENV: "development" }, "matricula_alterada"],
+    [{ ...ATIVO, LARMONIA_EMUSYS_TOKEN: "" }, "matricula_alterada"],
+    [ATIVO, "lead_criado"],
   ] as const)
-    assert.equal((await processarWebhook(db.app, env, seg, tipo, corpo)).status, 404);
+    assert.equal((await processarWebhook(db.app, env, tipo, corpo)).status, 404);
   assert.equal(await contar(`SELECT * FROM evento_integracao`), 0);
 });
 
@@ -288,9 +291,9 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
       observacoes: "texto livre que não deve ser guardado",
     },
   });
-  const r1 = await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_finalizacao", fim);
+  const r1 = await processarWebhook(db.app, ATIVO, "matricula_finalizacao", fim);
   assert.deepEqual(r1, { status: 200, corpo: { situacao: "processado" } });
-  const r2 = await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_finalizacao", fim);
+  const r2 = await processarWebhook(db.app, ATIVO, "matricula_finalizacao", fim);
   assert.deepEqual(r2, { status: 200, corpo: { situacao: "duplicado" } });
   assert.equal(await contar(`SELECT * FROM evento_integracao`), 1);
   const ev = JSON.stringify((await db.admin.query(`SELECT * FROM evento_integracao`)).rows);
@@ -304,7 +307,6 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
   await processarWebhook(
     db.app,
     ATIVO,
-    SEGREDO,
     "matricula_alterada",
     evento("matricula_alterada", 101, 9001, {
       alteracao: { descricao: "Professor alterado para <b>Prof(a) Sintético 3</b>" },
@@ -313,7 +315,7 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
   assert.equal(await contar(`SELECT * FROM periodo_titularidade`), titularAntes);
   // Matrícula de pessoa sem vínculo: a releitura registra divergência,
   // sem cadastro automático e sem guardar a matrícula.
-  await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_renovacao", evento("matricula_renovacao", 102, 9003));
+  await processarWebhook(db.app, ATIVO, "matricula_renovacao", evento("matricula_renovacao", 102, 9003));
   const comNova = [
     ...MATRICULAS_SINTETICAS,
     { id: 9003, status: "ativa", aluno: { id: 999, nome: "Aluno Sintético C", cpf: "444" }, contrato_atual: { disciplinas: [] } },
@@ -339,15 +341,15 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
     "2026-12-15",
   );
   assert.equal(
-    (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", "{não é json")).status,
+    (await processarWebhook(db.app, ATIVO, "matricula_alterada", "{não é json")).status,
     400,
   );
   assert.equal(
-    (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", JSON.stringify({ x: 1 }))).status,
+    (await processarWebhook(db.app, ATIVO, "matricula_alterada", JSON.stringify({ x: 1 }))).status,
     422,
   );
   assert.equal(
-    (await processarWebhook(db.app, ATIVO, SEGREDO, "matricula_alterada", evento("matricula_nova", 103, 9001))).status,
+    (await processarWebhook(db.app, ATIVO, "matricula_alterada", evento("matricula_nova", 103, 9001))).status,
     422,
     "evento do corpo diferente do da URL",
   );
@@ -358,7 +360,6 @@ test("Webhooks · escola configurada: evento de outra escola recusado com 403, s
   const r = await processarWebhook(
     db.app,
     { ...ATIVO, LARMONIA_EMUSYS_ESCOLA_ID: "78" },
-    SEGREDO,
     "matricula_alterada",
     evento("matricula_alterada", 200, 9001),
   );
@@ -367,23 +368,27 @@ test("Webhooks · escola configurada: evento de outra escola recusado com 403, s
   const ok = await processarWebhook(
     db.app,
     { ...ATIVO, LARMONIA_EMUSYS_ESCOLA_ID: "77" },
-    SEGREDO,
     "matricula_alterada",
     evento("matricula_alterada", 201, 9001),
   );
   assert.equal(ok.status, 200);
 });
 
-test("Execução agendada · 404 sem ativação ou sem CRON_SECRET certo; pendentes reprocessados", async () => {
+test("Execução agendada · 404 sem ativação ou com CRON_SECRET configurado e errado; pendentes reprocessados", async () => {
   for (const [env, auth] of [
     [{ ...ATIVO, NODE_ENV: "development" }, "Bearer " + ATIVO.CRON_SECRET],
     [ATIVO, null],
     [ATIVO, "Bearer errado"],
-    [{ ...ATIVO, CRON_SECRET: "" }, "Bearer "],
   ] as const)
     assert.equal((await executarAgendada(db.app, env, auth)).status, 404);
   assert.equal(chamadaAgendadaAutorizada(ATIVO, "Bearer " + ATIVO.CRON_SECRET), true);
   assert.equal(chamadaAgendadaAutorizada({ ...ATIVO, CRON_SECRET: "curto" }, "Bearer curto"), false);
+  // Sem CRON_SECRET (decisão da Direção: só o token), a chamada é aceita,
+  // mas no máximo uma execução a cada 20 horas.
+  const semSegredo = { NODE_ENV: "production", LARMONIA_EMUSYS_TOKEN: TOKEN_SINTETICO };
+  assert.equal(chamadaAgendadaAutorizada(semSegredo, null), true);
+  assert.equal(await execucaoRecente(db.app, JANELA_SEM_SEGREDO_HORAS), true, "conciliações anteriores do teste");
+  assert.deepEqual(await executarAgendada(db.app, semSegredo, null), { status: 429, corpo: {} });
   await db.admin.query(
     `INSERT INTO evento_integracao (chave, tipo, situacao, tentativas, efeito)
      VALUES ('emusys:77:matricula_nova:300', 'matricula_nova', 'falha_reprocessavel', 1,

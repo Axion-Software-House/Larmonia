@@ -1,18 +1,19 @@
 /**
  * INT-01 · Recebimento HTTP dos webhooks do Emusys.
  *
- * URL: /nova/api/integracao/emusys/<segredo>/<tipo>/ (uma por evento,
- * configurada pela escola no Emusys, com a barra final). O fornecedor não
- * documentou assinatura (E-01): a origem é conferida pela URL secreta, em
- * tempo constante, e, se configurado, pelo `escola_id` do envelope, sem
- * presumir mecanismo inexistente.
+ * URL: /nova/api/integracao/emusys/<tipo>/ (uma por evento, configurada
+ * pela escola no Emusys, com a barra final). O fornecedor não documentou
+ * assinatura (E-01) e a Direção decidiu, em 02/12/2026, não usar URL
+ * secreta: a URL é pública e o corpo nunca é tomado como verdade. O efeito
+ * se limita a marcar a matrícula para releitura (e guardar a data informada
+ * de encerramento); os dados da matrícula vêm da consulta ao Emusys. Se
+ * configurado, o `escola_id` do envelope é conferido.
  *
  * Depois da resposta, a rota chama `releituraSeDevida`: se algum webhook
  * pediu releitura e ninguém releu nos últimos 10 minutos, relê o Emusys.
  *
  * Responde 404, sem detalhe, quando o conector não está ativado
- * (`ativacao.ts`), quando o segredo não confere ou quando o tipo não é
- * conhecido: quem chama sem autorização não descobre que a rota existe.
+ * (`ativacao.ts`) ou quando o tipo não é conhecido.
  * O corpo não vai para log nem para o registro técnico (só o hash).
  */
 import type pg from "pg";
@@ -32,7 +33,6 @@ import {
   TIPOS_WEBHOOK,
   criarReceptorWebhooks,
   lerEnvelope,
-  origemAutentica,
 } from "./webhooks.ts";
 import type { TipoWebhook } from "./tipos.ts";
 
@@ -48,13 +48,10 @@ const NAO_ENCONTRADO: RespostaWebhook = { status: 404, corpo: {} };
 export async function processarWebhook(
   db: pg.Pool,
   env: AmbienteEmusys,
-  segredo: string,
   tipo: string,
   corpoTexto: string,
 ): Promise<RespostaWebhook> {
   if (!situacaoAtivacao(env).ativo) return NAO_ENCONTRADO;
-  if (!origemAutentica(segredo, env.LARMONIA_EMUSYS_WEBHOOK_SEGREDO))
-    return NAO_ENCONTRADO;
   if (!(TIPOS_WEBHOOK as readonly string[]).includes(tipo))
     return NAO_ENCONTRADO;
   if (Buffer.byteLength(corpoTexto, "utf8") > TAMANHO_MAXIMO_CORPO)

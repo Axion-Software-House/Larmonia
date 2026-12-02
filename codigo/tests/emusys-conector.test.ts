@@ -124,7 +124,7 @@ test("INT-01 · sem transporte injetado o conector não é criado (nenhuma conex
 // da API e a ativação nunca saem da pasta (INT-01 §1 e §11). Registro:
 // docs/CONECTOR-EMUSYS-PROTOTIPO.md.
 const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
-  "src/app/api/integracao/emusys/[segredo]/[tipo]/route.ts": [
+  "src/app/api/integracao/emusys/[tipo]/route.ts": [
     "@/server/servicos/emusys/webhook-http",
   ],
   "src/app/api/integracao/emusys/reconciliar/route.ts": [
