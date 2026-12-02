@@ -5,9 +5,10 @@
  * pessoa real. O CPF, o endereço e os campos financeiros existem aqui de
  * propósito, para provar que a minimização os descarta.
  *
- * O simulador imita só o que a resposta oficial afirma: cabeçalho `token`
+ * Imita a resposta oficial e a documentação pública 1.8.3: cabeçalho `token`
  * (Bearer recusado), limite com X-RateLimit-* e HTTP 429, objeto completo em
- * GET /matriculas. Estrutura do corpo: provisória (CONFERIR na documentação).
+ * GET /matriculas, envelopes `{ items, paginacao }` (paginação por cursor),
+ * `{ professores }` e `{ instrumentos }`, e aulas com `alunos[]`.
  */
 import type {
   RespostaHttp,
@@ -19,9 +20,11 @@ export const TOKEN_SINTETICO = "tok-sintetico-NAO-REAL-0001";
 export const MATRICULAS_SINTETICAS = [
   {
     id: 9001,
+    status: "ativa",
     lead_id: 7001,
     aluno: {
       id: 501,
+      lead_id: 7001,
       nome: "Aluno Sintético A",
       cpf: "000.000.000-00",
       endereco: { rua: "Rua Fictícia, 0", cidade: "Cidade Exemplo" },
@@ -47,6 +50,7 @@ export const MATRICULAS_SINTETICAS = [
   },
   {
     id: 9002,
+    status: "inativa",
     lead_id: 7002,
     aluno: { id: 502, nome: "Aluno Sintético B", cpf: "222.222.222-22" },
     responsavel: { nome: "Aluno Sintético B" },
@@ -67,35 +71,41 @@ export const PROFESSORES_SINTETICOS = [
   { id: 303, nome: "Prof(a) Sintético 3" },
 ];
 
+const aula = (
+  id: number,
+  alunos: number[],
+  curso_id: number,
+  tipo: string,
+  data: string,
+  profs: number[],
+  cancelada = false,
+) => ({
+  id,
+  tipo,
+  curso_id,
+  curso_nome: "Disciplina Sintética",
+  cancelada,
+  data_hora_inicio: data + " 10:00:00",
+  professores: profs.map((p) => ({
+    id: p,
+    nome: "Prof(a)",
+    email: "p@exemplo.invalid",
+  })),
+  alunos: alunos.map((a) => ({
+    id_aluno: a,
+    nome_aluno: "Aluno",
+    email_responsavel: "r@exemplo.invalid",
+    telefone_responsavel: "(00) 0000-0000",
+  })),
+  anotacoes: "Anotação livre sintética",
+});
+
 export const AULAS_SINTETICAS = [
-  {
-    id_aluno: 501,
-    curso_id: 11,
-    tipo: "individual",
-    data: "2026-11-02",
-    professores: [{ id: 301 }],
-  },
-  {
-    id_aluno: 501,
-    curso_id: 11,
-    tipo: "individual",
-    data: "2026-11-09",
-    professores: [{ id: 302 }],
-  },
-  {
-    id_aluno: 501,
-    curso_id: 11,
-    tipo: "individual",
-    data: "2026-11-16",
-    professores: [{ id: 302 }],
-  },
-  {
-    id_aluno: 502,
-    curso_id: 12,
-    tipo: "turma",
-    data: "2026-11-03",
-    professores: [{ id: 302 }, { id: 303 }],
-  },
+  aula(1, [501], 11, "individual", "2026-11-02", [301]),
+  aula(2, [501], 11, "individual", "2026-11-09", [302]),
+  aula(3, [501], 11, "individual", "2026-11-16", [302]),
+  aula(4, [501], 11, "individual", "2026-11-23", [304], true),
+  aula(5, [502, 503], 12, "turma", "2026-11-03", [302, 303]),
 ];
 
 export const INSTRUMENTOS_SINTETICOS = [
@@ -117,11 +127,14 @@ export interface OpcoesSimulador {
   statusForcado?: number;
   /** Lança exceção de rede contendo o token na mensagem. */
   falhaDeRede?: boolean;
+  /** Matrículas servidas (padrão: MATRICULAS_SINTETICAS). */
+  matriculas?: unknown[];
 }
 
 export function criarSimulador(op: OpcoesSimulador = {}) {
   const chamadas: Chamada[] = [];
   let restam429 = op.respostas429 ?? 0;
+  const matriculas = op.matriculas ?? MATRICULAS_SINTETICAS;
 
   const resposta = (
     status: number,
@@ -164,6 +177,19 @@ export function criarSimulador(op: OpcoesSimulador = {}) {
 
     const u = new URL(url);
     const caminho = u.pathname.replace(/^\/v1/, "");
+    const pagina = <T>(itens: T[]) => {
+      const limite = Number(u.searchParams.get("limite") ?? "20");
+      const ini = Number(u.searchParams.get("cursor") ?? "0");
+      const fim = ini + limite;
+      return {
+        items: itens.slice(ini, fim),
+        paginacao: {
+          proximo_cursor: fim < itens.length ? String(fim) : null,
+          tem_mais: fim < itens.length,
+          limite,
+        },
+      };
+    };
     const cab = {
       "X-RateLimit-Limit": "120",
       "X-RateLimit-Remaining": "119",
@@ -171,16 +197,24 @@ export function criarSimulador(op: OpcoesSimulador = {}) {
     };
     switch (caminho) {
       case "/matriculas":
-        return resposta(200, MATRICULAS_SINTETICAS, cab);
+        return resposta(200, pagina(matriculas), cab);
       case "/professores":
-        return resposta(200, PROFESSORES_SINTETICOS, cab);
+        return resposta(200, { professores: PROFESSORES_SINTETICOS }, cab);
       case "/instrumentos":
-        return resposta(200, { data: INSTRUMENTOS_SINTETICOS }, cab);
+        return resposta(
+          200,
+          { instrumentos: INSTRUMENTOS_SINTETICOS, status: "ok" },
+          cab,
+        );
       case "/aulas": {
         const p = u.searchParams.get("pessoa_id");
         return resposta(
           200,
-          AULAS_SINTETICAS.filter((a) => String(a.id_aluno) === p),
+          pagina(
+            AULAS_SINTETICAS.filter((a) =>
+              a.alunos.some((x) => String(x.id_aluno) === p),
+            ),
+          ),
           cab,
         );
       }
