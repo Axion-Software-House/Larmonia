@@ -276,7 +276,7 @@ model VinculoIntegracao {
   atualizadoEm   DateTime         @default(now()) @map("atualizado_em") @db.Timestamptz(3)
   pessoa         Pessoa?          @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
   profissional   Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
-  matricula      MatriculaEmusys?
+  matriculas     MatriculaEmusys[]
 
   @@unique([tipo, idExterno])
   @@map("vinculo_integracao")
@@ -302,7 +302,12 @@ model MapeamentoDisciplina {
 
 /// Matrícula minimizada (EN-03): só o contrato vigente.
 model MatriculaEmusys {
-  vinculoId               String            @id @map("vinculo_id") @db.Uuid
+  /// Id da matrícula no Emusys (webhook: matricula.matricula_id).
+  idMatriculaEmusys       String             @id @map("id_matricula_emusys")
+  /// Vínculo da pessoa (EN-34); vem da releitura e pode faltar até lá.
+  vinculoId               String?            @map("vinculo_id") @db.Uuid
+  /// ativa | inativa | trancada
+  status                  String?
   disciplinas             Json              @default("[]")
   qtdContratos            Int?              @map("qtd_contratos")
   /// interrompida | concluida
@@ -314,8 +319,9 @@ model MatriculaEmusys {
   releituraPendente       Boolean           @default(false) @map("releitura_pendente")
   lidaEm                  DateTime?         @map("lida_em") @db.Timestamptz(3)
   atualizadoEm            DateTime          @default(now()) @map("atualizado_em") @db.Timestamptz(3)
-  vinculo                 VinculoIntegracao @relation(fields: [vinculoId], references: [id], onDelete: Restrict)
+  vinculo                 VinculoIntegracao? @relation(fields: [vinculoId], references: [id], onDelete: Restrict)
 
+  @@index([vinculoId])
   @@map("matricula_emusys")
 }
 
