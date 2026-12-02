@@ -2,6 +2,15 @@
 
 Situação em 02/12/2026: **o código está preparado, mas o Portal não foi implantado.** Colocar o Portal no ar é implantação em produção e depende de autorização expressa da Direção (AGENTS.md, regra 12). A autorização informada em 02/12/2026 cobre o uso do Supabase e a subida do esquema (ver `COMPATIBILIDADE-BANCO-GERENCIADO.md`).
 
+## Ambiente de testes do cliente
+
+Em 02/12/2026 o desenvolvedor responsável informou que a Direção autorizou um **ambiente de testes para o cliente**, ligado ao banco do Supabase e **somente com dados fictícios**. Esse ambiente não é a produção do Portal e não representa homologação (regra 12).
+
+- **Projeto na Vercel:** separado, só de testes. Usa o domínio `*.vercel.app` do projeto, que fica público para o cliente acessar.
+- **Dados:** nenhum dado pessoal real (C-02: banco fora do Brasil, análise jurídica pendente).
+- **Emusys:** continua travado, sem nenhuma variável `LARMONIA_EMUSYS_*`.
+- **Envio:** a CLI usa o `.vercelignore`, que impede o envio do `.env` local.
+
 ## O que o código já resolve
 
 | Ponto | Como está |
