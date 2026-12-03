@@ -6,11 +6,18 @@
  * gravado no Emusys nem alterado automaticamente no Portal:
  * - titularidade oficial é do Portal (PDV-02; carga inicial conferida ou C-14);
  *   o professor da disciplina e o professor da aula são só indícios;
- * - disciplina → núcleo e etapa vem do mapeamento institucional (PDV-06),
- *   nunca do nome da disciplina nem da idade;
+ * - disciplina → modalidade vem do mapeamento institucional (PDV-06); o
+ *   núcleo é da Jornada e nunca é reescrito pela releitura (D-PD-25, adendo
+ *   de 03/12/2026: a sincronização não sobrescreve a etapa validada);
+ * - idade de referência da etapa seguinte atingida: só **sinal** para a
+ *   Coordenação (C-05/C-10), nunca transição automática. Depois que a
+ *   Coordenação registra permanência ou transição para a etapa atual, o sinal
+ *   não volta;
  * - pessoa excluída no Emusys: o vínculo fica sem correspondente e o
  *   histórico do Portal é preservado.
  */
+import type { Modalidade } from "../../../domain/classificacao-curricular.ts";
+import { referenciaAtingida } from "../../../domain/classificacao-curricular.ts";
 import type { ConectorEmusys } from "./cliente.ts";
 import type {
   AulaMinimizada,
@@ -32,11 +39,27 @@ export interface LeituraPortal {
     idPessoa: IdPessoaEmusys,
     disciplinaId: string,
   ): Promise<string | null | undefined>;
-  /** Mapeamento institucional controlado. `null` quando não mapeada. */
+  /** Modalidade do mapeamento institucional vigente. `null` quando não mapeada. */
   mapeamentoDisciplina(
     disciplinaId: string,
     tipo: string | null,
-  ): Promise<{ nucleoId: string; etapa: string } | null>;
+  ): Promise<Modalidade | null>;
+  /**
+   * Núcleo e etapa vigentes da Jornada dessa pessoa nessa disciplina, e se a
+   * Coordenação já decidiu (permanência ou transição) sobre a etapa atual.
+   * `undefined`: sem Jornada correspondente.
+   */
+  jornadaCurricular?(
+    idPessoa: IdPessoaEmusys,
+    disciplinaId: string,
+  ): Promise<JornadaCurricular | undefined>;
+}
+
+export interface JornadaCurricular {
+  jornadaId: string;
+  nucleoId: string;
+  etapa: string | null;
+  decisaoRegistrada: boolean;
 }
 
 export type Divergencia =
@@ -62,7 +85,16 @@ export type Divergencia =
       idPessoa: IdPessoaEmusys;
       disciplinaId: string;
     }
-  | { tipo: "vinculo_sem_correspondente"; idPessoa: IdPessoaEmusys };
+  | { tipo: "vinculo_sem_correspondente"; idPessoa: IdPessoaEmusys }
+  | {
+      /** D-PD-25: sinal para a Coordenação; não muda núcleo nem etapa. */
+      tipo: "idade_referencia_atingida";
+      idPessoa: IdPessoaEmusys;
+      disciplinaId: string;
+      jornadaId: string;
+      nucleoReferencia: string;
+      etapaReferencia: string | null;
+    };
 
 export interface ResultadoReconciliacao {
   situacao: SituacaoSincronizacao;
@@ -74,6 +106,8 @@ export interface ResultadoReconciliacao {
 export async function compararMatriculas(
   matriculas: MatriculaMinimizada[],
   portal: LeituraPortal,
+  /** Data de hoje (AAAA-MM-DD, relógio do servidor), para a referência de idade. */
+  hoje?: string,
 ): Promise<Divergencia[]> {
   const out: Divergencia[] = [];
   const presentes = new Set(matriculas.map((m) => m.idPessoa));
@@ -86,6 +120,22 @@ export async function compararMatriculas(
           idPessoa: m.idPessoa,
           disciplinaId: d.disciplinaId,
         });
+      if (hoje && portal.jornadaCurricular) {
+        const j = await portal.jornadaCurricular(m.idPessoa, d.disciplinaId);
+        const ref =
+          j && !j.decisaoRegistrada
+            ? referenciaAtingida(j.nucleoId, j.etapa, m.nascimento, hoje)
+            : null;
+        if (j && ref)
+          out.push({
+            tipo: "idade_referencia_atingida",
+            idPessoa: m.idPessoa,
+            disciplinaId: d.disciplinaId,
+            jornadaId: j.jornadaId,
+            nucleoReferencia: ref.nucleoId,
+            etapaReferencia: ref.etapa,
+          });
+      }
       const titular = await portal.titularRegistrado(
         m.idPessoa,
         d.disciplinaId,

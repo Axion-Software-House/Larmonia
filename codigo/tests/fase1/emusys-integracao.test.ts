@@ -188,10 +188,10 @@ test("Configuração · vínculos e mapeamento só por decisão da Direção, co
   await vincular(db.app, pedido(), { tipo: "pessoa", alvoId: c.id, idExterno: 503 });
   await vincular(db.app, pedido(), { tipo: "profissional", alvoId: P.titular, idExterno: 301 });
   await vincular(db.app, pedido(), { tipo: "profissional", alvoId: P.outro, idExterno: 302 });
-  const m1 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, nucleoId: "kids", etapa: "IM1" });
-  const m2 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, nucleoId: "kids", etapa: "IM2" });
+  const m1 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, modalidade: "im1" });
+  const m2 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, modalidade: "im2" });
   const versoes = await db.app.query(
-    `SELECT id, etapa, fim IS NULL AS aberto FROM mapeamento_disciplina WHERE disciplina_id = '11' ORDER BY registrado_em, id`,
+    `SELECT id, modalidade, fim IS NULL AS aberto FROM mapeamento_disciplina WHERE disciplina_id = '11' ORDER BY registrado_em, id`,
   );
   assert.equal(versoes.rowCount, 2, "versão anterior preservada");
   assert.deepEqual(

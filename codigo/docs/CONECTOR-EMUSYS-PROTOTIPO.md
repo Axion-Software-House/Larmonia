@@ -53,8 +53,15 @@ Autorizada pela Direção em 02/12/2026 (informada pelo responsável pelo projet
 
 1. **Profissionais sem Emusys e primeira conta de Direção** (`tools/lf01b.mts`): `profissional --chave K --nome N` (sem Direção vigente, é carga inicial e o decisor é opcional) e depois `criar ... --competencias direcao`, com outro profissional como decisor.
 2. **Planilha:** `GET /nova/api/integracao/emusys/carga/` com `Authorization: Bearer <LARMONIA_CARGA_SEGREDO>`. Devolve um CSV (`;`) com uma linha por disciplina e tipo das matrículas ativas: id, tipo, nome (`curso_nome` das aulas dos últimos 120 dias), quantidade de matrículas e professores. Sem dados de alunos.
-3. **Mapeamento:** a Direção preenche `nucleo` com o id do núcleo (`kids`, `base-musical` ou `formacao-musical-7`) e, se houver, `etapa`. Linha sem núcleo fica sem mapeamento. O núcleo nunca é deduzido do nome ou da idade. Aplicação: `tools/emusys.mts mapear-planilha --chave K --decisor PROF --arquivo planilha.csv`.
-4. **Carga:** `POST` na mesma rota com `{ "chave": K, "decisor": PROF, "planilha": "<CSV>" }`. Para cada matrícula ativa com mapeamento vigente, cria o que falta: Profissional do professor da disciplina, Pessoa do aluno (só o nome), vínculos, Jornada no núcleo e etapa mapeados e o período de titularidade proposto pelo professor da disciplina no contrato vigente. A auditoria registra a origem "carga inicial conferida", só com contagens. Rodar de novo só cria o que falta e não muda titularidade registrada.
+3. **Mapeamento** (atualizado pelo adendo D-PD-25 de 03/12/2026): a Direção preenche `modalidade` com `im1`, `im2`, `im3`, `regular` (compatível com a MIL) ou `nao_contemplada`. Também aceita os rótulos "IM 2", "Regular" e "Não contemplada". A coluna `modalidade_sugerida` só aponta a etapa IM explícita no nome do Emusys e serve para conferência. Linha sem modalidade fica sem mapeamento. Aplicação: `tools/emusys.mts mapear-planilha --chave K --decisor PROF --arquivo planilha.csv`.
+4. **Carga:** `POST` na mesma rota com `{ "chave": K, "decisor": PROF, "planilha": "<CSV>" }`. **Cada matrícula** ativa com mapeamento vigente é classificada pela etapa IM ou pela idade na data da carga (ver `docs/D-PD-25-CLASSIFICACAO-TRANSICAO.md`). Para a matrícula classificada, cria o que falta:
+   - o Profissional do professor da disciplina;
+   - a Pessoa do aluno, só com o nome;
+   - os vínculos;
+   - a Jornada, com a vigência "classificação inicial";
+   - o período de titularidade proposto pelo professor da disciplina no contrato vigente.
+
+   A matrícula sem classificação possível não cria nada e vira o sinal `classificacao_curricular_pendente` na C-10. A auditoria registra a origem "carga inicial conferida", só com contagens. Rodar de novo só cria o que falta e não muda Jornada nem titularidade registradas.
 
 Divergências depois da carga vão para a C-10, sem troca automática.
 

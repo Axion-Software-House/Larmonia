@@ -26,6 +26,7 @@ import {
   reconciliar,
   type LeituraPortal,
 } from "../src/server/servicos/emusys/reconciliacao.ts";
+import { minimizarMatricula } from "../src/server/servicos/emusys/minimizacao.ts";
 import { ErroServico } from "../src/server/erros.ts";
 import {
   criarSimulador,
@@ -231,11 +232,23 @@ test("INT-01 · matrícula minimizada: id da pessoa, disciplinas com professor c
       papel: "responsavel_financeiro_contratante",
       nome: "Contratante Sintético A",
     },
+    nascimento: null,
   });
   // o id da matrícula (9001) é guardado à parte: nunca como id da pessoa
   assert.notEqual(a.idPessoa, a.idMatricula);
   assert.equal(b.motivoInativa, "concluida");
   assert.ok(!("responsavelLegal" in (b.responsavel ?? {})));
+});
+
+test("D-PD-25 · nascimento do aluno: campos candidatos, AAAA-MM-DD ou DD/MM/AAAA; inválido vira nulo", () => {
+  const base = { id: 1, aluno: { id: 2 } };
+  const m = (aluno: Record<string, unknown>) =>
+    minimizarMatricula({ ...base, aluno: { id: 2, ...aluno } })?.nascimento;
+  assert.equal(m({ data_nascimento: "2019-05-10" }), "2019-05-10");
+  assert.equal(m({ dt_nascimento: "10/05/2019" }), "2019-05-10");
+  assert.equal(m({ nascimento: "2019-05-10 00:00:00" }), "2019-05-10");
+  assert.equal(m({ data_nascimento: "31/02/2019" }), null);
+  assert.equal(m({ idade: 7 }), null, "idade solta não serve");
 });
 
 test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionais", async () => {
@@ -561,9 +574,7 @@ function portal(over: Partial<LeituraPortal> = {}): LeituraPortal {
           ? "309"
           : undefined,
     mapeamentoDisciplina: async (d) =>
-      d === "11" || d === "12"
-        ? { nucleoId: "nucleo-ficticio", etapa: "etapa-ficticia" }
-        : null,
+      d === "11" || d === "12" ? "regular" : null,
     ...over,
   };
 }

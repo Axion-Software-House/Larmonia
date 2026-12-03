@@ -15,6 +15,13 @@
  * - GET /aulas: `{ items: Aula[], paginacao }`, com `curso_id` (disciplina),
  *   `tipo`, `cancelada`, `data_hora_inicio`, `professores[]` e `alunos[]`;
  * - GET /instrumentos: `{ instrumentos: [{ id, nome }] }`.
+ *
+ * Data de nascimento do aluno (D-PD-25, adendo de 03/12/2026): o nome exato
+ * do campo em `aluno` **ainda não foi conferido** na documentação do
+ * fornecedor. Aceitam-se os nomes candidatos de `CAMPOS_NASCIMENTO`, nos
+ * formatos AAAA-MM-DD e DD/MM/AAAA. Sem campo válido, `nascimento` é `null` e
+ * a matrícula regular fica para análise (nunca se classifica sem a idade).
+ * A data só é usada em memória; não é gravada.
  */
 import type {
   AulaMinimizada,
@@ -27,6 +34,23 @@ import type {
   ResponsavelFinanceiroMinimizado,
   StatusMatricula,
 } from "./tipos.ts";
+import { normalizarData } from "../../../domain/classificacao-curricular.ts";
+
+/** Nomes candidatos do campo de nascimento em `aluno` (a conferir, D-PD-25). */
+export const CAMPOS_NASCIMENTO = [
+  "data_nascimento",
+  "dt_nascimento",
+  "nascimento",
+  "data_de_nascimento",
+] as const;
+
+function nascimento(aluno: Bruto): string | null {
+  for (const c of CAMPOS_NASCIMENTO) {
+    const d = normalizarData(aluno[c]);
+    if (d) return d;
+  }
+  return null;
+}
 
 export const obj = (v: unknown): Bruto =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Bruto) : {};
@@ -98,6 +122,7 @@ export function minimizarMatricula(bruta: unknown): MatriculaMinimizada | null {
     motivoInativa: motivo(b.motivo_inativa),
     dataPrevistaUltimaAula: texto(contrato.data_original_ultima_aula),
     responsavel: responsavel(b.responsavel),
+    nascimento: nascimento(aluno),
   };
 }
 

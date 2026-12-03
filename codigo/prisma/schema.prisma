@@ -21,6 +21,8 @@ model NucleoFormacao {
   jornadas    Jornada[]
   atribuicoes AtribuicaoNucleo[]
   mapeamentos MapeamentoDisciplina[]
+  vigencias   VigenciaCurricular[]   @relation("VigenciaDestino")
+  origens     VigenciaCurricular[]   @relation("VigenciaOrigem")
 
   @@map("nucleo_formacao")
 }
@@ -37,6 +39,7 @@ model Profissional {
   competenciasDecididas CompetenciaConta[]    @relation("CompetenciaDecididaPor")
   situacoesEncerradas   SituacaoInstitucional[] @relation("SituacaoEncerradaPor")
   impedimentos          Impedimento[]         @relation("ImpedimentoProfissional")
+  vigenciasDecididas    VigenciaCurricular[]  @relation("VigenciaDecisor")
   impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
   impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
   designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
@@ -78,6 +81,7 @@ model Jornada {
   pessoa              Pessoa                @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
   nucleo              NucleoFormacao        @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
   periodos            PeriodoTitularidade[]
+  vigencias           VigenciaCurricular[]
 
   @@index([nucleoId])
   @@map("jornada")
@@ -412,13 +416,16 @@ model MapeamentoDisciplina {
   id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   disciplinaId String         @map("disciplina_id")
   tipo         String?
-  nucleoId     String         @map("nucleo_id")
+  /// D-PD-25 (adendo 03/12/2026): im1 | im2 | im3 | regular | nao_contemplada.
+  modalidade   String?
+  /// Histórico anterior ao adendo (núcleo fixo por disciplina); não usado na carga.
+  nucleoId     String?        @map("nucleo_id")
   etapa        String?
   decididoPor  String         @map("decidido_por") @db.Uuid
   inicio       DateTime       @db.Date
   fim          DateTime?      @db.Date
   registradoEm DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
-  nucleo       NucleoFormacao @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  nucleo       NucleoFormacao? @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
   decisor      Profissional   @relation(fields: [decididoPor], references: [id], onDelete: Restrict)
 
   @@index([disciplinaId])
@@ -489,4 +496,33 @@ model ExecucaoConector {
   divergencias    Int?
 
   @@map("execucao_conector")
+}
+
+/// D-PD-25 (adendo 03/12/2026): classificação inicial, permanência e
+/// transição curricular da Jornada. Histórico protegido (sem DELETE; só a
+/// aplicação é registrada depois).
+model VigenciaCurricular {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId            String          @map("jornada_id") @db.Uuid
+  /// classificacao_inicial | permanencia | transicao
+  tipo                 String
+  nucleoOrigem         String?         @map("nucleo_origem")
+  etapaOrigem          String?         @map("etapa_origem")
+  nucleoId             String          @map("nucleo_id")
+  etapa                String?
+  fundamentacao        String?
+  continuidadeEsperada String?         @map("continuidade_esperada")
+  dataReferencia       DateTime?       @map("data_referencia") @db.Date
+  decididoPor          String          @map("decidido_por") @db.Uuid
+  decididoEm           DateTime        @map("decidido_em") @db.Date
+  inicio               DateTime        @db.Date
+  aplicadaEm           DateTime?       @map("aplicada_em") @db.Timestamptz(3)
+  registradoEm         DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  jornada              Jornada         @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  nucleo               NucleoFormacao  @relation("VigenciaDestino", fields: [nucleoId], references: [id], onDelete: Restrict)
+  origem               NucleoFormacao? @relation("VigenciaOrigem", fields: [nucleoOrigem], references: [id], onDelete: Restrict)
+  decisor              Profissional    @relation("VigenciaDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@index([jornadaId])
+  @@map("vigencia_curricular")
 }
