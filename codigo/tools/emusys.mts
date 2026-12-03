@@ -12,10 +12,10 @@
 // Ações:
 //   situacao
 //   vincular       --chave K --decisor PROF --tipo pessoa|profissional --alvo ID --id-externo X [--pedido REF]
-//   mapear         --chave K --decisor PROF --disciplina D [--tipo T] --nucleo N [--etapa E] [--pedido REF]
+//   mapear         --chave K --decisor PROF --disciplina D [--tipo T] --modalidade im1|im2|im3|regular|nao_contemplada [--pedido REF]
 //   mapear-planilha --chave K --decisor PROF --arquivo CSV [--pedido REF]
 //                  (planilha do G-03 preenchida; uma operação por linha com
-//                  núcleo, chave K:<disciplina>:<tipo>)
+//                  modalidade, chave K:<disciplina>:<tipo>)
 //   ligar-jornada  --chave K --decisor PROF --jornada ID --disciplina D [--pedido REF]
 //   reconciliar    [--aulas]
 import { readFileSync } from "node:fs";
@@ -32,7 +32,8 @@ import {
   vincular,
 } from "../src/server/servicos/emusys/configuracao.ts";
 import { executarReconciliacao } from "../src/server/servicos/emusys/sincronizacao.ts";
-import { lerPlanilhaPreenchida } from "../src/server/servicos/emusys/carga.ts";
+import { lerModalidade, lerPlanilhaPreenchida } from "../src/server/servicos/emusys/carga.ts";
+import type { Modalidade } from "../src/domain/classificacao-curricular.ts";
 
 const texto = { type: "string" } as const;
 const { positionals, values: o } = parseArgs({
@@ -46,8 +47,7 @@ const { positionals, values: o } = parseArgs({
     "id-externo": texto,
     arquivo: texto,
     disciplina: texto,
-    nucleo: texto,
-    etapa: texto,
+    modalidade: texto,
     jornada: texto,
     aulas: { type: "boolean" },
   },
@@ -76,8 +76,7 @@ async function executar(): Promise<unknown> {
       return mapearDisciplina(poolAplicacao(), pedido(), {
         disciplinaId: String(o.disciplina ?? ""),
         tipo: (o.tipo as string | undefined) ?? null,
-        nucleoId: String(o.nucleo ?? ""),
-        etapa: (o.etapa as string | undefined) ?? null,
+        modalidade: (lerModalidade(String(o.modalidade ?? "")) ?? "") as Modalidade,
       });
     case "mapear-planilha": {
       const linhas = lerPlanilhaPreenchida(readFileSync(String(o.arquivo ?? ""), "utf8"));
@@ -87,7 +86,7 @@ async function executar(): Promise<unknown> {
         feitos.push({
           disciplina: l.disciplinaId,
           tipo: l.tipo,
-          nucleo: l.nucleoId,
+          modalidade: l.modalidade,
           ...(await mapearDisciplina(
             poolAplicacao(),
             { ...base, chaveOperacao: `${base.chaveOperacao}:${l.disciplinaId}:${l.tipo ?? ""}` },

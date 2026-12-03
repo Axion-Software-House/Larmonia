@@ -10,6 +10,7 @@
  * com falha (ou parados em "recebido") e relê o Emusys, só leitura.
  * Devolve só contagens, sem dado pessoal.
  */
+import { aplicarVigenciasDevidas } from "../transicao-curricular.ts";
 import type pg from "pg";
 import { ErroServico } from "../../erros.ts";
 import {
@@ -80,6 +81,8 @@ export async function executarAgendada(
   )
     return { status: 429, corpo: {} };
   try {
+    // D-PD-25: transições autorizadas cuja vigência começou (antes da releitura).
+    const vigenciasAplicadas = await aplicarVigenciasDevidas(db);
     const eventos = await reprocessarEventosPendentes(db);
     const r = await executarReconciliacao(db, criarConectorAutorizado(env), {
       incluirAulas: true,
@@ -88,6 +91,7 @@ export async function executarAgendada(
       status: 200,
       corpo: {
         eventos,
+        vigenciasAplicadas,
         situacao: r.situacao,
         matriculasLidas: r.matriculasLidas,
         divergencias: r.divergencias,

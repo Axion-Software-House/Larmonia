@@ -65,9 +65,13 @@ export async function executarReconciliacao(
     const matriculas = await conector.listarMatriculas();
     const portal = leituraPortalPostgres(db);
     const vinculados = new Set(await portal.vinculosPessoa());
+    const hoje = (
+      await db.query<{ d: string }>(`SELECT current_date::text AS d`)
+    ).rows[0].d;
     const divergencias: DivergenciaRegistro[] = await compararMatriculas(
       matriculas,
       portal,
+      hoje,
     );
     if (op.incluirAulas) {
       const desde = (

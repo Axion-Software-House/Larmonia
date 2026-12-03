@@ -26,8 +26,9 @@ export type Bruto = Record<string, unknown>;
 // ---------------------------------------------------------------------------
 
 /** Disciplina do contrato vigente. `disciplinaId` e `tipo` alimentam o
- * mapeamento institucional disciplina → núcleo e etapa (PDV-06); nunca por
- * nome ou idade. */
+ * mapeamento institucional disciplina → modalidade (IM1, IM2, IM3, regular ou
+ * não contemplada; PDV-06 e D-PD-25, adendo de 03/12/2026). O núcleo é
+ * classificado por matrícula, nunca pela disciplina inteira. */
 export interface DisciplinaMinimizada {
   disciplinaId: string;
   /** Modalidade informada pelo fornecedor (individual ou turma). */
@@ -65,6 +66,10 @@ export interface MatriculaMinimizada {
    * data efetiva de encerramento (a efetiva vem só do webhook). */
   dataPrevistaUltimaAula: string | null;
   responsavel: ResponsavelFinanceiroMinimizado | null;
+  /** Data de nascimento do aluno (AAAA-MM-DD), usada **só em memória** para a
+   * classificação inicial e a referência de transição (D-PD-25, adendo de
+   * 03/12/2026). Nunca é gravada. `null` quando ausente ou inválida. */
+  nascimento: string | null;
 }
 
 export interface ProfessorMinimizado {

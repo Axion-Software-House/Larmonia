@@ -7,24 +7,41 @@
  * 1. **Planilha do mapeamento** (`levantarPlanilha`): uma linha por disciplina
  *    e tipo das matrículas ativas, com o nome da disciplina (`curso_nome` das
  *    aulas), a quantidade de matrículas e os professores da disciplina. Sem
- *    dados de alunos. As colunas `nucleo` e `etapa` ficam em branco: quem
- *    preenche é a Direção. O núcleo nunca é deduzido do nome ou da idade.
- * 2. **Carga** (`executarCarga`): para cada matrícula ativa cuja disciplina
- *    tenha mapeamento vigente, cria (se ainda não existir) o Profissional do
+ *    dados de alunos. A coluna `modalidade` fica em branco: quem preenche é a
+ *    Direção (IM1, IM2, IM3, regular ou não contemplada; D-PD-25, adendo de
+ *    03/12/2026). `modalidade_sugerida` só aponta a etapa IM explícita no nome
+ *    do Emusys, para conferência; nunca vale sozinha.
+ * 2. **Carga** (`executarCarga`): classifica **cada matrícula** ativa
+ *    (`classificarMatricula`): etapa IM explícita → KIDS; disciplina regular
+ *    → Base Musical (5–6 anos) ou Formação Musical 7+ (7 anos ou mais), pela
+ *    idade na data de referência (data da carga, relógio do banco). Para cada
+ *    matrícula classificada, cria (se ainda não existir) o Profissional do
  *    professor da disciplina, a Pessoa do aluno, os vínculos de integração
- *    (EN-34), a Jornada no núcleo e etapa mapeados e o período de titularidade
- *    proposto pelo professor da disciplina no contrato vigente, registrado
- *    como "carga inicial conferida" na auditoria. Idempotente: rodar de novo
- *    só cria o que falta. Nada muda titularidade já registrada.
+ *    (EN-34), a Jornada, a vigência curricular "classificação inicial" e o
+ *    período de titularidade proposto pelo professor da disciplina no
+ *    contrato vigente, registrado como "carga inicial conferida" na
+ *    auditoria. Matrícula sem classificação possível (sem idade, menos de 5
+ *    anos em disciplina regular, disciplina não contemplada) não cria nada e
+ *    vira sinal para a Coordenação (C-10), sem atribuição arbitrária.
+ *    Idempotente: rodar de novo só cria o que falta. Nada muda Jornada nem
+ *    titularidade já registradas.
  *
- * Dados gravados: nome do aluno e do professor e ids do Emusys. Nada de
- * contato, documento, responsável ou dado financeiro (minimização na fonte).
+ * Dados gravados: nome do aluno e do professor e ids do Emusys. A data de
+ * nascimento é usada só em memória. Nada de contato, documento, responsável
+ * ou dado financeiro (minimização na fonte).
  */
 import type pg from "pg";
 import { transacao, type Executor } from "../../db/conexao.ts";
 import { erro } from "../../erros.ts";
 import { conferirDecisor, type PedidoLF01B } from "../contas.ts";
+import {
+  classificarMatricula,
+  ehModalidade,
+  MODALIDADES,
+  type Modalidade,
+} from "../../../domain/classificacao-curricular.ts";
 import type { ConectorEmusys } from "./cliente.ts";
+import { registrarDivergencia } from "./persistencia.ts";
 import type { MatriculaMinimizada } from "./tipos.ts";
 
 export interface LinhaPlanilha {
@@ -33,6 +50,14 @@ export interface LinhaPlanilha {
   nome: string | null;
   matriculasAtivas: number;
   professores: string[];
+  /** Etapa IM explícita no nome do Emusys; só sugestão para conferência. */
+  modalidadeSugerida: Modalidade | null;
+}
+
+/** Etapa IM explícita no nome ("IM 2 - ...", "Iniciação Musical 1"). */
+export function modalidadeExplicita(nome: string | null): Modalidade | null {
+  const m = /^\s*(?:IM|Inicia[çc][ãa]o\s+Musical)\s*([123])\b/i.exec(nome ?? "");
+  return m ? (`im${m[1]}` as Modalidade) : null;
 }
 
 /** Máximo de consultas de aulas para achar os nomes (limite do fornecedor). */
@@ -71,6 +96,7 @@ export async function levantarPlanilha(
           nome: null,
           matriculasAtivas: 0,
           professores: [],
+          modalidadeSugerida: null,
           profs: new Set(),
           amostras: [],
         };
@@ -100,11 +126,15 @@ export async function levantarPlanilha(
     }
   }
   return [...linhas.values()]
-    .map(({ profs, amostras: _a, ...l }) => ({
-      ...l,
-      nome: nomes.get(l.disciplinaId) ?? null,
-      professores: [...profs].sort(),
-    }))
+    .map(({ profs, amostras: _a, ...l }) => {
+      const nome = nomes.get(l.disciplinaId) ?? null;
+      return {
+        ...l,
+        nome,
+        professores: [...profs].sort(),
+        modalidadeSugerida: modalidadeExplicita(nome),
+      };
+    })
     .sort(
       (a, b) =>
         Number(a.disciplinaId) - Number(b.disciplinaId) ||
@@ -123,8 +153,8 @@ export const CABECALHO_PLANILHA = [
   "nome",
   "matriculas_ativas",
   "professores",
-  "nucleo",
-  "etapa",
+  "modalidade_sugerida",
+  "modalidade",
 ] as const;
 
 /** CSV com `;` (Excel em português), para a Direção preencher. */
@@ -136,7 +166,7 @@ export function planilhaCsv(linhas: LinhaPlanilha[]): string {
       l.nome,
       l.matriculasAtivas,
       l.professores.join(", "),
-      "",
+      l.modalidadeSugerida ?? "",
       "",
     ]
       .map(campoCsv)
@@ -148,8 +178,19 @@ export function planilhaCsv(linhas: LinhaPlanilha[]): string {
 export interface LinhaMapeamento {
   disciplinaId: string;
   tipo: string | null;
-  nucleoId: string;
-  etapa: string | null;
+  modalidade: Modalidade;
+}
+
+/** Aceita o código ou o rótulo usual ("IM1", "Regular", "Não contemplada"). */
+export function lerModalidade(v: string): Modalidade | null {
+  const t = v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  const c = t.replace(/^im_?([123])$/, "im$1").replace(/^regular_.*$/, "regular");
+  return ehModalidade(c) ? c : null;
 }
 
 function lerCampos(linha: string, sep: string): string[] {
@@ -176,7 +217,8 @@ function lerCampos(linha: string, sep: string): string[] {
 
 /**
  * Lê a planilha preenchida pela Direção (separador `;` ou `,`). Só as linhas
- * com `nucleo` preenchido viram mapeamento; as demais ficam sem mapeamento.
+ * com `modalidade` preenchida viram mapeamento; as demais ficam sem
+ * mapeamento. `modalidade_sugerida` é ignorada.
  */
 export function lerPlanilhaPreenchida(texto: string): LinhaMapeamento[] {
   const linhas = texto
@@ -191,25 +233,21 @@ export function lerPlanilhaPreenchida(texto: string): LinhaMapeamento[] {
     if (i < 0) throw erro("E-VAL", `Coluna ${n} ausente na planilha.`);
     return i;
   };
-  const [iD, iT, iN, iE] = [
-    col("disciplina_id"),
-    col("tipo"),
-    col("nucleo"),
-    col("etapa"),
-  ];
+  const [iD, iT, iM] = [col("disciplina_id"), col("tipo"), col("modalidade")];
   const out: LinhaMapeamento[] = [];
   for (const l of linhas.slice(1)) {
     const c = lerCampos(l, sep);
-    const nucleo = c[iN] ?? "";
-    if (!nucleo) continue;
+    const texto = c[iM] ?? "";
+    if (!texto) continue;
     if (!/^\d+$/.test(c[iD] ?? ""))
       throw erro("E-VAL", `Disciplina inválida na planilha: ${c[iD] ?? ""}.`);
-    out.push({
-      disciplinaId: c[iD],
-      tipo: c[iT] || null,
-      nucleoId: nucleo,
-      etapa: c[iE] || null,
-    });
+    const modalidade = lerModalidade(texto);
+    if (!modalidade)
+      throw erro(
+        "E-VAL",
+        `Modalidade inválida na disciplina ${c[iD]}: ${texto}. Use: ${MODALIDADES.join(", ")}.`,
+      );
+    out.push({ disciplinaId: c[iD], tipo: c[iT] || null, modalidade });
   }
   return out;
 }
@@ -223,6 +261,12 @@ export interface ResultadoCarga {
   titularesRegistrados: number;
   jornadasSemProfessor: number;
   disciplinasSemMapeamento: number;
+  /** Matrículas não classificadas, sinalizadas para análise (D-PD-25). */
+  classificacoesPendentes: number;
+  /** Matrículas classificadas pela etapa IM com alerta de idade. */
+  alertasClassificacao: number;
+  /** Data de referência da idade (AAAA-MM-DD, relógio do banco). */
+  dataReferencia: string;
 }
 
 const OPERACAO = "emusys.carga-inicial";
@@ -265,6 +309,9 @@ export async function executarCarga(
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext('emusys-carga-inicial'))`);
 
     const mapa = await mapeamentosVigentes(tx);
+    const dataReferencia = (
+      await tx.query<{ d: string }>(`SELECT current_date::text AS d`)
+    ).rows[0].d;
     const r: ResultadoCarga = {
       repetida: false,
       matriculasAtivas: matriculas.length,
@@ -274,6 +321,9 @@ export async function executarCarga(
       titularesRegistrados: 0,
       jornadasSemProfessor: 0,
       disciplinasSemMapeamento: 0,
+      classificacoesPendentes: 0,
+      alertasClassificacao: 0,
+      dataReferencia,
     };
     const semMapa = new Set<string>();
     const profissionais = new Map<string, string>();
@@ -331,31 +381,65 @@ export async function executarCarga(
 
     for (const m of matriculas)
       for (const d of m.disciplinas) {
-        const alvo =
+        const modalidade =
           mapa.get(chaveDisciplina(d.disciplinaId, d.tipo)) ??
           mapa.get(chaveDisciplina(d.disciplinaId, null));
-        if (!alvo) {
+        if (!modalidade) {
           semMapa.add(chaveDisciplina(d.disciplinaId, d.tipo));
           continue;
         }
-        const pessoaId = await pessoa(m);
-        const ja = await tx.query(
-          `SELECT 1 FROM jornada WHERE pessoa_id = $1 AND disciplina_emusys_id = $2`,
-          [pessoaId, d.disciplinaId],
+        // Jornada já existente: a classificação vigente é do Portal; nada muda.
+        const existente = await tx.query(
+          `SELECT 1 FROM jornada j
+             JOIN vinculo_integracao v ON v.pessoa_id = j.pessoa_id AND v.tipo = 'pessoa'
+            WHERE v.id_externo = $1 AND j.disciplina_emusys_id = $2`,
+          [m.idPessoa, d.disciplinaId],
         );
-        if (ja.rowCount) continue;
+        if (existente.rowCount) continue;
+        const c = classificarMatricula({
+          modalidade,
+          nascimento: m.nascimento,
+          referencia: dataReferencia,
+        });
+        if (!c.classificada) {
+          r.classificacoesPendentes++;
+          await registrarDivergencia(tx, {
+            tipo: "classificacao_curricular_pendente",
+            idPessoa: m.idPessoa,
+            disciplinaId: d.disciplinaId,
+            motivo: c.motivo,
+          });
+          continue;
+        }
+        const pessoaId = await pessoa(m);
         const j = await tx.query<{ id: string }>(
           `INSERT INTO jornada (pessoa_id, nucleo_id, descricao, etapa, disciplina_emusys_id)
            VALUES ($1, $2, $3, $4, $5) RETURNING id`,
           [
             pessoaId,
-            alvo.nucleoId,
+            c.nucleoId,
             nomes[d.disciplinaId]?.trim() || `Disciplina ${d.disciplinaId}`,
-            alvo.etapa,
+            c.etapa,
             d.disciplinaId,
           ],
         );
         r.jornadasCriadas++;
+        await tx.query(
+          `INSERT INTO vigencia_curricular (jornada_id, tipo, nucleo_id, etapa, data_referencia,
+             decidido_por, decidido_em, inicio, aplicada_em)
+           VALUES ($1, 'classificacao_inicial', $2, $3, $4::date, $5, $4::date, $4::date, now())`,
+          [j.rows[0].id, c.nucleoId, c.etapa, dataReferencia, p.decididoPor],
+        );
+        for (const alerta of c.alertas) {
+          r.alertasClassificacao++;
+          await registrarDivergencia(tx, {
+            tipo: "classificacao_curricular_alerta",
+            idPessoa: m.idPessoa,
+            disciplinaId: d.disciplinaId,
+            jornadaId: j.rows[0].id,
+            alerta,
+          });
+        }
         if (!d.idProfessorIndicio) {
           r.jornadasSemProfessor++;
           continue;
@@ -391,20 +475,19 @@ export async function executarCarga(
   });
 }
 
+/** Modalidade vigente por disciplina e tipo. Mapeamentos antigos, de núcleo
+ * fixo por disciplina (anteriores ao adendo D-PD-25), não classificam. */
 async function mapeamentosVigentes(tx: Executor) {
   const m = await tx.query<{
     disciplina_id: string;
     tipo: string | null;
-    nucleo_id: string;
-    etapa: string | null;
+    modalidade: Modalidade;
   }>(
-    `SELECT disciplina_id, tipo, nucleo_id, etapa FROM mapeamento_disciplina
-      WHERE inicio <= current_date AND (fim IS NULL OR fim >= current_date)`,
+    `SELECT disciplina_id, tipo, modalidade FROM mapeamento_disciplina
+      WHERE modalidade IS NOT NULL
+        AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)`,
   );
   return new Map(
-    m.rows.map((x) => [
-      chaveDisciplina(x.disciplina_id, x.tipo),
-      { nucleoId: x.nucleo_id, etapa: x.etapa },
-    ]),
+    m.rows.map((x) => [chaveDisciplina(x.disciplina_id, x.tipo), x.modalidade]),
   );
 }

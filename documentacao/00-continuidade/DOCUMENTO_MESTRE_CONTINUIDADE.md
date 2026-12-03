@@ -61,7 +61,7 @@ Este documento é a porta de entrada para quem continuar o projeto. Ele indica o
   - CF-24.
 - **Núcleos e Coordenação:**
   - GOV-03;
-  - D-PD-25, com mapeamento institucional controlado para o Emusys;
+  - D-PD-25, com mapeamento institucional controlado para o Emusys (atualizada pelo adendo da Direção de 03/12/2026: classificação inicial por matrícula, pela etapa IM ou pela idade, e transição curricular decidida pela Coordenação; `01-auditoria-afi-01/v1.6/ADENDO_D-PD-25_CLASSIFICACAO_TRANSICAO_2026-12-03.md`);
   - CF-04, D3, P-R4, D7.
 - **Singular (definição final):**
   - Nível 1: Coordenação organiza; professor regular;
