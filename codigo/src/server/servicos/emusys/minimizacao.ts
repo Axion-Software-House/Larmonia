@@ -125,6 +125,7 @@ export function minimizarAula(
   return {
     idAluno: pessoaId,
     disciplinaId: id(b.curso_id),
+    disciplinaNome: texto(b.curso_nome),
     tipo: texto(b.tipo),
     data: texto(b.data_hora_inicio),
     cancelada: b.cancelada === true,

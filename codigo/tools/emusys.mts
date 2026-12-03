@@ -13,8 +13,12 @@
 //   situacao
 //   vincular       --chave K --decisor PROF --tipo pessoa|profissional --alvo ID --id-externo X [--pedido REF]
 //   mapear         --chave K --decisor PROF --disciplina D [--tipo T] --nucleo N [--etapa E] [--pedido REF]
+//   mapear-planilha --chave K --decisor PROF --arquivo CSV [--pedido REF]
+//                  (planilha do G-03 preenchida; uma operação por linha com
+//                  núcleo, chave K:<disciplina>:<tipo>)
 //   ligar-jornada  --chave K --decisor PROF --jornada ID --disciplina D [--pedido REF]
 //   reconciliar    [--aulas]
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { encerrarPool, poolAplicacao } from "../src/server/db/conexao.ts";
 import { ErroServico } from "../src/server/erros.ts";
@@ -28,6 +32,7 @@ import {
   vincular,
 } from "../src/server/servicos/emusys/configuracao.ts";
 import { executarReconciliacao } from "../src/server/servicos/emusys/sincronizacao.ts";
+import { lerPlanilhaPreenchida } from "../src/server/servicos/emusys/carga.ts";
 
 const texto = { type: "string" } as const;
 const { positionals, values: o } = parseArgs({
@@ -39,6 +44,7 @@ const { positionals, values: o } = parseArgs({
     tipo: texto,
     alvo: texto,
     "id-externo": texto,
+    arquivo: texto,
     disciplina: texto,
     nucleo: texto,
     etapa: texto,
@@ -73,6 +79,23 @@ async function executar(): Promise<unknown> {
         nucleoId: String(o.nucleo ?? ""),
         etapa: (o.etapa as string | undefined) ?? null,
       });
+    case "mapear-planilha": {
+      const linhas = lerPlanilhaPreenchida(readFileSync(String(o.arquivo ?? ""), "utf8"));
+      const base = pedido();
+      const feitos = [];
+      for (const l of linhas)
+        feitos.push({
+          disciplina: l.disciplinaId,
+          tipo: l.tipo,
+          nucleo: l.nucleoId,
+          ...(await mapearDisciplina(
+            poolAplicacao(),
+            { ...base, chaveOperacao: `${base.chaveOperacao}:${l.disciplinaId}:${l.tipo ?? ""}` },
+            l,
+          )),
+        });
+      return { mapeadas: feitos.length, linhas: feitos };
+    }
     case "ligar-jornada":
       return ligarJornadaDisciplina(poolAplicacao(), pedido(), {
         jornadaId: String(o.jornada ?? ""),

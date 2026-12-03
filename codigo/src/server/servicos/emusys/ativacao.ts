@@ -16,7 +16,9 @@
  * (nenhuma outra):
  * - `LARMONIA_EMUSYS_ESCOLA_ID` (opcional): recusa eventos de outra escola;
  * - `CRON_SECRET` (opcional): se configurado, a execução agendada o exige
- *   (a Vercel o envia como `Authorization: Bearer`).
+ *   (a Vercel o envia como `Authorization: Bearer`);
+ * - `LARMONIA_CARGA_SEGREDO` (lida só por `carga-http.ts`): libera a rota da
+ *   carga inicial (G-03). Sem ela, a rota responde 404.
  */
 import { erro } from "../../erros.ts";
 import {
