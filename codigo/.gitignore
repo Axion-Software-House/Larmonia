@@ -8,3 +8,4 @@ dist/nova/
 prototipo/dist/
 !.env.example
 src/server/db/prisma/
+.vercel

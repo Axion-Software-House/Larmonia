@@ -9,6 +9,8 @@
 //   node --env-file=.env --experimental-strip-types tools/lf01b.mts <ação> [opções]
 //
 // Ações:
+//   profissional         --chave K [--decisor PROF] --nome N [--pedido REF]
+//                        (sem Direção vigente: carga inicial, decisor opcional)
 //   criar                --chave K --decisor PROF --profissional PROF --nome N --email E --competencias direcao,coordenacao,professor [--pedido REF]
 //   situacao             --chave K --decisor PROF --conta ID --versao V --situacao ativa|bloqueada|encerrada [--pedido REF]
 //   competencia-atribuir --chave K --decisor PROF --conta ID --versao V --competencia C [--pedido REF]
@@ -29,6 +31,7 @@ import {
   redefinirSegundoFator,
   type ResultadoConta,
 } from "../src/server/servicos/contas.ts";
+import { registrarProfissional } from "../src/server/servicos/profissionais.ts";
 import type { Competencia } from "../src/server/identidade/competencias.ts";
 
 const { positionals, values: o } = parseArgs({
@@ -61,6 +64,12 @@ const versao = () => Number(o.versao);
 async function executar(): Promise<unknown> {
   const db = poolAplicacao();
   switch (acao) {
+    case "profissional":
+      return registrarProfissional(
+        db,
+        { chaveOperacao: o.chave ?? "", decididoPor: o.decisor, referencia: o.pedido },
+        { nome: o.nome ?? "" },
+      );
     case "criar":
       return criarConta(db, pedido(), {
         profissionalId: o.profissional ?? "",

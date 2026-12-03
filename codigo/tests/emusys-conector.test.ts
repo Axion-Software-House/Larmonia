@@ -130,6 +130,9 @@ const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
   "src/app/api/integracao/emusys/reconciliar/route.ts": [
     "@/server/servicos/emusys/execucao-http",
   ],
+  "src/app/api/integracao/emusys/carga/route.ts": [
+    "@/server/servicos/emusys/carga-http",
+  ],
   "src/app/api/integracao/divergencias/route.ts": [
     "@/server/servicos/emusys/divergencias",
   ],
