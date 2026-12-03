@@ -27,6 +27,8 @@ Fontes: `CT_CONTRATOS_FUNCIONAIS_V1.6.md` (INT-01), `INT_EMUSYS_ADENDO_TECNICO_V
 | `src/server/servicos/emusys/configuracao.ts` | Vínculos (EN-34), mapeamento disciplina → núcleo e etapa (EN-37) e ligação da Jornada à disciplina, decididos pela Direção |
 | `src/server/servicos/emusys/divergencias.ts` | Fachada das divergências para a C-10, com autorização (Direção: todas; Coordenação: as dos seus núcleos) |
 | `src/app/api/integracao/emusys/[tipo]/route.ts` | POST dos webhooks |
+| `src/server/servicos/emusys/carga.ts` e `carga-http.ts` | G-03: planilha do mapeamento e carga inicial controlada (ver "Carga inicial (G-03)") |
+| `src/app/api/integracao/emusys/carga/route.ts` | GET da planilha e POST da carga; exige `LARMONIA_CARGA_SEGREDO` |
 | `src/app/api/integracao/emusys/reconciliar/route.ts` | GET da execução agendada (Vercel Cron, `vercel.json`, diária às 09:00 UTC) |
 | `src/app/api/integracao/divergencias/route.ts` | GET das divergências (sessão com segundo fator) |
 | `prisma/migrations/20261202200000_int01_conector/` | Tabelas, restrições, histórico protegido e permissões (sem DELETE) |
@@ -44,6 +46,17 @@ O conector real (`criarConectorAutorizado`) e as rotas de webhook só funcionam 
 2. `LARMONIA_EMUSYS_TOKEN` no cofre do servidor, lida a cada chamada para permitir a rotação.
 
 Também são lidas, e só elas, ambas opcionais: `LARMONIA_EMUSYS_ESCOLA_ID` (recusa eventos de outra escola) e `CRON_SECRET` (se configurado, a execução agendada o exige; a Vercel o envia como `Authorization: Bearer`). Nenhum outro nome de variável é lido. Uma credencial colocada num `.env` de desenvolvimento com outro nome **não é usada**. Mesmo assim, ela não deve ficar ali (adendo, §5).
+
+## Carga inicial (G-03)
+
+Autorizada pela Direção em 02/12/2026 (informada pelo responsável pelo projeto), inclusive a carga de todos os alunos ativos a partir do Emusys. Procedimento:
+
+1. **Profissionais sem Emusys e primeira conta de Direção** (`tools/lf01b.mts`): `profissional --chave K --nome N` (sem Direção vigente, é carga inicial e o decisor é opcional) e depois `criar ... --competencias direcao`, com outro profissional como decisor.
+2. **Planilha:** `GET /nova/api/integracao/emusys/carga/` com `Authorization: Bearer <LARMONIA_CARGA_SEGREDO>`. Devolve um CSV (`;`) com uma linha por disciplina e tipo das matrículas ativas: id, tipo, nome (`curso_nome` das aulas dos últimos 120 dias), quantidade de matrículas e professores. Sem dados de alunos.
+3. **Mapeamento:** a Direção preenche `nucleo` com o id do núcleo (`kids`, `base-musical` ou `formacao-musical-7`) e, se houver, `etapa`. Linha sem núcleo fica sem mapeamento. O núcleo nunca é deduzido do nome ou da idade. Aplicação: `tools/emusys.mts mapear-planilha --chave K --decisor PROF --arquivo planilha.csv`.
+4. **Carga:** `POST` na mesma rota com `{ "chave": K, "decisor": PROF, "planilha": "<CSV>" }`. Para cada matrícula ativa com mapeamento vigente, cria o que falta: Profissional do professor da disciplina, Pessoa do aluno (só o nome), vínculos, Jornada no núcleo e etapa mapeados e o período de titularidade proposto pelo professor da disciplina no contrato vigente. A auditoria registra a origem "carga inicial conferida", só com contagens. Rodar de novo só cria o que falta e não muda titularidade registrada.
+
+Divergências depois da carga vão para a C-10, sem troca automática.
 
 ## Formato real da API (documentação 1.8.3, 02/12/2026)
 

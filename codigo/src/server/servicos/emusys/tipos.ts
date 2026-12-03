@@ -78,6 +78,9 @@ export interface AulaMinimizada {
   idAluno: IdPessoaEmusys;
   /** `curso_id` nas aulas refere-se à disciplina (resposta oficial, item 2). */
   disciplinaId: string | null;
+  /** `curso_nome` nas aulas: nome da disciplina (usado só na planilha do
+   * mapeamento, G-03; nunca classifica núcleo). */
+  disciplinaNome: string | null;
   tipo: string | null;
   /** `data_hora_inicio`. */
   data: string | null;
