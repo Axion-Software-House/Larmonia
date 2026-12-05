@@ -118,3 +118,19 @@ export const jornadaPorRef = async (db: BancoTeste, ref: string) =>
       [ref],
     )
   ).rows[0];
+
+/**
+ * Agenda fictícia: uma aula por dia, no período, para cada Jornada (ESC-36
+ * exige vigência com aulas previstas).
+ */
+export const aulasDiarias = async (db: BancoTeste, jornadas: string[], de: string, ate: string) =>
+  db.admin.query(
+    `WITH o AS (
+       INSERT INTO ocorrencia_aula (origem, data, hora_inicio, tipo, descricao)
+       SELECT 'portal', d::date, '10:00', 'individual', 'Aula fictícia · ' || j
+         FROM unnest($1::uuid[]) j, generate_series($2::date, $3::date, interval '1 day') d
+       RETURNING id, descricao)
+     INSERT INTO ocorrencia_participante (ocorrencia_id, jornada_id)
+     SELECT id, split_part(descricao, ' · ', 2)::uuid FROM o`,
+    [jornadas, de, ate],
+  );

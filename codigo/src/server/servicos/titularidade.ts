@@ -9,10 +9,13 @@
  * - período anterior encerrado e nunca sobrescrito (histórico protegido);
  * - auditoria referencial, sem conteúdo, com data e hora do servidor.
  *
- * Fora da F1.2 e registrado: o ator vem da sessão autenticada (F1.3); a
- * permissão por competência e núcleo é da política central (F1.4); a regra
- * "vigência com aulas previstas" depende da agenda persistida. A tela C-14
- * ainda usa o caminho do protótipo; nada muda nela nesta fase.
+ * O ator vem da sessão autenticada (F1.3) e a permissão por competência e
+ * núcleo, da política central (F1.4). A vigência precisa ter aulas previstas
+ * da Jornada na agenda persistida (EN-10), não canceladas: na substituição,
+ * entre o início e o fim; na troca definitiva, a partir do início. A rota é
+ * `POST /nova/api/coordenacao/jornadas/{id}/transicao/` (C-14). No Nível 3 do
+ * Singular, a troca efetiva é este ato (CT-10): o registro do nível na C-11
+ * não troca o titular.
  */
 import type pg from "pg";
 import { autorizarEscritaJornada } from "../autorizacao/politica.ts";
@@ -213,4 +216,13 @@ async function validar(tx: Executor, p: PedidoTransicao) {
         "Há troca definitiva posterior a esta data. Uma nova troca não reescreve a linha do tempo.",
       );
   }
+  const aulas = await tx.query(
+    `SELECT 1 FROM ocorrencia_aula o JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
+      WHERE op.jornada_id = $1 AND NOT o.cancelada
+        AND o.data >= $2::date AND ($3::date IS NULL OR o.data <= $3::date)
+      LIMIT 1`,
+    [p.jornadaId, p.inicio, def ? null : p.fim],
+  );
+  if (!aulas.rowCount)
+    throw erro("E-VAL", "Informe vigência válida com aulas previstas.");
 }
