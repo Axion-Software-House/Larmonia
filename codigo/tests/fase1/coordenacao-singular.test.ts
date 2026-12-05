@@ -3,7 +3,8 @@
 // natureza "Atendimento Singular" na P-04 (CT-09). Dados fictícios.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
+import { aulasDiarias, criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
+import { registrarTransicaoAutorizada, TROCA_DEFINITIVA } from "../../src/server/servicos/titularidade.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
 import { lerPedido } from "../../src/server/servicos/professor/apoio.ts";
 import { registrarAula } from "../../src/server/servicos/professor/registro-aula.ts";
@@ -278,4 +279,63 @@ test("C-11 · lista por núcleo, leitura C1 da Direção registrada e auditoria 
   ).rows;
   assert.equal(aud.length, 6);
   assert.ok(aud.every((x) => x.categoria === "C1" && !x.r.includes("fictíci")));
+});
+
+test("CT-10 e CT-09 · Nível 3: o nível não troca o titular; depois da troca na C-14, o novo titular registra", async () => {
+  const j2 = (
+    await db.app.query<{ id: string; versao: number }>(
+      `SELECT j.id, j.versao FROM jornada j JOIN periodo_titularidade pt ON pt.jornada_id = j.id
+        WHERE j.nucleo_id = $1 AND j.id <> $2 AND pt.profissional_id = $3 AND pt.tipo = 'titular'
+        ORDER BY j.id LIMIT 1`,
+      [J.nucleo_id, J.id, P.titular],
+    )
+  ).rows[0];
+  const hojeTxt = (await db.app.query<{ d: string }>(`SELECT current_date::text AS d`)).rows[0].d;
+  await aulasDiarias(db, [j2.id], hojeTxt, hojeTxt);
+  const oc = (
+    await db.app.query<{ id: string }>(
+      `SELECT o.id FROM ocorrencia_aula o JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
+        WHERE op.jornada_id = $1 AND o.data = current_date`,
+      [j2.id],
+    )
+  ).rows[0].id;
+  await registrarDecisaoSingular(
+    db.app,
+    coord(),
+    ativar({ jornadaId: j2.id, nivel: NIVEIS_SUPORTE[2], especialista: "Especialista N3 Fictício" }),
+    HOMOLOGADO,
+  );
+  const especialista = (
+    await db.app.query<{ id: string }>(`INSERT INTO profissional (nome_exibicao) VALUES ('Especialista N3 Fictício') RETURNING id`)
+  ).rows[0].id;
+  const aula = (s: SessaoPortal) =>
+    registrarAula(db.app, s, {
+      ocorrenciaId: oc,
+      versaoEsperada: 0,
+      chaveOperacao: chave(),
+      realizada: true,
+      foco: "Foco",
+      trabalho: "Trabalho",
+      participacoes: [{ jornadaId: j2.id, presenca: "presente" }],
+    });
+  await assert.rejects(aula(sessao(especialista, ["professor"])), { codigo: "E-PERM" }, "antes da troca na C-14");
+  await registrarTransicaoAutorizada(db.app, coord(), {
+    jornadaId: j2.id,
+    versaoEsperada: j2.versao,
+    chaveOperacao: chave(),
+    tipo: TROCA_DEFINITIVA,
+    profissionalId: especialista,
+    inicio: hojeTxt,
+  });
+  await assert.rejects(aula(professor()), { codigo: "E-PERM" }, "titular anterior não registra mais");
+  await aula(sessao(especialista, ["professor"]));
+  const reg = (
+    await db.admin.query(
+      `SELECT a.autor_id, p.natureza, p.nivel_suporte FROM registro_aula a
+         JOIN registro_aula_versao v ON v.registro_id = a.id JOIN registro_aula_participacao p ON p.versao_id = v.id
+        WHERE a.ocorrencia_id = $1`,
+      [oc],
+    )
+  ).rows[0];
+  assert.deepEqual(reg, { autor_id: especialista, natureza: "atendimento_singular", nivel_suporte: 3 });
 });
