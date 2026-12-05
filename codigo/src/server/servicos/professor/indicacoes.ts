@@ -167,6 +167,8 @@ export interface LinhaIndicacao {
   observacaoPresenca: string | null;
   versao: number;
   decisoes: number;
+  /** Recital: apresentação realizada na mesma edição, com a Jornada (C-12). */
+  recitalRealizado: boolean;
 }
 
 export const CONSULTA_INDICACAO = `
@@ -176,7 +178,10 @@ export const CONSULTA_INDICACAO = `
          i.decisao, i.disponibilidade, i.motivo_espera AS "motivoEspera", i.familia, i.condicoes, i.participacao,
          i.devolutiva, i.plano_acompanhamento AS "planoAcompanhamento", i.oferta_id AS "ofertaId",
          o.titulo AS "ofertaTitulo", i.presenca, i.observacao_presenca AS "observacaoPresenca", i.versao,
-         (SELECT count(*)::int FROM indicacao_historico h WHERE h.indicacao_id = i.id AND h.acao = 'Decisão') AS decisoes
+         (SELECT count(*)::int FROM indicacao_historico h WHERE h.indicacao_id = i.id AND h.acao = 'Decisão') AS decisoes,
+         EXISTS (SELECT 1 FROM apresentacao_recital ar
+                  WHERE ar.edicao_id = i.edicao_id AND i.jornada_id = ANY(ar.participantes)
+                    AND ar.preparacao = 'Realizada') AS "recitalRealizado"
     FROM indicacao_experiencia i
     JOIN jornada j ON j.id = i.jornada_id
     JOIN pessoa pe ON pe.id = j.pessoa_id
@@ -186,12 +191,16 @@ export const CONSULTA_INDICACAO = `
 
 /**
  * Situação exibida (mesma regra de `domain/experiences.ts`,
- * `experienceStatus`). A realização do Recital vem das apresentações
- * (C-12, incremento seguinte); aqui, a presença registrada na oferta.
+ * `experienceStatus`): realização pela presença na oferta (C-13) ou pela
+ * apresentação realizada na mesma edição do Recital (C-12).
  */
-export function situacaoIndicacao(i: Pick<LinhaIndicacao, "participacao" | "presenca" | "decisao" | "disponibilidade" | "decisoes">) {
+export function situacaoIndicacao(
+  i: Pick<LinhaIndicacao, "participacao" | "presenca" | "decisao" | "disponibilidade" | "decisoes"> & {
+    recitalRealizado?: boolean;
+  },
+) {
   if (i.participacao === "Cancelada") return "Cancelada";
-  if (i.presenca) return "Realizada";
+  if (i.presenca || i.recitalRealizado) return "Realizada";
   if (i.participacao === "Confirmada") return "Confirmada";
   if (i.decisao === "Favorável") return i.disponibilidade === "Aguardando vaga" ? "Aguardando vaga" : "Aprovada";
   if (i.decisao === "Continuar em preparação") return "Não indicada neste momento";

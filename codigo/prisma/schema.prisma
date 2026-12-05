@@ -66,6 +66,9 @@ model Profissional {
   indicacoes            IndicacaoExperiencia[] @relation("IndicacaoAutor")
   historicoIndicacoes   IndicacaoHistorico[]  @relation("IndicacaoHistoricoAutor")
   justificativasIndicacao IndicacaoJustificativaInterna[] @relation("IndicacaoJustificativaAutor")
+  apresentacoesCriadas  ApresentacaoRecital[] @relation("ApresentacaoCriador")
+  versoesApresentacao   ApresentacaoRecitalVersao[] @relation("ApresentacaoVersaoAutor")
+  realizacoesRegistradas ApresentacaoRealizacao[] @relation("RealizacaoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -120,6 +123,7 @@ model Jornada {
   orientacoes         OrientacaoGeral[]
   singular            SingularVersao[]
   indicacoes          IndicacaoExperiencia[]
+  presencasRecital    ApresentacaoRealizacaoParticipante[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
 
@@ -1099,6 +1103,7 @@ model RecitalEdicao {
   criador      Profissional             @relation("EdicaoCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
   historico    RecitalEdicaoHistorico[]
   indicacoes   IndicacaoExperiencia[]
+  apresentacoes ApresentacaoRecital[]
 
   @@map("recital_edicao")
 }
@@ -1191,4 +1196,74 @@ model IndicacaoJustificativaInterna {
 
   @@unique([indicacaoId, versao], map: "indicacao_justificativa_interna_key")
   @@map("indicacao_justificativa_interna")
+}
+
+/// EN-26 · Apresentação do Recital (ESC-16), sempre com edição (CT-11).
+model ApresentacaoRecital {
+  id               String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  edicaoId         String                      @map("edicao_id") @db.Uuid
+  musica           String
+  autoria          String
+  arranjo          String?
+  duracao          Int
+  formacao         String
+  dataApresentacao DateTime?                   @map("data_apresentacao") @db.Date
+  preparacao       String
+  acompanhamento   String?
+  cuidados         String?
+  participantes    String[]                    @db.Uuid
+  funcoes          Json                        @default("{}")
+  criadaPor        String                      @map("criada_por") @db.Uuid
+  versao           Int                         @default(1)
+  criadaEm         DateTime                    @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm     DateTime                    @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  edicao           RecitalEdicao               @relation(fields: [edicaoId], references: [id], onDelete: Restrict)
+  criador          Profissional                @relation("ApresentacaoCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  versoes          ApresentacaoRecitalVersao[]
+  realizacao       ApresentacaoRealizacao?
+
+  @@index([edicaoId])
+  @@map("apresentacao_recital")
+}
+
+model ApresentacaoRecitalVersao {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  apresentacaoId String              @map("apresentacao_id") @db.Uuid
+  versao         Int
+  dados          Json
+  motivo         String?
+  origem         String
+  autorId        String              @map("autor_id") @db.Uuid
+  registradoEm   DateTime            @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  apresentacao   ApresentacaoRecital @relation(fields: [apresentacaoId], references: [id], onDelete: Restrict)
+  autor          Profissional        @relation("ApresentacaoVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([apresentacaoId, versao], map: "apresentacao_recital_versao_key")
+  @@map("apresentacao_recital_versao")
+}
+
+/// ESC-17 · Realização (uma por apresentação).
+model ApresentacaoRealizacao {
+  apresentacaoId String                               @id @map("apresentacao_id") @db.Uuid
+  texto          String
+  autorId        String                               @map("autor_id") @db.Uuid
+  data           DateTime                             @default(dbgenerated("CURRENT_DATE")) @db.Date
+  registradoEm   DateTime                             @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  apresentacao   ApresentacaoRecital                  @relation(fields: [apresentacaoId], references: [id], onDelete: Restrict)
+  autor          Profissional                         @relation("RealizacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  participantes  ApresentacaoRealizacaoParticipante[]
+
+  @@map("apresentacao_realizacao")
+}
+
+model ApresentacaoRealizacaoParticipante {
+  apresentacaoId String                 @map("apresentacao_id") @db.Uuid
+  jornadaId      String                 @map("jornada_id") @db.Uuid
+  presenca       String
+  observacao     String?
+  realizacao     ApresentacaoRealizacao @relation(fields: [apresentacaoId], references: [apresentacaoId], onDelete: Restrict)
+  jornada        Jornada                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+
+  @@id([apresentacaoId, jornadaId])
+  @@map("apresentacao_realizacao_participante")
 }
