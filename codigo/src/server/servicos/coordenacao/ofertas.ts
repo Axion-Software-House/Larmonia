@@ -21,9 +21,10 @@
  * coordenadores dos núcleos convidados, com atribuição vigente; e a Direção.
  * Quem pode ver a proposta: os mesmos (CT-02, item 7).
  *
- * Indicações de alunos (ESC-14, ESC-30) e presença (ESC-33) vêm no
- * incremento seguinte; até lá não há confirmações de alunos a conferir nas
- * vagas, na conclusão nem no cancelamento.
+ * Com as indicações de alunos (ESC-30) e a presença (ESC-33): as vagas não
+ * ficam abaixo das confirmações; "Realizada" exige a presença de todos os
+ * confirmados; cancelar a oferta cancela as participações dos alunos, com a
+ * síntese como devolutiva e o registro no histórico de cada indicação.
  */
 import type pg from "pg";
 import { garantirSessaoApta, temCompetencia } from "../../autorizacao/politica.ts";
@@ -510,7 +511,15 @@ export async function alterarOferta(
       const chaves = datasDepois.map((d) => d.data + " " + d.hora);
       if (new Set(chaves).size !== chaves.length) throw erro("E-VAL", "Há data e horário repetidos.");
       const dataRef = await hoje(tx);
-      if (p.situacao === "Realizada" && datasDepois.some((d) => d.data > dataRef))
+      const confirmados = (
+        await tx.query<{ n: number; sem: number }>(
+          `SELECT count(*)::int AS n, count(*) FILTER (WHERE presenca IS NULL)::int AS sem
+             FROM indicacao_experiencia WHERE oferta_id = $1 AND participacao = 'Confirmada'`,
+          [o.id],
+        )
+      ).rows[0];
+      if (vagas < confirmados.n) throw erro("E-VAL", "As vagas não podem ser inferiores às confirmações.");
+      if (p.situacao === "Realizada" && (datasDepois.some((d) => d.data > dataRef) || confirmados.sem > 0))
         throw erro("E-VAL", "Confira a data e registre a presença de todos antes de concluir.");
       for (const d of ajustes)
         if (d.id)
@@ -521,6 +530,28 @@ export async function alterarOferta(
             d.data,
             d.hora,
           ]);
+      if (p.situacao === "Cancelada" && o.situacao !== "Cancelada") {
+        // As participações dos alunos acompanham o cancelamento da oferta.
+        const afetadas = (
+          await tx.query<{ id: string; versao: number; participacao: string }>(
+            `SELECT id, versao, participacao FROM indicacao_experiencia
+              WHERE oferta_id = $1 AND participacao <> 'Cancelada' ORDER BY id FOR UPDATE`,
+            [o.id],
+          )
+        ).rows;
+        for (const i of afetadas) {
+          await tx.query(
+            `UPDATE indicacao_experiencia SET participacao = 'Cancelada', devolutiva = $2, versao = versao + 1,
+                    atualizada_em = now() WHERE id = $1`,
+            [i.id, sintese],
+          );
+          await tx.query(
+            `INSERT INTO indicacao_historico (indicacao_id, versao, acao, alteracoes, texto, origem, autor_id)
+             VALUES ($1, $2, 'Cancelamento da oferta', $3, $4, $5, $6)`,
+            [i.id, i.versao + 1, [`Participação: ${i.participacao} → Cancelada`], sintese, origem, ator],
+          );
+        }
+      }
       const versao = await novaVersao(tx, o, { situacao: p.situacao, vagas, grupo });
       await registrarHistorico(tx, {
         ofertaId: o.id,
