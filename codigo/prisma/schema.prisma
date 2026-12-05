@@ -42,6 +42,8 @@ model Profissional {
   vigenciasDecididas    VigenciaCurricular[]  @relation("VigenciaDecisor")
   momentosRegistrados   MomentoAtual[]        @relation("MomentoAutor")
   eventosRegistrados    EventoAtividade[]     @relation("EventoAutor")
+  registrosAula         RegistroAula[]        @relation("RegistroAulaAutor")
+  planosAula            PlanoAula[]           @relation("PlanoAulaAutor")
   impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
   impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
   designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
@@ -86,6 +88,8 @@ model Jornada {
   vigencias           VigenciaCurricular[]
   momentos            MomentoAtual[]
   eventos             EventoAtividadeJornada[]
+  ocorrencias         OcorrenciaParticipante[]
+  participacoes       RegistroAulaParticipacao[]
 
   @@index([nucleoId])
   @@map("jornada")
@@ -406,6 +410,8 @@ model VinculoIntegracao {
   /// ativo | sem_correspondente
   situacao       String           @default("ativo")
   criadoEm       DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  /// Agenda (EN-10): última leitura das aulas desta pessoa no Emusys.
+  agendaLidaEm   DateTime?        @map("agenda_lida_em") @db.Timestamptz(3)
   atualizadoEm   DateTime         @default(now()) @map("atualizado_em") @db.Timestamptz(3)
   pessoa         Pessoa?          @relation(fields: [pessoaId], references: [id], onDelete: Restrict)
   profissional   Profissional?    @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
@@ -578,4 +584,110 @@ model EventoAtividadeJornada {
   @@id([eventoId, jornadaId])
   @@index([jornadaId])
   @@map("evento_atividade_jornada")
+}
+
+/// EN-10 · Ocorrência de aula (agenda). Do Emusys (minimizada) ou do Portal.
+/// O professor da aula no Emusys é só indício. Nunca é apagada.
+model OcorrenciaAula {
+  id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// emusys | portal
+  origem             String
+  idExterno          String?                  @map("id_externo")
+  data               DateTime                 @db.Date
+  horaInicio         DateTime                 @map("hora_inicio") @db.Time(0)
+  horaFim            DateTime?                @map("hora_fim") @db.Time(0)
+  /// individual | dupla | turma | ensaio
+  tipo               String
+  descricao          String
+  cancelada          Boolean                  @default(false)
+  idProfessorIndicio String?                  @map("id_professor_indicio")
+  criadaEm           DateTime                 @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm       DateTime                 @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  participantes      OcorrenciaParticipante[]
+  registro           RegistroAula?
+  planos             PlanoAula[]
+
+  @@index([data])
+  @@map("ocorrencia_aula")
+}
+
+model OcorrenciaParticipante {
+  ocorrenciaId String         @map("ocorrencia_id") @db.Uuid
+  jornadaId    String         @map("jornada_id") @db.Uuid
+  ocorrencia   OcorrenciaAula @relation(fields: [ocorrenciaId], references: [id], onDelete: Restrict)
+  jornada      Jornada        @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+
+  @@id([ocorrenciaId, jornadaId])
+  @@index([jornadaId])
+  @@map("ocorrencia_participante")
+}
+
+/// EN-11 · Registro de aula (ESC-01, ESC-02): um por ocorrência; versões em
+/// `RegistroAulaVersao`. Só o autor edita.
+model RegistroAula {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ocorrenciaId String               @unique @map("ocorrencia_id") @db.Uuid
+  autorId      String               @map("autor_id") @db.Uuid
+  substituicao Boolean
+  versao       Int                  @default(1)
+  criadoEm     DateTime             @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime             @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  ocorrencia   OcorrenciaAula       @relation(fields: [ocorrenciaId], references: [id], onDelete: Restrict)
+  autor        Profissional         @relation("RegistroAulaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  versoes      RegistroAulaVersao[]
+
+  @@map("registro_aula")
+}
+
+model RegistroAulaVersao {
+  id                 String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  registroId         String                     @map("registro_id") @db.Uuid
+  versao             Int
+  foco               String
+  trabalho           String
+  apoios             String                     @default("")
+  retomar            String                     @default("")
+  motivoCorrecao     String?                    @map("motivo_correcao")
+  retratoOrientacoes Json                       @default("[]") @map("retrato_orientacoes")
+  dataReferencia     DateTime                   @map("data_referencia") @db.Date
+  registradoEm       DateTime                   @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  registro           RegistroAula               @relation(fields: [registroId], references: [id], onDelete: Restrict)
+  participacoes      RegistroAulaParticipacao[]
+
+  @@unique([registroId, versao], map: "registro_aula_versao_key")
+  @@map("registro_aula_versao")
+}
+
+model RegistroAulaParticipacao {
+  versaoId     String             @map("versao_id") @db.Uuid
+  jornadaId    String             @map("jornada_id") @db.Uuid
+  /// presente | ausente
+  presenca     String
+  observacao   String             @default("")
+  /// aula | atendimento_singular
+  natureza     String             @default("aula")
+  nivelSuporte Int?               @map("nivel_suporte")
+  versao       RegistroAulaVersao @relation(fields: [versaoId], references: [id], onDelete: Restrict)
+  jornada      Jornada            @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+
+  @@id([versaoId, jornadaId])
+  @@map("registro_aula_participacao")
+}
+
+/// EN-24 · Planejamento privado (ESC-09, categoria E): só o autor lê e grava.
+model PlanoAula {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ocorrenciaId String         @map("ocorrencia_id") @db.Uuid
+  autorId      String         @map("autor_id") @db.Uuid
+  versao       Int
+  objetivo     String
+  atividades   String
+  repertorio   String         @default("")
+  observacoes  String         @default("")
+  registradoEm DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  ocorrencia   OcorrenciaAula @relation(fields: [ocorrenciaId], references: [id], onDelete: Restrict)
+  autor        Profissional   @relation("PlanoAulaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([ocorrenciaId, versao], map: "plano_aula_versao_key")
+  @@map("plano_aula")
 }

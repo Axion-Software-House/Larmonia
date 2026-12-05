@@ -120,3 +120,74 @@ export function dataValida(v: unknown, mensagem: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || normalizarData(t) !== t) throw erro("E-VAL", mensagem);
   return t;
 }
+
+/**
+ * Quem dá a aula da Jornada na data: o substituto, se houver substituição
+ * vigente nessa data; senão, o titular vigente nessa data. `null` sem nenhum.
+ */
+export async function responsavelNaData(
+  db: Executor,
+  jornadaId: string,
+  data: string,
+): Promise<{ profissionalId: string; tipo: "titular" | "substituicao" } | null> {
+  const r = await db.query<{ profissionalId: string; tipo: "titular" | "substituicao" }>(
+    `SELECT profissional_id AS "profissionalId", tipo FROM periodo_titularidade
+      WHERE jornada_id = $1 AND tipo IN ('titular', 'substituicao')
+        AND inicio <= $2::date AND (fim IS NULL OR fim >= $2::date)
+      ORDER BY tipo = 'substituicao' DESC, inicio DESC
+      LIMIT 1`,
+    [jornadaId, data],
+  );
+  return r.rows[0] ?? null;
+}
+
+export interface OcorrenciaLida {
+  id: string;
+  data: string;
+  horaInicio: string;
+  horaFim: string | null;
+  tipo: string;
+  descricao: string;
+  cancelada: boolean;
+  participantes: { jornadaId: string; pessoaNome: string; descricao: string }[];
+}
+
+export async function lerOcorrencia(db: Executor, id: string): Promise<OcorrenciaLida | null> {
+  const o = (
+    await db.query<Omit<OcorrenciaLida, "participantes">>(
+      `SELECT id, data::text AS data, to_char(hora_inicio, 'HH24:MI') AS "horaInicio",
+              to_char(hora_fim, 'HH24:MI') AS "horaFim", tipo, descricao, cancelada
+         FROM ocorrencia_aula WHERE id = $1`,
+      [id],
+    )
+  ).rows[0];
+  if (!o) return null;
+  const p = await db.query<{ jornadaId: string; pessoaNome: string; descricao: string }>(
+    `SELECT op.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.descricao
+       FROM ocorrencia_participante op
+       JOIN jornada j ON j.id = op.jornada_id JOIN pessoa pe ON pe.id = j.pessoa_id
+      WHERE op.ocorrencia_id = $1 ORDER BY pe.nome, j.id`,
+    [id],
+  );
+  return { ...o, participantes: p.rows };
+}
+
+/**
+ * Papel de quem consulta na ocorrência: responsável na data por todas as
+ * Jornadas participantes (titular ou substituto). `null` quando não é.
+ */
+export async function papelNaOcorrencia(
+  db: Executor,
+  profissionalId: string,
+  o: OcorrenciaLida,
+): Promise<"titular" | "substituicao" | null> {
+  if (!o.participantes.length) return null;
+  let papel: "titular" | "substituicao" | null = null;
+  for (const p of o.participantes) {
+    const r = await responsavelNaData(db, p.jornadaId, o.data);
+    if (!r || r.profissionalId !== profissionalId) return null;
+    if (papel && papel !== r.tipo) return null;
+    papel = r.tipo;
+  }
+  return papel;
+}

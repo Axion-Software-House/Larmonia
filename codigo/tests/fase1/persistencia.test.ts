@@ -32,6 +32,7 @@ test("Migrações aplicam do zero, registram como o Prisma e não reaplicam", as
       "20261202210000_int01_formato_real",
     "20261203120000_d_pd_25_classificacao",
     "20261205120000_professor_momento_linha_tempo",
+    "20261205130000_professor_agenda_registro",
     ],
   );
   for (const x of r.rows) {

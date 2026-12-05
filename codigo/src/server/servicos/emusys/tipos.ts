@@ -81,6 +81,10 @@ export interface ProfessorMinimizado {
 /** Ocorrência de aula (EN-10). O professor da aula não define titularidade. */
 export interface AulaMinimizada {
   idAluno: IdPessoaEmusys;
+  /** `id` da aula no Emusys (chave da ocorrência na agenda); `null` sem id. */
+  idAula: string | null;
+  /** `data_hora_fim`, quando informado. */
+  dataFim: string | null;
   /** `curso_id` nas aulas refere-se à disciplina (resposta oficial, item 2). */
   disciplinaId: string | null;
   /** `curso_nome` nas aulas: nome da disciplina (usado só na planilha do

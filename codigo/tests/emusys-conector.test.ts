@@ -257,6 +257,7 @@ test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionai
   assert.equal(aula.idProfessorDaAula, "302");
   assert.deepEqual(aula.idsProfessoresAdicionais, ["303"]);
   assert.equal(aula.disciplinaId, "12");
+  assert.equal(aula.idAula, "5", "id da aula para a agenda (EN-10)");
 });
 
 test("INT-01 · instrumentos: lista da escola (envelope { instrumentos })", async () => {
