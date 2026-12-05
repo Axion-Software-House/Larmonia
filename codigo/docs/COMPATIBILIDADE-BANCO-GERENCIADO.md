@@ -19,6 +19,8 @@ Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.**
 | Migrações | As 4 aplicadas por `prisma migrate deploy`, depois de um ensaio com todas numa transação desfeita |
 | Conferência | 22 tabelas, todas com `larmonia_migracao` como dono; `registrar_auditoria` com `larmonia_auditoria` como dono; papéis da API sem acesso a tabelas, esquema ou função de auditoria; `larmonia_app` conecta pelo pooler de transação e não apaga `pessoa` nem insere direto em `auditoria` |
 
+**Atualização em 05/12/2026 (autorizada pelo responsável pelo projeto):** aplicadas por `prisma migrate deploy` as 7 migrações pendentes (`20261203120000_d_pd_25_classificacao` a `20261207120000_coordenacao_singular`), depois de um ensaio só das pendentes numa transação desfeita e da conferência das somas das 6 já aplicadas. Conferência depois da aplicação (`banco-gerenciado.mjs conferir`): 13 migrações concluídas, 48 tabelas com `larmonia_migracao` como dono, `registrar_auditoria` com `larmonia_auditoria`, e os papéis da API sem acesso a tabelas, esquema ou função de auditoria. Nenhum dado foi carregado; havia só as 16 matrículas minimizadas do conector.
+
 **RLS:** não foi ligado. Com o esquema fechado para a API, as tabelas não são alcançáveis por ela. Ligar RLS sem políticas bloquearia o `larmonia_app`, e criar políticas exigiria nova migração autorizada. O aviso "RLS disabled" do painel é esperado.
 
 **Pendências:**
