@@ -21,7 +21,7 @@
  *   confirmação de recebimento.
  */
 import type pg from "pg";
-import type { LogEntry, PortalState, Support } from "../../../domain/models.ts";
+import type { Support } from "../../../domain/models.ts";
 import {
   actor,
   awaitingReply,
@@ -34,6 +34,12 @@ import { garantirSessaoApta, temCompetencia } from "../../autorizacao/politica.t
 import { transacao, type Executor } from "../../db/conexao.ts";
 import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
+import {
+  carregarPedido as carregar,
+  estadoDominio as estado,
+  gravarConducao,
+  gravarEntradasNovas,
+} from "../apoio/pedido-db.ts";
 import { comChaveOperacao, registrarEvento } from "./comum.ts";
 
 const NEGADO = "Acesso não autorizado.";
@@ -49,105 +55,6 @@ async function professorVigente(db: Executor, sessao: SessaoPortal, jornadaId: s
   );
   return (r.rowCount ?? 0) > 0;
 }
-
-// ---------------------------------------------------------------------------
-// Pedido do banco ↔ formato do domínio
-// ---------------------------------------------------------------------------
-
-interface LinhaPedido {
-  id: string;
-  jornada_id: string;
-  assunto: string;
-  contexto: string;
-  estrategias: string[];
-  prioridade_professor: string;
-  prioridade_coordenacao: string | null;
-  situacao: string;
-  proximo_ator: string;
-  responsavel: string | null;
-  prazo: string | null;
-  versao: number;
-}
-
-async function carregar(db: Executor, pedidoId: string, bloquear = false): Promise<
-  { linha: LinhaPedido; pedido: Support } | null
-> {
-  const p = (
-    await db.query<LinhaPedido>(
-      `SELECT id, jornada_id, assunto, contexto, estrategias, prioridade_professor,
-              prioridade_coordenacao, situacao, proximo_ator, responsavel, prazo::text AS prazo, versao
-         FROM pedido_apoio WHERE id = $1 ${bloquear ? "FOR UPDATE" : ""}`,
-      [pedidoId],
-    )
-  ).rows[0];
-  if (!p) return null;
-  const e = await db.query<{
-    id: string;
-    tipo: string;
-    texto: string;
-    autor: string;
-    interna: boolean;
-    origem: "direcao" | "coordenacao" | null;
-    decisao: string | null;
-    espera_resposta: boolean | null;
-    responder_a: string | null;
-    em_resposta_a: string | null;
-    resultado: string | null;
-    tipo_retorno: string | null;
-    motivo: string | null;
-    pertinencia: unknown;
-    at: string;
-  }>(
-    `SELECT e.id, e.tipo, e.texto, pr.nome_exibicao AS autor, e.interna, e.origem, e.decisao,
-            e.espera_resposta, e.responder_a, e.em_resposta_a, e.resultado, e.tipo_retorno,
-            e.motivo, e.pertinencia,
-            to_char(e.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at
-       FROM pedido_apoio_entrada e JOIN profissional pr ON pr.id = e.autor_id
-      WHERE e.pedido_id = $1 ORDER BY e.ordem`,
-    [pedidoId],
-  );
-  const log: LogEntry[] = e.rows.map((x) => ({
-    id: x.id,
-    text: x.texto,
-    at: x.at,
-    author: x.autor,
-    kind: x.tipo,
-    ...(x.interna ? { internal: true } : {}),
-    ...(x.origem ? { origin: x.origem } : {}),
-    ...(x.decisao ? { decision: x.decisao } : {}),
-    ...(x.espera_resposta !== null ? { expectsReply: x.espera_resposta } : {}),
-    ...(x.responder_a ? { replyTo: x.responder_a as "coordenacao" } : {}),
-    ...(x.em_resposta_a ? { inReplyTo: x.em_resposta_a } : {}),
-    ...(x.resultado ? { outcome: x.resultado } : {}),
-    ...(x.tipo_retorno ? { returnKind: "atualizacao" as const } : {}),
-    ...(x.motivo ? { reason: x.motivo } : {}),
-    ...(x.pertinencia ? { pertinence: x.pertinencia as LogEntry["pertinence"] } : {}),
-  }));
-  return {
-    linha: p,
-    pedido: {
-      id: p.id,
-      person: p.jornada_id,
-      members: [p.jornada_id],
-      kind: p.assunto,
-      scope: "Este aluno",
-      context: p.contexto,
-      strategies: p.estrategias,
-      priority: p.prioridade_professor,
-      teacherPriority: p.prioridade_professor,
-      ...(p.prioridade_coordenacao ? { coordPriority: p.prioridade_coordenacao } : {}),
-      ...(p.responsavel ? { responsible: p.responsavel } : {}),
-      deadline: p.prazo ?? "",
-      nextActor: p.proximo_ator,
-      state: p.situacao,
-      log,
-    },
-  };
-}
-
-/** Estado mínimo para as funções puras do domínio. */
-const estado = (supports: Support[]): PortalState =>
-  ({ supports, events: [], professor: { read: {} } }) as unknown as PortalState;
 
 // ---------------------------------------------------------------------------
 // Leitura (P-06)
@@ -279,15 +186,6 @@ export interface PedidoNovoApoio {
   prioridade: string;
 }
 
-async function proximaOrdem(tx: Executor, pedidoId: string) {
-  return (
-    await tx.query<{ n: number }>(
-      `SELECT COALESCE(max(ordem), 0) + 1 AS n FROM pedido_apoio_entrada WHERE pedido_id = $1`,
-      [pedidoId],
-    )
-  ).rows[0].n;
-}
-
 export async function criarPedido(
   db: pg.Pool,
   sessao: SessaoPortal,
@@ -397,26 +295,8 @@ export async function responderPedido(
         throw erro("E-VAL", (e as Error).message);
       }
       const nova = depois.log.at(-1)!;
-      await tx.query(
-        `INSERT INTO pedido_apoio_entrada (pedido_id, ordem, tipo, texto, autor_id, responder_a,
-           em_resposta_a, resultado, tipo_retorno)
-         VALUES ($1, $2, 'teacher-return', $3, $4, $5, $6, $7, $8)`,
-        [
-          c.pedido.id,
-          await proximaOrdem(tx, c.pedido.id),
-          nova.text,
-          ator,
-          nova.replyTo ?? null,
-          nova.inReplyTo ?? null,
-          (nova.outcome as string) || null,
-          nova.returnKind ?? null,
-        ],
-      );
-      await tx.query(
-        `UPDATE pedido_apoio SET situacao = $2, proximo_ator = $3, versao = versao + 1, atualizado_em = now()
-          WHERE id = $1`,
-        [c.pedido.id, depois.state, depois.nextActor],
-      );
+      await gravarEntradasNovas(tx, c.pedido.id, c.pedido.log.length, depois, ator);
+      await gravarConducao(tx, c.linha, depois);
       await tx.query(
         `SELECT registrar_auditoria($1, 'apoio.esc-11', 'pedido_apoio', $2, $3, $4, 'B', $5)`,
         [
