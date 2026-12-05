@@ -69,6 +69,14 @@ model Profissional {
   apresentacoesCriadas  ApresentacaoRecital[] @relation("ApresentacaoCriador")
   versoesApresentacao   ApresentacaoRecitalVersao[] @relation("ApresentacaoVersaoAutor")
   realizacoesRegistradas ApresentacaoRealizacao[] @relation("RealizacaoAutor")
+  versoesRelatorio      RelatorioVersao[]     @relation("RelatorioVersaoAutor")
+  decisoesRelatorio     RelatorioDecisao[]    @relation("RelatorioDecisaoAutor")
+  retificacoesSolicitadas RelatorioRetificacao[] @relation("RetificacaoSolicitante")
+  retificacoesDecididas RelatorioRetificacao[] @relation("RetificacaoDecisor")
+  entregasRelatorio     RelatorioEntrega[]    @relation("RelatorioEntregaAutor")
+  ciclosCriados         Ciclo[]               @relation("CicloCriador")
+  historicoCiclos       CicloHistorico[]      @relation("CicloHistoricoAutor")
+  analisesTarefa        CicloTarefaAnalise[]  @relation("TarefaAnaliseAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -124,6 +132,8 @@ model Jornada {
   singular            SingularVersao[]
   indicacoes          IndicacaoExperiencia[]
   presencasRecital    ApresentacaoRealizacaoParticipante[]
+  relatorio           RelatorioSemestral?
+  tarefas             CicloTarefa[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
 
@@ -1266,4 +1276,167 @@ model ApresentacaoRealizacaoParticipante {
 
   @@id([apresentacaoId, jornadaId])
   @@map("apresentacao_realizacao_participante")
+}
+
+/// EN-15 · Relatório semestral (um por Jornada), com a situação técnica (E2 v1.3).
+model RelatorioSemestral {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId        String                 @unique(map: "relatorio_semestral_jornada_id_key") @map("jornada_id") @db.Uuid
+  situacao         String
+  versaoConteudo   Int                    @map("versao_conteudo")
+  etapaRetificacao String?                @map("etapa_retificacao")
+  blocoAjuste      String?                @map("bloco_ajuste")
+  pedidoAjuste     String?                @map("pedido_ajuste")
+  versao           Int                    @default(1)
+  criadoEm         DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm     DateTime               @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  jornada          Jornada                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  versoes          RelatorioVersao[]
+  decisoes         RelatorioDecisao[]
+  retificacoes     RelatorioRetificacao[]
+  entregas         RelatorioEntrega[]
+
+  @@map("relatorio_semestral")
+}
+
+model RelatorioVersao {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  relatorioId    String             @map("relatorio_id") @db.Uuid
+  versaoConteudo Int                @map("versao_conteudo")
+  blocos         String[]
+  retificacao    Boolean            @default(false)
+  autorId        String             @map("autor_id") @db.Uuid
+  data           DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  registradoEm   DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
+  autor          Profissional       @relation("RelatorioVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([relatorioId, versaoConteudo], map: "relatorio_versao_key")
+  @@map("relatorio_versao")
+}
+
+model RelatorioDecisao {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  relatorioId    String             @map("relatorio_id") @db.Uuid
+  versaoConteudo Int                @map("versao_conteudo")
+  acao           String
+  bloco          String?
+  comentario     String?
+  origem         String
+  autorId        String             @map("autor_id") @db.Uuid
+  registradoEm   DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
+  autor          Profissional       @relation("RelatorioDecisaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([relatorioId])
+  @@map("relatorio_decisao")
+}
+
+/// CT-19 · Solicitação de retificação (ESC-77) e decisão única (ESC-78).
+model RelatorioRetificacao {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  relatorioId    String             @map("relatorio_id") @db.Uuid
+  versaoConteudo Int                @map("versao_conteudo")
+  situacaoOrigem String             @map("situacao_origem")
+  justificativa  String
+  solicitadoPor  String             @map("solicitado_por") @db.Uuid
+  solicitadoEm   DateTime           @default(now()) @map("solicitado_em") @db.Timestamptz(3)
+  estado         String             @default("Aguardando decisão")
+  decididoPor    String?            @map("decidido_por") @db.Uuid
+  decididoEm     DateTime?          @map("decidido_em") @db.Timestamptz(3)
+  comentario     String?
+  relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
+  solicitante    Profissional       @relation("RetificacaoSolicitante", fields: [solicitadoPor], references: [id], onDelete: Restrict)
+  decisor        Profissional?      @relation("RetificacaoDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+
+  @@map("relatorio_retificacao")
+}
+
+/// ESC-06 · Tentativa de entrega à família (fora do Portal).
+model RelatorioEntrega {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  relatorioId    String             @map("relatorio_id") @db.Uuid
+  versaoConteudo Int                @map("versao_conteudo")
+  meio           String
+  data           DateTime           @db.Date
+  responsavel    String
+  resultado      String
+  observacao     String
+  autorId        String             @map("autor_id") @db.Uuid
+  registradoEm   DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
+  autor          Profissional       @relation("RelatorioEntregaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([relatorioId])
+  @@map("relatorio_entrega")
+}
+
+/// EN-27 · Ciclo pedagógico (C-06), com tarefas por Jornada.
+model Ciclo {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo         String
+  nome         String
+  prazo        DateTime         @db.Date
+  situacao     String           @default("Aberto")
+  origem       String
+  criadoPor    String           @map("criado_por") @db.Uuid
+  versao       Int              @default(1)
+  criadoEm     DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm DateTime         @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  criador      Profissional     @relation("CicloCriador", fields: [criadoPor], references: [id], onDelete: Restrict)
+  historico    CicloHistorico[]
+  tarefas      CicloTarefa[]
+
+  @@map("ciclo")
+}
+
+model CicloHistorico {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cicloId      String       @map("ciclo_id") @db.Uuid
+  versao       Int
+  acao         String
+  prazo        DateTime     @db.Date
+  motivo       String?
+  autorId      String       @map("autor_id") @db.Uuid
+  registradoEm DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  ciclo        Ciclo        @relation(fields: [cicloId], references: [id], onDelete: Restrict)
+  autor        Profissional @relation("CicloHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([cicloId])
+  @@map("ciclo_historico")
+}
+
+model CicloTarefa {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cicloId         String               @map("ciclo_id") @db.Uuid
+  jornadaId       String               @map("jornada_id") @db.Uuid
+  base            Int
+  analiseSituacao String?              @map("analise_situacao")
+  analiseVersao   Int?                 @map("analise_versao")
+  analiseNota     String?              @map("analise_nota")
+  analiseDimensao String?              @map("analise_dimensao")
+  versao          Int                  @default(1)
+  ciclo           Ciclo                @relation(fields: [cicloId], references: [id], onDelete: Restrict)
+  jornada         Jornada              @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  analises        CicloTarefaAnalise[]
+
+  @@unique([cicloId, jornadaId], map: "ciclo_tarefa_key")
+  @@map("ciclo_tarefa")
+}
+
+model CicloTarefaAnalise {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tarefaId      String       @map("tarefa_id") @db.Uuid
+  situacao      String
+  versaoEntrega Int          @map("versao_entrega")
+  nota          String
+  dimensao      String?
+  origem        String
+  autorId       String       @map("autor_id") @db.Uuid
+  registradoEm  DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  tarefa        CicloTarefa  @relation(fields: [tarefaId], references: [id], onDelete: Restrict)
+  autor         Profissional @relation("TarefaAnaliseAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([tarefaId])
+  @@map("ciclo_tarefa_analise")
 }
