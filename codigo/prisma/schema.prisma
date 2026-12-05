@@ -61,6 +61,11 @@ model Profissional {
   participacoes         ParticipacaoDocente[] @relation("ParticipacaoProfessor")
   participacoesConfirmadas ParticipacaoDocente[] @relation("ParticipacaoConfirmador")
   historicoParticipacoes ParticipacaoDocenteHistorico[] @relation("ParticipacaoHistoricoAutor")
+  edicoesCriadas        RecitalEdicao[]       @relation("EdicaoCriador")
+  historicoEdicoes      RecitalEdicaoHistorico[] @relation("EdicaoHistoricoAutor")
+  indicacoes            IndicacaoExperiencia[] @relation("IndicacaoAutor")
+  historicoIndicacoes   IndicacaoHistorico[]  @relation("IndicacaoHistoricoAutor")
+  justificativasIndicacao IndicacaoJustificativaInterna[] @relation("IndicacaoJustificativaAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -114,6 +119,7 @@ model Jornada {
   inconsistencias     Inconsistencia[]
   orientacoes         OrientacaoGeral[]
   singular            SingularVersao[]
+  indicacoes          IndicacaoExperiencia[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
 
@@ -988,6 +994,7 @@ model Oferta {
   datas           OfertaData[]
   nucleos         OfertaNucleo[]
   historico       OfertaHistorico[]
+  indicacoes      IndicacaoExperiencia[]
 
   @@map("oferta")
 }
@@ -1076,4 +1083,112 @@ model ParticipacaoDocenteHistorico {
 
   @@index([participacaoId])
   @@map("participacao_docente_historico")
+}
+
+/// CT-11 · Edição do Recital: em preparação, realizada, encerrada.
+model RecitalEdicao {
+  id           String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome         String
+  periodo      String                   @default("")
+  local        String                   @default("")
+  situacao     String                   @default("Em preparação")
+  criadaPor    String                   @map("criada_por") @db.Uuid
+  versao       Int                      @default(1)
+  criadaEm     DateTime                 @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm DateTime                 @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  criador      Profissional             @relation("EdicaoCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  historico    RecitalEdicaoHistorico[]
+  indicacoes   IndicacaoExperiencia[]
+
+  @@map("recital_edicao")
+}
+
+model RecitalEdicaoHistorico {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  edicaoId     String        @map("edicao_id") @db.Uuid
+  versao       Int
+  acao         String
+  antes        Json?
+  depois       Json?
+  texto        String?
+  autorId      String        @map("autor_id") @db.Uuid
+  registradoEm DateTime      @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  edicao       RecitalEdicao @relation(fields: [edicaoId], references: [id], onDelete: Restrict)
+  autor        Profissional  @relation("EdicaoHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([edicaoId])
+  @@map("recital_edicao_historico")
+}
+
+/// EN-25 · Indicação de experiência (ESC-14) e a sua condução (ESC-30, ESC-33).
+model IndicacaoExperiencia {
+  id                  String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId           String                          @map("jornada_id") @db.Uuid
+  tipo                String
+  outra               String?
+  referencia          String?
+  edicaoId            String?                         @map("edicao_id") @db.Uuid
+  leitura             String?
+  contribuicao        String
+  evidencias          String
+  cuidados            String?
+  funcaoBanda         String?                         @map("funcao_banda")
+  autorId             String                          @map("autor_id") @db.Uuid
+  data                DateTime                        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  decisao             String                          @default("Em análise")
+  disponibilidade     String?
+  motivoEspera        String?                         @map("motivo_espera")
+  familia             String                          @default("Aguardando")
+  condicoes           Boolean                         @default(false)
+  participacao        String                          @default("Não confirmada")
+  devolutiva          String?
+  planoAcompanhamento String?                         @map("plano_acompanhamento")
+  ofertaId            String?                         @map("oferta_id") @db.Uuid
+  presenca            String?
+  observacaoPresenca  String?                         @map("observacao_presenca")
+  versao              Int                             @default(1)
+  criadaEm            DateTime                        @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm        DateTime                        @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  jornada             Jornada                         @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  edicao              RecitalEdicao?                  @relation(fields: [edicaoId], references: [id], onDelete: Restrict)
+  autor               Profissional                    @relation("IndicacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  oferta              Oferta?                         @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  historico           IndicacaoHistorico[]
+  justificativas      IndicacaoJustificativaInterna[]
+
+  @@index([jornadaId])
+  @@index([ofertaId])
+  @@map("indicacao_experiencia")
+}
+
+model IndicacaoHistorico {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  indicacaoId  String               @map("indicacao_id") @db.Uuid
+  versao       Int
+  acao         String
+  alteracoes   String[]             @default([])
+  texto        String?
+  origem       String?
+  autorId      String               @map("autor_id") @db.Uuid
+  registradoEm DateTime             @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  indicacao    IndicacaoExperiencia @relation(fields: [indicacaoId], references: [id], onDelete: Restrict)
+  autor        Profissional         @relation("IndicacaoHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([indicacaoId])
+  @@map("indicacao_historico")
+}
+
+/// CT-01 · Justificativa interna (C1), versionada à parte da devolutiva.
+model IndicacaoJustificativaInterna {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  indicacaoId  String               @map("indicacao_id") @db.Uuid
+  versao       Int
+  texto        String
+  autorId      String               @map("autor_id") @db.Uuid
+  registradoEm DateTime             @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  indicacao    IndicacaoExperiencia @relation(fields: [indicacaoId], references: [id], onDelete: Restrict)
+  autor        Profissional         @relation("IndicacaoJustificativaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([indicacaoId, versao], map: "indicacao_justificativa_interna_key")
+  @@map("indicacao_justificativa_interna")
 }
