@@ -19,9 +19,10 @@
  * - no primeiro registro, guarda o retrato das orientações vigentes de cada
  *   Jornada participante (ESC-01); as correções mantêm o retrato original.
  *
- * Pendência registrada: a natureza "Atendimento Singular" e o nível de
- * suporte (CT-09) dependem do acompanhamento Singular no servidor (ESC-35,
- * módulo da Coordenação). A coluna já existe.
+ * - CT-09: com acompanhamento Singular ativo na Jornada (ESC-35), a
+ *   participação traz a natureza "Atendimento Singular" e o nível de suporte,
+ *   lidos no servidor no momento do registro (nunca do cliente). Na
+ *   substituição, não (como na P-04).
  */
 import type pg from "pg";
 import {
@@ -32,6 +33,7 @@ import {
 import { transacao } from "../../db/conexao.ts";
 import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
+import { singularAtivo } from "../coordenacao/singular.ts";
 import {
   comChaveOperacao,
   dataValida,
@@ -356,12 +358,14 @@ export async function registrarAula(
           ],
         )
       ).rows[0].id;
-      for (const x of presencas)
+      for (const x of presencas) {
+        const sg = papel === "substituicao" ? null : await singularAtivo(tx, x.jornadaId);
         await tx.query(
-          `INSERT INTO registro_aula_participacao (versao_id, jornada_id, presenca, observacao)
-           VALUES ($1, $2, $3, $4)`,
-          [versaoId, x.jornadaId, x.presenca, x.observacao],
+          `INSERT INTO registro_aula_participacao (versao_id, jornada_id, presenca, observacao, natureza, nivel_suporte)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [versaoId, x.jornadaId, x.presenca, x.observacao, sg ? "atendimento_singular" : "aula", sg?.nivel ?? null],
         );
+      }
       const operacao = papel === "substituicao" ? "registro-aula.esc-02" : "registro-aula.esc-01";
       await tx.query(
         `SELECT registrar_auditoria($1, $2, 'registro_aula', $3, $4, $5, 'B', $6)`,

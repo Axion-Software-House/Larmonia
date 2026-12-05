@@ -36,6 +36,7 @@ test("Migrações aplicam do zero, registram como o Prisma e não reaplicam", as
     "20261205140000_professor_apoio",
     "20261205150000_professor_inconsistencia_orientacao",
     "20261206120000_coordenacao_conducao_fila",
+    "20261207120000_coordenacao_singular",
     ],
   );
   for (const x of r.rows) {
