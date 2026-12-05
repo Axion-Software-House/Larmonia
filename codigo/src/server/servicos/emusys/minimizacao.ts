@@ -149,6 +149,8 @@ export function minimizarAula(
     .filter((p): p is string => p !== null);
   return {
     idAluno: pessoaId,
+    idAula: id(b.id),
+    dataFim: texto(b.data_hora_fim),
     disciplinaId: id(b.curso_id),
     disciplinaNome: texto(b.curso_nome),
     tipo: texto(b.tipo),
