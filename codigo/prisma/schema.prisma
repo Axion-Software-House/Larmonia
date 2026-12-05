@@ -77,6 +77,9 @@ model Profissional {
   ciclosCriados         Ciclo[]               @relation("CicloCriador")
   historicoCiclos       CicloHistorico[]      @relation("CicloHistoricoAutor")
   analisesTarefa        CicloTarefaAnalise[]  @relation("TarefaAnaliseAutor")
+  matrizesDecididas     MatrizMil[]           @relation("MatrizDecisor")
+  versoesMapa           MapaVersao[]          @relation("MapaVersaoAutor")
+  validacoesExcecao     MapaExcecaoValidacao[] @relation("ExcecaoValidacaoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -133,6 +136,7 @@ model Jornada {
   indicacoes          IndicacaoExperiencia[]
   presencasRecital    ApresentacaoRealizacaoParticipante[]
   relatorio           RelatorioSemestral?
+  mapa                MapaNivelamento?
   tarefas             CicloTarefa[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
@@ -756,7 +760,7 @@ model PedidoApoio {
   responsavelPrincipalId String?             @map("responsavel_principal_id") @db.Uuid
   /// CT-18 · sem coordenador vigente no núcleo: visível à Direção.
   pendenteAtribuicao    Boolean              @default(false) @map("pendente_atribuicao")
-  /// professor | singular (pedido vinculado ao acompanhamento, aberto pela C-11)
+  /// professor | singular (C-11) | leitura (C-08, ESC-25)
   origem                String               @default("professor")
   criadoPor             String               @map("criado_por") @db.Uuid
   versao                Int                  @default(1)
@@ -1439,4 +1443,71 @@ model CicloTarefaAnalise {
 
   @@index([tarefaId])
   @@map("ciclo_tarefa_analise")
+}
+
+/// ESC-46 (serviço) · Matriz MIL publicada por instrumento, em versões.
+model MatrizMil {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  instrumento  String
+  versao       Int
+  niveis       Json
+  decididoPor  String       @map("decidido_por") @db.Uuid
+  referencia   String?
+  publicadaEm  DateTime     @default(now()) @map("publicada_em") @db.Timestamptz(3)
+  decisor      Profissional @relation("MatrizDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+  mapas        MapaVersao[]
+
+  @@map("matriz_mil")
+}
+
+/// EN-13 · Mapa de nivelamento da Jornada (P-08).
+model MapaNivelamento {
+  id             String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId      String                 @unique(map: "mapa_nivelamento_jornada_id_key") @map("jornada_id") @db.Uuid
+  versaoConteudo Int                    @map("versao_conteudo")
+  versao         Int                    @default(1)
+  criadoEm       DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm   DateTime               @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  jornada        Jornada                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  versoes        MapaVersao[]
+  validacoes     MapaExcecaoValidacao[]
+
+  @@map("mapa_nivelamento")
+}
+
+model MapaVersao {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mapaId         String          @map("mapa_id") @db.Uuid
+  versaoConteudo Int             @map("versao_conteudo")
+  matrizId       String          @map("matriz_id") @db.Uuid
+  conteudos      Json
+  notas          Json            @default("{}")
+  revisados      Json            @default("{}")
+  autorId        String          @map("autor_id") @db.Uuid
+  data           DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  registradoEm   DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  mapa           MapaNivelamento @relation(fields: [mapaId], references: [id], onDelete: Restrict)
+  matriz         MatrizMil       @relation(fields: [matrizId], references: [id], onDelete: Restrict)
+  autor          Profissional    @relation("MapaVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([mapaId, versaoConteudo], map: "mapa_versao_key")
+  @@map("mapa_versao")
+}
+
+/// ESC-29 · Validação da exceção "Não aplicável", pela assinatura da exceção.
+model MapaExcecaoValidacao {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mapaId       String          @map("mapa_id") @db.Uuid
+  chave        String
+  assinatura   String
+  situacao     String
+  nota         String
+  origem       String
+  autorId      String          @map("autor_id") @db.Uuid
+  registradoEm DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  mapa         MapaNivelamento @relation(fields: [mapaId], references: [id], onDelete: Restrict)
+  autor        Profissional    @relation("ExcecaoValidacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([mapaId, chave])
+  @@map("mapa_excecao_validacao")
 }
