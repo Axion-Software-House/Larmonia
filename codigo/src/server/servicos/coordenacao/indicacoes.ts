@@ -255,6 +255,7 @@ export async function decidirIndicacao(
         situacao: situacaoIndicacao({
           participacao: p.participacao,
           presenca: mesmaOferta ? i.presenca : null,
+          recitalRealizado: i.recitalRealizado,
           decisao,
           disponibilidade,
           decisoes: i.decisoes + 1,
