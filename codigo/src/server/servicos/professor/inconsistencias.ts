@@ -88,6 +88,12 @@ export interface InconsistenciaVisivel {
   descricao: string;
   situacao: string;
   registradaEm: string;
+  /** Devolutiva da Coordenação (C-10), quando houver. */
+  devolutiva: string | null;
+  /** "Equipe administrativa" até o encaminhamento ao Atendimento. */
+  destino: string;
+  /** Acompanhamento: ações da Coordenação, da mais antiga à mais recente. */
+  historico: { acao: string; texto: string; autorNome: string; registradaEm: string }[];
 }
 
 /** As inconsistências que o próprio professor informou (P-14). */
@@ -100,8 +106,14 @@ export async function listarMinhasInconsistencias(
   const r = await db.query<InconsistenciaVisivel>(
     `SELECT i.id, i.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", i.tipo,
             i.nome_informado AS "nomeInformado", i.data_relacionada::text AS "dataRelacionada",
-            i.descricao, i.situacao,
-            to_char(i.registrada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradaEm"
+            i.descricao, i.situacao, i.devolutiva, COALESCE(i.destino, 'Equipe administrativa') AS destino,
+            to_char(i.registrada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradaEm",
+            COALESCE((SELECT json_agg(json_build_object('acao', a.acao, 'texto', a.texto,
+                        'autorNome', ap.nome_exibicao,
+                        'registradaEm', to_char(a.registrada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+                        ORDER BY a.registrada_em, a.id)
+                        FROM inconsistencia_acao a JOIN profissional ap ON ap.id = a.autor_id
+                       WHERE a.inconsistencia_id = i.id), '[]'::json) AS historico
        FROM inconsistencia i
        LEFT JOIN jornada j ON j.id = i.jornada_id LEFT JOIN pessoa pe ON pe.id = j.pessoa_id
       WHERE i.autor_id = $1
