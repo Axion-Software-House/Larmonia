@@ -44,6 +44,9 @@ model Profissional {
   eventosRegistrados    EventoAtividade[]     @relation("EventoAutor")
   registrosAula         RegistroAula[]        @relation("RegistroAulaAutor")
   planosAula            PlanoAula[]           @relation("PlanoAulaAutor")
+  pedidosApoio          PedidoApoio[]         @relation("PedidoApoioCriador")
+  entradasApoio         PedidoApoioEntrada[]  @relation("PedidoApoioEntradaAutor")
+  leiturasApoio         LeituraPedidoApoio[]
   impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
   impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
   designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
@@ -89,6 +92,7 @@ model Jornada {
   momentos            MomentoAtual[]
   eventos             EventoAtividadeJornada[]
   ocorrencias         OcorrenciaParticipante[]
+  pedidosApoio        PedidoApoio[]
   participacoes       RegistroAulaParticipacao[]
 
   @@index([nucleoId])
@@ -690,4 +694,73 @@ model PlanoAula {
 
   @@unique([ocorrenciaId, versao], map: "plano_aula_versao_key")
   @@map("plano_aula")
+}
+
+/// EN-16 · Pedido de apoio (ESC-10, P-06). A condução muda situação e
+/// próximo ator (com nova versão); o pedido original não muda.
+model PedidoApoio {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId             String               @map("jornada_id") @db.Uuid
+  assunto               String
+  contexto              String
+  estrategias           String[]
+  prioridadeProfessor   String               @map("prioridade_professor")
+  prioridadeCoordenacao String?              @map("prioridade_coordenacao")
+  situacao              String               @default("Aguardando orientação")
+  proximoAtor           String               @default("Ação da coordenação") @map("proximo_ator")
+  responsavel           String?
+  prazo                 DateTime?            @db.Date
+  criadoPor             String               @map("criado_por") @db.Uuid
+  versao                Int                  @default(1)
+  criadoEm              DateTime             @default(now()) @map("criado_em") @db.Timestamptz(3)
+  atualizadoEm          DateTime             @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  jornada               Jornada              @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  criador               Profissional         @relation("PedidoApoioCriador", fields: [criadoPor], references: [id], onDelete: Restrict)
+  entradas              PedidoApoioEntrada[]
+  leituras              LeituraPedidoApoio[]
+
+  @@index([jornadaId])
+  @@map("pedido_apoio")
+}
+
+/// EN-17 · Entrada do histórico do pedido. Só inclusão; internas (C1) fora da
+/// leitura do professor.
+model PedidoApoioEntrada {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedidoId       String               @map("pedido_id") @db.Uuid
+  ordem          Int
+  tipo           String
+  texto          String
+  autorId        String               @map("autor_id") @db.Uuid
+  interna        Boolean              @default(false)
+  origem         String?
+  decisao        String?
+  esperaResposta Boolean?             @map("espera_resposta")
+  responderA     String?              @map("responder_a")
+  emRespostaA    String?              @map("em_resposta_a") @db.Uuid
+  resultado      String?
+  tipoRetorno    String?              @map("tipo_retorno")
+  motivo         String?
+  pertinencia    Json?
+  registradoEm   DateTime             @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  pedido         PedidoApoio          @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  autor          Profissional         @relation("PedidoApoioEntradaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  respondida     PedidoApoioEntrada?  @relation("RespostaEntrada", fields: [emRespostaA], references: [id], onDelete: Restrict)
+  respostas      PedidoApoioEntrada[] @relation("RespostaEntrada")
+
+  @@unique([pedidoId, ordem], map: "pedido_apoio_entrada_ordem_key")
+  @@map("pedido_apoio_entrada")
+}
+
+/// ESC-12 · Leitura do pedido pelo professor (novidade da orientação).
+model LeituraPedidoApoio {
+  pedidoId       String       @map("pedido_id") @db.Uuid
+  profissionalId String       @map("profissional_id") @db.Uuid
+  chave          String
+  lidaEm         DateTime     @default(now()) @map("lida_em") @db.Timestamptz(3)
+  pedido         PedidoApoio  @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+
+  @@id([pedidoId, profissionalId])
+  @@map("leitura_pedido_apoio")
 }
