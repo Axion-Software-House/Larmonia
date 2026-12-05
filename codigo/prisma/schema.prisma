@@ -40,6 +40,8 @@ model Profissional {
   situacoesEncerradas   SituacaoInstitucional[] @relation("SituacaoEncerradaPor")
   impedimentos          Impedimento[]         @relation("ImpedimentoProfissional")
   vigenciasDecididas    VigenciaCurricular[]  @relation("VigenciaDecisor")
+  momentosRegistrados   MomentoAtual[]        @relation("MomentoAutor")
+  eventosRegistrados    EventoAtividade[]     @relation("EventoAutor")
   impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
   impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
   designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
@@ -82,6 +84,8 @@ model Jornada {
   nucleo              NucleoFormacao        @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
   periodos            PeriodoTitularidade[]
   vigencias           VigenciaCurricular[]
+  momentos            MomentoAtual[]
+  eventos             EventoAtividadeJornada[]
 
   @@index([nucleoId])
   @@map("jornada")
@@ -525,4 +529,53 @@ model VigenciaCurricular {
 
   @@index([jornadaId])
   @@map("vigencia_curricular")
+}
+
+/// EN-12 · Momento Atual da Jornada (ESC-03, P-05). Uma linha por versão; a
+/// vigente é a de maior versão. Só inclusão.
+model MomentoAtual {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId      String       @map("jornada_id") @db.Uuid
+  versao         Int
+  objetivo       String
+  focoAtual      String       @map("foco_atual")
+  conteudos      String
+  estrategias    String
+  cuidados       String
+  proximaRevisao DateTime     @map("proxima_revisao") @db.Date
+  autorId        String       @map("autor_id") @db.Uuid
+  dataReferencia DateTime     @map("data_referencia") @db.Date
+  registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  jornada        Jornada      @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  autor          Profissional @relation("MomentoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([jornadaId, versao], map: "momento_atual_jornada_versao_key")
+  @@map("momento_atual")
+}
+
+/// ESC-60 · Evento de atividade da linha do tempo (registro pedagógico, não
+/// auditoria técnica). Só inclusão.
+model EventoAtividade {
+  id           String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  titulo       String
+  texto        String                   @default("")
+  autorId      String                   @map("autor_id") @db.Uuid
+  operacao     String
+  referenciaId String?                  @map("referencia_id") @db.Uuid
+  registradoEm DateTime                 @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  autor        Profissional             @relation("EventoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  jornadas     EventoAtividadeJornada[]
+
+  @@map("evento_atividade")
+}
+
+model EventoAtividadeJornada {
+  eventoId  String          @map("evento_id") @db.Uuid
+  jornadaId String          @map("jornada_id") @db.Uuid
+  evento    EventoAtividade @relation(fields: [eventoId], references: [id], onDelete: Restrict)
+  jornada   Jornada         @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+
+  @@id([eventoId, jornadaId])
+  @@index([jornadaId])
+  @@map("evento_atividade_jornada")
 }
