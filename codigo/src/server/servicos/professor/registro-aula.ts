@@ -16,10 +16,12 @@
  * - versão esperada, chave de operação, auditoria referencial (categoria B,
  *   sem texto) e evento "Registro de aula salvo" (ESC-60).
  *
- * Pendências registradas: o retrato das orientações vigentes (ESC-01) fica
- * vazio até existirem as orientações no servidor; a natureza "Atendimento
- * Singular" e o nível de suporte (CT-09) dependem do acompanhamento Singular
- * no servidor (ESC-35). Ambos já têm colunas próprias.
+ * - no primeiro registro, guarda o retrato das orientações vigentes de cada
+ *   Jornada participante (ESC-01); as correções mantêm o retrato original.
+ *
+ * Pendência registrada: a natureza "Atendimento Singular" e o nível de
+ * suporte (CT-09) dependem do acompanhamento Singular no servidor (ESC-35,
+ * módulo da Coordenação). A coluna já existe.
  */
 import type pg from "pg";
 import {
@@ -40,6 +42,7 @@ import {
   textoObrigatorio,
   type OcorrenciaLida,
 } from "./comum.ts";
+import { orientacoesVigentes } from "./orientacoes.ts";
 
 const NEGADO = "Acesso não autorizado.";
 const MAX_DIAS_AGENDA = 62;
@@ -318,11 +321,29 @@ export async function registrarAula(
           `UPDATE registro_aula SET versao = $2, atualizado_em = now() WHERE id = $1`,
           [registroId, versao],
         );
+      // Retrato das orientações vigentes: tirado no primeiro registro e
+      // mantido nas correções.
+      const retrato = atual
+        ? (
+            await tx.query<{ r: unknown }>(
+              `SELECT retrato_orientacoes AS r FROM registro_aula_versao WHERE registro_id = $1 AND versao = 1`,
+              [registroId],
+            )
+          ).rows[0].r
+        : await Promise.all(
+            [...ids].map(async (j) => ({
+              jornadaId: j,
+              orientacoes: (await orientacoesVigentes(tx, j)).map((o) => ({
+                orientacaoId: o.orientacaoId,
+                versao: o.versao,
+              })),
+            })),
+          );
       const versaoId = (
         await tx.query<{ id: string }>(
           `INSERT INTO registro_aula_versao (registro_id, versao, foco, trabalho, apoios, retomar,
-             motivo_correcao, data_referencia)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, current_date) RETURNING id`,
+             motivo_correcao, retrato_orientacoes, data_referencia)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, current_date) RETURNING id`,
           [
             registroId,
             versao,
@@ -331,6 +352,7 @@ export async function registrarAula(
             String(p.apoios ?? "").trim(),
             String(p.retomar ?? "").trim(),
             motivo,
+            JSON.stringify(retrato),
           ],
         )
       ).rows[0].id;

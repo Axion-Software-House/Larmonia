@@ -22,6 +22,7 @@ model NucleoFormacao {
   atribuicoes AtribuicaoNucleo[]
   mapeamentos MapeamentoDisciplina[]
   vigencias   VigenciaCurricular[]   @relation("VigenciaDestino")
+  orientacoes OrientacaoGeral[]
   origens     VigenciaCurricular[]   @relation("VigenciaOrigem")
 
   @@map("nucleo_formacao")
@@ -47,6 +48,10 @@ model Profissional {
   pedidosApoio          PedidoApoio[]         @relation("PedidoApoioCriador")
   entradasApoio         PedidoApoioEntrada[]  @relation("PedidoApoioEntradaAutor")
   leiturasApoio         LeituraPedidoApoio[]
+  inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
+  orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
+  orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
+  orientacoesLidas      LeituraOrientacao[]   @relation("OrientacaoLeitor")
   impedimentosRegistrados Impedimento[]       @relation("ImpedimentoRegistradoPor")
   impedimentosEncerrados  Impedimento[]       @relation("ImpedimentoEncerradoPor")
   designacoesRecebidas  InstrumentoDesignacao[] @relation("DesignacaoDesignado")
@@ -93,6 +98,9 @@ model Jornada {
   eventos             EventoAtividadeJornada[]
   ocorrencias         OcorrenciaParticipante[]
   pedidosApoio        PedidoApoio[]
+  inconsistencias     Inconsistencia[]
+  orientacoes         OrientacaoGeral[]
+  leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
 
   @@index([nucleoId])
@@ -763,4 +771,75 @@ model LeituraPedidoApoio {
 
   @@id([pedidoId, profissionalId])
   @@map("leitura_pedido_apoio")
+}
+
+/// EN-29 · Inconsistência cadastral (ESC-18, P-14). O relato não muda; a
+/// situação muda com a conferência da Coordenação (ESC-34).
+model Inconsistencia {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId       String?      @map("jornada_id") @db.Uuid
+  tipo            String
+  nomeInformado   String?      @map("nome_informado")
+  dataRelacionada DateTime?    @map("data_relacionada") @db.Date
+  descricao       String
+  situacao        String       @default("Aguardando conferência")
+  autorId         String       @map("autor_id") @db.Uuid
+  versao          Int          @default(1)
+  registradaEm    DateTime     @default(now()) @map("registrada_em") @db.Timestamptz(3)
+  atualizadaEm    DateTime     @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  jornada         Jornada?     @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  autor           Profissional @relation("InconsistenciaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([autorId])
+  @@map("inconsistencia")
+}
+
+/// ESC-37 · Orientação pedagógica geral, com destinatários e versões.
+model OrientacaoGeral {
+  id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nucleoId           String                  @map("nucleo_id")
+  etapa              String?
+  disciplinaEmusysId String?                 @map("disciplina_emusys_id")
+  jornadaId          String?                 @map("jornada_id") @db.Uuid
+  /// coordenacao | direcao
+  origem             String
+  criadaPor          String                  @map("criada_por") @db.Uuid
+  criadaEm           DateTime                @default(now()) @map("criada_em") @db.Timestamptz(3)
+  nucleo             NucleoFormacao          @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  jornada            Jornada?                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  criador            Profissional            @relation("OrientacaoCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  versoes            OrientacaoGeralVersao[]
+  leituras           LeituraOrientacao[]
+
+  @@index([nucleoId])
+  @@map("orientacao_geral")
+}
+
+model OrientacaoGeralVersao {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orientacaoId String          @map("orientacao_id") @db.Uuid
+  versao       Int
+  texto        String
+  autorId      String          @map("autor_id") @db.Uuid
+  publicadaEm  DateTime        @default(now()) @map("publicada_em") @db.Timestamptz(3)
+  orientacao   OrientacaoGeral @relation(fields: [orientacaoId], references: [id], onDelete: Restrict)
+  autor        Profissional    @relation("OrientacaoVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([orientacaoId, versao], map: "orientacao_geral_versao_key")
+  @@map("orientacao_geral_versao")
+}
+
+/// EN-31 · Leitura de orientação (ESC-13): não é confirmação de recebimento.
+model LeituraOrientacao {
+  orientacaoId   String          @map("orientacao_id") @db.Uuid
+  jornadaId      String          @map("jornada_id") @db.Uuid
+  profissionalId String          @map("profissional_id") @db.Uuid
+  versao         Int
+  lidaEm         DateTime        @default(now()) @map("lida_em") @db.Timestamptz(3)
+  orientacao     OrientacaoGeral @relation(fields: [orientacaoId], references: [id], onDelete: Restrict)
+  jornada        Jornada         @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  profissional   Profissional    @relation("OrientacaoLeitor", fields: [profissionalId], references: [id], onDelete: Restrict)
+
+  @@id([orientacaoId, jornadaId, profissionalId, versao])
+  @@map("leitura_orientacao")
 }
