@@ -24,6 +24,7 @@ model NucleoFormacao {
   vigencias   VigenciaCurricular[]   @relation("VigenciaDestino")
   orientacoes OrientacaoGeral[]
   origens     VigenciaCurricular[]   @relation("VigenciaOrigem")
+  ofertas     OfertaNucleo[]
 
   @@map("nucleo_formacao")
 }
@@ -54,6 +55,12 @@ model Profissional {
   vistosCoordenacao     VistoCoordenacaoPedido[]
   acoesInconsistencia   InconsistenciaAcao[]  @relation("InconsistenciaAcaoAutor")
   singularVersoes       SingularVersao[]      @relation("SingularAutor")
+  ofertasCriadas        Oferta[]              @relation("OfertaCriador")
+  respostasNucleo       OfertaNucleo[]        @relation("OfertaNucleoRespondente")
+  historicoOfertas      OfertaHistorico[]     @relation("OfertaHistoricoAutor")
+  participacoes         ParticipacaoDocente[] @relation("ParticipacaoProfessor")
+  participacoesConfirmadas ParticipacaoDocente[] @relation("ParticipacaoConfirmador")
+  historicoParticipacoes ParticipacaoDocenteHistorico[] @relation("ParticipacaoHistoricoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -955,4 +962,118 @@ model LeituraOrientacao {
 
   @@id([orientacaoId, jornadaId, profissionalId, versao])
   @@map("leitura_orientacao")
+}
+
+/// EN-28 · Oferta de Encontro ou Sessão Musical (C-13; CT-02). Sem campo
+/// financeiro; publicada só para os núcleos que confirmaram.
+model Oferta {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo            String
+  titulo          String
+  objetivo        String
+  publico         String
+  /// Incluída | Inscrição específica | Exceção autorizada (D-PD-26)
+  condicao        String
+  detalheCondicao String            @map("detalhe_condicao")
+  vagas           Int
+  grupo           String
+  situacao        String            @default("Proposta")
+  publicadaEm     DateTime?         @map("publicada_em") @db.Timestamptz(3)
+  origem          String
+  criadaPor       String            @map("criada_por") @db.Uuid
+  versao          Int               @default(1)
+  criadaEm        DateTime          @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm    DateTime          @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  criador         Profissional      @relation("OfertaCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  datas           OfertaData[]
+  nucleos         OfertaNucleo[]
+  historico       OfertaHistorico[]
+
+  @@map("oferta")
+}
+
+model OfertaData {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ofertaId      String                @map("oferta_id") @db.Uuid
+  data          DateTime              @db.Date
+  hora          DateTime              @db.Time(6)
+  oferta        Oferta                @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  participacoes ParticipacaoDocente[]
+
+  @@unique([ofertaId, data, hora], map: "oferta_data_key")
+  @@map("oferta_data")
+}
+
+/// CT-16 · Núcleo convidado e a sua resposta (uma por núcleo).
+model OfertaNucleo {
+  ofertaId      String         @map("oferta_id") @db.Uuid
+  nucleoId      String         @map("nucleo_id")
+  resposta      String         @default("Pendente")
+  respondidoPor String?        @map("respondido_por") @db.Uuid
+  respondidoEm  DateTime?      @map("respondido_em") @db.Timestamptz(3)
+  observacao    String?
+  publicado     Boolean        @default(false)
+  oferta        Oferta         @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  nucleo        NucleoFormacao @relation(fields: [nucleoId], references: [id], onDelete: Restrict)
+  respondente   Profissional?  @relation("OfertaNucleoRespondente", fields: [respondidoPor], references: [id], onDelete: Restrict)
+
+  @@id([ofertaId, nucleoId])
+  @@map("oferta_nucleo")
+}
+
+model OfertaHistorico {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ofertaId     String       @map("oferta_id") @db.Uuid
+  versao       Int
+  acao         String
+  nucleoId     String?      @map("nucleo_id")
+  detalhe      Json         @default("{}")
+  texto        String?
+  origem       String
+  autorId      String       @map("autor_id") @db.Uuid
+  registradoEm DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  oferta       Oferta       @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  autor        Profissional @relation("OfertaHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([ofertaId])
+  @@map("oferta_historico")
+}
+
+/// EN-40 (proposta) · Disponibilidade e participação do professor, por data.
+model ParticipacaoDocente {
+  id             String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ofertaDataId   String                         @map("oferta_data_id") @db.Uuid
+  profissionalId String                         @map("profissional_id") @db.Uuid
+  resposta       String
+  confirmacao    String?
+  confirmadaPor  String?                        @map("confirmada_por") @db.Uuid
+  confirmadaEm   DateTime?                      @map("confirmada_em") @db.Timestamptz(3)
+  sinalResposta  String?                        @map("sinal_resposta")
+  sinalEm        DateTime?                      @map("sinal_em") @db.Timestamptz(3)
+  versao         Int                            @default(1)
+  atualizadaEm   DateTime                       @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  ofertaData     OfertaData                     @relation(fields: [ofertaDataId], references: [id], onDelete: Restrict)
+  professor      Profissional                   @relation("ParticipacaoProfessor", fields: [profissionalId], references: [id], onDelete: Restrict)
+  confirmador    Profissional?                  @relation("ParticipacaoConfirmador", fields: [confirmadaPor], references: [id], onDelete: Restrict)
+  historico      ParticipacaoDocenteHistorico[]
+
+  @@unique([ofertaDataId, profissionalId], map: "participacao_docente_key")
+  @@map("participacao_docente")
+}
+
+model ParticipacaoDocenteHistorico {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  participacaoId String              @map("participacao_id") @db.Uuid
+  versao         Int
+  acao           String
+  resposta       String?
+  decisao        String?
+  justificativa  String?
+  autorId        String              @map("autor_id") @db.Uuid
+  registradoEm   DateTime            @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  participacao   ParticipacaoDocente @relation(fields: [participacaoId], references: [id], onDelete: Restrict)
+  autor          Profissional        @relation("ParticipacaoHistoricoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([participacaoId])
+  @@map("participacao_docente_historico")
 }

@@ -35,11 +35,21 @@ export async function atuacaoNoNucleo(
   pedida?: unknown,
 ): Promise<Atuacao> {
   garantirSessaoApta(sessao);
-  const direcao = temCompetencia(sessao, "direcao");
   const coordenacao =
     !!nucleoId &&
     temCompetencia(sessao, "coordenacao") &&
     (await nucleosVigentes(db, sessao.profissionalId)).includes(nucleoId);
+  return escolherAtuacao(sessao, coordenacao, pedida);
+}
+
+/**
+ * Escolhe o contexto de atuação quando a regra de competência da Coordenação
+ * já foi avaliada (`coordenacao`). A Direção atua em todos os núcleos.
+ */
+export function escolherAtuacao(sessao: SessaoPortal, coordenacao: boolean, pedida?: unknown): Atuacao {
+  garantirSessaoApta(sessao);
+  const direcao = temCompetencia(sessao, "direcao");
+  coordenacao = coordenacao && temCompetencia(sessao, "coordenacao");
   if (pedida === "direcao" || pedida === "coordenacao") {
     if ((pedida === "direcao" && direcao) || (pedida === "coordenacao" && coordenacao)) return pedida;
     throw erro("E-PERM", NEGADO);
