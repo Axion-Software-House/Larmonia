@@ -48,6 +48,11 @@ model Profissional {
   pedidosApoio          PedidoApoio[]         @relation("PedidoApoioCriador")
   entradasApoio         PedidoApoioEntrada[]  @relation("PedidoApoioEntradaAutor")
   leiturasApoio         LeituraPedidoApoio[]
+  demandasConduzidas    PedidoApoio[]         @relation("PedidoApoioResponsavelPrincipal")
+  entradasApoioAnterior PedidoApoioEntrada[]  @relation("PedidoApoioEntradaResponsavelAnterior")
+  entradasApoioNovo     PedidoApoioEntrada[]  @relation("PedidoApoioEntradaResponsavelNovo")
+  vistosCoordenacao     VistoCoordenacaoPedido[]
+  acoesInconsistencia   InconsistenciaAcao[]  @relation("InconsistenciaAcaoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -718,16 +723,23 @@ model PedidoApoio {
   proximoAtor           String               @default("Ação da coordenação") @map("proximo_ator")
   responsavel           String?
   prazo                 DateTime?            @db.Date
+  /// CT-06 · responsável principal pela demanda na fila (vínculo à conta).
+  responsavelPrincipalId String?             @map("responsavel_principal_id") @db.Uuid
+  /// CT-18 · sem coordenador vigente no núcleo: visível à Direção.
+  pendenteAtribuicao    Boolean              @default(false) @map("pendente_atribuicao")
   criadoPor             String               @map("criado_por") @db.Uuid
   versao                Int                  @default(1)
   criadoEm              DateTime             @default(now()) @map("criado_em") @db.Timestamptz(3)
   atualizadoEm          DateTime             @default(now()) @map("atualizado_em") @db.Timestamptz(3)
   jornada               Jornada              @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
   criador               Profissional         @relation("PedidoApoioCriador", fields: [criadoPor], references: [id], onDelete: Restrict)
+  responsavelPrincipal  Profissional?        @relation("PedidoApoioResponsavelPrincipal", fields: [responsavelPrincipalId], references: [id], onDelete: Restrict)
   entradas              PedidoApoioEntrada[]
   leituras              LeituraPedidoApoio[]
+  vistos                VistoCoordenacaoPedido[]
 
   @@index([jornadaId])
+  @@index([responsavelPrincipalId])
   @@map("pedido_apoio")
 }
 
@@ -750,9 +762,19 @@ model PedidoApoioEntrada {
   tipoRetorno    String?              @map("tipo_retorno")
   motivo         String?
   pertinencia    Json?
+  alteracoes     String[]
+  /// assumir | transferir | devolver | reatribuir | perda-de-atribuicao
+  atoAtribuicao  String?              @map("ato_atribuicao")
+  responsavelAnteriorId String?       @map("responsavel_anterior_id") @db.Uuid
+  responsavelNovoId     String?       @map("responsavel_novo_id") @db.Uuid
+  justificativa  String?
+  pendenteAtribuicao Boolean?         @map("pendente_atribuicao")
   registradoEm   DateTime             @default(now()) @map("registrado_em") @db.Timestamptz(3)
   pedido         PedidoApoio          @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
   autor          Profissional         @relation("PedidoApoioEntradaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  responsavelAnterior Profissional?   @relation("PedidoApoioEntradaResponsavelAnterior", fields: [responsavelAnteriorId], references: [id], onDelete: Restrict)
+  responsavelNovo     Profissional?   @relation("PedidoApoioEntradaResponsavelNovo", fields: [responsavelNovoId], references: [id], onDelete: Restrict)
+  vistos         VistoCoordenacaoPedido[]
   respondida     PedidoApoioEntrada?  @relation("RespostaEntrada", fields: [emRespostaA], references: [id], onDelete: Restrict)
   respostas      PedidoApoioEntrada[] @relation("RespostaEntrada")
 
@@ -773,6 +795,20 @@ model LeituraPedidoApoio {
   @@map("leitura_pedido_apoio")
 }
 
+/// ESC-24 · Pedido visto pela Coordenação (novidade); não é confirmação de recebimento.
+model VistoCoordenacaoPedido {
+  pedidoId       String             @map("pedido_id") @db.Uuid
+  profissionalId String             @map("profissional_id") @db.Uuid
+  entradaId      String             @map("entrada_id") @db.Uuid
+  vistoEm        DateTime           @default(now()) @map("visto_em") @db.Timestamptz(3)
+  pedido         PedidoApoio        @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  profissional   Profissional       @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+  entrada        PedidoApoioEntrada @relation(fields: [entradaId], references: [id], onDelete: Restrict)
+
+  @@id([pedidoId, profissionalId])
+  @@map("visto_coordenacao_pedido")
+}
+
 /// EN-29 · Inconsistência cadastral (ESC-18, P-14). O relato não muda; a
 /// situação muda com a conferência da Coordenação (ESC-34).
 model Inconsistencia {
@@ -787,11 +823,36 @@ model Inconsistencia {
   versao          Int          @default(1)
   registradaEm    DateTime     @default(now()) @map("registrada_em") @db.Timestamptz(3)
   atualizadaEm    DateTime     @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  destino         String?
+  devolutiva      String?
+  conferidaEm     DateTime?    @map("conferida_em") @db.Timestamptz(3)
+  /// Situação informada pelo Atendimento (A-01, fora da V1.0: nada grava).
+  situacaoAtendimento String?  @map("situacao_atendimento")
   jornada         Jornada?     @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
   autor           Profissional @relation("InconsistenciaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  acoes           InconsistenciaAcao[]
 
   @@index([autorId])
   @@map("inconsistencia")
+}
+
+/// ESC-34 · Ação da Coordenação na inconsistência (só inclusão).
+model InconsistenciaAcao {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inconsistenciaId String         @map("inconsistencia_id") @db.Uuid
+  acao             String
+  texto            String
+  situacaoAntes    String         @map("situacao_antes")
+  situacaoDepois   String         @map("situacao_depois")
+  /// coordenacao | direcao
+  origem           String
+  autorId          String         @map("autor_id") @db.Uuid
+  registradaEm     DateTime       @default(now()) @map("registrada_em") @db.Timestamptz(3)
+  inconsistencia   Inconsistencia @relation(fields: [inconsistenciaId], references: [id], onDelete: Restrict)
+  autor            Profissional   @relation("InconsistenciaAcaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([inconsistenciaId])
+  @@map("inconsistencia_acao")
 }
 
 /// ESC-37 · Orientação pedagógica geral, com destinatários e versões.
@@ -820,6 +881,9 @@ model OrientacaoGeralVersao {
   orientacaoId String          @map("orientacao_id") @db.Uuid
   versao       Int
   texto        String
+  titulo       String?
+  /// coordenacao | direcao (contexto de atuação de quem publicou a versão)
+  origem       String?
   autorId      String          @map("autor_id") @db.Uuid
   publicadaEm  DateTime        @default(now()) @map("publicada_em") @db.Timestamptz(3)
   orientacao   OrientacaoGeral @relation(fields: [orientacaoId], references: [id], onDelete: Restrict)

@@ -28,6 +28,8 @@ const NEGADO = "Acesso não autorizado.";
 export interface OrientacaoAplicavel {
   orientacaoId: string;
   versao: number;
+  /** Assunto da versão (sem ele, o rótulo pela origem). */
+  titulo: string | null;
   texto: string;
   origem: "coordenacao" | "direcao";
   autorNome: string;
@@ -40,7 +42,8 @@ export async function orientacoesVigentes(
   jornadaId: string,
 ): Promise<OrientacaoAplicavel[]> {
   const r = await db.query<OrientacaoAplicavel & { etapa: string | null; disc: string | null; ind: boolean }>(
-    `SELECT o.id AS "orientacaoId", v.versao, v.texto, o.origem, p.nome_exibicao AS "autorNome",
+    `SELECT o.id AS "orientacaoId", v.versao, v.titulo, v.texto, COALESCE(v.origem, o.origem) AS origem,
+            p.nome_exibicao AS "autorNome",
             to_char(v.publicada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "publicadaEm",
             o.etapa, o.disciplina_emusys_id AS disc, o.jornada_id IS NOT NULL AS ind
        FROM jornada j
@@ -48,7 +51,7 @@ export async function orientacoesVigentes(
         AND (o.etapa IS NULL OR o.etapa = j.etapa)
         AND (o.disciplina_emusys_id IS NULL OR o.disciplina_emusys_id = j.disciplina_emusys_id)
         AND (o.jornada_id IS NULL OR o.jornada_id = j.id)
-       JOIN LATERAL (SELECT versao, texto, autor_id, publicada_em FROM orientacao_geral_versao
+       JOIN LATERAL (SELECT versao, titulo, texto, origem, autor_id, publicada_em FROM orientacao_geral_versao
                       WHERE orientacao_id = o.id ORDER BY versao DESC LIMIT 1) v ON true
        JOIN profissional p ON p.id = v.autor_id
       WHERE j.id = $1
