@@ -28,7 +28,7 @@ import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
 import { nucleosVigentes } from "../escopo-nucleos.ts";
 import { comChaveOperacao, textoObrigatorio } from "../professor/comum.ts";
-import { excecoesPendentes } from "../nivelamento.ts";
+import { excecoesPendentes, gerarMarco } from "../nivelamento.ts";
 import { escolherAtuacao, NEGADO } from "./comum.ts";
 
 export const TIPOS_CICLO = ["Relatório semestral", "Revisão do mapa", "Revisão do Momento Atual"] as const;
@@ -358,11 +358,16 @@ export async function analisarTarefa(
                 versao = versao + 1 WHERE id = $1`,
         [t.id, p.decisao, v, nota, dimensao],
       );
-      await tx.query(
-        `INSERT INTO ciclo_tarefa_analise (tarefa_id, situacao, versao_entrega, nota, dimensao, origem, autor_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [t.id, p.decisao, v, nota, dimensao, origem, ator],
-      );
+      const analiseId = (
+        await tx.query<{ id: string }>(
+          `INSERT INTO ciclo_tarefa_analise (tarefa_id, situacao, versao_entrega, nota, dimensao, origem, autor_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+          [t.id, p.decisao, v, nota, dimensao, origem, ator],
+        )
+      ).rows[0].id;
+      // CT-12: a validação formal do mapa gera o marco consolidado, quando há evolução.
+      if (p.decisao === "Concluído" && t.tipo === "Revisão do mapa")
+        await gerarMarco(tx, { jornadaId: t.jornada_id, versaoValidada: v, analiseId, autorId: ator });
       await tx.query(`SELECT registrar_auditoria($1, 'ciclo.esc-28', 'ciclo_tarefa', $2, $3, $4, 'B', $5)`, [
         ator,
         t.id,
