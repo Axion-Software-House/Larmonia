@@ -49,7 +49,8 @@ export const metadata: Metadata = {
   title: "Portal Larmonia | Música para a vida",
   description:
     "Jornadas musicais, rotina docente e acompanhamento da coordenação.",
-  icons: { icon: "/nova/favicon.svg" },
+  // Ícones pela convenção de arquivos do Next: src/app/favicon.ico, icon.png
+  // e apple-icon.png (símbolo da logo, tools/marca/gerar_marca.py).
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
