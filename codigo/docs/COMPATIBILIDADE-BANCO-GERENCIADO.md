@@ -23,6 +23,8 @@ Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.**
 
 **Atualização em 05/12/2026, segunda aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261208120000_coordenacao_ofertas`, `20261209120000_coordenacao_experiencias` e `20261210120000_coordenacao_recital_apresentacoes`, pelo mesmo procedimento (ensaio só das pendentes, somas das 13 aplicadas conferidas, `prisma migrate deploy`). Conferência: 16 migrações concluídas, 63 tabelas com `larmonia_migracao` como dono e a API do Supabase sem acesso. Nenhum dado carregado.
 
+**Atualização em 06/12/2026, terceira aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261211120000_relatorio_ciclos`, `20261212120000_nivelamento` e `20261213120000_misa_marco`, pelo mesmo procedimento. Conferência: 19 migrações concluídas, 79 tabelas com `larmonia_migracao` como dono e a API do Supabase sem acesso. Nenhum dado carregado; as matrizes MIL ainda não foram publicadas em produção (falta conta de Direção).
+
 **RLS:** não foi ligado. Com o esquema fechado para a API, as tabelas não são alcançáveis por ela. Ligar RLS sem políticas bloquearia o `larmonia_app`, e criar políticas exigiria nova migração autorizada. O aviso "RLS disabled" do painel é esperado.
 
 **Pendências:**
