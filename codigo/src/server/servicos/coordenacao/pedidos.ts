@@ -183,6 +183,8 @@ export interface EntradaCoordenacao {
   responsavelNovo: string | null;
   justificativa: string | null;
   aguardaResposta: boolean;
+  /** GOV-06: assinatura exibida da resposta da Direção, quando houver. */
+  assinatura: string | null;
 }
 
 export interface PedidoCoordenacao {
@@ -236,7 +238,8 @@ function visao(c: PedidoCarregado, contas: QueueContext["accounts"]): PedidoCoor
       id: l.id!,
       tipo: l.kind ?? "",
       texto: l.text,
-      autorNome: l.author,
+      // GOV-06: a Coordenação vê a assinatura exibida; a autoria interna fica na D-02.
+      autorNome: (typeof l.signature === "string" && l.signature) || l.author,
       registradoEm: l.at,
       interna: !!l.internal,
       origem: l.origin ?? null,
@@ -251,6 +254,7 @@ function visao(c: PedidoCarregado, contas: QueueContext["accounts"]): PedidoCoor
       responsavelNovo: l.assignment ? l.newHolder || null : null,
       justificativa: l.justification ?? null,
       aguardaResposta: awaitingReply(s, l),
+      assinatura: typeof l.signature === "string" ? l.signature : null,
     })),
   };
 }

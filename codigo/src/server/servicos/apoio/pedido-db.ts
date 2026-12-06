@@ -82,13 +82,15 @@ export async function carregarPedido(
     novo: string | null;
     justificativa: string | null;
     pendente_atribuicao: boolean | null;
+    identificar_diretora: "Sim" | "Não" | null;
+    assinatura: string | null;
     at: string;
   }>(
     `SELECT e.id, e.tipo, e.texto, pr.nome_exibicao AS autor, e.interna, e.origem, e.decisao,
             e.espera_resposta, e.responder_a, e.em_resposta_a, e.resultado, e.tipo_retorno,
             e.motivo, e.pertinencia, e.alteracoes, e.ato_atribuicao,
             ra.nome_exibicao AS anterior, rn.nome_exibicao AS novo, e.justificativa,
-            e.pendente_atribuicao,
+            e.pendente_atribuicao, e.identificar_diretora, e.assinatura,
             to_char(e.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at
        FROM pedido_apoio_entrada e
        JOIN profissional pr ON pr.id = e.autor_id
@@ -119,6 +121,7 @@ export async function carregarPedido(
       : {}),
     ...(x.justificativa ? { justification: x.justificativa } : {}),
     ...(x.pendente_atribuicao ? { pendingAssignment: true } : {}),
+    ...(x.assinatura ? { identifyDirector: x.identificar_diretora ?? "Não", signature: x.assinatura } : {}),
   }));
   return {
     linha: p,
@@ -190,9 +193,9 @@ export async function gravarEntradasNovas(
       `INSERT INTO pedido_apoio_entrada (pedido_id, ordem, tipo, texto, autor_id, interna, origem,
          decisao, espera_resposta, responder_a, em_resposta_a, resultado, tipo_retorno, motivo,
          pertinencia, alteracoes, ato_atribuicao, responsavel_anterior_id, responsavel_novo_id,
-         justificativa, pendente_atribuicao)
+         justificativa, pendente_atribuicao, identificar_diretora, assinatura)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
-         $20, $21) RETURNING id`,
+         $20, $21, $22, $23) RETURNING id`,
       [
         pedidoId,
         ordem++,
@@ -215,6 +218,8 @@ export async function gravarEntradasNovas(
         l.assignment ? (fila?.novoId ?? null) : null,
         l.justification ?? null,
         l.pendingAssignment ? true : null,
+        l.signature ? (l.identifyDirector ?? "Não") : null,
+        typeof l.signature === "string" ? l.signature : null,
       ],
     );
     ids.push(r.rows[0].id);
