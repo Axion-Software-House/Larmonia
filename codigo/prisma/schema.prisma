@@ -89,6 +89,9 @@ model Profissional {
   configuracoes         ConfiguracaoInstitucional[] @relation("ConfiguracaoAutor")
   decisoesInstitucionais DecisaoInstitucional[] @relation("DecisaoInstitucionalAutor")
   eventosEncaminhamento EncaminhamentoEvento[] @relation("EncaminhamentoEventoAutor")
+  versoesOcorrencia     OcorrenciaInstitucionalVersao[] @relation("OcorrenciaAutor")
+  conselhosConduzidos   ConselhoSingular[]    @relation("ConselhoResponsavel")
+  contribuicoesConselho ConselhoContribuicao[] @relation("ConselhoContribuicaoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -148,6 +151,7 @@ model Jornada {
   mapa                MapaNivelamento?
   observacoesMisa     ObservacaoMisa[]
   marcos              MarcoEvolucao[]
+  conselhos           ConselhoSingular[]
   tarefas             CicloTarefa[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
@@ -787,6 +791,7 @@ model PedidoApoio {
   singular              SingularVersao[]
   decisoesInstitucionais DecisaoInstitucional[]
   encaminhamentos       Encaminhamento[]
+  ocorrencias           OcorrenciaInstitucional[]
 
   @@index([jornadaId])
   @@index([responsavelPrincipalId])
@@ -1696,4 +1701,73 @@ model EncaminhamentoEvento {
 
   @@unique([encaminhamentoId, ordem], map: "encaminhamento_evento_key")
   @@map("encaminhamento_evento")
+}
+
+/// CT-14 · Ocorrência do Histórico de Ocorrências Institucionais (C2).
+model OcorrenciaInstitucional {
+  id       String                          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedidoId String?                         @map("pedido_id") @db.Uuid
+  versao   Int                             @default(1)
+  criadaEm DateTime                        @default(now()) @map("criada_em") @db.Timestamptz(3)
+  pedido   PedidoApoio?                    @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  versoes  OcorrenciaInstitucionalVersao[]
+
+  @@map("ocorrencia_institucional")
+}
+
+model OcorrenciaInstitucionalVersao {
+  id           String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ocorrenciaId String                  @map("ocorrencia_id") @db.Uuid
+  versao       Int
+  data         DateTime                @db.Date
+  categoria    String
+  descricao    String
+  providencias String
+  responsavel  String
+  situacao     String
+  autorId      String                  @map("autor_id") @db.Uuid
+  registradoEm DateTime                @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  ocorrencia   OcorrenciaInstitucional @relation(fields: [ocorrenciaId], references: [id], onDelete: Restrict)
+  autor        Profissional            @relation("OcorrenciaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([ocorrenciaId, versao], map: "ocorrencia_institucional_versao_key")
+  @@map("ocorrencia_institucional_versao")
+}
+
+/// CT-20 · Discussão do Conselho Pedagógico Singular (C-11).
+model ConselhoSingular {
+  id              String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId       String                 @map("jornada_id") @db.Uuid
+  singularVersao  Int                    @map("singular_versao")
+  recorte         String[]
+  finalidade      String
+  responsavelId   String                 @map("responsavel_id") @db.Uuid
+  situacao        String                 @default("Em discussão")
+  sintese         String?
+  encaminhamentos String[]               @default([])
+  encerradoEm     DateTime?              @map("encerrado_em") @db.Timestamptz(3)
+  versao          Int                    @default(1)
+  criadoEm        DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  jornada         Jornada                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  responsavel     Profissional           @relation("ConselhoResponsavel", fields: [responsavelId], references: [id], onDelete: Restrict)
+  contribuicoes   ConselhoContribuicao[]
+
+  @@index([jornadaId])
+  @@map("conselho_singular")
+}
+
+model ConselhoContribuicao {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conselhoId     String           @map("conselho_id") @db.Uuid
+  contribuicaoId String           @map("contribuicao_id") @db.Uuid
+  versao         Int
+  texto          String
+  autorId        String           @map("autor_id") @db.Uuid
+  registradoEm   DateTime         @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  conselho       ConselhoSingular @relation(fields: [conselhoId], references: [id], onDelete: Restrict)
+  autor          Profissional     @relation("ConselhoContribuicaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([contribuicaoId, versao], map: "conselho_contribuicao_key")
+  @@index([conselhoId])
+  @@map("conselho_contribuicao")
 }
