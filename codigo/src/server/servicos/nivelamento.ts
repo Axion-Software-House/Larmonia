@@ -391,3 +391,103 @@ export async function orientarLeitura(
     }),
   );
 }
+
+// ---------------------------------------------------------------------------
+// CT-12 · Marco consolidado de evolução (efeito da ESC-28)
+// ---------------------------------------------------------------------------
+
+const NAO_OBSERVADO = "Não observado";
+const NOMES_DIMENSAO: Record<number, string> = { 1: "Conteúdo Musical", 2: "Conteúdo Técnico" };
+
+export interface MudancaMarco {
+  dimensao: string;
+  nivel: string;
+  conteudo: string;
+  antes: string;
+  depois: string;
+}
+
+/**
+ * Gera o marco da validação formal do mapa (mesma regra de
+ * `domain/milestones.ts`): base é a versão validada anterior ou, sem ela, a
+ * versão salva imediatamente antes; entram só os conteúdos cuja leitura
+ * mudou (sem voltar a "Não observado"); sem mudança, não há marco; a mesma
+ * versão validada de novo não duplica. Um evento na linha do tempo (P-13).
+ */
+export async function gerarMarco(
+  tx: Executor,
+  a: { jornadaId: string; versaoValidada: number; analiseId: string; autorId: string },
+): Promise<{ mudancas: number } | null> {
+  const existe = await tx.query(`SELECT 1 FROM marco_evolucao WHERE jornada_id = $1 AND versao_mapa = $2`, [
+    a.jornadaId,
+    a.versaoValidada,
+  ]);
+  if (existe.rowCount) return null;
+  const m = await mapaAtual(tx, a.jornadaId);
+  if (!m) return null;
+  const anterior = (
+    await tx.query<{ v: number | null }>(
+      `SELECT max(an.versao_entrega) AS v FROM ciclo_tarefa_analise an
+         JOIN ciclo_tarefa t ON t.id = an.tarefa_id JOIN ciclo c ON c.id = t.ciclo_id
+        WHERE c.tipo = 'Revisão do mapa' AND t.jornada_id = $1 AND an.situacao = 'Concluído' AND an.versao_entrega < $2`,
+      [a.jornadaId, a.versaoValidada],
+    )
+  ).rows[0].v;
+  const base = anterior ?? a.versaoValidada - 1;
+  if (base < 1) return null;
+  const versoes = (
+    await tx.query<{ versao_conteudo: number; conteudos: Record<string, Conteudo>; niveis: { title: string; columns: string[][] }[]; instrumento: string }>(
+      `SELECT v.versao_conteudo, v.conteudos, mm.niveis, mm.instrumento
+         FROM mapa_versao v JOIN matriz_mil mm ON mm.id = v.matriz_id
+        WHERE v.mapa_id = $1 AND v.versao_conteudo = ANY($2::int[])`,
+      [m.id, [base, a.versaoValidada]],
+    )
+  ).rows;
+  const antes = versoes.find((v) => v.versao_conteudo === base);
+  const depois = versoes.find((v) => v.versao_conteudo === a.versaoValidada);
+  if (!antes || !depois) return null;
+  const leitura = (c: Record<string, Conteudo>, k: string) => c[k]?.state || NAO_OBSERVADO;
+  const mudancas: MudancaMarco[] = [];
+  depois.niveis.forEach((nivel, n) =>
+    DIMENSOES.forEach((eixo) =>
+      nivel.columns[eixo].forEach((conteudo, i) => {
+        const k = `${n}-${eixo}-${i}`;
+        const x = leitura(antes.conteudos, k);
+        const y = leitura(depois.conteudos, k);
+        if (x !== y && y !== NAO_OBSERVADO)
+          mudancas.push({ dimensao: NOMES_DIMENSAO[eixo], nivel: nivel.title, conteudo, antes: x, depois: y });
+      }),
+    ),
+  );
+  if (!mudancas.length) return null;
+  const id = (
+    await tx.query<{ id: string }>(
+      `INSERT INTO marco_evolucao (jornada_id, versao_mapa, instrumento, mudancas, analise_id, autor_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      [a.jornadaId, a.versaoValidada, depois.instrumento, JSON.stringify(mudancas), a.analiseId, a.autorId],
+    )
+  ).rows[0].id;
+  await registrarEvento(tx, {
+    titulo: "Marco consolidado de evolução musical",
+    texto: `${depois.instrumento} · ${mudancas.length} ${mudancas.length === 1 ? "conteúdo com nova leitura" : "conteúdos com nova leitura"}`,
+    autorId: a.autorId,
+    operacao: "ciclo.esc-28",
+    referenciaId: id,
+    jornadas: [a.jornadaId],
+  });
+  return { mudancas: mudancas.length };
+}
+
+/** P-13 · marcos da Jornada, do mais recente ao mais antigo. */
+export async function listarMarcos(db: pg.Pool, sessao: SessaoPortal, jornadaId: string) {
+  await autorizarLeituraCategoria(db, sessao, { categoria: "B", jornadaId });
+  return (
+    await db.query<{ id: string; versaoMapa: number; instrumento: string; mudancas: MudancaMarco[]; autorNome: string; registradoEm: string }>(
+      `SELECT m.id, m.versao_mapa AS "versaoMapa", m.instrumento, m.mudancas, p.nome_exibicao AS "autorNome",
+              to_char(m.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
+         FROM marco_evolucao m JOIN profissional p ON p.id = m.autor_id
+        WHERE m.jornada_id = $1 ORDER BY m.registrado_em DESC, m.id`,
+      [jornadaId],
+    )
+  ).rows;
+}

@@ -80,6 +80,9 @@ model Profissional {
   matrizesDecididas     MatrizMil[]           @relation("MatrizDecisor")
   versoesMapa           MapaVersao[]          @relation("MapaVersaoAutor")
   validacoesExcecao     MapaExcecaoValidacao[] @relation("ExcecaoValidacaoAutor")
+  observacoesMisa       ObservacaoMisa[]      @relation("ObservacaoMisaAutor")
+  versoesMisa           ObservacaoMisaVersao[] @relation("ObservacaoMisaVersaoAutor")
+  marcosValidados       MarcoEvolucao[]       @relation("MarcoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -137,6 +140,8 @@ model Jornada {
   presencasRecital    ApresentacaoRealizacaoParticipante[]
   relatorio           RelatorioSemestral?
   mapa                MapaNivelamento?
+  observacoesMisa     ObservacaoMisa[]
+  marcos              MarcoEvolucao[]
   tarefas             CicloTarefa[]
   leiturasOrientacao  LeituraOrientacao[]
   participacoes       RegistroAulaParticipacao[]
@@ -1440,6 +1445,7 @@ model CicloTarefaAnalise {
   registradoEm  DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
   tarefa        CicloTarefa  @relation(fields: [tarefaId], references: [id], onDelete: Restrict)
   autor         Profissional @relation("TarefaAnaliseAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  marcos        MarcoEvolucao[]
 
   @@index([tarefaId])
   @@map("ciclo_tarefa_analise")
@@ -1510,4 +1516,59 @@ model MapaExcecaoValidacao {
 
   @@index([mapaId, chave])
   @@map("mapa_excecao_validacao")
+}
+
+/// EN-14 · Observação MISA (ESC-08, CT-13; P-16), com versões do autor.
+model ObservacaoMisa {
+  id           String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId    String                 @map("jornada_id") @db.Uuid
+  autorId      String                 @map("autor_id") @db.Uuid
+  versao       Int                    @default(1)
+  criadaEm     DateTime               @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm DateTime               @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  jornada      Jornada                @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  autor        Profissional           @relation("ObservacaoMisaAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  versoes      ObservacaoMisaVersao[]
+
+  @@index([jornadaId])
+  @@map("observacao_misa")
+}
+
+model ObservacaoMisaVersao {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  observacaoId   String         @map("observacao_id") @db.Uuid
+  versao         Int
+  data           DateTime       @db.Date
+  etapa          String
+  referencia     String
+  descricao      String
+  mediacao       String?
+  /// Movimento, Interação, Som, Acolhimento (zero a quatro, sem nível nem nota)
+  dimensoes      String[]       @default([])
+  proximoConvite String?        @map("proximo_convite")
+  autorId        String         @map("autor_id") @db.Uuid
+  registradoEm   DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  observacao     ObservacaoMisa @relation(fields: [observacaoId], references: [id], onDelete: Restrict)
+  autor          Profissional   @relation("ObservacaoMisaVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([observacaoId, versao], map: "observacao_misa_versao_key")
+  @@map("observacao_misa_versao")
+}
+
+/// CT-12 · Marco consolidado de evolução (um por versão validada do mapa).
+model MarcoEvolucao {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jornadaId    String             @map("jornada_id") @db.Uuid
+  versaoMapa   Int                @map("versao_mapa")
+  instrumento  String
+  mudancas     Json
+  analiseId    String             @map("analise_id") @db.Uuid
+  autorId      String             @map("autor_id") @db.Uuid
+  registradoEm DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  jornada      Jornada            @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  analise      CicloTarefaAnalise @relation(fields: [analiseId], references: [id], onDelete: Restrict)
+  autor        Profissional       @relation("MarcoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([jornadaId, versaoMapa], map: "marco_evolucao_key")
+  @@map("marco_evolucao")
 }
