@@ -119,7 +119,8 @@ function visivel(s: Support, lidaChave: string | null): PedidoVisivel {
       id: l.id!,
       tipo: l.kind ?? "",
       texto: l.text,
-      autorNome: l.author,
+      // GOV-06: fora da Direção, a assinatura exibida (nunca a autoria interna).
+      autorNome: (typeof l.signature === "string" && l.signature) || l.author,
       registradoEm: l.at,
       origem: l.origin ?? null,
       esperaResposta: l.expectsReply === true,

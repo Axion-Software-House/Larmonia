@@ -87,6 +87,8 @@ model Profissional {
   publicacoesCriadas    MuralPublicacao[]     @relation("MuralCriador")
   versoesMural          MuralPublicacaoVersao[] @relation("MuralVersaoAutor")
   configuracoes         ConfiguracaoInstitucional[] @relation("ConfiguracaoAutor")
+  decisoesInstitucionais DecisaoInstitucional[] @relation("DecisaoInstitucionalAutor")
+  eventosEncaminhamento EncaminhamentoEvento[] @relation("EncaminhamentoEventoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -359,6 +361,7 @@ model SituacaoInstitucional {
   encerrador        Profissional?           @relation("SituacaoEncerradaPor", fields: [encerradaPor], references: [id], onDelete: Restrict)
   impedimentos      Impedimento[]
   acionamentos      AcionamentoDesignacao[]
+  decisoes          DecisaoInstitucional[]
 
   @@map("situacao_institucional")
 }
@@ -782,6 +785,8 @@ model PedidoApoio {
   leituras              LeituraPedidoApoio[]
   vistos                VistoCoordenacaoPedido[]
   singular              SingularVersao[]
+  decisoesInstitucionais DecisaoInstitucional[]
+  encaminhamentos       Encaminhamento[]
 
   @@index([jornadaId])
   @@index([responsavelPrincipalId])
@@ -814,6 +819,9 @@ model PedidoApoioEntrada {
   responsavelNovoId     String?       @map("responsavel_novo_id") @db.Uuid
   justificativa  String?
   pendenteAtribuicao Boolean?         @map("pendente_atribuicao")
+  /// GOV-06 · "Sim" ou "Não" (assinatura exibida da resposta da Direção)
+  identificarDiretora String?         @map("identificar_diretora")
+  assinatura     String?
   registradoEm   DateTime             @default(now()) @map("registrado_em") @db.Timestamptz(3)
   pedido         PedidoApoio          @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
   autor          Profissional         @relation("PedidoApoioEntradaAutor", fields: [autorId], references: [id], onDelete: Restrict)
@@ -1629,4 +1637,63 @@ model ConfiguracaoInstitucional {
   autor        Profissional @relation("ConfiguracaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
 
   @@map("configuracao_institucional")
+}
+
+/// EN-20 · Decisão institucional da Direção sobre o pedido (ESC-41; D-02).
+model DecisaoInstitucional {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedidoId       String                @map("pedido_id") @db.Uuid
+  situacaoId     String                @map("situacao_id") @db.Uuid
+  versao         Int
+  /// C2: só a Direção lê
+  fundamentacao  String
+  responsavel    String
+  proximaRevisao DateTime              @map("proxima_revisao") @db.Date
+  providencia    String?
+  compartilhamento String
+  autorId        String                @map("autor_id") @db.Uuid
+  registradoEm   DateTime              @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  pedido         PedidoApoio           @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  situacao       SituacaoInstitucional @relation(fields: [situacaoId], references: [id], onDelete: Restrict)
+  autor          Profissional          @relation("DecisaoInstitucionalAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([pedidoId, versao], map: "decisao_institucional_key")
+  @@map("decisao_institucional")
+}
+
+/// EN-18 · Encaminhamento Direção → Coordenação (DI-02); situação pelos eventos.
+model Encaminhamento {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pedidoId      String                 @map("pedido_id") @db.Uuid
+  decisaoVersao Int                    @map("decisao_versao")
+  providencia   String
+  responsavel   String
+  prazo         DateTime?              @db.Date
+  criadoEm      DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
+  pedido        PedidoApoio            @relation(fields: [pedidoId], references: [id], onDelete: Restrict)
+  eventos       EncaminhamentoEvento[]
+
+  @@index([pedidoId])
+  @@map("encaminhamento")
+}
+
+/// EN-19 · Evento do encaminhamento (só inclusão).
+model EncaminhamentoEvento {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  encaminhamentoId String         @map("encaminhamento_id") @db.Uuid
+  ordem            Int
+  tipo             String
+  texto            String?
+  origem           String
+  decisaoVersao    Int?           @map("decisao_versao")
+  providencia      String?
+  responsavel      String?
+  prazo            DateTime?      @db.Date
+  autorId          String         @map("autor_id") @db.Uuid
+  registradoEm     DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  encaminhamento   Encaminhamento @relation(fields: [encaminhamentoId], references: [id], onDelete: Restrict)
+  autor            Profissional   @relation("EncaminhamentoEventoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([encaminhamentoId, ordem], map: "encaminhamento_evento_key")
+  @@map("encaminhamento_evento")
 }
