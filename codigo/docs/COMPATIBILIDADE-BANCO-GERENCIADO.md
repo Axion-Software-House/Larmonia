@@ -25,6 +25,8 @@ Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.**
 
 **Atualização em 06/12/2026, terceira aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261211120000_relatorio_ciclos`, `20261212120000_nivelamento` e `20261213120000_misa_marco`, pelo mesmo procedimento. Conferência: 19 migrações concluídas, 79 tabelas com `larmonia_migracao` como dono e a API do Supabase sem acesso. Nenhum dado carregado; as matrizes MIL ainda não foram publicadas em produção (falta conta de Direção).
 
+**Atualização em 06/12/2026, quarta aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261214120000_direcao_mural_configuracoes`, `20261215120000_direcao_decisoes_encaminhamentos` e `20261216120000_hoi_conselho`, pelo mesmo procedimento. Conferência: 22 migrações concluídas, 89 tabelas com `larmonia_migracao` como dono e a API do Supabase sem acesso. Nenhum dado carregado. Os fluxos sensíveis (C-01) continuam recusados pelo servidor até `LARMONIA_VALIDACAO_JURIDICA_C01`.
+
 **RLS:** não foi ligado. Com o esquema fechado para a API, as tabelas não são alcançáveis por ela. Ligar RLS sem políticas bloquearia o `larmonia_app`, e criar políticas exigiria nova migração autorizada. O aviso "RLS disabled" do painel é esperado.
 
 **Pendências:**
