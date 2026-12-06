@@ -1,10 +1,10 @@
 {
   "access.css": {
     "cor_hex": 0,
-    "cor_rgb": 3,
-    "raio_literal": 1,
-    "sombra_literal": 2,
-    "fonte_literal": 16
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 1,
+    "fonte_literal": 0
   },
   "c01.css": {
     "cor_hex": 0,
@@ -20,12 +20,26 @@
     "sombra_literal": 0,
     "fonte_literal": 21
   },
+  "c02-fila.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "c04-c05.css": {
     "cor_hex": 2,
     "cor_rgb": 0,
     "raio_literal": 5,
     "sombra_literal": 1,
     "fonte_literal": 12
+  },
+  "c05-jornada.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "c06-c07.css": {
     "cor_hex": 2,
@@ -55,11 +69,25 @@
     "sombra_literal": 0,
     "fonte_literal": 0
   },
+  "c11-conselho.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "c11.css": {
     "cor_hex": 0,
     "cor_rgb": 0,
     "raio_literal": 0,
     "sombra_literal": 1,
+    "fonte_literal": 0
+  },
+  "c12-edicoes.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
     "fonte_literal": 0
   },
   "c12.css": {
@@ -68,6 +96,13 @@
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 1
+  },
+  "c13-nucleos.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "c13.css": {
     "cor_hex": 8,
@@ -82,6 +117,13 @@
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 1
+  },
+  "d-controles.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "d01.css": {
     "cor_hex": 0,
@@ -209,6 +251,20 @@
     "sombra_literal": 3,
     "fonte_literal": 8
   },
+  "rt-retificacao.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "s-estados.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "screens.css": {
     "cor_hex": 0,
     "cor_rgb": 7,
@@ -223,8 +279,15 @@
     "sombra_literal": 24,
     "fonte_literal": 35
   },
+  "tl-marco.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "tokens.css": {
-    "cor_hex": 36,
+    "cor_hex": 39,
     "cor_rgb": 4,
     "raio_literal": 0,
     "sombra_literal": 0,
