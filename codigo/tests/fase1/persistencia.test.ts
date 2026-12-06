@@ -43,6 +43,7 @@ test("Migrações aplicam do zero, registram como o Prisma e não reaplicam", as
     "20261211120000_relatorio_ciclos",
     "20261212120000_nivelamento",
     "20261213120000_misa_marco",
+    "20261214120000_direcao_mural_configuracoes",
     ],
   );
   for (const x of r.rows) {

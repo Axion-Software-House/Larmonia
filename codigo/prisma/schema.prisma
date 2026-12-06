@@ -83,6 +83,10 @@ model Profissional {
   observacoesMisa       ObservacaoMisa[]      @relation("ObservacaoMisaAutor")
   versoesMisa           ObservacaoMisaVersao[] @relation("ObservacaoMisaVersaoAutor")
   marcosValidados       MarcoEvolucao[]       @relation("MarcoAutor")
+  publicacoesDirigidas  MuralPublicacao[]     @relation("MuralPublico")
+  publicacoesCriadas    MuralPublicacao[]     @relation("MuralCriador")
+  versoesMural          MuralPublicacaoVersao[] @relation("MuralVersaoAutor")
+  configuracoes         ConfiguracaoInstitucional[] @relation("ConfiguracaoAutor")
   inconsistencias       Inconsistencia[]      @relation("InconsistenciaAutor")
   orientacoesCriadas    OrientacaoGeral[]     @relation("OrientacaoCriador")
   orientacoesVersoes    OrientacaoGeralVersao[] @relation("OrientacaoVersaoAutor")
@@ -1571,4 +1575,58 @@ model MarcoEvolucao {
 
   @@unique([jornadaId, versaoMapa], map: "marco_evolucao_key")
   @@map("marco_evolucao")
+}
+
+/// EN-30 · Publicação institucional do mural (ESC-38), com versões.
+model MuralPublicacao {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoria             String
+  titulo                String
+  descricao             String
+  situacao              String
+  inicio                DateTime?               @db.Date
+  fim                   DateTime?               @db.Date
+  publicoProfissionalId String?                 @map("publico_profissional_id") @db.Uuid
+  prioridade            String                  @default("Normal")
+  ordem                 Int                     @default(0)
+  acaoTexto             String?                 @map("acao_texto")
+  acaoDestino           String?                 @map("acao_destino")
+  versao                Int                     @default(1)
+  criadaPor             String                  @map("criada_por") @db.Uuid
+  criadaEm              DateTime                @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm          DateTime                @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  publico               Profissional?           @relation("MuralPublico", fields: [publicoProfissionalId], references: [id], onDelete: Restrict)
+  criador               Profissional            @relation("MuralCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  versoes               MuralPublicacaoVersao[]
+
+  @@map("mural_publicacao")
+}
+
+model MuralPublicacaoVersao {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacaoId  String          @map("publicacao_id") @db.Uuid
+  versao        Int
+  dados         Json
+  origem        String
+  autorId       String          @map("autor_id") @db.Uuid
+  registradoEm  DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  publicacao    MuralPublicacao @relation(fields: [publicacaoId], references: [id], onDelete: Restrict)
+  autor         Profissional    @relation("MuralVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@unique([publicacaoId, versao], map: "mural_publicacao_versao_key")
+  @@map("mural_publicacao_versao")
+}
+
+/// EN-37 · Configurações institucionais (ESC-43; PDV-06), versionadas.
+model ConfiguracaoInstitucional {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  versao       Int          @unique(map: "configuracao_institucional_versao_key")
+  valores      Json
+  vigencia     DateTime     @db.Date
+  motivo       String
+  autorId      String       @map("autor_id") @db.Uuid
+  registradoEm DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  autor        Profissional @relation("ConfiguracaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@map("configuracao_institucional")
 }
