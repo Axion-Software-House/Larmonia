@@ -75,7 +75,32 @@ function AccessLayout({
       <a className="skip-link" href="#main">
         Ir para o conteúdo
       </a>
-      <div className="access-staff" aria-hidden />
+      {/* Palco da marca: decorativo (o nome acessível está no cartão). O
+          símbolo da logo vem em camadas para o movimento sutil de cada parte. */}
+      <div className="access-stage" aria-hidden>
+        <div className="access-aurora">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="access-staff" />
+        <div className="access-stage-inner">
+          <div className="access-symbol">
+            <span className="access-halo" />
+            <img className="access-symbol-s" src="/nova/marca/marca-s.png" alt="" width="640" height="640" />
+            <img className="access-symbol-dots" src="/nova/marca/marca-pontos.png" alt="" width="640" height="640" />
+            <img className="access-symbol-star" src="/nova/marca/marca-estrela.png" alt="" width="640" height="640" />
+          </div>
+          <p className="access-stage-eyebrow">Portal Larmonia</p>
+          <p className="access-stage-title">Jornada Musical</p>
+          <p className="access-stage-lead">
+            Cada aluno, cada aula e cada conquista acompanhados em um só lugar.
+          </p>
+        </div>
+        <span className="access-spark access-spark-1" />
+        <span className="access-spark access-spark-2" />
+        <span className="access-spark access-spark-3" />
+      </div>
       <main id="main" className="access-main">
         <section className="access-card" aria-labelledby="page-title">
           <div className="access-brand">
