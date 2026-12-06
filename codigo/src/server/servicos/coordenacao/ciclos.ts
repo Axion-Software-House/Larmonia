@@ -17,9 +17,9 @@
  * base, "Aguardando professor"; relatório, pela situação do relatório
  * (Aprovado ou Retificado: "Concluído"); demais, pela análise da versão
  * atual ou "Em análise".
- *
- * O mapa de nivelamento (P-08) entra no servidor no incremento seguinte; até
- * lá, a revisão do mapa não abre ciclo.
+ * - Na revisão do mapa, concluir exige as exceções "Não aplicável"
+ *   validadas (ESC-29), e a devolução indica a dimensão ou a exceção a
+ *   revisar (C-08).
  */
 import type pg from "pg";
 import { garantirSessaoApta, temCompetencia } from "../../autorizacao/politica.ts";
@@ -28,11 +28,13 @@ import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
 import { nucleosVigentes } from "../escopo-nucleos.ts";
 import { comChaveOperacao, textoObrigatorio } from "../professor/comum.ts";
+import { excecoesPendentes } from "../nivelamento.ts";
 import { escolherAtuacao, NEGADO } from "./comum.ts";
 
 export const TIPOS_CICLO = ["Relatório semestral", "Revisão do mapa", "Revisão do Momento Atual"] as const;
 export type TipoCiclo = (typeof TIPOS_CICLO)[number];
-export const MAPA_INDISPONIVEL = "A revisão do mapa abre ciclo quando o nivelamento (P-08) estiver no servidor.";
+/** Alvos da devolução da leitura de nivelamento (C-08). */
+export const ALVOS_NIVELAMENTO = ["Conteúdo Musical", "Conteúdo Técnico", "Exceção Não aplicável"] as const;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Versão da entrega do professor, por tipo de ciclo. */
@@ -42,7 +44,9 @@ export async function versaoEntrega(db: Executor, jornadaId: string, tipo: strin
       ? `SELECT COALESCE(max(versao_conteudo), 0)::int AS v FROM relatorio_semestral WHERE jornada_id = $1`
       : tipo === "Revisão do Momento Atual"
         ? `SELECT COALESCE(max(versao), 0)::int AS v FROM momento_atual WHERE jornada_id = $1`
-        : null;
+        : tipo === "Revisão do mapa"
+          ? `SELECT COALESCE(max(versao_conteudo), 0)::int AS v FROM mapa_nivelamento WHERE jornada_id = $1`
+          : null;
   if (!sql) return 0;
   return (await db.query<{ v: number }>(sql, [jornadaId])).rows[0].v;
 }
@@ -86,7 +90,6 @@ export async function abrirCiclo(
   p: { chaveOperacao: string; tipo: string; nome: string; prazo: string; jornadaId?: string },
 ): Promise<{ cicloId: string; tarefas: number; repetida: boolean }> {
   if (!TIPOS_CICLO.includes(p?.tipo as TipoCiclo)) throw erro("E-VAL", "Escolha o tipo de atividade.");
-  if (p.tipo === "Revisão do mapa") throw erro("E-VAL", MAPA_INDISPONIVEL);
   const nome = textoObrigatorio(p.nome, "Informe o nome do ciclo.");
   if (!DATA.test(String(p.prazo))) throw erro("E-VAL", "Informe o prazo.");
   const ator = sessao?.profissionalId;
@@ -342,7 +345,14 @@ export async function analisarTarefa(
       if (t.analise_situacao === "Devolvido para ajuste" && t.analise_versao === v && p.decisao === "Concluído")
         throw erro("E-VAL", "Aguarde o reenvio da atividade corrigida.");
       if (v <= t.base) throw erro("E-VAL", "Aguarde o envio do professor.");
-      const dimensao = p.decisao === "Devolvido para ajuste" && typeof p.dimensao === "string" ? p.dimensao.trim() || null : null;
+      if (p.decisao === "Concluído" && t.tipo === "Revisão do mapa" && (await excecoesPendentes(tx, t.jornada_id)) > 0)
+        throw erro("E-VAL", "Valide as exceções do mapa antes de concluir.");
+      let dimensao = p.decisao === "Devolvido para ajuste" && typeof p.dimensao === "string" ? p.dimensao.trim() || null : null;
+      if (p.decisao === "Devolvido para ajuste" && t.tipo === "Revisão do mapa") {
+        dimensao = dimensao ?? ALVOS_NIVELAMENTO[0];
+        if (!ALVOS_NIVELAMENTO.includes(dimensao as (typeof ALVOS_NIVELAMENTO)[number]))
+          throw erro("E-VAL", "Escolha a dimensão a revisar.");
+      }
       await tx.query(
         `UPDATE ciclo_tarefa SET analise_situacao = $2, analise_versao = $3, analise_nota = $4, analise_dimensao = $5,
                 versao = versao + 1 WHERE id = $1`,

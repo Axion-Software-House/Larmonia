@@ -22,7 +22,6 @@ import {
   analisarTarefa,
   lerCiclo,
   listarCiclos,
-  MAPA_INDISPONIVEL,
 } from "../../src/server/servicos/coordenacao/ciclos.ts";
 import { registrarMomentoAtual } from "../../src/server/servicos/professor/momento-atual.ts";
 import { listarLinhaDoTempo } from "../../src/server/servicos/professor/jornadas.ts";
@@ -174,9 +173,6 @@ test("CT-19 · retificação: solicitar, recusar com motivo, autorizar, nova ver
 test("ESC-26 a ESC-28 · ciclo: tarefas por Jornada elegível, análise da versão enviada e encerramento", async () => {
   await assert.rejects(abrirCiclo(db.app, direcao(), { chaveOperacao: chave(), tipo: "Revisão do Momento Atual", nome: "x", prazo: "2027-01-31" }), {
     codigo: "E-PERM",
-  });
-  await assert.rejects(abrirCiclo(db.app, coordA(), { chaveOperacao: chave(), tipo: "Revisão do mapa", nome: "x", prazo: "2027-01-31" }), {
-    message: MAPA_INDISPONIVEL,
   });
   const { cicloId } = await abrirCiclo(db.app, coordA(), {
     chaveOperacao: chave(),
