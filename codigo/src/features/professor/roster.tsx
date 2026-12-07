@@ -21,7 +21,7 @@ import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Avatar, Segmented } from "@/components/molecules/ds";
-import { ChoiceChips } from "@/components/molecules/choice-chips";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { lessonAttention } from "@/components/organisms/agenda-list";
@@ -291,19 +291,23 @@ export function Students() {
               </div>
             </div>
             <div className={`ts-filters ${showFilters ? "is-open" : ""}`} id="roster-filters">
-              <ChoiceChips
+              <Dropdown
                 label="Formato"
-                choices={formatChoices}
+                icon="category"
+                options={formatChoices}
                 value={value.format}
+                allValue="Todos os formatos"
                 onChange={(format) => save({ ...value, format, page: 1 })}
               />
-              <ChoiceChips
+              <Dropdown
                 label="Nivelamento"
-                choices={[
+                icon="tune"
+                options={[
                   { value: "Todos os mapas", label: "Todos" },
-                  { value: "Com avaliação ou revisão pendente", label: "Avaliação ou revisão pendente", icon: "tune" },
+                  { value: "Com avaliação ou revisão pendente", label: "Avaliação ou revisão pendente" },
                 ]}
                 value={value.map}
+                allValue="Todos os mapas"
                 onChange={(map) => save({ ...value, map, page: 1 })}
               />
               {anyFilter && (
@@ -528,12 +532,14 @@ function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situ
           </span>
         </div>
       )}
+      {/* Ações padronizadas em todos os cartões, lado a lado e do mesmo tamanho. */}
       <footer className="ts-actions">
         <PortalLink screen="P-03" params={l.target} className="tv-btn tv-btn-primary">
-          {l.individual ? "Abrir jornada" : `Ver alunos e jornadas (${o.members.length})`}
-          <Icon name="arrow_forward" size={18} />
+          <Icon name="auto_stories" size={18} />
+          Abrir jornada
         </PortalLink>
-        <PortalLink screen="P-14" params={{ j: o.members[0], o: o.id }} className="ts-issue">
+        <PortalLink screen="P-14" params={{ j: o.members[0], o: o.id }} className="tv-btn tv-btn-ghost">
+          <Icon name="report" size={18} />
           Informar inconsistência
         </PortalLink>
       </footer>

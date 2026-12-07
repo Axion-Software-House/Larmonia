@@ -196,3 +196,8 @@ Pedido do responsável pelo projeto, após conferir a P-02:
   - busca e filtros na primeira linha, período e visualização na segunda;
   - botões de largura total;
   - sem rolagem lateral.
+
+### P-02 · terceira rodada (06/12/2026)
+
+- **Formato e Nivelamento** voltaram a ser menus suspensos, agora no visual do novo padrão (`components/molecules/dropdown.tsx`): botão com rótulo e valor, cor da marca quando há filtro, lista com contagem e ✓, teclado (setas, Enter, Esc, Home e End) e papéis ARIA de listbox. O componente de grupos de botões (`choice-chips`) da rodada anterior foi removido.
+- **Ações dos cartões padronizadas:** "Abrir jornada" (também em duplas e turmas, com o mesmo destino de antes) e "Informar inconsistência" ficam lado a lado, como dois botões iguais que ocupam a largura toda, também no celular.
