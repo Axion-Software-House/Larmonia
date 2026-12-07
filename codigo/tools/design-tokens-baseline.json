@@ -153,6 +153,13 @@
     "sombra_literal": 1,
     "fonte_literal": 0
   },
+  "ds-charts.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "ds-components.css": {
     "cor_hex": 0,
     "cor_rgb": 1,
@@ -169,9 +176,16 @@
   },
   "ds-shell.css": {
     "cor_hex": 0,
-    "cor_rgb": 3,
-    "raio_literal": 3,
+    "cor_rgb": 2,
+    "raio_literal": 0,
     "sombra_literal": 4,
+    "fonte_literal": 0
+  },
+  "ds-toast.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
     "fonte_literal": 0
   },
   "orientation.css": {
@@ -238,11 +252,11 @@
     "fonte_literal": 6
   },
   "portal.css": {
-    "cor_hex": 84,
+    "cor_hex": 82,
     "cor_rgb": 0,
-    "raio_literal": 26,
-    "sombra_literal": 14,
-    "fonte_literal": 75
+    "raio_literal": 25,
+    "sombra_literal": 13,
+    "fonte_literal": 74
   },
   "records.css": {
     "cor_hex": 8,
@@ -289,6 +303,13 @@
   "tokens.css": {
     "cor_hex": 39,
     "cor_rgb": 4,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "tv-home.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 0

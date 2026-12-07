@@ -1,0 +1,165 @@
+/*
+ * Toasts do Portal Larmonia (components/molecules/toast-stack.tsx).
+ * Cartão branco no canto inferior direito (no celular, acima da navegação
+ * inferior), ícone na cor do tipo com a estrela da logo, barra de tempo nas
+ * três cores da marca, entrada com mola suave e pausa ao passar o mouse.
+ * Somente tokens.
+ */
+.ds-toasts {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 200;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-3);
+  width: min(24rem, calc(100vw - var(--space-6)));
+  pointer-events: none;
+}
+.ds-toast {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  pointer-events: auto;
+  animation: ds-toast-in 520ms var(--ease-cinema) both;
+}
+.ds-toast.tone-success {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+}
+.ds-toast.tone-info {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 32%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ds-toast.tone-error {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 15%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ds-toast-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  animation: ds-toast-pop 600ms var(--ease-cinema) 120ms both;
+}
+/* Estrela da logo que brilha uma vez ao chegar. */
+.ds-toast-spark {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  width: var(--space-3);
+  aspect-ratio: 1;
+  background: var(--brand-logo-yellow);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: ds-toast-spark 1.2s var(--ease-cinema) 250ms both;
+}
+.ds-toast-text {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+  padding-top: 0.125rem;
+}
+.ds-toast-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--tone-ink);
+}
+.ds-toast-text span {
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.ds-toast-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.ds-toast-close:hover {
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+.ds-toast-close:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 1px;
+}
+/* Barra de tempo: as três cores da logo, encolhendo até o fim do aviso. */
+.ds-toast-timer {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+  transform-origin: left;
+  animation: ds-toast-timer var(--toast-duration, 6000ms) linear both;
+}
+.ds-toast:hover .ds-toast-timer,
+.ds-toast:focus-within .ds-toast-timer {
+  animation-play-state: paused;
+}
+
+@keyframes ds-toast-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.96); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ds-toast-pop {
+  from { transform: scale(0.4) rotate(-20deg); }
+}
+@keyframes ds-toast-spark {
+  0% { opacity: 0; transform: scale(0.2) rotate(0); }
+  45% { opacity: 1; transform: scale(1.2) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0.6) rotate(90deg); }
+}
+@keyframes ds-toast-timer {
+  to { transform: scaleX(0); }
+}
+
+/* Celular: centralizado, acima da navegação inferior. */
+@media (max-width: 850px) {
+  .ds-toasts {
+    right: 50%;
+    bottom: calc(var(--ds-bottomnav) + var(--space-3) + env(safe-area-inset-bottom));
+    transform: translateX(50%);
+    justify-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-toast,
+  .ds-toast-icon,
+  .ds-toast-spark {
+    animation: none;
+  }
+  .ds-toast-spark {
+    display: none;
+  }
+}
