@@ -235,3 +235,19 @@ Com a P-02 aprovada pela Direção, o responsável pelo projeto pediu a Agenda n
   - contas em texto AAAA-MM-DD e UTC ao meio-dia, sem relógio do navegador.
 - **Botão "Dia da agenda" removido do cabeçalho:** só levava ao dia de referência e, já nele, não fazia nada visível. O atalho continua no calendário, e a etiqueta "Dia da agenda" continua na semana.
 - **Correção:** ao abrir o menu de formato, o conteúdo do cartão de cabeçalho subia. O cartão cortava o que passava das bordas, e o foco na opção rolava o conteúdo dele. Agora o cabeçalho da Agenda não corta o menu, e o menu suspenso e o calendário focam sem rolar (`preventScroll`).
+
+## P-11 · Pendências no novo padrão (06/12/2026)
+
+Com a Agenda aprovada pela Direção, o responsável pelo projeto pediu as Pendências no mesmo padrão. A composição Stitch anterior fica no histórico do git. Dados, regras e destinos não mudaram:
+- lista de `teacherAttention`, a mesma fonte do Início e dos fluxos de origem;
+- não existe "marcar como resolvida": a pendência some quando o fluxo de origem é concluído;
+- categorias pela tela de destino;
+- busca, grupos com "Mostrar mais", paginação, orientações para leitura (que não são pendência) e rascunhos retomáveis, com a mesma chave de rascunho do filtro.
+
+- Cartão de cabeçalho com a data do servidor, o total de pendências e os atalhos para os rascunhos e a agenda.
+- Números em blocos coloridos: pendências, registros de aula, nivelamento e orientações novas.
+- Busca e filtro de tipo num menu suspenso (`Dropdown`), com contagem.
+- **Cartões padronizados por tipo** (coral para aula e relatório, azul para apoio, Momento Atual e orientação, amarelo para nivelamento e experiência): ícone, o que fazer, aluno, contexto da aula, e "Abrir jornada" com a ação principal lado a lado e do mesmo tamanho.
+- Coluna lateral: **Pendências por tipo** (`RankedBars`), orientações para leitura com acesso direto e rascunhos em andamento.
+- Celular: cabeçalho compacto, números menores, busca e filtro empilhados, ações lado a lado.
+- Estilos em `src/styles/tp-pending.css`, só com tokens. As classes `.lp-pend-*` continuam em uso na S-02 (Notificações) e não foram removidas.

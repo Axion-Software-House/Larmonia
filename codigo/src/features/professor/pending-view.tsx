@@ -1,6 +1,9 @@
 "use client";
 /**
- * P-11 · Pendências (composição Stitch).
+ * P-11 · Pendências — no padrão visual do novo Início do Professor
+ * (06/12/2026, aprovado pela Direção): cartão de cabeçalho, números por tipo,
+ * gráfico de pendências por tipo e cartões padronizados com as ações lado a
+ * lado. Composição anterior: Stitch.
  * Lista derivada de attention(): a mesma fonte de estado da P-01 e dos fluxos
  * de origem. Não há "marcar como resolvido": a pendência some quando o fluxo
  * original é concluído (registro salvo, relatório reenviado, etc.).
@@ -17,7 +20,12 @@ import { teacherAttention } from "@/domain/responsibility";
 import { pageSlice, searchText } from "@/domain/collections";
 import type { Attention, Occurrence } from "@/domain/models";
 import { Pagination } from "@/components/molecules/pagination";
-import { RecordTitle, SoftChip } from "@/components/molecules/record-layout";
+import { Empty } from "@/components/molecules/section";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { RankedBars } from "@/components/organisms/charts";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { demoDate } from "@/data/catalog";
+import { dayLabel } from "@/domain/selectors";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 
@@ -94,7 +102,9 @@ const actionLabel = (a: Attention) =>
         ? "Ajustar relatório"
         : categories[categoryOf(a)].action;
 
-function PendingCard({ a, o }: { a: Attention; o?: Occurrence }) {
+const TONE: Record<string, string> = { orange: "coral", blue: "blue", yellow: "yellow" };
+
+function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
   const cat = categories[categoryOf(a)];
   const person = a.person ? personById(a.person) : undefined;
   const [name, ...rest] = a.note.split(" · ");
@@ -110,35 +120,44 @@ function PendingCard({ a, o }: { a: Attention; o?: Occurrence }) {
     : [person?.instrument, ...rest.filter((r) => r !== person?.instrument)]
         .filter(Boolean)
         .join(" · ");
+  const journey = !!a.person && a.screen !== "P-03";
   return (
-    <article className="lp-rec-card lp-pend-card">
-      <span className={`lp-pend-icon tone-${cat.tone}`} aria-hidden>
-        <Icon name={cat.icon} size={22} />
-      </span>
-      <div className="lp-pend-body">
-        <span className="lp-pend-kicker">{a.title}</span>
-        <strong className="lp-pend-name">{name}</strong>
-        {meta && <span className="lp-pend-meta">{meta}</span>}
-      </div>
-      <div className="lp-pend-actions">
-        {a.person && a.screen !== "P-03" && (
-          <PortalLink
-            screen="P-03"
-            params={{ j: a.person }}
-            className="lp-rec-soft-button d-only"
-          >
+    <article
+      className={`tp-card tone-${TONE[cat.tone] || "blue"}`}
+      style={{ ["--i" as string]: Math.min(index, 8) }}
+    >
+      <header className="tp-card-head">
+        <span className="tp-card-icon" aria-hidden>
+          <Icon name={cat.icon} size={22} />
+        </span>
+        <div className="tp-card-id">
+          <span className="tp-card-kicker">{a.title}</span>
+          <h3>{name}</h3>
+        </div>
+      </header>
+      {meta && (
+        <p className="tp-card-meta">
+          <Icon name={o ? "schedule" : "info"} size={16} />
+          {meta}
+        </p>
+      )}
+      {/* Ações lado a lado e do mesmo tamanho (padrão da P-02 e da P-18). */}
+      <footer className={`tp-actions ${journey ? "" : "is-single"}`}>
+        {journey && (
+          <PortalLink screen="P-03" params={{ j: a.person }} className="tv-btn tv-btn-ghost">
+            <Icon name="auto_stories" size={18} />
             Abrir jornada
           </PortalLink>
         )}
         <PortalLink
           screen={a.screen}
           params={{ j: a.person, o: a.occurrence, s: a.support }}
-          className="lp-rec-primary lp-pend-go"
+          className="tv-btn tv-btn-primary"
         >
           {actionLabel(a)}
           <Icon name="arrow_forward" size={18} />
         </PortalLink>
-      </div>
+      </footer>
     </article>
   );
 }
@@ -173,161 +192,214 @@ export function PendingView() {
     .filter(([, list]) => list.length);
   const set = (patch: Partial<typeof view.value>) =>
     view.save({ ...view.value, page: 1, ...patch });
+  const hoje = useHojeServidor();
+  const byType = counts.map(([k, n]) => ({ label: categories[k].label, value: n }));
+  const countOf = (k: string) => items.filter((a) => categoryOf(a) === k).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   return (
-    <div className="lp-rec lp-rec-pend ds-scope">
-      <RecordTitle
-        title="Pendências"
-        lead="Ações reais que precisam da sua atenção para a continuidade pedagógica. Cada pendência se resolve no próprio fluxo de origem."
-        side={
-          <a className="lp-rec-soft-button" href="#pend-drafts">
-            <Icon name="edit_document" size={18} />
-            Rascunhos
-          </a>
-        }
-      />
-      <div className="lp-rec-card lp-pend-controls">
-        <SoftChip tone="blue" dot>
-          {items.length === 1 ? "1 pendência" : items.length + " pendências"}
-        </SoftChip>
-        <label className="ds-search lp-pend-search">
-          <Icon name="search" size={20} />
-          <span className="visually-hidden">Buscar aluno ou pendência</span>
-          <input
-            type="search"
-            placeholder="Buscar aluno ou pendência"
-            value={query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div
-          className="lp-pend-filters"
-          role="group"
-          aria-label="Filtrar por tipo de pendência"
-        >
-          <button
-            type="button"
-            aria-pressed={!cat}
-            onClick={() => set({ filters: {} })}
-          >
-            Todas ({found.length})
-          </button>
-          {counts.map(([k, n]) => (
-            <button
-              type="button"
-              key={k}
-              aria-pressed={cat === k}
-              onClick={() => set({ filters: { category: k } })}
-            >
-              {categories[k].label} ({n})
-            </button>
-          ))}
+    <div className="tp-pending ds-scope">
+      <header className="tv-welcome tp-head">
+        <div className="tv-welcome-text">
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate))}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            Pendências
+          </h1>
+          <p className="tv-lead">
+            Você tem <strong>{plural(items.length, "pendência", "pendências")}</strong> para a continuidade
+            pedagógica. Cada uma se resolve no próprio fluxo de origem.
+          </p>
+          <div className="tv-welcome-actions">
+            <a className="tv-btn tv-btn-ghost" href="#pend-drafts">
+              <Icon name="edit_document" size={18} />
+              Rascunhos
+            </a>
+            <PortalLink screen="P-18" className="tv-btn tv-btn-ghost">
+              <Icon name="calendar_month" size={18} />
+              Abrir agenda
+            </PortalLink>
+          </div>
         </div>
-      </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
+      </header>
 
-      {groups.map(([k, list]) => (
-        <section
-          className="lp-pend-group"
-          key={k}
-          aria-labelledby={"pend-" + k}
-        >
-          <div className="lp-pend-group-head">
-            <h2 id={"pend-" + k}>
-              <span
-                className={`lp-dot tone-${categories[k].tone}`}
-                aria-hidden
+      <section className="tv-kpis" aria-label="Resumo das pendências">
+        <div className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="assignment_late" size={22} />
+          </span>
+          <span className="tv-kpi-value">{items.length}</span>
+          <span className="tv-kpi-label">{items.length === 1 ? "Pendência" : "Pendências"}</span>
+          <span className="tv-kpi-note">Em todos os fluxos</span>
+        </div>
+        <div className="tv-kpi tone-blue">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="edit_note" size={22} />
+          </span>
+          <span className="tv-kpi-value">{countOf("aula")}</span>
+          <span className="tv-kpi-label">{countOf("aula") === 1 ? "Registro de aula" : "Registros de aula"}</span>
+          <span className="tv-kpi-note">Aulas aguardando registro</span>
+        </div>
+        <div className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="tune" size={22} />
+          </span>
+          <span className="tv-kpi-value">{countOf("mapa")}</span>
+          <span className="tv-kpi-label">Nivelamento</span>
+          <span className="tv-kpi-note">Mapas para avaliar ou revisar</span>
+        </div>
+        <div className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="lightbulb" size={22} />
+          </span>
+          <span className="tv-kpi-value">{allNews.length}</span>
+          <span className="tv-kpi-label">{allNews.length === 1 ? "Orientação nova" : "Orientações novas"}</span>
+          <span className="tv-kpi-note">Para leitura (não é pendência)</span>
+        </div>
+      </section>
+
+      <div className="tp-grid">
+        <div className="tp-main">
+          <section className="tv-card tp-controls" aria-label="Busca e filtro">
+            <label className="ts-search">
+              <Icon name="search" size={20} />
+              <span className="visually-hidden">Buscar aluno ou pendência</span>
+              <input
+                type="search"
+                placeholder="Buscar aluno ou pendência…"
+                value={query}
+                onChange={(e) => set({ query: e.target.value })}
               />
-              {categories[k].label}
-            </h2>
-            <span className="lp-rec-muted">
-              {list.length === 1 ? "1 pendência" : list.length + " pendências"}
-            </span>
-          </div>
-          <div className="lp-pend-list">
-            {(cat ? list : list.slice(0, 3)).map((a) => (
-              <PendingCard key={a.id} a={a} o={occ(a)} />
-            ))}
-          </div>
-          {!cat && list.length > 3 && (
-            <details className="lp-pend-more">
-              <summary>
-                Mostrar mais {list.length - 3}{" "}
-                {list.length - 3 === 1 ? "pendência" : "pendências"} de{" "}
+            </label>
+            <Dropdown
+              label="Tipo"
+              icon="category"
+              options={[
+                { value: "", label: "Todas", count: found.length },
+                ...counts.map(([k, n]) => ({ value: k, label: categories[k].label, count: n })),
+              ]}
+              value={cat}
+              allValue=""
+              onChange={(k) => set({ filters: k ? { category: k } : {} })}
+            />
+            {(query || cat) && (
+              <button type="button" className="ts-clear" onClick={() => set({ query: "", filters: {} })}>
+                <Icon name="close" size={16} />
+                Limpar
+              </button>
+            )}
+          </section>
+
+          {groups.map(([k, list]) => (
+            <section className="tp-group" key={k} aria-labelledby={"pend-" + k}>
+              <h2 id={"pend-" + k} className={`tp-group-title tone-${TONE[categories[k].tone] || "blue"}`}>
+                <span className="tp-group-dot" aria-hidden />
                 {categories[k].label}
-                <Icon name="expand_more" size={18} />
-              </summary>
-              <div className="lp-pend-list">
-                {list.slice(3).map((a) => (
-                  <PendingCard key={a.id} a={a} o={occ(a)} />
+                <span className="tp-group-count">{list.length}</span>
+              </h2>
+              <div className="tp-cards">
+                {(cat ? list : list.slice(0, 4)).map((a, i) => (
+                  <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
                 ))}
               </div>
-            </details>
+              {!cat && list.length > 4 && (
+                <details className="tp-more">
+                  <summary>
+                    Mostrar mais {list.length - 4} {list.length - 4 === 1 ? "pendência" : "pendências"} de{" "}
+                    {categories[k].label}
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <div className="tp-cards">
+                    {list.slice(4).map((a, i) => (
+                      <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
+                    ))}
+                  </div>
+                </details>
+              )}
+            </section>
+          ))}
+          {!shown.length && (
+            <div className="tv-card tp-empty">
+              <Icon name="task_alt" size={32} />
+              <p>{items.length ? "Nenhuma pendência com esta busca ou filtro." : "Nenhuma pendência no momento."}</p>
+              {(query || cat) && (
+                <button type="button" className="tv-btn tv-btn-ghost" onClick={() => set({ query: "", filters: {} })}>
+                  Limpar busca e filtro
+                </button>
+              )}
+            </div>
           )}
-        </section>
-      ))}
-      {!shown.length && (
-        <div className="lp-rec-card lp-pend-empty">
-          <Icon name="task_alt" size={28} />
-          <p>
-            {items.length
-              ? "Nenhuma pendência com esta busca ou filtro."
-              : "Nenhuma pendência no momento."}
-          </p>
-          {(query || cat) && (
-            <button
-              type="button"
-              className="lp-rec-soft-button"
-              onClick={() => set({ query: "", filters: {} })}
-            >
-              Limpar busca e filtro
-            </button>
+          {page.pages > 1 && (
+            <Pagination {...page} label="pendências" onPage={(p) => view.save({ ...view.value, page: p })} />
           )}
         </div>
-      )}
-      {page.pages > 1 && (
-        <Pagination
-          {...page}
-          label="pendências"
-          onPage={(p) => view.save({ ...view.value, page: p })}
-        />
-      )}
 
-      {news.length > 0 && (
-        <details className="lp-rec-card lp-pend-news">
-          <summary>
-            <span className="lp-pend-icon tone-blue" aria-hidden>
-              <Icon name="lightbulb" size={20} />
-            </span>
-            <span className="lp-pend-news-title">
-              <strong>Novas orientações para leitura ({news.length})</strong>
-              <small>
-                Não são pendências: ficam aqui até a leitura, como no Início.
-              </small>
-            </span>
-            <Icon name="expand_more" size={20} className="lp-ctx-caret" />
-          </summary>
-          <div className="lp-pend-list">
-            {news.map((a) => (
-              <PendingCard key={a.id} a={a} />
-            ))}
-          </div>
-        </details>
-      )}
+        <aside className="tp-side" aria-label="Visão das pendências">
+          <section className="tv-card tp-chart" aria-labelledby="tp-types">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="tp-types">Pendências por tipo</h2>
+                <p className="tv-card-sub">{plural(found.length, "item", "itens")} na busca atual</p>
+              </div>
+            </div>
+            {byType.length ? (
+              <RankedBars caption="Pendências por tipo" data={byType} tone="coral" />
+            ) : (
+              <Empty>Nenhuma pendência.</Empty>
+            )}
+          </section>
 
-      <section
-        className="lp-rec-card lp-pend-drafts"
-        id="pend-drafts"
-        aria-labelledby="pend-drafts-title"
-      >
-        <h2 id="pend-drafts-title">
-          <Icon name="edit_document" size={20} />
-          Rascunhos em andamento
-        </h2>
-        <p className="lp-rec-muted">
-          Os formulários preservam o que você preencheu ao trocar de tela.
-          Retomar abre exatamente o mesmo registro.
-        </p>
-        <DraftRows />
-      </section>
+          {news.length > 0 && (
+            <section className="tv-card tp-news" aria-labelledby="tp-news-title">
+              <div className="tv-card-head">
+                <div>
+                  <h2 id="tp-news-title">Orientações para leitura</h2>
+                  <p className="tv-card-sub">Não são pendências: ficam aqui até a leitura.</p>
+                </div>
+                <span className="tv-count">{news.length}</span>
+              </div>
+              <ul className="tp-news-list">
+                {news.map((a) => (
+                  <li key={a.id}>
+                    <span className="tp-news-icon" aria-hidden>
+                      <Icon name="lightbulb" size={18} />
+                    </span>
+                    <span className="tp-news-text">
+                      <strong>{a.title}</strong>
+                      <small>{a.note}</small>
+                    </span>
+                    <PortalLink
+                      screen={a.screen}
+                      params={{ j: a.person, o: a.occurrence, s: a.support }}
+                      className="tv-link"
+                    >
+                      Ler
+                      <Icon name="arrow_forward" size={14} />
+                    </PortalLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="tv-card tp-drafts" id="pend-drafts" aria-labelledby="pend-drafts-title">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="pend-drafts-title">Rascunhos em andamento</h2>
+                <p className="tv-card-sub">Retomar abre exatamente o mesmo registro.</p>
+              </div>
+            </div>
+            <DraftRows />
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -355,9 +427,9 @@ function DraftRows() {
         ),
   );
   if (!keys.length)
-    return <p className="lp-rec-muted">Nenhum rascunho nesta sessão.</p>;
+    return <p className="tv-card-sub">Nenhum rascunho nesta sessão.</p>;
   return (
-    <ul className="lp-pend-drafts-list">
+    <ul className="tp-drafts-list">
       {keys.map((k) => {
         const parts = k.replace("larmonia-next-draft:", "").split(":");
         const [route, label] = draftRoutes[parts[0]] || ["P-03", "Registro"];
@@ -371,7 +443,7 @@ function DraftRows() {
             <PortalLink
               screen={o?.substitute ? "P-10" : route}
               params={{ j: o?.members[0] || parts[1], o: o?.id }}
-              className="lp-link"
+              className="tv-link"
             >
               Retomar rascunho
               <Icon name="arrow_forward" size={16} />
