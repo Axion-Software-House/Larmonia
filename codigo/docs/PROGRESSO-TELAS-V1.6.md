@@ -67,9 +67,9 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 | Portal na raiz (sem `/nova`; rotas antigas redirecionam, `/nova/api/*` reescrito) | todas | `feature/remove-nova-base-path` | `next.config.ts`, `vercel.json` |
 | Shell: menu lateral azul recolhível, menu do perfil com Sair, topo "Área › Tela", menu do celular no topo, sino com painel, toasts, barras de rolagem | todas | `feature/app-shell-brand`, `feature/sidebar-profile-menu`, `feature/notifications-popover`, `feature/brand-toasts`, `feature/mobile-top-menu`, `feature/sidebar-collapse-motion` | `portal-shell.tsx`, `ds-shell.css`, `notifications-bell.tsx`, `toast-stack.tsx`, `ds-toast.css` |
 | Início do Professor visual (cartão com o nome, números, linha do tempo, gráficos, mural) | P-01 | `feature/teacher-home-*` | `overview.tsx`, `tv-home.css`, `charts.tsx`, `day-timeline.tsx`, `demo-mural.ts` |
-| Meus alunos (cartões ou lista, situação padronizada, filtros em menu suspenso) | P-02 | `feature/teacher-students-visual`, `feature/students-*` | `roster.tsx`, `ts-students.css`, `dropdown.tsx` |
+| Meus alunos (lista por padrão ou cartões, situação padronizada, filtros em menu suspenso) | P-02 | `feature/teacher-students-visual`, `feature/students-*` | `roster.tsx`, `ts-students.css`, `dropdown.tsx` |
 | Agenda (semana como gráfico, calendário próprio, cronograma por situação) | P-18 | `feature/teacher-agenda-visual`, `feature/brand-date-picker` | `agenda-view.tsx`, `ta-agenda.css`, `date-picker.tsx` |
-| Pendências (cartões por tipo, gráfico, orientações para leitura, rascunhos) | P-11 | `feature/teacher-pending-visual` | `pending-view.tsx`, `tp-pending.css` |
+| Pendências (lista por padrão ou cartões, por tipo, gráfico, orientações para leitura, rascunhos) | P-11 | `feature/teacher-pending-visual` | `pending-view.tsx`, `tp-pending.css` |
 | Orientações (situação, filtro, detalhe com ações lado a lado) | P-12 | `feature/teacher-guidance-visual` | `orientations-view.tsx`, `tg-guidance.css` |
 
 **Receita para as próximas telas:**

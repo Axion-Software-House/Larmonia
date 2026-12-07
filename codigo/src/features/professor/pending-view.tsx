@@ -3,7 +3,8 @@
  * P-11 · Pendências — no padrão visual do novo Início do Professor
  * (06/12/2026, aprovado pela Direção): cartão de cabeçalho, números por tipo,
  * gráfico de pendências por tipo e cartões padronizados com as ações lado a
- * lado. Composição anterior: Stitch.
+ * lado. Composição anterior: Stitch. Desde 07/12/2026 abre em lista por
+ * padrão, com opção de cartões (mesmo seletor da P-02).
  * Lista derivada de attention(): a mesma fonte de estado da P-01 e dos fluxos
  * de origem. Não há "marcar como resolvido": a pendência some quando o fluxo
  * original é concluído (registro salvo, relatório reenviado, etc.).
@@ -104,7 +105,8 @@ const actionLabel = (a: Attention) =>
 
 const TONE: Record<string, string> = { orange: "coral", blue: "blue", yellow: "yellow" };
 
-function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
+/** Informações comuns a cartão e linha. */
+function describe(a: Attention, o?: Occurrence) {
   const cat = categories[categoryOf(a)];
   const person = a.person ? personById(a.person) : undefined;
   const [name, ...rest] = a.note.split(" · ");
@@ -121,6 +123,11 @@ function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?
         .filter(Boolean)
         .join(" · ");
   const journey = !!a.person && a.screen !== "P-03";
+  return { cat, name, meta, journey };
+}
+
+function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
+  const { cat, name, meta, journey } = describe(a, o);
   return (
     <article
       className={`tp-card tone-${TONE[cat.tone] || "blue"}`}
@@ -162,6 +169,72 @@ function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?
   );
 }
 
+/** Linha da lista: mesma informação e mesmas ações do cartão, em faixa compacta. */
+function PendingRow({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
+  const { cat, name, meta, journey } = describe(a, o);
+  return (
+    <li
+      className={`tp-row tone-${TONE[cat.tone] || "blue"}`}
+      style={{ ["--i" as string]: Math.min(index, 8) }}
+    >
+      <span className="tp-card-icon" aria-hidden>
+        <Icon name={cat.icon} size={20} />
+      </span>
+      <div className="tp-row-main">
+        <span className="tp-card-kicker">{a.title}</span>
+        <strong className="tp-row-title">{name}</strong>
+        {meta && <span className="tp-row-meta">{meta}</span>}
+      </div>
+      <div className="tp-row-actions">
+        {journey && (
+          <PortalLink
+            screen="P-03"
+            params={{ j: a.person }}
+            className="tv-btn tv-btn-ghost"
+            title="Abrir jornada"
+          >
+            <Icon name="auto_stories" size={18} />
+            <span className="tp-row-text">Abrir jornada</span>
+          </PortalLink>
+        )}
+        <PortalLink
+          screen={a.screen}
+          params={{ j: a.person, o: a.occurrence, s: a.support }}
+          className="tv-btn tv-btn-primary"
+        >
+          {actionLabel(a)}
+          <Icon name="arrow_forward" size={18} />
+        </PortalLink>
+      </div>
+    </li>
+  );
+}
+
+/** Pendências em lista (padrão) ou em cartões. */
+function PendingItems({
+  list,
+  layout,
+  occ,
+}: {
+  list: Attention[];
+  layout: "list" | "cards";
+  occ: (a: Attention) => Occurrence | undefined;
+}) {
+  return layout === "cards" ? (
+    <div className="tp-cards">
+      {list.map((a, i) => (
+        <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
+      ))}
+    </div>
+  ) : (
+    <ul className="tp-rows">
+      {list.map((a, i) => (
+        <PendingRow key={a.id} a={a} o={occ(a)} index={i} />
+      ))}
+    </ul>
+  );
+}
+
 export function PendingView() {
   const { state } = usePortal();
   const rows = schedule(state, occurrences);
@@ -174,8 +247,12 @@ export function PendingView() {
     query: "",
     filters: {} as Record<string, string>,
     page: 1,
+    layout: "list",
   });
   const { query, filters, page: requested } = view.value;
+  // Lista por padrão (pedido do responsável pelo projeto, 07/12/2026);
+  // rascunhos antigos, sem a escolha, também abrem em lista.
+  const layout = view.value.layout === "cards" ? "cards" : "list";
   const cat = filters.category || "";
   const matches = (a: Attention) =>
     searchText(a.title + " " + a.note).includes(searchText(query));
@@ -291,6 +368,26 @@ export function PendingView() {
                 Limpar
               </button>
             )}
+            <div className="ts-layout tp-layout" role="group" aria-label="Visualização">
+              <button
+                type="button"
+                aria-pressed={layout === "list"}
+                title="Ver em lista"
+                onClick={() => view.save({ ...view.value, layout: "list" })}
+              >
+                <Icon name="view_list" size={20} />
+                <span className="ts-layout-text">Lista</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={layout === "cards"}
+                title="Ver em cartões"
+                onClick={() => view.save({ ...view.value, layout: "cards" })}
+              >
+                <Icon name="grid_view" size={20} />
+                <span className="ts-layout-text">Cartões</span>
+              </button>
+            </div>
           </section>
 
           {groups.map(([k, list]) => (
@@ -300,11 +397,7 @@ export function PendingView() {
                 {categories[k].label}
                 <span className="tp-group-count">{list.length}</span>
               </h2>
-              <div className="tp-cards">
-                {(cat ? list : list.slice(0, 4)).map((a, i) => (
-                  <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
-                ))}
-              </div>
+              <PendingItems list={cat ? list : list.slice(0, 4)} layout={layout} occ={occ} />
               {!cat && list.length > 4 && (
                 <details className="tp-more">
                   <summary>
@@ -312,11 +405,7 @@ export function PendingView() {
                     {categories[k].label}
                     <Icon name="expand_more" size={18} />
                   </summary>
-                  <div className="tp-cards">
-                    {list.slice(4).map((a, i) => (
-                      <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
-                    ))}
-                  </div>
+                  <PendingItems list={list.slice(4)} layout={layout} occ={occ} />
                 </details>
               )}
             </section>

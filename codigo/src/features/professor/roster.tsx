@@ -52,9 +52,9 @@ export function Students() {
     view: "Todos",
     map: "Todos os mapas",
     page: 1,
-    layout: "cards",
+    layout: "list",
   });
-  const layout = value.layout === "list" ? "list" : "cards";
+  const layout = value.layout === "cards" ? "cards" : "list";
   // Carteira ativa = titularidade atual (mesma regra da C-04, C-05 e Jornada
   // completa). Jornadas transferidas por troca definitiva saem da carteira;
   // participantes de dupla/turma continuam apenas os que são do professor.
