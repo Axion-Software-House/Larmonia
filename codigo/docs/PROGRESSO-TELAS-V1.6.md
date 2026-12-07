@@ -1,13 +1,13 @@
 # Progresso das telas da V1.0 (VIS_TAREFAS_AXION_V1.6)
 
-Atualizado em 01/12/2026. Registro de continuidade: o que está pronto, onde está e o que falta. Fonte das tarefas: `documentacao/01-auditoria-afi-01/v1.6/VIS_TAREFAS_AXION_V1.6.md`.
+Atualizado em 06/12/2026. Registro de continuidade: o que está pronto, onde está e o que falta. Fonte das tarefas: `documentacao/01-auditoria-afi-01/v1.6/VIS_TAREFAS_AXION_V1.6.md`.
 
 ## Como retomar
 
 1. `cd codigo && docker compose up -d banco && npm run dev` (porta 4173, Portal na raiz desde 06/12/2026; login em `/login/`).
 2. Conferir `git log --oneline --graph develop` e as branches `feature/*` abertas.
 3. Verificação antes de cada commit: `npx tsc --noEmit && npm test` (Fase 0 com 14 `todo` intocados).
-4. Gitflow local: `feature/<nome>` a partir de `develop`; commits convencionais em inglês, sem atribuição de IA; `git merge --no-ff` em `develop` com a mensagem `merge: feature/<nome> into develop`. Nada foi enviado ao GitHub (sem push).
+4. Gitflow local: `feature/<nome>` a partir de `develop`; commits convencionais em inglês, sem atribuição de IA; `git merge --no-ff` em `develop` com a mensagem `merge: feature/<nome> into develop`. Em 06/12/2026 o `develop` foi enviado ao GitHub até `2824a07`; os commits seguintes (Agenda, calendário, Pendências, Orientações e este registro) estão só no `develop` local até nova autorização de push.
 
 ## Concluído e mesclado em `develop`
 
@@ -55,3 +55,35 @@ VT-17 (P-13) e VT-18 (C-11): manter o que está aprovado; nenhuma composição n
 - Servidor, sessão e permissões reais: F1.3/F1.4/F2 (dependem de autorização da Direção).
 - Supabase foi cogitado: muda a decisão F1.1 (PostgreSQL local + Better Auth) e exige autorização da Direção e análise jurídica (C-02).
 - `npm run test:visual` exige Playwright, ausente do `package.json`.
+
+
+## Novo padrão visual (06/12/2026)
+
+Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela Direção à medida que ficou pronta. Detalhes, decisões e divergências do Stitch estão em `docs/INCORPORACAO-STITCH-P01.md` e `docs/RECONSTRUCAO-TELAS-S.md`.
+
+| Entrega | Telas | Branch principal | Arquivos principais |
+|---|---|---|---|
+| Marca: favicon, cores da logo, login com movimento sutil, placeholders | S-01, S-04 | `feature/login-brand-refresh`, `feature/access-placeholders` | `public/marca/`, `src/app/icon.png`, `tokens.css`, `access.tsx`, `access.css` |
+| Portal na raiz (sem `/nova`; rotas antigas redirecionam, `/nova/api/*` reescrito) | todas | `feature/remove-nova-base-path` | `next.config.ts`, `vercel.json` |
+| Shell: menu lateral azul recolhível, menu do perfil com Sair, topo "Área › Tela", menu do celular no topo, sino com painel, toasts, barras de rolagem | todas | `feature/app-shell-brand`, `feature/sidebar-profile-menu`, `feature/notifications-popover`, `feature/brand-toasts`, `feature/mobile-top-menu`, `feature/sidebar-collapse-motion` | `portal-shell.tsx`, `ds-shell.css`, `notifications-bell.tsx`, `toast-stack.tsx`, `ds-toast.css` |
+| Início do Professor visual (cartão com o nome, números, linha do tempo, gráficos, mural) | P-01 | `feature/teacher-home-*` | `overview.tsx`, `tv-home.css`, `charts.tsx`, `day-timeline.tsx`, `demo-mural.ts` |
+| Meus alunos (cartões ou lista, situação padronizada, filtros em menu suspenso) | P-02 | `feature/teacher-students-visual`, `feature/students-*` | `roster.tsx`, `ts-students.css`, `dropdown.tsx` |
+| Agenda (semana como gráfico, calendário próprio, cronograma por situação) | P-18 | `feature/teacher-agenda-visual`, `feature/brand-date-picker` | `agenda-view.tsx`, `ta-agenda.css`, `date-picker.tsx` |
+| Pendências (cartões por tipo, gráfico, orientações para leitura, rascunhos) | P-11 | `feature/teacher-pending-visual` | `pending-view.tsx`, `tp-pending.css` |
+| Orientações (situação, filtro, detalhe com ações lado a lado) | P-12 | `feature/teacher-guidance-visual` | `orientations-view.tsx`, `tg-guidance.css` |
+
+**Receita para as próximas telas:**
+1. Cartão de cabeçalho `tv-welcome`, com a data do servidor (`useHojeServidor`).
+2. Quatro blocos `tv-kpis`.
+3. Cartão de busca e filtros com `Dropdown`.
+4. Cartões padronizados com faixa na cor do tipo ou situação e ações lado a lado do mesmo tamanho.
+5. Gráfico informativo (`RankedBars`, `SegmentedBar`, `ColumnChart`), sem meta nem desempenho docente.
+6. No celular: cabeçalho compacto, botões de largura total e sem rolagem lateral.
+
+**Preferências do responsável pelo projeto:** sem cartões azuis grandes nem degradê nos cartões; tela colorida com as cores da logo; filtros em menu suspenso; sem botões que não levem a lugar perceptível.
+
+**Pendências:**
+- recadastrar os webhooks do Emusys sem `/nova` (back-end);
+- levar o calendário próprio aos outros 5 campos de data nativos quando as telas deles forem renovadas;
+- `npm run test:visual` não roda neste ambiente (Playwright não instalado);
+- verificar o alerta do Dependabot (1 alto) no branch principal.
