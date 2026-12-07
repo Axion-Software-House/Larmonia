@@ -81,7 +81,6 @@ const professor = [
     ],
   },
   { label: "Formação", items: [["F-01", "Formação MIL", "school"]] },
-  { label: "Conta", items: [["P-15", "Perfil e suporte", "manage_accounts"]] },
 ] as const;
 /**
  * Navegação da Coordenação (Stitch, telas C). Nomes e hierarquia aprovados;
@@ -258,6 +257,7 @@ export function PortalShell({
   const acting = useActingAuthor();
   const [menu, setMenu] = useState(false);
   const [saindo, setSaindo] = useState(false);
+  const [perfilAberto, setPerfilAberto] = useState(false);
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -284,6 +284,28 @@ export function PortalShell({
       .querySelector<HTMLElement>("#page-title")
       ?.focus({ preventScroll: true });
   }, [currentUrl, title]);
+  useEffect(() => setPerfilAberto(false), [currentUrl]);
+  useEffect(() => {
+    if (!perfilAberto) return;
+    document
+      .querySelector<HTMLElement>("#profile-menu [role=menuitem]")
+      ?.focus();
+    const fora = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.(".ds-profile")) setPerfilAberto(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPerfilAberto(false);
+        document.querySelector<HTMLElement>("#profile-button")?.focus();
+      }
+    };
+    document.addEventListener("mousedown", fora);
+    window.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [perfilAberto]);
   useEffect(() => {
     if (!menu) return;
     const esc = (e: KeyboardEvent) => {
@@ -474,42 +496,64 @@ export function PortalShell({
               </PortalLink>
             </>
           )}
-          <PortalLink
-            screen="S-11"
-            className="ds-support-link"
-            current={screen === "S-11"}
-            params={{
-              requester: acting.direction
-                ? "direcao"
-                : params.get("requester") || profile,
-              acting: acting.direction ? "direcao" : "",
-            }}
-          >
-            <Icon
-              name={isCoord ? "support_agent" : "help_center"}
-              size={isCoord ? 20 : 18}
-            />
-            <span>Suporte técnico</span>
-          </PortalLink>
-          <div className="ds-person">
-            <span className="ds-avatar" aria-hidden>
-              {initialsLabel}
-            </span>
-            <span className="ds-person-text">
-              <strong title={personName}>{personName}</strong>
-              <small>{personRole}</small>
-            </span>
+          {/* Perfil: abre o menu com "Perfil e suporte" (professor: P-15;
+              demais áreas: Suporte técnico, S-11) e "Sair". */}
+          <div className="ds-profile">
+            {perfilAberto && (
+              <div id="profile-menu" className="ds-profile-menu" role="menu" aria-labelledby="profile-button">
+                {profile === "professor" ? (
+                  <PortalLink screen="P-15" className="ds-profile-item" role="menuitem">
+                    <Icon name="manage_accounts" size={20} />
+                    <span>Perfil e suporte</span>
+                  </PortalLink>
+                ) : (
+                  <PortalLink
+                    screen="S-11"
+                    className="ds-profile-item"
+                    role="menuitem"
+                    params={{
+                      requester: acting.direction
+                        ? "direcao"
+                        : params.get("requester") || profile,
+                      acting: acting.direction ? "direcao" : "",
+                    }}
+                  >
+                    <Icon name="support_agent" size={20} />
+                    <span>Suporte técnico</span>
+                  </PortalLink>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="ds-profile-item is-signout"
+                  onClick={() => void sairDoPortal()}
+                  disabled={saindo}
+                  aria-busy={saindo || undefined}
+                >
+                  <Icon name="logout" size={20} />
+                  <span>{saindo ? "Saindo…" : "Sair"}</span>
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              id="profile-button"
+              className="ds-person"
+              aria-haspopup="menu"
+              aria-expanded={perfilAberto}
+              aria-controls={perfilAberto ? "profile-menu" : undefined}
+              onClick={() => setPerfilAberto(!perfilAberto)}
+            >
+              <span className="ds-avatar" aria-hidden>
+                {initialsLabel}
+              </span>
+              <span className="ds-person-text">
+                <strong title={personName}>{personName}</strong>
+                <small>{personRole}</small>
+              </span>
+              <Icon name={perfilAberto ? "expand_more" : "expand_less"} size={20} />
+            </button>
           </div>
-          <button
-            type="button"
-            className="ds-signout"
-            onClick={() => void sairDoPortal()}
-            disabled={saindo}
-            aria-busy={saindo || undefined}
-          >
-            <Icon name="logout" size={20} />
-            <span>{saindo ? "Saindo…" : "Sair"}</span>
-          </button>
         </div>
       </aside>
       <div className="ds-workspace" inert={menu || undefined}>

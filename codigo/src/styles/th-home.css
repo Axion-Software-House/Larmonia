@@ -195,6 +195,11 @@
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   animation: th-twinkle 9s ease-in-out infinite;
 }
+/* O conteúdo fica sempre acima da estrela decorativa. */
+.th-mural-feature > * {
+  position: relative;
+  z-index: 1;
+}
 .th-mural-feature .th-mural-tag {
   background: color-mix(in srgb, var(--on-primary) 20%, transparent);
   color: var(--on-primary);
@@ -592,5 +597,9 @@
   }
   .th-mural-feature {
     padding: var(--space-5);
+  }
+  .th-mural-feature::after {
+    width: 7rem;
+    opacity: 0.85;
   }
 }
