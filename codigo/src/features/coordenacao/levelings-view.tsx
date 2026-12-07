@@ -62,6 +62,8 @@ import { RecordForm } from "@/components/organisms/record-form";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -174,45 +176,50 @@ export function LevelingsView({
   };
   return (
     <div className="lr-page lk-page ln-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow ln-eyebrow">
+      <ScreenHero
+        className="cx-head"
+        title="Acompanhamento de Nivelamentos"
+        lead={
+          "Confira leituras pedagógicas, evidências e exceções antes de validar ou devolver."
+        }
+      >
+        <p className="cx-tags">
+          <span className="tj-tag">
             <Icon name="calendar_today" size={16} />
             {cycle
               ? "Ciclo: " + cycleName(cycle)
               : misaTab
                 ? "Evolução da criança · sem ciclo de nivelamento"
                 : "Todos os ciclos de nivelamento"}
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
-            Acompanhamento de Nivelamentos
-          </h1>
-          <p className="lr-lead">
-            Confira leituras pedagógicas, evidências e exceções antes de validar
-            ou devolver.
-          </p>
-        </div>
-        {!misaTab && (
-          <p className="lr-hero-chips ln-counts">
-            <span className="lr-chip-soft is-secondary">
-              <span className="lq-dot" aria-hidden />
-              {count("Aguardando validação")} aguardando validação
-            </span>
-            <span className="lr-chip-soft is-tertiary">
-              <span className="lq-dot" aria-hidden />
-              {count("Devolvido para revisão")}{" "}
-              {count("Devolvido para revisão") === 1
-                ? "devolvido"
-                : "devolvidos"}
-            </span>
-            <span className="lr-chip-soft is-primary">
-              <span className="lq-dot" aria-hidden />
-              {count("Validado")}{" "}
-              {count("Validado") === 1 ? "validado" : "validados"}
-            </span>
-          </p>
-        )}
-      </header>
+          </span>
+        </p>
+      </ScreenHero>
+
+      {!misaTab && (
+        <Kpis
+          label="Situação dos nivelamentos"
+          items={[
+            {
+              icon: "pending_actions",
+              value: count("Aguardando validação"),
+              label: "aguardando validação",
+            },
+            {
+              icon: "undo",
+              value: count("Devolvido para revisão"),
+              label:
+                count("Devolvido para revisão") === 1
+                  ? "devolvido"
+                  : "devolvidos",
+            },
+            {
+              icon: "task_alt",
+              value: count("Validado"),
+              label: count("Validado") === 1 ? "validado" : "validados",
+            },
+          ]}
+        />
+      )}
 
       <section
         className="lr-filters ln-filters"

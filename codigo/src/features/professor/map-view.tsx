@@ -7,18 +7,13 @@
  * Rascunho, revisão obrigatória, exceções "Não aplicável" e versões seguem
  * as regras de learning.tsx (esta tela só organiza a apresentação).
  */
+import { RecordHero } from "./record-hero";
 import { useId, useState, type ReactNode } from "react";
 import { exceptionStatus } from "@/domain/closure";
 import type { Person } from "@/domain/models";
 import { author, obj, str, versions } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
 import { Icon } from "@/components/atoms/icon";
-import {
-  RecordIdentity,
-  RecordTitle,
-  RecordTop,
-  SoftChip,
-} from "@/components/molecules/record-layout";
 
 export type MatrixLevel = { title: string; columns: string[][] };
 export interface MapContent {
@@ -100,19 +95,25 @@ export function MapView({
     (c) => obj(c).state === "Não aplicável",
   ).length;
   return (
-    <div className="lp-rec lp-rec-map ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Mapa de nivelamento"]}
-        journey={{ j: p.id }}
-        reverse
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-map tpx-rec ds-scope">
+      <RecordHero
         title="Mapa de Nivelamento"
-        icon="hub"
-        chip={<SoftChip tone="blue">Leitura por dimensão</SoftChip>}
         lead="Matriz formativa oficial do instrumento. Cada conteúdo tem sua própria leitura; não existe nível geral do aluno."
+        journey={{ j: p.id }}
+        person={p}
+        tags={
+          <span className="tj-tag">
+            <Icon name="hub" size={16} />
+            Leitura por dimensão
+          </span>
+        }
+        meta={
+          <span>
+            <Icon name="person" size={16} />
+            {author}
+          </span>
+        }
       />
-      <RecordIdentity person={p} note={author} />
 
       <section
         className="lp-rec-card lp-map-summary"

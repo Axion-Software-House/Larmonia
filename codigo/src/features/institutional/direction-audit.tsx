@@ -17,6 +17,8 @@
  * composição dentro da D-04, sem tela nova; a lista e o detalhe aprovados
  * não mudam.
  */
+import { Dropdown } from "@/components/molecules/dropdown";
+import { ScreenHero } from "./screen-hero";
 import { useRef, useState } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -94,7 +96,11 @@ export function DirectionAudit() {
 
   return (
     <div className="dg-page dz-page">
-      <header className="di-hero">
+      <ScreenHero
+        className="di-screen-hero"
+        title="Auditoria Institucional"
+        lead="Rastreabilidade das decisões e dos registros que sustentam a continuidade institucional."
+      >
         <p className="di-eyebrow">
           <span className="di-chip di-chip--primary">
             <Icon name="policy" size={14} />
@@ -105,15 +111,7 @@ export function DirectionAudit() {
             <span>Demonstração sem autenticação</span>
           </span>
         </p>
-        <h1 id="page-title" tabIndex={-1}>
-          Auditoria Institucional
-        </h1>
-        <p className="di-intro">
-          Rastreabilidade das decisões e dos registros que sustentam a
-          continuidade institucional.
-        </p>
-      </header>
-      <p className="di-notice">
+            <p className="di-notice">
         <Icon name="shield" size={18} />
         <span>
           Consulta demonstrativa dos registros disponíveis no Portal. A
@@ -121,6 +119,7 @@ export function DirectionAudit() {
           e registro no servidor.
         </span>
       </p>
+      </ScreenHero>
 
       <section className="dz-memory" aria-label="Memória e responsabilidade">
         <div>
@@ -176,15 +175,17 @@ export function DirectionAudit() {
                 </button>
               ))}
             </div>
-            <label className="dg-select">
-              <span>Tipo</span>
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="">Todos</option>
-                {kinds.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label="Tipo"
+              icon="filter_list"
+              value={kind}
+              allValue=""
+              onChange={setKind}
+              options={[
+                { value: "", label: "Todos os tipos" },
+                ...kinds.map((x) => ({ value: x, label: x })),
+              ]}
+            />
             <div className="dz-dates">
               <label>
                 <span>De</span>

@@ -10,6 +10,13 @@ import { Section, Empty } from "@/components/molecules/section";
 import { list, str, stamp } from "@/domain/records";
 import { SavedForm, Links, field, choice } from "./shared";
 export function Operations({ screen }: { screen: string }) {
+  return (
+    <div className="td-ops">
+      <OperationsBody screen={screen} />
+    </div>
+  );
+}
+function OperationsBody({ screen }: { screen: string }) {
   const { state } = usePortal();
   if (screen === "A-01")
     return (

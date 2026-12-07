@@ -78,6 +78,8 @@ import {
   decisionVersions,
   needsInstitutionalAttention,
 } from "@/domain/institutional-overview";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { ScreenHero } from "./screen-hero";
 import { data, saveRecord } from "./shared";
 import { applyDecision } from "@/domain/forwarding";
 import { DirectionForwardings } from "./direction-forwarding";
@@ -292,25 +294,26 @@ export function DirectionSensitive() {
 
   return (
     <div className="dg-page">
-      <header className="di-hero">
+      <ScreenHero
+        className="di-screen-hero"
+        title={
+          <>
+            Situações Sensíveis
+            <span className="dg-count">{rows.length} no recorte</span>
+          </>
+        }
+        lead="Contexto, responsabilidade e decisões institucionais conduzidas com respeito às pessoas e às suas Jornadas."
+      >
         <p className="di-eyebrow">
-          <span className="di-chip di-chip--primary">
-            <Icon name="policy" size={14} />
-            <span>Direção · Deliberação institucional</span>
-          </span>
-          <span className="di-chip di-chip--neutral">
-            <Icon name="info" size={14} />
-            <span>Demonstração sem autenticação</span>
-          </span>
-        </p>
-        <h1 id="page-title" tabIndex={-1}>
-          Situações Sensíveis
-          <span className="dg-count">{rows.length} no recorte</span>
-        </h1>
-        <p className="di-intro">
-          Contexto, responsabilidade e decisões institucionais conduzidas com
-          respeito às pessoas e às suas Jornadas.
-        </p>
+            <span className="di-chip di-chip--primary">
+              <Icon name="policy" size={14} />
+              <span>Direção · Deliberação institucional</span>
+            </span>
+            <span className="di-chip di-chip--neutral">
+              <Icon name="info" size={14} />
+              <span>Demonstração sem autenticação</span>
+            </span>
+          </p>
         <p className="di-notice">
           <Icon name="shield" size={18} />
           <span>
@@ -319,7 +322,7 @@ export function DirectionSensitive() {
             acesso no servidor: não use com dados pessoais reais.
           </span>
         </p>
-      </header>
+      </ScreenHero>
 
       <div className="dg-layout">
         <section className="dg-list" aria-label="Situações">
@@ -352,18 +355,17 @@ export function DirectionSensitive() {
                 </button>
               ))}
             </div>
-            <label className="dg-select">
-              <span>Situação do pedido</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="">Todas</option>
-                {states.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label="Situação do pedido"
+              icon="filter_list"
+              value={status}
+              allValue=""
+              onChange={setStatus}
+              options={[
+                { value: "", label: "Todas as situações" },
+                ...states.map((x) => ({ value: x, label: x })),
+              ]}
+            />
             <p className="dg-cut-note">
               {cut === "atencao"
                 ? "Pedidos abertos com prioridade da coordenação urgente ou alta, ou com prazo vencido. É um recorte de leitura, não uma classificação."

@@ -55,6 +55,7 @@ import { RecordForm, type Values } from "@/components/organisms/record-form";
 import type { Person, PortalState } from "@/domain/models";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { hrefFor } from "@/domain/navigation";
 import { momentLabels } from "@/data/catalog";
 import { Pages, Pill } from "./registry-ui";
@@ -149,28 +150,24 @@ export function TransitionsView() {
   const count = (f: (t: RecordData) => boolean) => all.filter(f).length;
   return (
     <div className="lr-page lk-page lw-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow">Gestão de continuidade docente</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Trocas e Substituições
-          </h1>
-          <p className="lr-lead">
-            Organize transições entre professores e preserve a integridade
-            pedagógica e o histórico das Jornadas Musicais.
-          </p>
-        </div>
-        <p className="lw-hero-actions">
+      <ScreenHero
+        className="cx-head"
+        title="Trocas e Substituições"
+        lead={
+          "Organize transições entre professores e preserve a integridade pedagógica e o histórico das Jornadas Musicais."
+        }
+      >
+        <div className="cx-actions">
           <PortalLink
             screen="C-14"
             params={{ ...(journey ? { j: journey.id } : {}), novo: "1" }}
-            className="lr-btn lw-new"
+            className="tv-btn tv-btn-primary"
           >
             <Icon name="swap_horiz" size={18} />
             <span>Nova transição</span>
           </PortalLink>
-        </p>
-      </header>
+        </div>
+      </ScreenHero>
 
       <section className="lw-counts" aria-label="Resumo das transições">
         {(

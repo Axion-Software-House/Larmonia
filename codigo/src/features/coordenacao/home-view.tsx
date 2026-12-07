@@ -33,13 +33,15 @@ import {
   pendingWithCoordination,
 } from "@/domain/forwarding";
 import { exceptionStatus } from "@/domain/closure";
-import { dateLabel, dayLabel } from "@/domain/selectors";
+import { dateLabel } from "@/domain/selectors";
 import { list, obj, str, today, type RecordData } from "@/domain/records";
 import type { Person, PortalState } from "@/domain/models";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import type { RouteParams } from "@/domain/navigation";
 
 type Tone = "primary" | "secondary" | "tertiary" | "error" | "neutral";
@@ -434,28 +436,15 @@ export function CoordinationHome() {
   const marks = milestones(state);
   const { report, leveling, recital } = themeCards(state);
   const period = `${Number(today.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${today.slice(0, 4)}`;
-  const day = dayLabel(today);
-  const dayText = day.charAt(0).toUpperCase() + day.slice(1);
   const near = (date: string) => date === today || date === addDays(today, 1);
   const total = attention.length + triage.length;
   return (
     <div className="lc-home">
-      <header className="lc-hero">
-        <div className="lc-hero-text">
-          <p className="lc-eyebrow">
-            <span className="lc-chip lc-chip--primary">
-              <Icon name="psychology_alt" size={14} className="d-only" />
-              <span className="d-only">Coordenação Pedagógica</span>
-              <span className="m-only">Coordenação</span>
-            </span>
-            <span className="d-only lc-dot-sep">·</span>
-            <span className="d-only">Portal Larmonia</span>
-            <span className="m-only lc-eyebrow-date">{dayText}</span>
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
-            Olá, Coordenação Pedagógica.
-          </h1>
-          <p className="lc-lead">
+      <ScreenHero
+        className="cx-head"
+        title="Olá, Coordenação Pedagógica."
+        lead={
+          <>
             <span className="d-only">
               Acompanhe o que precisa da sua atenção hoje para sustentar a
               continuidade pedagógica e o desenvolvimento humano da escola.
@@ -464,20 +453,18 @@ export function CoordinationHome() {
               Acompanhe o que precisa da sua atenção hoje com serenidade e
               presença.
             </span>
-          </p>
-        </div>
-        <div className="lc-period d-only">
-          <span className="lc-period-icon">
-            <Icon name="calendar_today" size={18} />
-          </span>
-          <span>
-            <small>Hoje</small>
-            <strong>
-              {dayText} de {today.slice(0, 4)} · {period.split(" · ")[0]}
-            </strong>
-          </span>
-        </div>
-      </header>
+          </>
+        }
+      />
+
+      <Kpis
+        label="Resumo do dia"
+        items={[
+          { icon: "inbox", value: attention.length, label: attention.length === 1 ? "situação precisa da sua atenção" : "situações precisam da sua atenção" },
+          { icon: "pending_actions", value: triage.length, label: triage.length === 1 ? "aguardando triagem" : "aguardando triagem" },
+          { icon: "event", value: marks.length, label: "próximos prazos e marcos" },
+        ]}
+      />
 
       <section className="lc-principle" aria-label="Princípio norteador">
         <p>

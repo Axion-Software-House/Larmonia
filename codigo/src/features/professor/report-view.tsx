@@ -21,11 +21,9 @@ import {
 } from "@/components/organisms/record-form";
 import {
   ContextPanel,
-  RecordIdentity,
-  RecordTitle,
-  RecordTop,
   SoftChip,
 } from "@/components/molecules/record-layout";
+import { RecordHero } from "./record-hero";
 import { RecordTopics } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -543,26 +541,28 @@ export function ReportView({
     </ContextPanel>
   );
   return (
-    <div className="lp-rec lp-rec-report ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Relatório semestral"]}
-        journey={{ j: p.id }}
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-report tpx-rec ds-scope">
+      <RecordHero
         title="Relatório Semestral"
-        icon="description"
-        chip={stateChip(old)}
         lead="Síntese autoral do professor sobre a trajetória pedagógica do período."
-        side={
+        journey={{ j: p.id }}
+        person={p}
+        tools={
           old ? (
-            <a className="lp-rec-soft-button" href="#report-history">
+            <a className="tv-btn tv-btn-ghost tj-tool" href="#report-history">
               <Icon name="history" size={18} />
               Histórico (v{old.version})
             </a>
           ) : undefined
         }
+        tags={stateChip(old)}
+        meta={
+          <span>
+            <Icon name="person" size={16} />
+            {author} (autoria)
+          </span>
+        }
       />
-      <RecordIdentity person={p} note={author + " (autoria)"} />
       {steps}
       <RectificationNotice
         report={old}

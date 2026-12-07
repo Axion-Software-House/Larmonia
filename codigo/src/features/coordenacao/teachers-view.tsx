@@ -34,6 +34,7 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Fold, Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -100,22 +101,20 @@ export function TeachersView() {
     (chosen && teachers.includes(chosen) ? chosen : "") || slice.rows[0] || "";
   return (
     <div className="lr-page lr-page--teachers">
-      <header className="lr-hero">
-        <div>
-          <h1 id="page-title" tabIndex={-1}>
-            Professores
-          </h1>
-          <p className="lr-lead">
-            Consulte vínculos, carteiras e acompanhamentos pedagógicos da equipe
-            docente.
-          </p>
-        </div>
-        <p className="lr-hero-chips">
-          <span className="lr-chip-soft">
+      <ScreenHero
+        className="cx-head"
+        title="Professores"
+        lead={
+          "Consulte vínculos, carteiras e acompanhamentos pedagógicos da equipe docente."
+        }
+      >
+        <p className="cx-tags">
+          <span className="tj-tag">
+            <Icon name="groups" size={16} />
             {teachers.length} professores com Jornadas
           </span>
         </p>
-      </header>
+      </ScreenHero>
 
       <section className="lr-filters" aria-label="Filtros de professores">
         <label className="lq-search lr-search">

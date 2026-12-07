@@ -16,7 +16,7 @@ export function Direction({ screen }: { screen: string }) {
   // D-04: composição Stitch final, só consulta (docs/INCORPORACAO-STITCH-D04.md).
   if (screen === "D-04") return <DirectionAudit />;
   return (
-    <>
+    <div className="td-ops">
       <p className="page-intro">
         Proposta de configuração institucional. A aplicação automática dessas
         regras depende da integração definitiva.
@@ -51,6 +51,6 @@ export function Direction({ screen }: { screen: string }) {
             "Comunicar diretamente a Coordenação ou Direção em necessidade imediata.",
         }}
       />
-    </>
+    </div>
   );
 }

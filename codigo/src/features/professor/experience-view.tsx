@@ -6,6 +6,8 @@
  * (Recital da programação institucional e ofertas criadas pela Coordenação).
  * Regras de indicação e de apresentação: experiences.tsx (inalteradas).
  */
+import { RecordHero } from "./record-hero";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { useEffect, useState } from "react";
 import { personById, calendarOffers } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -27,9 +29,7 @@ import {
 } from "@/components/organisms/record-form";
 import {
   ContextPanel,
-  RecordIdentity,
   RecordTitle,
-  RecordTop,
   SoftChip,
 } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
@@ -333,27 +333,22 @@ export function TeacherExperiences({ personId }: { personId: string }) {
       : str(i.edition)) ||
     "Não vinculada";
   return (
-    <div className="lp-rec lp-rec-exp ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Experiências"]}
-        journey={{ j: p.id }}
-        reverse
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-exp tpx-rec ds-scope">
+      <RecordHero
         title="Experiências Musicais"
-        icon="celebration"
-        chip={<SoftChip tone="blue">Indicação pedagógica</SoftChip>}
         lead="Oportunidades de palco, prática compartilhada e vivência musical. O professor indica; a Coordenação analisa e confirma a participação."
-      />
-      <RecordIdentity
+        journey={{ j: p.id }}
         person={p}
-        note={author}
-        side={
-          <span className="lp-rec-journey-tag">
-            <span className="ds-label">Jornada</span>
-            <strong>
-              {p.instrument} · {p.nucleus}
-            </strong>
+        tags={
+          <span className="tj-tag">
+            <Icon name="celebration" size={16} />
+            Indicação pedagógica
+          </span>
+        }
+        meta={
+          <span>
+            <Icon name="person" size={16} />
+            {author}
           </span>
         }
       />
@@ -370,22 +365,18 @@ export function TeacherExperiences({ personId }: { personId: string }) {
             <span className="ds-segmented-count">{indications.length}</span>
           </a>
         </nav>
-        <div
-          className="lp-exp-types"
-          role="group"
-          aria-label="Filtrar experiências por tipo"
-        >
-          <span className="ds-label d-only">Tipo:</span>
-          {types.map((t) => (
-            <button
-              type="button"
-              key={t}
-              aria-pressed={filter === t}
-              onClick={() => view.save({ type: t })}
-            >
-              {t === "Todos" ? "Todos os tipos" : t}
-            </button>
-          ))}
+        <div className="lp-exp-types">
+          <Dropdown
+            label="Tipo"
+            icon="category"
+            options={types.map((t) => ({
+              value: t,
+              label: t === "Todos" ? "Todos os tipos" : t,
+            }))}
+            value={filter}
+            allValue="Todos"
+            onChange={(t) => view.save({ type: t })}
+          />
         </div>
       </div>
       <div className="lp-rec-grid">

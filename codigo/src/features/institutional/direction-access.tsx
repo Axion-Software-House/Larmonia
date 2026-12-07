@@ -50,6 +50,8 @@ import {
   type Concession,
   type ConcessionPhase,
 } from "@/domain/institutional-overview";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { ScreenHero } from "./screen-hero";
 import { data, saveRecord } from "./shared";
 
 const NO_AUTHOR = "Autoria não informada";
@@ -178,30 +180,25 @@ export function DirectionAccess() {
 
   return (
     <div className="dg-page da-page">
-      <header className="di-hero da-hero">
-        <div>
-          <p className="di-eyebrow">
-            <span className="di-chip di-chip--primary">
-              <Icon name="policy" size={14} />
-              <span>Direção · Concessões extraordinárias</span>
-            </span>
-            <span className="di-chip di-chip--neutral">
-              <Icon name="info" size={14} />
-              <span>Demonstração sem autenticação</span>
-            </span>
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
-            Governança de Acessos
-          </h1>
-          <p className="di-intro">
-            Concessões extraordinárias definidas com finalidade,
-            responsabilidade e limites claros.
-          </p>
-        </div>
+      <ScreenHero
+        className="di-screen-hero"
+        title="Governança de Acessos"
+        lead="Concessões extraordinárias definidas com finalidade, responsabilidade e limites claros."
+      >
+        <p className="di-eyebrow">
+          <span className="di-chip di-chip--primary">
+            <Icon name="policy" size={14} />
+            <span>Direção · Concessões extraordinárias</span>
+          </span>
+          <span className="di-chip di-chip--neutral">
+            <Icon name="info" size={14} />
+            <span>Demonstração sem autenticação</span>
+          </span>
+        </p>
         <div className="da-hero-action">
           <button
             type="button"
-            className="da-primary"
+            className="tv-btn tv-btn-primary"
             onClick={() => {
               setWho("");
               reveal(formRef.current, true);
@@ -214,8 +211,7 @@ export function DirectionAccess() {
             Registro demonstrativo de decisão. Não aplica permissão técnica.
           </small>
         </div>
-      </header>
-      <p className="di-notice">
+            <p className="di-notice">
         <Icon name="shield" size={18} />
         <span>
           Concessões desta sessão do navegador, com data de referência{" "}
@@ -224,6 +220,7 @@ export function DirectionAccess() {
           aplica permissões.
         </span>
       </p>
+      </ScreenHero>
 
       <section className="da-cards" aria-label="Panorama de concessões">
         {/* A4: título de seção para a hierarquia (h1 → h2 → h3), sem efeito visual. */}
@@ -305,15 +302,17 @@ export function DirectionAccess() {
                 </button>
               ))}
             </div>
-            <label className="dg-select">
-              <span>Papel</span>
-              <select value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="">Todos</option>
-                {roles.map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label="Papel"
+              icon="badge"
+              value={role}
+              allValue=""
+              onChange={setRole}
+              options={[
+                { value: "", label: "Todos os papéis" },
+                ...roles.map((x) => ({ value: x, label: x })),
+              ]}
+            />
           </div>
           {rows.length ? (
             <ul className="dg-rows">

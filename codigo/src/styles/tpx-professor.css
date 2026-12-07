@@ -1,0 +1,171 @@
+/*
+ * P-05, P-07, P-08, P-09, P-10, P-13, P-14, P-16, P-17 e P-19 (professor) no novo padrão visual (07/12/2026, pedido do responsável pelo
+ * projeto). Cabeçalho `ScreenHero`, números `Kpis`, cartões `Tile`
+ * (ds-tiles.css) e botões `tv-btn`; aqui só o que é destas telas, escopado
+ * pela classe da tela. Somente tokens.
+ */
+
+/* ---------- Cabeçalho (RecordHero) ---------- */
+@media (min-width: 641px) {
+  .tpx-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+.tpx-rec {
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+.tpx-student {
+  margin-top: var(--space-1);
+}
+.tpx-student-name {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tpx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.tpx-head .tj-meta {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.tpx-head .tj-meta > span {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.tpx-switch {
+  margin-top: var(--space-3);
+}
+.tpx-auth {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tpx-open {
+  margin-top: var(--space-3);
+  width: fit-content;
+}
+.tpx-bar {
+  flex-wrap: wrap;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.tpx-rec .tv-kpi-value.is-text {
+  font: var(--type-h2);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Cartões e painéis com faixa no tom ---------- */
+.tpx-rec :is(.lp-rec-card, .lp-ctx, .lp-form-section):nth-of-type(4n + 1) {
+  --tr: var(--brand-logo-blue);
+}
+.tpx-rec :is(.lp-rec-card, .lp-ctx, .lp-form-section):nth-of-type(4n + 2) {
+  --tr: var(--brand-logo-coral);
+}
+.tpx-rec :is(.lp-rec-card, .lp-ctx, .lp-form-section):nth-of-type(4n + 3) {
+  --tr: var(--brand-logo-yellow);
+}
+.tpx-rec :is(.lp-rec-card, .lp-ctx, .lp-form-section):nth-of-type(4n + 4) {
+  --tr: var(--success);
+}
+.tpx-rec :is(.lp-rec-card, .lp-form .record-fieldset.lp-form-section) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 5%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.tpx-rec :is(.lp-rec-card, .lp-form .record-fieldset.lp-form-section)::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--tr, var(--brand-logo-blue));
+}
+.tpx-rec .lp-form .record-fieldset.lp-form-section {
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+}
+.tpx-rec .lp-ctx-icon {
+  display: grid;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 16%, var(--surface-lowest));
+}
+.tpx-rec .lp-form .record-fieldset legend.lp-form-legend {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tpx-rec .lp-form-num {
+  min-width: 2rem;
+  height: 2rem;
+  background: var(--tr, var(--brand-logo-blue));
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.tpx-rec .lp-rec-soft-button,
+.tpx-rec .lp-form-secondary {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  font-weight: 800;
+}
+.tpx-rec .record-form.lp-form > .form-actions .button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  .tpx-rec {
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .tpx-head .tv-welcome-art {
+    display: none;
+  }
+  .tpx-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .tpx-head .tv-eyebrow,
+  .tpx-head h1 {
+    padding-right: 0;
+  }
+  .tpx-rec .tv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tpx-rec .tv-kpi {
+    padding: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .tpx-rec .tv-kpi-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .tpx-rec .tv-kpi-value {
+    font: var(--type-h2);
+    font-weight: 800;
+  }
+  .tpx-rec .tv-kpi-value.is-text {
+    font: var(--type-body-md);
+    font-weight: 800;
+  }
+  .tpx-open {
+    width: 100%;
+  }
+  .tpx-head .tj-tool {
+    flex: 1 1 auto;
+  }
+}

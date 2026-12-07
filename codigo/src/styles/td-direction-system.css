@@ -1,0 +1,252 @@
+/*
+ * D-01 a D-05 (Direção), S-02 a S-11, A-01 e T-01 a T-04 no novo padrão visual (07/12/2026, pedido do responsável pelo
+ * projeto). Cabeçalho `ScreenHero`, números `Kpis`, cartões `Tile`
+ * (ds-tiles.css) e botões `tv-btn`; aqui só o que é destas telas, escopado
+ * pela classe da tela. Somente tokens.
+ */
+
+/* ---------- Direção D-01 a D-04: cabeçalho e cartões coloridos ---------- */
+.di-home,
+.dg-page {
+  --dc: var(--brand-logo-blue);
+  --dc-ink: var(--on-primary);
+}
+.di-screen-hero {
+  gap: 0;
+}
+.di-screen-hero .di-eyebrow {
+  margin: var(--space-3) 0 0;
+}
+.di-screen-hero .di-notice {
+  margin-top: var(--space-3) !important;
+  border-color: color-mix(in srgb, var(--brand-logo-yellow) 50%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest));
+}
+.di-screen-hero .di-notice .ds-icon,
+.di-screen-hero .di-notice svg {
+  color: var(--on-tertiary-fixed-variant);
+}
+.di-screen-hero .da-hero-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.di-screen-hero .da-hero-action small {
+  color: var(--on-surface-variant);
+}
+.dg-page .di-screen-hero h1 {
+  display: block;
+}
+.dg-page .di-screen-hero h1 .dg-count {
+  margin-left: var(--space-3);
+  vertical-align: middle;
+}
+
+/* Cartões de panorama em quatro tons da logo. */
+.di-cards .di-card,
+.da-cards .di-card {
+  --t: var(--brand-logo-blue);
+  border-color: color-mix(in srgb, var(--t) 36%, var(--line));
+  background: color-mix(in srgb, var(--t) 12%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.di-cards .di-card:nth-child(4n + 2),
+.da-cards .di-card:nth-of-type(4n + 2) {
+  --t: var(--brand-logo-coral);
+}
+.di-cards .di-card:nth-child(4n + 3),
+.da-cards .di-card:nth-of-type(4n + 3) {
+  --t: var(--brand-logo-yellow);
+  background: color-mix(in srgb, var(--t) 20%, var(--surface-lowest));
+}
+.di-cards .di-card:nth-child(4n),
+.da-cards .di-card:nth-of-type(4n) {
+  --t: var(--outline);
+  background: color-mix(in srgb, var(--t) 8%, var(--surface-lowest));
+}
+.di-cards .di-card .di-card-icon,
+.da-cards .di-card .di-card-icon {
+  background: var(--t);
+  color: var(--on-primary);
+}
+.di-cards .di-card:nth-child(4n + 3) .di-card-icon,
+.da-cards .di-card:nth-of-type(4n + 3) .di-card-icon {
+  color: var(--on-tertiary-fixed-variant);
+}
+.di-cards .di-card:nth-child(4n) .di-card-icon,
+.da-cards .di-card:nth-of-type(4n) .di-card-icon {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+/* Painéis, atenção e detalhes com borda e fundo suavemente tingidos. */
+.di-panel,
+.dg-card,
+.dz-memory {
+  border-color: color-mix(in srgb, var(--dc) 30%, var(--line));
+  background: color-mix(in srgb, var(--dc) 7%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.di-pair .di-panel:nth-child(even),
+.dg-detail .dg-card:nth-of-type(3n + 2) {
+  --dc: var(--brand-logo-coral);
+}
+.dg-detail .dg-card:nth-of-type(3n) {
+  --dc: var(--brand-logo-yellow);
+}
+.di-att {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 34%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-coral) 8%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.dz-memory blockquote {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+}
+.dg-row {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+}
+.dg-row.dg-row-selected,
+.dg-row-selected {
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+}
+.di-env-link {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest));
+}
+.da-primary {
+  background: var(--brand-logo-blue);
+  color: var(--on-primary);
+}
+@media (max-width: 640px) {
+  .di-screen-hero .da-hero-action,
+  .di-screen-hero .da-hero-action .tv-btn {
+    align-self: stretch;
+    width: 100%;
+  }
+  .di-screen-hero .di-notice {
+    text-align: justify;
+  }
+}
+
+/* ---------- A-01, T-01 a T-04 e S-11: seções em cartões coloridos ---------- */
+.td-ops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.td-ops > .td-ops {
+  display: contents;
+}
+.td-ops > .page-intro,
+.td-ops > .callout,
+.td-ops > p {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-yellow) 50%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest));
+  text-align: justify;
+}
+.td-ops > .surface {
+  --dc: var(--brand-logo-blue);
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--dc) 32%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--dc) 8%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.td-ops > .surface:nth-of-type(3n + 2) {
+  --dc: var(--brand-logo-coral);
+}
+.td-ops > .surface:nth-of-type(3n) {
+  --dc: var(--brand-logo-yellow);
+}
+.td-ops > .surface .section-head h2 svg,
+.td-ops > .surface .section-head h2 .ds-icon {
+  color: var(--dc);
+}
+.td-ops .institutional-link {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  background: var(--surface-lowest);
+}
+.td-ops .institutional-link:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 10%, var(--surface-lowest));
+}
+.td-ops .surface > p {
+  text-align: justify;
+}
+
+/* ---------- Telas de estado S-03, S-05 a S-10 e notificações S-02 ---------- */
+.sx-state {
+  --st: var(--brand-logo-blue);
+  max-width: 44rem;
+  margin-inline: auto;
+  border: 1px solid color-mix(in srgb, var(--st) 36%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--st) 10%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.sx-state.is-orange {
+  --st: var(--brand-logo-yellow);
+  background: color-mix(in srgb, var(--st) 20%, var(--surface-lowest));
+}
+.sx-state.is-red {
+  --st: var(--brand-logo-coral);
+}
+.sx-state.is-green {
+  --st: var(--success);
+}
+.sx-state .sx-state-icon {
+  background: var(--st);
+  color: var(--on-primary);
+}
+.sx-state.is-orange .sx-state-icon {
+  color: var(--on-tertiary-fixed-variant);
+}
+.sx-state .sx-summary > div,
+.sx-state .sx-compare-col {
+  background: var(--surface-lowest);
+}
+.sx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.sx-actions .tv-btn {
+  flex: 1 1 14rem;
+  max-width: 18rem;
+}
+.sx-state-body p {
+  text-align: justify;
+  text-align-last: center;
+}
+.sx-screen .lp-pend-card {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 28%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-blue) 6%, var(--surface-lowest));
+}
+.sx-screen {
+  max-width: none;
+}
+.sx-screen .lp-pend-actions .tv-btn {
+  flex: 0 0 auto;
+  min-width: 10rem;
+  white-space: nowrap;
+}
+.sx-screen .sx-toolbar {
+  border-color: color-mix(in srgb, var(--brand-logo-yellow) 50%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest));
+}
+@media (max-width: 640px) {
+  .sx-actions .tv-btn,
+  .sx-screen .lp-pend-actions .tv-btn {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .sx-state {
+    padding-inline: var(--space-4);
+  }
+}

@@ -19,7 +19,8 @@ import { areaEntries } from "@/domain/areas";
 import type { Profile } from "@/domain/models";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
-import { RecordTitle, SoftChip } from "@/components/molecules/record-layout";
+import { SoftChip } from "@/components/molecules/record-layout";
+import { ScreenHero } from "./screen-hero";
 import { Segmented } from "@/components/molecules/ds";
 import { PageLoading } from "@/components/molecules/page-loading";
 import { useNotices, useNoticeReads } from "./notices";
@@ -66,7 +67,7 @@ function StateCard({
 }) {
   return (
     <div className="lp-rec ds-scope sx-screen">
-      <section className="lp-rec-card sx-state" aria-labelledby="page-title">
+      <section className={`lp-rec-card sx-state is-${tone}`} aria-labelledby="page-title">
         <span className={`sx-state-icon is-${tone}`} aria-hidden>
           <Icon name={icon} size={32} />
         </span>
@@ -89,7 +90,7 @@ function SupportLink({ profile }: { profile: Profile }) {
     <PortalLink
       screen="S-11"
       params={{ requester: profile }}
-      className="lp-rec-soft-button"
+      className="tv-btn tv-btn-ghost"
     >
       <Icon name="support_agent" size={18} />
       Falar com o suporte
@@ -108,7 +109,7 @@ function HomeLink({
   return (
     <PortalLink
       screen={homeOf(profile)}
-      className={primary ? "lp-rec-primary" : "lp-rec-soft-button"}
+      className={primary ? "tv-btn tv-btn-primary" : "tv-btn tv-btn-ghost"}
     >
       <Icon name="home" size={18} />
       {children}
@@ -127,7 +128,7 @@ function BackToOrigin({
 }) {
   const { back } = useBack(homeOf(profile));
   return (
-    <button type="button" className="lp-rec-primary" onClick={back}>
+    <button type="button" className="tv-btn tv-btn-primary" onClick={back}>
       <Icon name={icon} size={18} />
       {children}
     </button>
@@ -144,15 +145,14 @@ function Notifications({ profile }: { profile: Profile }) {
   const shown = tab === "new" ? unread : read;
   return (
     <div className="lp-rec ds-scope sx-screen">
-      <RecordTitle
+      <ScreenHero
         title="Notificações"
-        icon="notifications"
         lead="Avisos com acesso direto à ação. Marcar como lido não resolve a pendência: ela continua aberta até a ação no fluxo de origem."
-        side={
+        tools={
           unread.length > 0 ? (
             <button
               type="button"
-              className="lp-rec-soft-button"
+              className="tv-btn tv-btn-ghost tj-tool"
               onClick={() => markRead(unread.map((n) => n.id))}
             >
               <Icon name="done_all" size={18} />
@@ -197,7 +197,7 @@ function Notifications({ profile }: { profile: Profile }) {
                 {!reads[n.id] && (
                   <button
                     type="button"
-                    className="lp-rec-soft-button"
+                    className="tv-btn tv-btn-ghost"
                     onClick={() => markRead([n.id])}
                   >
                     Marcar como lido
@@ -207,7 +207,7 @@ function Notifications({ profile }: { profile: Profile }) {
                 <PortalLink
                   screen={n.screen}
                   params={n.params}
-                  className="lp-rec-primary lp-pend-go"
+                  className="tv-btn tv-btn-primary lp-pend-go"
                 >
                   {n.action}
                   <Icon name="arrow_forward" size={18} />
@@ -228,7 +228,7 @@ function Notifications({ profile }: { profile: Profile }) {
             <PortalLink
               screen="S-05"
               params={{ requester: profile }}
-              className="lp-rec-soft-button"
+              className="tv-btn tv-btn-ghost"
             >
               Ver situação geral
             </PortalLink>
@@ -281,7 +281,7 @@ function AllClear({ profile }: { profile: Profile }) {
       actions={
         <>
           {students && (
-            <PortalLink screen={students} className="lp-rec-primary">
+            <PortalLink screen={students} className="tv-btn tv-btn-primary">
               <Icon name="group" size={18} />
               Consultar alunos
             </PortalLink>
@@ -307,9 +307,8 @@ function Loading() {
   // mostrar dados antigos de outra sessão (catálogo S-06).
   return (
     <div className="lp-rec ds-scope sx-screen">
-      <RecordTitle
+      <ScreenHero
         title="Carregando"
-        icon="hourglass_top"
         lead="A estrutura da tela fica no lugar enquanto os dados chegam. Se a busca falhar, aparece um erro recuperável, sem perder o que você preencheu."
       />
       <div className="lp-rec-card sx-loading">
@@ -333,7 +332,7 @@ function RecoverableError({ profile }: { profile: Profile }) {
             Tentar novamente
           </BackToOrigin>
           {profile === "professor" ? (
-            <PortalLink screen="P-11" className="lp-rec-soft-button">
+            <PortalLink screen="P-11" className="tv-btn tv-btn-ghost">
               <Icon name="edit_document" size={18} />
               Consultar rascunhos
             </PortalLink>
@@ -380,7 +379,7 @@ function ConnectionLost({ profile }: { profile: Profile }) {
       code="E-TMP"
       actions={
         <>
-          <button type="button" className="lp-rec-primary" onClick={retry}>
+          <button type="button" className="tv-btn tv-btn-primary" onClick={retry}>
             <Icon name="sync" size={18} />
             Tentar enviar de novo
           </button>
@@ -433,7 +432,7 @@ function VersionConflict({ profile }: { profile: Profile }) {
             Abrir versão atual e revisar
           </BackToOrigin>
           {profile === "professor" ? (
-            <PortalLink screen="P-11" className="lp-rec-soft-button">
+            <PortalLink screen="P-11" className="tv-btn tv-btn-ghost">
               <Icon name="edit_document" size={18} />
               Manter rascunho para depois
             </PortalLink>
@@ -508,11 +507,11 @@ function Confirmation({ profile }: { profile: Profile }) {
       actions={
         profile === "professor" ? (
           <>
-            <PortalLink screen="P-12" className="lp-rec-primary">
+            <PortalLink screen="P-12" className="tv-btn tv-btn-primary">
               <Icon name="lightbulb" size={18} />
               Seguir para Orientações
             </PortalLink>
-            <PortalLink screen="P-03" className="lp-rec-soft-button">
+            <PortalLink screen="P-03" className="tv-btn tv-btn-ghost">
               <Icon name="person" size={18} />
               Voltar à ficha
             </PortalLink>

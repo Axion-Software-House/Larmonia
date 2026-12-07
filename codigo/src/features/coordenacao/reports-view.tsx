@@ -54,6 +54,7 @@ import { RecordTopics } from "@/components/organisms/journey-history";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const labels = pedagogy.reportLabels;
@@ -161,24 +162,20 @@ export function ReportsView({
   };
   return (
     <div className="lr-page lk-page lk-page--reports">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Acompanhamento pedagógico</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Revisão de Relatórios
-          </h1>
-          <p className="lr-lead">
-            Revise as versões enviadas e registre orientações antes da
-            aprovação.
-          </p>
-        </div>
-        <p className="lr-hero-chips">
-          <span className="lr-chip-soft">
-            <span className="lq-dot lk-dot-warn" aria-hidden />
+      <ScreenHero
+        className="cx-head"
+        title="Revisão de Relatórios"
+        lead={
+          "Revise as versões enviadas e registre orientações antes da aprovação."
+        }
+      >
+        <p className="cx-tags">
+          <span className="tj-tag">
+            <Icon name="pending_actions" size={16} />
             {awaiting} aguardando revisão
           </span>
         </p>
-      </header>
+      </ScreenHero>
 
       <section
         className="lr-filters lk-report-filters"
@@ -393,9 +390,7 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
     )
     .at(-1);
   const approval = decisions
-    .filter((d) =>
-      ["Aprovado", "Retificação aprovada"].includes(str(d.action)),
-    )
+    .filter((d) => ["Aprovado", "Retificação aprovada"].includes(str(d.action)))
     .at(-1);
   const cycles = reportCyclesOf(state, p.id);
   const cycle = cycles.find((c) => str(c.id) === cycleId) || cycles.at(-1);
@@ -405,9 +400,7 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
   // nova versão, o bloco devolvido na versão anterior (contexto do ajuste).
   const underReview = st === "Em análise" || reviewingRectification;
   const priorGuidance =
-    underReview &&
-    !!lastReturn &&
-    Number(lastReturn.version) < currentVersion;
+    underReview && !!lastReturn && Number(lastReturn.version) < currentVersion;
   const returnedBlock =
     st === "Devolvido para ajuste" ||
     rectificationStage(old) === "Ajustes solicitados"
@@ -590,9 +583,9 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
                 </p>
                 <blockquote>{str(pending.justification)}</blockquote>
                 <p className="lk-note">
-                  Autorizar abre uma nova versão para o professor, que passa
-                  por nova análise; a versão aprovada fica no histórico.
-                  Recusar mantém o relatório {reportStateLabel(old)}.
+                  Autorizar abre uma nova versão para o professor, que passa por
+                  nova análise; a versão aprovada fica no histórico. Recusar
+                  mantém o relatório {reportStateLabel(old)}.
                 </p>
               </div>
             </RecordForm>
@@ -665,8 +658,8 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
               <ul>
                 {rectificationHistory(old).map((r, n) => (
                   <li key={n}>
-                    <strong>{str(r.state)}</strong> · versão {str(r.version)}{" "}
-                    · {str(r.requestedBy)} ({dateLabel(str(r.requestedAt))}):{" "}
+                    <strong>{str(r.state)}</strong> · versão {str(r.version)} ·{" "}
+                    {str(r.requestedBy)} ({dateLabel(str(r.requestedAt))}):{" "}
                     {str(r.justification)}
                     {str(r.decidedBy)
                       ? ` · decisão de ${str(r.decidedBy)} em ${dateLabel(str(r.decidedAt))}${str(r.comment) ? ": " + str(r.comment) : ""}`
@@ -715,9 +708,7 @@ function ReportDetail({ p, cycleId }: { p: Person; cycleId: string }) {
                   <li key={i} className={i === 0 ? "is-current" : ""}>
                     <p className="ls-history-meta">
                       <time>Versão {str(r.version)}</time>
-                      <span>
-                        {i === 0 ? status : reportStateLabel(r)}
-                      </span>
+                      <span>{i === 0 ? status : reportStateLabel(r)}</span>
                     </p>
                     <p className="ls-history-author">
                       {str(r.author) || "Professor"} ·{" "}

@@ -78,6 +78,8 @@ import { RecordForm } from "@/components/organisms/record-form";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -158,36 +160,37 @@ export function SingularView({
   );
   return (
     <div className="lr-page lk-page lg-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow">Suporte pedagógico transversal</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Núcleo Singular
-          </h1>
-          <p className="lr-lead">
-            Organize suportes pedagógicos com continuidade, responsabilidade e
-            revisão.
-          </p>
-        </div>
-        <p className="lr-hero-chips lg-counts">
-          <span className="lr-chip-soft is-primary">
-            <span className="lq-dot" aria-hidden />
-            {count(
+      <ScreenHero
+        className="cx-head"
+        title="Núcleo Singular"
+        lead={
+          "Organize suportes pedagógicos com continuidade, responsabilidade e revisão."
+        }
+      />
+
+      <Kpis
+        label="Situação dos suportes"
+        items={[
+          {
+            icon: "pending_actions",
+            value: count(
               (s) =>
                 s.startsWith("Em acompanhamento") || s.startsWith("Reaberto"),
-            )}{" "}
-            em acompanhamento
-          </span>
-          <span className="lr-chip-soft is-secondary">
-            <span className="lq-dot" aria-hidden />
-            {count((s) => s === "Revisão pendente")} com revisão pendente
-          </span>
-          <span className="lr-chip-soft is-neutral">
-            <span className="lq-dot" aria-hidden />
-            {count((s) => s === "Encerrado")} encerrados
-          </span>
-        </p>
-      </header>
+            ),
+            label: "em acompanhamento",
+          },
+          {
+            icon: "forward_to_inbox",
+            value: count((s) => s === "Revisão pendente"),
+            label: "com revisão pendente",
+          },
+          {
+            icon: "task_alt",
+            value: count((s) => s === "Encerrado"),
+            label: "encerrados",
+          },
+        ]}
+      />
       <p className="lk-authorship lg-principle">
         <Icon name="info" size={18} />
         <span>
@@ -613,8 +616,7 @@ function SingularDetail({ p }: { p: Person }) {
                           {actOf(r.support, r).act}
                           {str(r.outcome) ? " · " + str(r.outcome) : ""}
                         </strong>{" "}
-                        ·{" "}
-                        {str(r.author)} · {dateLabel(str(r.at))}
+                        · {str(r.author)} · {dateLabel(str(r.at))}
                         {r.support.id !== s.supportId
                           ? " · pedido vinculado anterior"
                           : ""}
@@ -748,8 +750,7 @@ function SingularDetail({ p }: { p: Person }) {
                       {singularDecisionAct(ver).origin
                         ? " · Origem: " + singularDecisionAct(ver).origin
                         : ""}{" "}
-                      ·{" "}
-                      {ver.active ? "Em acompanhamento" : "Encerrado"}
+                      · {ver.active ? "Em acompanhamento" : "Encerrado"}
                       {str(ver.from) && str(ver.to)
                         ? ` (${str(ver.from)} → ${str(ver.to)})`
                         : ""}
@@ -941,10 +942,10 @@ function CouncilBlock({ p }: { p: Person }) {
     >
       <p className="lx-meta">
         Discussão colaborativa entre coordenadores, com autoria e histórico.
-        Contribuições e encaminhamentos não são decisão oficial: a decisão
-        segue pela revisão do plano nesta tela ou pela troca na C-14. Encerrar
-        a discussão não encerra o acompanhamento nem altera a Jornada, o
-        professor ou a titularidade.
+        Contribuições e encaminhamentos não são decisão oficial: a decisão segue
+        pela revisão do plano nesta tela ou pela troca na C-14. Encerrar a
+        discussão não encerra o acompanhamento nem altera a Jornada, o professor
+        ou a titularidade.
       </p>
       {councils.length ? (
         <ol className="lg-councils">
@@ -965,9 +966,8 @@ function CouncilBlock({ p }: { p: Person }) {
       )}
       {direction ? (
         <p className="lr-note">
-          <Icon name="visibility" size={16} />
-          A Direção acompanha o Conselho. Abrir, contribuir e encerrar cabem à
-          Coordenação.
+          <Icon name="visibility" size={16} />A Direção acompanha o Conselho.
+          Abrir, contribuir e encerrar cabem à Coordenação.
         </p>
       ) : (
         <details className="lg-council-new">
@@ -1014,8 +1014,8 @@ function CouncilBlock({ p }: { p: Person }) {
       )}
       <p className="lx-meta">
         <Icon name="lock" size={14} /> Participantes sem o núcleo da Jornada
-        veem só o recorte disponibilizado e as contribuições; a participação
-        não dá acesso a outras telas nem registros da Jornada. Em produção, o
+        veem só o recorte disponibilizado e as contribuições; a participação não
+        dá acesso a outras telas nem registros da Jornada. Em produção, o
         servidor aplica o recorte, os participantes autorizados e os
         impedimentos.
       </p>
@@ -1128,7 +1128,9 @@ function CouncilItem({
             submit="Conferir contribuição"
             reviewTitle="Conferir contribuição ao Conselho"
             fields={[{ name: "text", label: "Contribuição", required: true }]}
-            onSave={(s, v) => contributeCouncil(s, c.id, v.text, author, origin)}
+            onSave={(s, v) =>
+              contributeCouncil(s, c.id, v.text, author, origin)
+            }
           />
           {mine.length > 0 && (
             <RecordForm
@@ -1170,7 +1172,11 @@ function CouncilItem({
               submit="Conferir encerramento"
               reviewTitle="Conferir síntese e encerramento"
               fields={[
-                { name: "synthesis", label: "Síntese objetiva", required: true },
+                {
+                  name: "synthesis",
+                  label: "Síntese objetiva",
+                  required: true,
+                },
                 {
                   name: "referrals",
                   label: "Encaminhamentos · um por linha",

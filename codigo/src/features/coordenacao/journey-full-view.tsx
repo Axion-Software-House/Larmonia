@@ -60,6 +60,7 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { JourneyHistory } from "@/components/organisms/journey-history";
 import { institutionalReference } from "@/features/professor/journey";
 import { MisaJourneySummary } from "./misa-reading";
@@ -126,28 +127,22 @@ export function JourneyFullView({ personId }: { personId: string }) {
   );
   return (
     <div className="lr-page lr-page--students lj-page">
-      <header className="lr-hero">
-        <div>
+      <ScreenHero
+        className="cx-head"
+        title="Jornada completa"
+        lead={`${p.name} · ${p.instrument} · ${nucleus.label}`}
+        tools={
           <PortalLink
             screen="C-05"
-            params={{
-              a: personKey(p),
-              registros: tests ? "teste" : undefined,
-            }}
-            className="lr-link lj-back"
+            params={{ a: personKey(p), registros: tests ? "teste" : undefined }}
+            className="tv-btn tv-btn-ghost tj-tool"
           >
             <Icon name="arrow_back" size={18} />
             Voltar à lista de alunos
           </PortalLink>
-          <p className="lr-eyebrow d-only">Rotina pedagógica · Alunos</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Jornada completa
-          </h1>
-          <p className="lr-lead">
-            {p.name} · {p.instrument} · {nucleus.label}
-          </p>
-        </div>
-        <div className="lj-select">
+        }
+      >
+        <div className="cx-select">
           <Pill
             label="Selecionar jornada"
             shown="Jornada"
@@ -166,7 +161,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
             }}
           />
         </div>
-      </header>
+      </ScreenHero>
 
       <div className="lj-layout">
         <div className="lr-detail">

@@ -364,6 +364,14 @@ export function MomentRecord({ personId }: { personId: string }) {
     label,
     type: i === 5 ? "date" : undefined,
     required: true,
+    placeholder: [
+      "Ex.: foco atual da jornada em poucas palavras",
+      "Ex.: o que orienta os próximos passos formativos",
+      "Ex.: o que está em desenvolvimento neste momento",
+      "Ex.: como o aluno vem respondendo ao trabalho",
+      "Ex.: o que dará continuidade ao processo",
+      "",
+    ][i],
     group: [
       "Direção da jornada",
       "Trabalho em desenvolvimento",

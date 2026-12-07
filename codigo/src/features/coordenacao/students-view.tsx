@@ -37,6 +37,7 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -107,29 +108,20 @@ export function StudentsView() {
     groups.find((g) => g.key === chosen) || slice.rows[0] || undefined;
   return (
     <div className="lr-page lr-page--students">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Rotina pedagógica · Alunos</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Alunos
-          </h1>
-          <p className="lr-lead">
-            <span className="d-only">
-              Consulte alunos e suas Jornadas Musicais de forma independente e
-              integrada.
-            </span>
-            <span className="m-only">
-              Consulte alunos e suas Jornadas Musicais.
-            </span>
-          </p>
-        </div>
-        <p className="lr-hero-chips d-only">
-          <span className="lr-chip-soft">
-            <Icon name="groups" size={18} />
+      <ScreenHero
+        className="cx-head"
+        title="Alunos"
+        lead={
+          "Consulte alunos e suas Jornadas Musicais de forma independente e integrada."
+        }
+      >
+        <p className="cx-tags">
+          <span className="tj-tag">
+            <Icon name="groups" size={16} />
             {groups.length} pessoas · {base.length} Jornadas na base
           </span>
         </p>
-      </header>
+      </ScreenHero>
 
       {tests && (
         <p className="lr-test-notice" role="note">

@@ -14,7 +14,7 @@ import { author, list, stamp, str, today, uid } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
-import { RecordTitle, RecordTop } from "@/components/molecules/record-layout";
+import { RecordHero } from "./record-hero";
 import { Avatar } from "@/components/molecules/ds";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -97,30 +97,23 @@ export function IssueView({ personId }: { personId: string }) {
   const nameOf = (v: Record<string, string>) =>
     v.kind === "Aluno não aparece" || !p ? v.name : p.name;
   return (
-    <div className="lp-rec lp-rec-inc ds-scope">
-      <RecordTop
+    <div className="lp-rec lp-rec-inc tpx-rec ds-scope">
+      <RecordHero
+        title="Informar inconsistência"
+        lead="Sinalize dados de cadastro, horário ou vínculo divergentes. A equipe administrativa confere e corrige na origem; você acompanha o retorno aqui."
         journey={journey}
         fallbackScreen={p ? "P-03" : "P-02"}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          ...(p
-            ? [
-                <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-                  {p.name}
-                </PortalLink>,
-              ]
-            : []),
-          <span key="t" aria-current="page">
-            Informar inconsistência
-          </span>,
-        ]}
-      />
-      <RecordTitle
-        title="Informar inconsistência"
-        icon="report"
-        lead="Sinalize dados de cadastro, horário ou vínculo divergentes. A equipe administrativa confere e corrige na origem; você acompanha o retorno aqui."
+        person={p}
+        tags={
+          <span className="tj-tag">
+            <Icon name="report" size={16} />
+            {mine.length === 0
+              ? "Nenhuma sinalização sua"
+              : mine.length === 1
+                ? "1 sinalização sua"
+                : mine.length + " sinalizações suas"}
+          </span>
+        }
       />
       <div className="lp-rec-grid lp-inc-grid">
         <div className="lp-rec-main">

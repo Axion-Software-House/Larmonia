@@ -336,6 +336,7 @@ export function QueueCard({ r }: { r: Support }) {
             <textarea
               required
               rows={3}
+              placeholder="Ex.: explique o motivo do encaminhamento, em linguagem objetiva."
               value={v.justification}
               onChange={(e) =>
                 draft.save({ ...v, justification: e.target.value })

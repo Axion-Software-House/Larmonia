@@ -16,6 +16,7 @@
  */
 import type { ReactNode } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { ScreenHero } from "./screen-hero";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { forwardingStatus, forwardings, isOpen } from "@/domain/forwarding";
 import { Icon } from "@/components/atoms/icon";
@@ -195,24 +196,21 @@ export function DirectionHome() {
   const nextCycle = cycles.find((c) => c.deadlineState !== "vencido");
   return (
     <div className="di-home">
-      <header className="di-hero">
+      <ScreenHero
+        className="di-screen-hero"
+        title="Visão institucional"
+        lead="Uma visão integrada das Jornadas, dos acompanhamentos e das decisões que sustentam a experiência Larmonia."
+      >
         <p className="di-eyebrow">
-          <span className="di-chip di-chip--primary">
-            <Icon name="policy" size={14} />
-            <span>Direção · {period}</span>
-          </span>
-          <span className="di-chip di-chip--neutral">
-            <Icon name="info" size={14} />
-            <span>Demonstração sem autenticação</span>
-          </span>
-        </p>
-        <h1 id="page-title" tabIndex={-1}>
-          Visão institucional
-        </h1>
-        <p className="di-intro">
-          Uma visão integrada das Jornadas, dos acompanhamentos e das decisões
-          que sustentam a experiência Larmonia.
-        </p>
+            <span className="di-chip di-chip--primary">
+              <Icon name="policy" size={14} />
+              <span>Direção · {period}</span>
+            </span>
+            <span className="di-chip di-chip--neutral">
+              <Icon name="info" size={14} />
+              <span>Demonstração sem autenticação</span>
+            </span>
+          </p>
         <p className="di-notice">
           <Icon name="shield" size={18} />
           <span>
@@ -222,7 +220,7 @@ export function DirectionHome() {
             com pessoas reais até existir backend.
           </span>
         </p>
-      </header>
+      </ScreenHero>
 
       <section className="di-section" aria-labelledby="di-panorama">
         <div className="di-section-head di-section-head--compact">

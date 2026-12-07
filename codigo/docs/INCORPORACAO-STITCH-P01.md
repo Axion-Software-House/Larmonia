@@ -315,3 +315,38 @@ Pedido do responsável pelo projeto: a tela estava "branca demais" e o botão "E
 - Celular: identidade compacta, números em duas colunas, cartões empilhados e botões de largura total.
 - Estilos em `src/styles/tpf-profile.css`, só com tokens e carregados depois de `p13-p15.css`, de onde saíram cerca de 300 linhas que ficaram sem uso.
 
+## Correções gerais e peças compartilhadas (07/12/2026)
+
+- **Modal:** os cartões dentro do modal (ex.: acompanhamento do Pedido de apoio) não encolhem mais na área com rolagem; antes ficavam cortados (`ds-modal.css`).
+- **Placeholders:** todo campo de registro mostra texto de apoio. Padrão em `molecules/field.tsx` (`PLACEHOLDER`: "Digite aqui", "Escreva aqui com suas palavras…", "Selecione uma opção") e texto específico por campo via `FormField.placeholder`. Só orientam a escrita; não criam regra.
+- **Peças do novo padrão:** `features/institutional/screen-hero.tsx` (cabeçalho com data do servidor e arte da logo), `molecules/kpis.tsx` (quatro números) e `molecules/tile.tsx` + `ds-tiles.css` (cartão tingido no tom da seção, botão principal na cor do cartão; carregado por último).
+- **Fora desta rodada:** as telas de `/formacao/` (F-xx), que terão um design próprio.
+
+## P-05, P-07, P-08, P-09, P-10, P-13, P-14, P-16, P-19 · telas de registro do professor no novo padrão (07/12/2026)
+- Novo `src/features/professor/record-hero.tsx` (RecordHero): ScreenHero com Voltar (useRecordBack), identidade do aluno, etiquetas `tj-tag` e linha `tj-meta`. Substitui RecordTop/RecordTitle/RecordIdentity nas nove telas.
+- Estilos em `src/styles/tpx-professor.css` (classe `.tpx-rec`): cartões/painéis/seções de formulário com faixa e tom (azul, coral, amarelo, verde), Kpis e cabeçalho compactos no celular.
+- P-05: Kpis (versão vigente, aulas desde a revisão, versões anteriores, última revisão) e placeholders nos 5 campos de texto do Momento Atual.
+- P-07: filtro de tipo agora é Dropdown. P-13: filtros de tipo e período em Dropdown, Kpis de contagem; o seletor de outra jornada continua `<select>` em `label.lp-tl-switch` (contrato de tools/verify_identity.cjs).
+- P-10: alinhada à P-04 (`tr-record`), Kpis de data, modalidade, aula anterior e registro. P-19: "Trocar aula" em Dropdown. P-14, P-16, P-09, P-08: cabeçalho novo.
+
+## C-01 a C-14 · Coordenação no novo padrão (07/12/2026)
+- Cabeçalho `ScreenHero` (classe `cx-head`) em todas as telas, no lugar de `lr-hero`/`lc-hero`/`lq-hero`/`ls-header`. C-03 usa Voltar nas ferramentas e mantém etiquetas e fatos (situação, prioridade, responsável, prazo) no cabeçalho.
+- Contagens de C-01, C-10, C-08, C-09 e C-11 viraram `Kpis` (3 ou 4 blocos; CSS `:has` ajusta a grade para 3). C-04, C-05, C-07 e C-08 usam a etiqueta `tj-tag` no cabeçalho.
+- Filtros: `Pill` de `registry-ui.tsx` agora renderiza `Dropdown` (ponto único); C-02 também.
+- Ações do cabeçalho em `tv-btn` (`cx-actions`), mesmo tamanho; largura total no celular.
+- Placeholders em textareas e input de `queue-card.tsx` e `support-detail.tsx`.
+- Estilos novos em `src/styles/tc-coordination.css`.
+
+## D-01 a D-04 · Direção no novo padrão (07/12/2026)
+Cabeçalho `ScreenHero` (data do servidor, h1, apoio, etiquetas e aviso de demonstração em tom amarelo). Cartões de panorama em azul, coral, amarelo e suave; painéis, atenção e detalhes com borda e fundo tingidos. Filtros de lista (Papel, Tipo, Situação do pedido) viram `Dropdown`. D-03: "Registrar concessão" com `tv-btn`. Dados e regras intactos. CSS em `td-direction-system.css`.
+
+## D-05, A-01, T-01 a T-04 · Seções coloridas (07/12/2026)
+Conteúdo envolto em `.td-ops`: aviso em amarelo, seções em azul, coral e amarelo, links no tom azul. Placeholders específicos via `field()` (shared.tsx). Cabeçalho segue o do shell (ver pendência).
+
+## S-02 e S-03, S-05 a S-10 · Notificações e estados (07/12/2026)
+S-02 com `ScreenHero` e "Marcar todos como lidos" no topo; cartões de aviso tingidos. Estados com cartão centralizado nos tons (azul, verde, amarelo, coral), botões `tv-btn` do mesmo tamanho (largura total no celular). S-06 com `ScreenHero`.
+
+## S-11 · Suporte técnico (07/12/2026)
+Mesmo estilo `.td-ops`; embutido na P-15 continua funcionando. Placeholders específicos nos campos.
+
+Complemento da revisão final: os cartões `lr-card`/`lc-card` da Coordenação foram tingidos pelo significado (azul padrão, coral para decisão e apoio, amarelo para orientação e marcos, verde para concluído, suave para vazio) em `tc-coordination.css`; D-05, A-01, T-01 a T-04 e S-11 ganharam o `ScreenHero` com título e propósito do catálogo (`screens.tsx`, lista `customHeading` em `screen-page.tsx`).

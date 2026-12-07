@@ -26,13 +26,13 @@ export function TechnicalSupport({ technician = false, professor = false }: { te
   const names: Record<string,string> = {professor:"Prof(a) Marina Alves", coordenacao:"Coordenação", direcao:"Priscilla · Direção (demonstração)", atendimento:"Atendimento", formacao:"Equipe de formação", ministrante:"Ministrante interno", tecnico:"Técnico"};
   const author = names[role] || "Equipe interna";
   const tickets = list(state.professor.supportTickets).filter(t => technician || role === "direcao" || (str(t.requester) || "professor") === role);
-  return <>
+  return <div className="td-ops td-support">
     <p className="callout neutral">Suporte de funcionamento do portal. Os chamados desta demonstração ficam nesta sessão; não são enviados ao programador.</p>
     {!technician && <Section title="Informar problema técnico"><RecordForm id={`technical-new:${role}`} fields={[
       {name:"kind",label:"Assunto",options:["Navegação ou botão","Registro ou rascunho não salvo","Pedido ou resposta não chegou","Acesso ou permissão","Integração com Emusys","Relatório ou exportação","Formação MIL","Outro problema"]},
-      {name:"screen",label:"Tela ou percurso afetado",type:"text",required:true},
-      {name:"occurredAt",label:"Quando ocorreu?",type:"text",required:true},
-      {name:"text",label:"O que aconteceu e o que você esperava?",required:true},
+      {name:"screen",label:"Tela ou percurso afetado",type:"text",required:true,placeholder:"Ex.: Agenda do professor, botão Salvar"},
+      {name:"occurredAt",label:"Quando ocorreu?",type:"text",required:true,placeholder:"Ex.: hoje, por volta das 14h"},
+      {name:"text",label:"O que aconteceu e o que você esperava?",required:true,placeholder:"Ex.: cliquei em Salvar e nada aconteceu; eu esperava ver a confirmação"},
     ]} onSave={(s,v) => ({...s,professor:{...s.professor,supportTickets:[{...v,id:uid(),requester:role,author,at:stamp(),state:"Aguardando análise técnica",version:1,history:[]},...list(s.professor.supportTickets)]}})} /></Section>}
     <Section title={technician ? "Ocorrências técnicas" : role === "direcao" ? "Acompanhamento dos chamados" : "Meus chamados"}>
       <Collection id={technician ? "tech-queue" : `tech-mine-${role}`} media={() => <LifeBuoyIcon size={20} />} items={tickets} getId={t=>str(t.id)} label="chamados"
@@ -46,10 +46,10 @@ export function TechnicalSupport({ technician = false, professor = false }: { te
           {list(t.history).map((h,i)=><div className="topic" key={i}><strong>{str(h.author)} · {str(h.at)}</strong><p>{str(h.state)}</p><p className="preserve-lines">{str(h.text)}</p></div>)}
           {technician ? <RecordForm key={str(t.id)+t.version} id={`tech-response:${t.id}:${t.version || 0}`} fields={[
             {name:"state",label:"Situação",options:["Em análise técnica","Aguardando informação","Correção disponibilizada","Resolvido"]},
-            {name:"text",label:"Retorno ao solicitante e orientação para conferência",required:true},
+            {name:"text",label:"Retorno ao solicitante e orientação para conferência",required:true,placeholder:"Ex.: a correção foi disponibilizada; confira abrindo a tela de novo"},
           ]} onSave={(s,v)=>changeTicket(s,str(t.id),Number(t.version || 0),v.text,"Técnico",v.state)} /> : (str(t.requester) || "professor") === role ? <RecordForm key={str(t.id)+t.version} id={`tech-reply:${t.id}:${t.version || 0}`} fields={[
             {name:"action",label:"Retorno",options:["Acrescentar informação","O problema continua","Confirmar solução"]},
-            {name:"text",label:"Descreva sua conferência",required:true},
+            {name:"text",label:"Descreva sua conferência",required:true,placeholder:"Ex.: testei de novo e o problema continua na mesma tela"},
           ]} onSave={(s,v)=>{
             if(v.action === "Confirmar solução" && !["Correção disponibilizada","Resolvido"].includes(str(t.state))) throw Error("Aguarde o retorno técnico antes de confirmar a solução.");
             return changeTicket(s,str(t.id),Number(t.version || 0),v.text,author,v.action === "Confirmar solução" ? "Resolvido" : undefined);
@@ -57,5 +57,5 @@ export function TechnicalSupport({ technician = false, professor = false }: { te
         </>}
       />
     </Section>
-  </>;
+  </div>;
 }
