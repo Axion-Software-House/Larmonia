@@ -12,8 +12,9 @@ import { Icon } from "@/components/atoms/icon";
 import { useEffect, useState } from "react";
 import { BookOpenText } from "lucide-react";
 import { planFor, plannable } from "@/features/professor/planning";
-import { occurrences, personById } from "@/data/catalog";
-import { dateLabel, schedule } from "@/domain/selectors";
+import { demoDate, occurrences, personById } from "@/data/catalog";
+import { dateLabel, dayLabel, schedule } from "@/domain/selectors";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { Disclosure, Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -29,7 +30,7 @@ import {
 } from "@/domain/records";
 import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
-import { Avatar, Crumbs } from "@/components/molecules/ds";
+import { Avatar } from "@/components/molecules/ds";
 import {
   JourneyHistoryTabs,
   longDate,
@@ -292,6 +293,7 @@ const weekdayOf = (date: string) => {
   return w.charAt(0).toUpperCase() + w.slice(1);
 };
 
+/** Voltar e Informar inconsistência no topo do cartão de cabeçalho. */
 function JourneyTop({
   personId,
   name,
@@ -304,26 +306,16 @@ function JourneyTop({
   const { back, previousScreen } = useBack("P-02");
   const toRoster = previousScreen === "P-02";
   return (
-    <div className="lp-journey-top">
-      <div className="lp-journey-top-left">
-        <button type="button" className="ds-back" onClick={back}>
-          <Icon name="arrow_back" size={18} />
-          <span className="d-only">
-            {toRoster ? "Voltar para Meus alunos" : "Voltar"}
-          </span>
-          <span className="m-only">{toRoster ? "Meus alunos" : "Voltar"}</span>
-        </button>
-        <span className="d-only">
-          <Crumbs
-            separator="slash"
-            items={["Professor", "Meus alunos", name, "Jornada"]}
-          />
-        </span>
-      </div>
+    <div className="tj-head-tools">
+      <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={back}>
+        <Icon name="arrow_back" size={18} />
+        {toRoster ? "Meus alunos" : "Voltar"}
+      </button>
       <PortalLink
         screen="P-14"
         params={{ j: personId, o: occurrenceId }}
-        className="lp-journey-issue d-only"
+        className="tv-btn tv-btn-ghost tj-tool tj-tool-issue"
+        title={`Informar inconsistência na jornada de ${name}`}
       >
         <Icon name="flag" size={18} />
         Informar inconsistência
@@ -343,6 +335,10 @@ export function Journey({
 }) {
   const { state } = usePortal();
   const [choosing, setChoosing] = useState(false);
+  // Data do cabeçalho lida do servidor (mesma regra das telas renovadas).
+  const hoje = useHojeServidor();
+  const hojeRotulo =
+    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate));
   const p = personById(personId);
   if (!p)
     return <Empty>Jornada não encontrada. Volte à lista de alunos.</Empty>;
@@ -352,33 +348,44 @@ export function Journey({
     : undefined;
   if (group)
     return (
-      <div className="lp-journey ds-scope is-group">
-        <JourneyTop personId={p.id} name={group.name} occurrenceId={group.id} />
-        <section className="lp-journey-card lp-journey-id">
-          <div className="lp-journey-id-main">
-            <Avatar
-              icon={group.kind === "Turma" ? "groups" : "group"}
-              tone="strong"
-              size="lg"
-            />
-            <div className="lp-journey-id-text">
-              <div className="lp-journey-name">
+      <div className="lp-journey tj-journey ds-scope is-group">
+        <header className="tv-welcome tj-head" aria-label="Grupo">
+          <div className="tv-welcome-text">
+            <JourneyTop personId={p.id} name={group.name} occurrenceId={group.id} />
+            <p className="tv-eyebrow">
+              <span className="tv-eyebrow-dot" aria-hidden />
+              {hojeRotulo}
+            </p>
+            <div className="tj-name">
+              <Avatar
+                icon={group.kind === "Turma" ? "groups" : "group"}
+                tone="strong"
+                size="lg"
+              />
+              <div className="tj-name-text">
                 <h1 id="page-title" tabIndex={-1}>
                   {group.name}
                 </h1>
-                <span className="lp-journey-tag">
+                <span className="tj-tag">
+                  <Icon name="music_note" size={16} />
                   {group.kind} · {p.nucleus}
                 </span>
               </div>
-              <p className="lp-journey-meta">
-                <span>
-                  <Icon name="groups" size={16} />
-                  {group.members.length} participantes · jornadas individuais
-                </span>
-              </p>
             </div>
+            <p className="tj-meta">
+              <span>
+                <Icon name="groups" size={16} />
+                {group.members.length} participantes · jornadas individuais
+              </span>
+            </p>
           </div>
-        </section>
+          <div className="tv-welcome-art" aria-hidden>
+            <span className="tv-welcome-halo" />
+            <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+            <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+            <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+          </div>
+        </header>
         <div className="lp-journey-grid">
           <div className="lp-journey-main">
             <section
@@ -460,13 +467,6 @@ export function Journey({
             <Guidance person={p} variant="card" />
           </aside>
         </div>
-        <PortalLink
-          screen="P-14"
-          params={{ j: p.id, o: group.id }}
-          className="lp-journey-issue m-only"
-        >
-          Informar inconsistência
-        </PortalLink>
       </div>
     );
   const latest = [...state.lessons]
@@ -492,6 +492,13 @@ export function Journey({
     .filter((r) => r.person === p.id)
     .sort((a, b) => str(b.date).localeCompare(str(a.date)));
   const firstName = p.name.split(" ")[0];
+  // Aulas com registro (uma por ocorrência, qualquer versão).
+  const lessonCount = new Set(
+    state.lessons
+      .filter((l) => l.members.some((m) => m.id === p.id))
+      .map((l) => l.occurrence),
+  ).size;
+  const next = plannable(state, p.id)[0];
   const momentBlocks = moment
     ? ["Direção da jornada", "Trabalho em desenvolvimento", "Continuidade"].map(
         (label, i) => ({
@@ -509,188 +516,207 @@ export function Journey({
       )
     : [];
   return (
-    <div className="lp-journey ds-scope">
-      <JourneyTop personId={p.id} name={p.name} occurrenceId={occurrenceId} />
-      <section
-        className="lp-journey-card lp-journey-id"
-        aria-label="Aluno e jornada"
-      >
-        <div className="lp-journey-id-main">
-          <Avatar name={p.name} tone="strong" size="lg" />
-          <div className="lp-journey-id-text">
-            <div className="lp-journey-name">
+    <div className="lp-journey tj-journey ds-scope">
+      <header className="tv-welcome tj-head" aria-label="Aluno e jornada">
+        <div className="tv-welcome-text">
+            <JourneyTop personId={p.id} name={p.name} occurrenceId={occurrenceId} />
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hojeRotulo}
+          </p>
+          <div className="tj-name">
+            <Avatar name={p.name} tone="strong" size="lg" />
+            <div className="tj-name-text">
               <h1 id="page-title" tabIndex={-1}>
                 {p.name}
               </h1>
-              <span className="lp-journey-tag d-only">
-                {p.instrument} · {p.nucleus}
+              <span className="tj-tag">
+                <Icon name="music_note" size={16} />
+                Jornada aberta · {p.instrument} · {p.nucleus}
               </span>
             </div>
-            <p className="lp-journey-sub m-only">
-              {p.instrument} · {p.nucleus}
-            </p>
-            <p className="lp-journey-meta">
-              <span>
-                <Icon name="person" size={16} />
-                {currentTeacher(state, p) ||
-                  "Professor não informado nesta base"}
-              </span>
-              <span className="lp-sep d-only" aria-hidden>
-                •
-              </span>
-              <span>
-                <Icon name="cake" size={16} />
-                {p.age} anos
-              </span>
-            </p>
           </div>
-        </div>
-        <div className="lp-journey-active">
-          <span className="ds-label">Jornada aberta</span>
-          <strong>
-            <Icon name="music_note" size={18} />
-            {p.instrument} · {p.nucleus}
-          </strong>
-          <PortalLink
-            screen="P-14"
-            params={{ j: p.id, o: occurrenceId }}
-            className="lp-journey-issue-inline m-only"
-          >
-            Informar inconsistência
-          </PortalLink>
-        </div>
-      </section>
-
-      <section
-        className="lp-journey-card lp-journey-actions"
-        aria-label="Ações da jornada"
-      >
-        <div className="lp-journey-actions-row">
-          <div className="lp-journey-buttons">
+          <p className="tj-meta">
+            <span>
+              <Icon name="person" size={16} />
+              {currentTeacher(state, p) ||
+                "Professor não informado nesta base"}
+            </span>
+            <span>
+              <Icon name="cake" size={16} />
+              {p.age} anos
+            </span>
+          </p>
+          <div className="tv-welcome-actions tj-actions" aria-label="Ações da jornada">
             <button
               type="button"
-              className="lp-action-primary"
+              className="tv-btn tv-btn-primary"
               aria-expanded={choosing}
               aria-controls="journey-lesson-picker"
               onClick={() => setChoosing(!choosing)}
             >
-              <Icon name="edit_note" size={20} />
+              <Icon name="edit_note" size={18} />
               <span className="d-only">Registrar aula de {firstName}</span>
               <span className="m-only">Registrar aula</span>
             </button>
-            <div className="lp-journey-secondary">
-              <PortalLink
-                screen="P-19"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                <Icon name="event_note" size={18} className="is-green" />
-                Planejar aula
-              </PortalLink>
-              <PortalLink
-                screen="P-06"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                {supports.length > 0 && (
-                  <span className="lp-dot is-orange m-only" aria-hidden />
-                )}
-                <Icon name="support_agent" size={18} className="is-blue" />
-                <span className="d-only">Pedir apoio à coordenação</span>
-                <span className="m-only">Pedir apoio</span>
-              </PortalLink>
-              <PortalLink
-                screen="P-07"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                <Icon name="stars" size={18} className="is-yellow" />
-                <span className="d-only">Indicar experiência musical</span>
-                <span className="m-only">Indicar experiência</span>
-              </PortalLink>
-            </div>
+            <PortalLink
+              screen="P-19"
+              params={{ j: p.id }}
+              className="tv-btn tv-btn-ghost"
+            >
+              <Icon name="event_note" size={18} />
+              Planejar aula
+            </PortalLink>
+            <PortalLink
+              screen="P-06"
+              params={{ j: p.id }}
+              className="tv-btn tv-btn-ghost"
+            >
+              <Icon name="support_agent" size={18} />
+              <span className="d-only">Pedir apoio à coordenação</span>
+              <span className="m-only">Pedir apoio</span>
+            </PortalLink>
+            <PortalLink
+              screen="P-07"
+              params={{ j: p.id }}
+              className="tv-btn tv-btn-ghost"
+            >
+              <Icon name="stars" size={18} />
+              <span className="d-only">Indicar experiência musical</span>
+              <span className="m-only">Indicar experiência</span>
+            </PortalLink>
           </div>
-          {(supports.length > 0 || indications.length > 0) && (
-            <div className="lp-journey-status d-only">
-              {supports.length > 0 && (
-                <span className="lp-status-pill is-orange">
-                  <span className="lp-dot" aria-hidden />
-                  {supports.length === 1
-                    ? "1 pedido de apoio em acompanhamento"
-                    : `${supports.length} pedidos de apoio em acompanhamento`}
-                </span>
-              )}
-              {indications.length > 0 && (
-                <span className="lp-status-pill is-blue">
-                  <Icon name="theater_comedy" size={14} />
-                  {indications.length === 1
-                    ? "1 experiência indicada"
-                    : `${indications.length} experiências indicadas`}
-                </span>
-              )}
-            </div>
-          )}
         </div>
-        <div id="journey-lesson-picker">
-          {choosing && (
-            <div className="lp-picker">
-              <h2 className="lp-block-heading">
-                <Icon name="event_available" size={20} />
-                Qual aula deseja registrar?
-              </h2>
-              <ul className="lp-journey-list">
-                {choices.map((o) => (
-                  <li key={o.id}>
-                    <span className="lp-journey-list-text">
-                      <strong>
-                        {dateLabel(o.date)} · {o.time}
-                      </strong>
-                      <small>
-                        {o.name} · {o.state}
-                      </small>
-                    </span>
-                    <PortalLink
-                      screen={o.substitute ? "P-10" : "P-04"}
-                      params={{ j: p.id, o: o.id }}
-                      className="lp-link"
-                    >
-                      Abrir registro
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-              {!choices.length && (
-                <Empty>Nenhuma ocorrência disponível. Confira a agenda.</Empty>
-              )}
-            </div>
-          )}
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
         </div>
-      </section>
+      </header>
 
-      {supports.length > 0 && (
-        <PortalLink
-          screen="P-06"
-          params={{ j: p.id, s: supports[0].id }}
-          className="lp-support-banner m-only"
-        >
-          <Icon name="pending" size={20} />
-          <span>
-            <strong>
-              {supports.length === 1
-                ? "Pedido de apoio em acompanhamento"
-                : `${supports.length} pedidos de apoio em acompanhamento`}
-            </strong>
-            <small>
+      <div id="journey-lesson-picker">
+        {choosing && (
+          <section className="tv-card tj-picker" aria-labelledby="tj-picker-title">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="tj-picker-title">Qual aula deseja registrar?</h2>
+                <p className="tv-card-sub">Aulas de {firstName}, da mais recente para a mais antiga.</p>
+              </div>
+            </div>
+            <ul className="tj-picker-list">
+              {choices.map((o) => (
+                <li key={o.id}>
+                  <span className="tj-picker-text">
+                    <strong>
+                      {dateLabel(o.date)} · {o.time}
+                    </strong>
+                    <small>
+                      {o.name} · {o.state}
+                    </small>
+                  </span>
+                  <PortalLink
+                    screen={o.substitute ? "P-10" : "P-04"}
+                    params={{ j: p.id, o: o.id }}
+                    className="tv-btn tv-btn-ghost"
+                  >
+                    Abrir registro
+                    <Icon name="arrow_forward" size={16} />
+                  </PortalLink>
+                </li>
+              ))}
+            </ul>
+            {!choices.length && (
+              <Empty>Nenhuma ocorrência disponível. Confira a agenda.</Empty>
+            )}
+          </section>
+        )}
+      </div>
+
+      <section className="tv-kpis" aria-label="Resumo da jornada">
+        <a className="tv-kpi" href="#journey-history">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="history_edu" size={22} />
+          </span>
+          <span className="tv-kpi-value">{lessonCount}</span>
+          <span className="tv-kpi-label">
+            {lessonCount === 1 ? "Aula registrada" : "Aulas registradas"}
+          </span>
+          <span className="tv-kpi-note">
+            {latest ? "Última em " + dateLabel(latest.date) : "Nenhuma ainda"}
+          </span>
+        </a>
+        {supports.length > 0 ? (
+          <PortalLink
+            screen="P-06"
+            params={{ j: p.id, s: supports[0].id }}
+            className="tv-kpi tone-coral"
+          >
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="support_agent" size={22} />
+            </span>
+            <span className="tv-kpi-value">{supports.length}</span>
+            <span className="tv-kpi-label">
+              {supports.length === 1 ? "Pedido de apoio" : "Pedidos de apoio"}
+            </span>
+            <span className="tv-kpi-note">
               {actor(supports[0]) === "Aguardando professor"
                 ? mine
-                  ? "Há um retorno da coordenação para você"
+                  ? "Há um retorno para você"
                   : "Aguardando o professor titular"
                 : "Com a coordenação pedagógica"}
-            </small>
+            </span>
+          </PortalLink>
+        ) : (
+          <div className="tv-kpi tone-coral">
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="support_agent" size={22} />
+            </span>
+            <span className="tv-kpi-value">0</span>
+            <span className="tv-kpi-label">Pedidos de apoio</span>
+            <span className="tv-kpi-note">Nenhum em acompanhamento</span>
+          </div>
+        )}
+        <PortalLink
+          screen="P-07"
+          params={{ j: p.id }}
+          className="tv-kpi tone-yellow"
+        >
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="theater_comedy" size={22} />
           </span>
+          <span className="tv-kpi-value">{indications.length}</span>
+          <span className="tv-kpi-label">
+            {indications.length === 1 ? "Experiência indicada" : "Experiências indicadas"}
+          </span>
+          <span className="tv-kpi-note">Vivência musical</span>
         </PortalLink>
-      )}
+        {next ? (
+          <PortalLink
+            screen="P-19"
+            params={{ j: p.id, o: next.id, g: next.group }}
+            className="tv-kpi tone-soft"
+          >
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="event_note" size={22} />
+            </span>
+            <span className="tv-kpi-value">{dateLabel(next.date).slice(0, 5)}</span>
+            <span className="tv-kpi-label">Próxima aula</span>
+            <span className="tv-kpi-note">
+              {next.time} · {planFor(state, next.id) ? "Planejada" : "Sem planejamento"}
+            </span>
+          </PortalLink>
+        ) : (
+          <div className="tv-kpi tone-soft">
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="event_note" size={22} />
+            </span>
+            <span className="tv-kpi-value">—</span>
+            <span className="tv-kpi-label">Próxima aula</span>
+            <span className="tv-kpi-note">Nenhuma aula futura</span>
+          </div>
+        )}
+      </section>
 
       <div className="lp-journey-grid">
         <div className="lp-journey-main">

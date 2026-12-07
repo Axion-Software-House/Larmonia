@@ -268,3 +268,16 @@ Na P-12, dados, regras e conteúdo não mudaram:
 - Itens com a cor da situação (com você em coral, com a Coordenação em azul, encerrada em cinza) e borda azul no item aberto.
 - Detalhe com o fio de três cores, orientação vigente em azul, complemento em amarelo e próximo passo em coral. O botão de resposta ocupa a largura toda, e "Abrir jornada" e "Abrir pedido de apoio" ficam lado a lado e do mesmo tamanho.
 - Estilos em `src/styles/tg-guidance.css`, só com tokens e escopados em `.tg-guidance`, carregados depois de `p10-p12.css`.
+
+## P-03 · Jornada do aluno no novo padrão (07/12/2026)
+
+Pedido do responsável pelo projeto, depois de Pendências e Alunos em lista. A composição Stitch anterior (P-03, `INCORPORACAO-STITCH-P02-P03.md`) fica no histórico do git. Dados, regras e destinos não mudaram:
+- "Registrar aula" continua abrindo a escolha da aula (P-04 ou P-10), e Planejar aula (P-19), Pedir apoio (P-06) e Indicar experiência (P-07) levam aos mesmos destinos;
+- última aula, Acompanhamento Singular, Momento Atual, histórico, mapa ou evolução, orientações da coordenação, apoio, experiências e próxima aula continuam com o mesmo conteúdo e a mesma ordem no celular;
+- a jornada de dupla ou turma continua com as aulas do grupo e o acesso à jornada individual de cada participante.
+
+- **Cartão de cabeçalho** com a data do servidor, "Voltar" (ou "Meus alunos") e "Informar inconsistência" como botões lado a lado no topo, o nome com o avatar, a etiqueta "Jornada aberta · instrumento · núcleo", o professor e a idade, e as quatro ações. A barra de retorno solta e o caminho repetido saíram: o topo do portal já mostra "Professor › Jornada do aluno".
+- **Números em blocos coloridos:** aulas registradas (leva ao histórico), pedidos de apoio (leva ao pedido na P-06), experiências indicadas (P-07) e próxima aula (P-19, com a situação do planejamento). Substituem as etiquetas de situação e o aviso de apoio do celular.
+- **Cartões com faixa e tom da cor do tipo:** aula, mapa e histórico em azul; orientações e apoio em coral; Momento Atual, experiências e próxima aula em amarelo; Singular em verde. Caixas internas em branco e botão do mapa no padrão dos botões novos.
+- Celular: cabeçalho compacto sem o símbolo, Voltar e Informar inconsistência lado a lado, números em duas colunas e o histórico como lista de itens soltos.
+- Estilos em `src/styles/tj-journey.css`, só com tokens e escopados em `.tj-journey`, carregados depois de `p03.css`. A C-05 usa os mesmos cartões de orientação e não muda.

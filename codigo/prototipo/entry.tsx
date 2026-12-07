@@ -17,6 +17,7 @@ import "@/styles/ds-components.css";
 import "@/styles/p01.css";
 import "@/styles/p02.css";
 import "@/styles/p03.css";
+import "@/styles/tj-journey.css";
 import "@/styles/p04-p06.css";
 import "@/styles/p07-p09.css";
 import "@/styles/p10-p12.css";

@@ -71,6 +71,7 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 | Agenda (semana como gráfico, calendário próprio, cronograma por situação) | P-18 | `feature/teacher-agenda-visual`, `feature/brand-date-picker` | `agenda-view.tsx`, `ta-agenda.css`, `date-picker.tsx` |
 | Pendências (lista por padrão ou cartões, por tipo, gráfico, orientações para leitura, rascunhos) | P-11 | `feature/teacher-pending-visual` | `pending-view.tsx`, `tp-pending.css` |
 | Orientações (situação, filtro, detalhe com ações lado a lado) | P-12 | `feature/teacher-guidance-visual` | `orientations-view.tsx`, `tg-guidance.css` |
+| Jornada do aluno (cabeçalho com ações, números, cartões com faixa por tipo) | P-03 | `feature/teacher-journey-visual` | `journey.tsx`, `tj-journey.css` |
 
 **Receita para as próximas telas:**
 1. Cartão de cabeçalho `tv-welcome`, com a data do servidor (`useHojeServidor`).

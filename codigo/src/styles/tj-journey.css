@@ -1,0 +1,286 @@
+/*
+ * P-03 · Jornada do aluno no padrão visual do novo Início do Professor
+ * (07/12/2026, pedido do responsável pelo projeto). Reaproveita o cartão de
+ * cabeçalho, os números e os botões (`tv-*`). A grade, a ordem no celular e
+ * o conteúdo dos cartões continuam os de p03.css; aqui só o visual, escopado
+ * em `.tj-journey`. Cor por cartão: aula e mapa em azul, orientações e apoio
+ * em coral, Momento Atual, experiências e próxima aula em amarelo, Singular
+ * em verde. Sem degradê nos cartões. Somente tokens.
+ */
+.tj-journey {
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+/* ---------- Voltar e Informar inconsistência (no cabeçalho) ---------- */
+.tj-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.tj-tool {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tj-tool-issue {
+  color: var(--on-error-container);
+}
+.tj-tool-issue .ds-icon {
+  color: var(--brand-logo-coral);
+}
+.tj-tool-issue:hover {
+  background: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+}
+
+/* ---------- Cabeçalho ---------- */
+@media (min-width: 641px) {
+  .tj-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+.tj-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.tj-name .ds-avatar-box {
+  flex-shrink: 0;
+  box-shadow: var(--elevation-card);
+}
+.tj-name-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tj-name-text h1 {
+  overflow-wrap: anywhere;
+}
+.tj-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-primary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tj-tag .ds-icon {
+  color: var(--brand-logo-coral);
+}
+.tj-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+.tj-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.tj-meta .ds-icon {
+  color: var(--brand-logo-blue);
+}
+
+/* ---------- Escolha da aula a registrar ---------- */
+.tj-picker {
+  --card-accent: var(--brand-logo-blue);
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 28%, var(--line));
+}
+.tj-picker-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tj-picker-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 5%, var(--surface-lowest));
+}
+.tj-picker-text {
+  display: grid;
+  min-width: 0;
+}
+.tj-picker-text strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tj-picker-text small {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Números: blocos-link sem sublinhado ---------- */
+.tj-journey .tv-kpis a {
+  color: var(--tile-ink);
+}
+
+/* ---------- Cartões padronizados com faixa na cor do tipo ---------- */
+.tj-journey .lp-last,
+.tj-journey .lp-map-card,
+.tj-journey .lp-journey-history,
+.tj-journey .lp-journey-block {
+  --tj: var(--brand-logo-blue);
+}
+.tj-journey .lp-guidance,
+.tj-journey .lp-support-card {
+  --tj: var(--brand-logo-coral);
+}
+.tj-journey .lp-moment,
+.tj-journey .lp-exp-card,
+.tj-journey .lp-next-lesson {
+  --tj: var(--brand-logo-yellow);
+}
+.tj-journey .lp-singular {
+  --tj: var(--success);
+}
+.tj-journey .lp-journey-card {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 26%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 5%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tj-journey .lp-journey-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--tj, var(--brand-logo-blue));
+}
+.tj-journey .lp-side-card,
+.tj-journey .lp-moment,
+.tj-journey .lp-journey-history,
+.tj-journey .lp-journey-block,
+.tj-journey .lp-last {
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+}
+.tj-journey .lp-side-card h2,
+.tj-journey .lp-last-head h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+/* Caixas internas em branco sobre o tom do cartão. */
+.tj-journey .lp-side-box,
+.tj-journey .lp-last-box {
+  border: 1px solid color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 16%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tj-journey .lp-last-box.is-continuity {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+}
+/* Botão do mapa no padrão dos botões do novo layout. */
+.tj-journey .lp-side-button {
+  min-height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.tj-journey .lp-side-button:hover {
+  background: var(--on-primary-fixed-variant);
+}
+.tj-journey .lp-journey-list li {
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tj-journey .lp-journey-card {
+    animation: none;
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 850px) {
+  /* O histórico continua como lista de itens soltos (referência mobile). */
+  .tj-journey .lp-journey-history {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .tj-journey .lp-journey-history::before {
+    display: none;
+  }
+  .tj-journey .lp-side-card,
+  .tj-journey .lp-moment,
+  .tj-journey .lp-journey-block,
+  .tj-journey .lp-last {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  }
+}
+@media (max-width: 640px) {
+  .tj-journey {
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .tj-head .tv-welcome-art {
+    display: none;
+  }
+  .tj-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .tj-head .tv-eyebrow,
+  .tj-head h1 {
+    padding-right: 0;
+  }
+  .tj-name {
+    gap: var(--space-3);
+  }
+  .tj-name .ds-avatar-box.size-lg {
+    width: 3rem;
+    height: 3rem;
+  }
+  .tj-journey .tv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tj-journey .tv-kpi {
+    padding: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .tj-journey .tv-kpi-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .tj-journey .tv-kpi-value {
+    font: var(--type-h2);
+    font-weight: 800;
+  }
+  .tj-picker-list li .tv-btn {
+    width: 100%;
+  }
+  /* Celular: os dois botões lado a lado, do mesmo tamanho. */
+  .tj-head-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tj-tool {
+    padding-inline: var(--space-2);
+    text-align: center;
+    line-height: 1.2;
+  }
+}
