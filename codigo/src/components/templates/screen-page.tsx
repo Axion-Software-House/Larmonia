@@ -132,9 +132,14 @@ export function ScreenPage({ screen }: { screen: string }) {
   if (screen === "S-04") return <RecoveryScreen />;
   // S-02, S-03, S-05 a S-10 abrem no shell da área de origem (VT-01 a VT-08).
   const systemState = /^S-(0[235-9]|10)$/.test(screen);
+  // Formação MIL (F-01 a F-09) abre no menu do Professor, como sub-links de
+  // "Formação MIL", sem menu lateral próprio (07/12/2026).
+  const ownProfile = screenProfile(screen);
   const shellProfile = systemState
     ? systemRequester(q.get("requester"))
-    : screenProfile(screen);
+    : ownProfile === "formacao"
+      ? "professor"
+      : ownProfile;
   return (
     <PortalShell
       profile={shellProfile}
