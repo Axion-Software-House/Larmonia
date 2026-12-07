@@ -111,3 +111,16 @@ Decisões visuais para sua confirmação:
 - Classes antigas da P-01 em `portal.css`/`screens.css` ficaram sem uso; não removi para não arriscar outras telas.
 - As demais telas usam o novo shell, mas o conteúdo delas ainda é o visual antigo até cada incorporação — o produto só ficará uniforme ao final.
 - O protótipo continua sem backend, autenticação ou Emusys.
+
+## Renovação da P-01 com a marca e o Mural em destaque (06/12/2026)
+
+**Divergência visual registrada antes da mudança.** Pedido do responsável pelo projeto, em 06/12/2026, a partir de um pedido do cliente: deixar o Início do Professor menos carregado, aplicar as cores da logo oficial (as mesmas das telas de acesso) e dar ao professor um mural com o que está acontecendo na escola (recital, eventos, comunicados). O mural já é previsto na documentação (ESC-38, EN-30: a Coordenação ou a Direção publica e o professor lê na P-01). A composição aprovada no Stitch (§4) deixa de valer para a P-01 e fica preservada no histórico do git. As demais telas P mantêm o Stitch.
+
+- **Faixa de boas-vindas** nas cores da logo, com data, saudação, finalidade da tela e o resumo do dia em três números (aulas hoje, pendências e orientações, que continuam sendo links para P-18, P-11 e P-12).
+- **Mural Larmonia** na coluna principal: a primeira publicação (destaque primeiro, depois a ordem) vira um cartão grande; as demais ficam em cartões com cor por categoria (recital, evento, encontros, formação, comunicado). Vigência, público e ordem continuam em `domain/mural.ts`. Sem publicações, o mural mostra "Nenhuma novidade no mural por enquanto." em vez de sumir.
+- **Precisa da sua atenção** abaixo do mural, em lista compacta. **Seu dia** na coluna lateral: próxima ação e aulas de hoje (`TodayLessons`, sem mudança).
+- **Saíram:** o caminho "Professor › Início" (o menu já indica a tela), o ornamento e a nota "Tempo pedagógico respeitado".
+- **Celular:** uma coluna, na ordem próxima ação, mural, aulas de hoje e atenção.
+- **Movimento:** entrada encadeada sutil, aurora lenta e brilho da estrela; desligados com `prefers-reduced-motion`.
+- **Dados de demonstração:** `src/data/demo-mural.ts` traz 5 publicações fictícias no formato da gestão do mural, para a versão de teste abrir com conteúdo. Com servidor, o mural vem de `GET /api/professor/mural/`.
+- **Estilos:** `src/styles/th-home.css`, só com tokens. Em `tokens.css` entraram `--elevation-card` e `--elevation-raised` (apelidos de `--depth-1` e `--depth-2`). O motivo: a catraca de tokens conta como sombra literal qualquer `box-shadow` com dígito, inclusive o do nome `--depth-1`.

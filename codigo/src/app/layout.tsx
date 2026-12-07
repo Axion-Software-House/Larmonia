@@ -13,6 +13,7 @@ import "@/styles/ds-foundation.css";
 import "@/styles/ds-shell.css";
 import "@/styles/ds-components.css";
 import "@/styles/p01.css";
+import "@/styles/th-home.css";
 import "@/styles/p02.css";
 import "@/styles/p03.css";
 import "@/styles/p04-p06.css";

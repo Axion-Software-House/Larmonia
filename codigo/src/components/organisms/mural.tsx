@@ -17,16 +17,26 @@ import {
 } from "@/domain/encounter-flow";
 /** Apresentação por categoria editorial (só aparência; o conteúdo vem da publicação). */
 function muralKind(category: string) {
-  if (/forma/i.test(category))
-    return { kind: "formacao", icon: "school", mobileIcon: "psychology" };
-  if (/recital/i.test(category))
-    return { kind: "recital", icon: "theater_comedy", mobileIcon: "festival" };
-  if (/encontro|conjunto/i.test(category))
-    return { kind: "encontros", icon: "groups", mobileIcon: "groups" };
-  if (/comunicad|aviso|institucional/i.test(category))
-    return { kind: "comunicado", icon: "article", mobileIcon: "campaign" };
-  return { kind: "outro", icon: "campaign", mobileIcon: "campaign" };
+  if (/forma/i.test(category)) return { kind: "formacao", icon: "school" };
+  if (/recital/i.test(category)) return { kind: "recital", icon: "theater_comedy" };
+  if (/encontro|conjunto/i.test(category)) return { kind: "encontros", icon: "groups" };
+  if (/evento|festival|semana|apresenta/i.test(category)) return { kind: "evento", icon: "celebration" };
+  if (/comunicad|aviso|institucional/i.test(category)) return { kind: "comunicado", icon: "campaign" };
+  return { kind: "outro", icon: "campaign" };
 }
+function MuralCta({ p }: { p: Record<string, unknown> }) {
+  return p.cta && p.destination ? (
+    <a className="th-mural-cta" href={str(p.destination)}>
+      <span>{str(p.cta)}</span>
+      <Icon name="arrow_forward" size={16} />
+    </a>
+  ) : null;
+}
+/**
+ * P-01 · Mural Larmonia (ESC-38): o que está acontecendo na escola, publicado
+ * pela Coordenação ou pela Direção. Vigência, público e ordem pelas regras de
+ * `domain/mural.ts`; a primeira publicação vira o destaque.
+ */
 export function Mural() {
   const { state } = usePortal();
   const rows = publications(state)
@@ -37,52 +47,49 @@ export function Mural() {
         Number(a.order || 0) - Number(b.order || 0) ||
         a.key.localeCompare(b.key),
     );
-  if (!rows.length) return null;
+  const [featured, ...others] = rows;
   return (
-    <section className="lp-mural" aria-labelledby="mural-title">
-      <div className="lp-mural-head">
-        <div className="lp-block-title">
-          <span className="lp-round-icon is-neutral d-only" aria-hidden>
-            <Icon name="campaign" size={18} />
-          </span>
-          <Icon
-            name="auto_stories"
-            size={22}
-            className="lp-block-icon is-muted m-only"
-          />
+    <section className="th-mural" aria-labelledby="mural-title">
+      <header className="th-section-head">
+        <span className="th-section-icon" aria-hidden>
+          <Icon name="campaign" size={22} />
+        </span>
+        <div>
           <h2 id="mural-title">Mural Larmonia</h2>
+          <p>Recitais, eventos e comunicados da escola</p>
         </div>
-        <p className="d-only">
-          Informações institucionais, eventos pedagógicos e comunicados da
-          escola
-        </p>
-      </div>
-      <div className="lp-mural-grid">
-        {rows.map((p) => {
-          const k = muralKind(str(p.category));
-          return (
-            <article className={`lp-mural-card kind-${k.kind}`} key={p.key}>
-              <div className="lp-mural-top">
-                <span className="lp-mural-icon" aria-hidden>
-                  <Icon name={k.icon} size={20} className="d-only" />
-                  <Icon name={k.mobileIcon} size={20} className="m-only" />
-                </span>
-                <span className="lp-mural-heading">
-                  <span className="lp-mural-tag">{str(p.category)}</span>
-                  <h3>{str(p.title)}</h3>
-                </span>
-              </div>
-              <p className="lp-mural-text">{str(p.description)}</p>
-              {p.cta && p.destination ? (
-                <a className="lp-mural-cta" href={str(p.destination)}>
-                  <span>{str(p.cta)}</span>
-                  <Icon name="arrow_forward" size={16} />
-                </a>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
+      </header>
+      {!featured && (
+        <p className="th-mural-empty">Nenhuma novidade no mural por enquanto.</p>
+      )}
+      {featured && (
+        <article className={`th-mural-feature kind-${muralKind(str(featured.category)).kind}`}>
+          <span className="th-mural-tag">{str(featured.category)}</span>
+          <h3>{str(featured.title)}</h3>
+          <p>{str(featured.description)}</p>
+          <MuralCta p={featured} />
+        </article>
+      )}
+      {others.length > 0 && (
+        <div className="th-mural-list">
+          {others.map((p) => {
+            const k = muralKind(str(p.category));
+            return (
+              <article className={`th-mural-card kind-${k.kind}`} key={p.key}>
+                <div className="th-mural-top">
+                  <span className="th-mural-icon" aria-hidden>
+                    <Icon name={k.icon} size={20} />
+                  </span>
+                  <span className="th-mural-tag">{str(p.category)}</span>
+                </div>
+                <h3>{str(p.title)}</h3>
+                <p>{str(p.description)}</p>
+                <MuralCta p={p} />
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
