@@ -12,20 +12,6 @@
   position: relative;
   isolation: isolate;
 }
-/* Brilho da marca ao fundo (como o lado do formulário no login). */
-.tv-home::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--space-6) * -1) 0 auto;
-  height: 26rem;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 70% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent) 0%, transparent 70%),
-    radial-gradient(35% 60% at 70% 10%, color-mix(in srgb, var(--brand-logo-coral) 16%, transparent) 0%, transparent 70%),
-    radial-gradient(40% 70% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 22%, transparent) 0%, transparent 70%);
-}
-
 /* ---------- Cartão de boas-vindas (destaque do nome) ---------- */
 .tv-welcome {
   position: relative;

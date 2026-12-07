@@ -5,9 +5,17 @@
  * o menu lateral vira gaveta aberta pelo item "Menu".
  * Compartilhado por todas as áreas; o conteúdo das demais telas não foi alterado.
  */
+/* Fundo do portal com o brilho suave das cores da logo (fixo, sem emenda
+   entre o menu lateral e o conteúdo). */
 .ds-shell {
   min-height: 100vh;
-  background: var(--surface-page);
+  background:
+    radial-gradient(45% 55% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 20%, transparent) 0%, transparent 70%),
+    radial-gradient(40% 50% at 70% 0%, color-mix(in srgb, var(--brand-logo-coral) 10%, transparent) 0%, transparent 70%),
+    radial-gradient(50% 60% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--brand-logo-blue) 8%, transparent) 0%, transparent 70%),
+    var(--surface-page);
+  background-attachment: fixed;
 }
 
 /* ---------- Menu lateral ---------- */
@@ -314,6 +322,53 @@
   -webkit-backdrop-filter: blur(24px);
   box-shadow: var(--ds-shadow-bar);
 }
+/* Onde a pessoa está: área › tela (desktop). */
+.ds-topbar-crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-topbar-crumb-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 15%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ds-topbar-crumb-icon.orange {
+  background: color-mix(in srgb, var(--brand-logo-coral) 15%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ds-topbar-crumb-icon.yellow {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ds-topbar-crumb-icon.green {
+  background: var(--success-container);
+  color: var(--success);
+}
+.ds-topbar-crumb-area {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ds-topbar-crumb-sep {
+  color: var(--outline);
+}
+.ds-topbar-crumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-md);
+  font-weight: 800;
+  color: var(--on-surface);
+}
 .ds-topbar-title {
   display: flex;
   align-items: center;
@@ -327,15 +382,6 @@
 }
 .ds-topbar-mark {
   display: none;
-}
-.ds-topbar-sep {
-  color: var(--outline-variant);
-}
-.ds-topbar-area {
-  font: var(--type-body-md);
-  font-weight: 500;
-  color: var(--on-surface-variant);
-  white-space: nowrap;
 }
 .ds-topbar-actions {
   display: flex;
@@ -436,8 +482,6 @@
   .ds-topbar-title strong {
     letter-spacing: -0.025em;
   }
-  .ds-topbar-sep,
-  .ds-topbar-area,
   .ds-topbar-bell {
     display: none;
   }
