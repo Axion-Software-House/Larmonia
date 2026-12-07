@@ -1,0 +1,142 @@
+/*
+ * Modal do novo padrão visual (organisms/modal.tsx), 07/12/2026.
+ * Cartão branco com o fio de três cores da logo, cabeçalho fixo e corpo com
+ * rolagem própria. No celular ocupa a tela, com o cabeçalho no topo.
+ * Somente tokens.
+ */
+.ds-modal {
+  width: min(56rem, calc(100vw - 2 * var(--space-5)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-6));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-raised);
+  color: var(--on-surface);
+}
+.ds-modal[open] {
+  animation: ds-modal-in 320ms var(--ease-cinema) both;
+}
+.ds-modal::backdrop {
+  background: color-mix(in srgb, var(--on-surface) 45%, transparent);
+  backdrop-filter: blur(3px);
+}
+.ds-modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+/* Fio com as três cores da logo, como no cartão de cabeçalho. */
+.ds-modal-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.ds-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+}
+.ds-modal-titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ds-modal-eyebrow {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--on-primary-fixed-variant);
+}
+.ds-modal-head h2 {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 800;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.ds-modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.ds-modal-close:hover {
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+.ds-modal-close:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.ds-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-5) var(--space-6) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ds-modal-body > * {
+  min-width: 0;
+}
+html.has-modal {
+  overflow: hidden;
+}
+@keyframes ds-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-modal[open] {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ds-modal {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: initial;
+  }
+  .ds-modal-panel {
+    height: 100%;
+  }
+  .ds-modal-head {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .ds-modal-head h2 {
+    font: var(--type-h3);
+    font-weight: 800;
+  }
+  .ds-modal-body {
+    flex: 1;
+    padding: var(--space-4);
+  }
+}

@@ -4,8 +4,9 @@
  * cabeçalho, os números e os botões (`tv-*`) e os botões do topo da P-03
  * (`.tj-head-tools`, `.tj-tool`, `.tj-name`, `.tj-tag`, `.tj-meta`). A grade,
  * os campos e a barra de ações continuam os de p04-p06.css; aqui só o
- * visual, escopado em `.tr-record`. As demais telas de registro (P-05, P-06,
- * P-10…) não mudam. Somente tokens.
+ * visual, escopado em `.tr-record`. A P-06 (Pedido de apoio) usa o mesmo
+ * escopo para painéis e formulário, com o que é só dela em tsp-support.css.
+ * As demais telas de registro (P-05, P-10…) não mudam. Somente tokens.
  */
 .tr-record {
   gap: var(--space-5);

@@ -1,0 +1,163 @@
+/*
+ * P-06 · Pedido de apoio no padrão visual do novo Início do Professor
+ * (07/12/2026, pedido do responsável pelo projeto). Cabeçalho, números e
+ * botões `tv-*`; painéis de contexto e formulário pelo estilo da P-04
+ * (`.tr-record`, em tr-record.css). Aqui só o que é da P-06, escopado em
+ * `.tsp-support`: cartões de pedido na cor da situação (com você em coral,
+ * com a Coordenação em azul, encerrado em cinza), pedido novo e etapas.
+ * Somente tokens.
+ */
+@media (min-width: 641px) {
+  .tsp-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+
+/* ---------- Cartões de pedido ---------- */
+.tsp-support .st-voce {
+  --tr: var(--brand-logo-coral);
+  --tsp-pill: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
+}
+.tsp-support .st-coordenacao {
+  --tr: var(--brand-logo-blue);
+  --tsp-pill: var(--primary);
+}
+.tsp-support .lp-sup-card.is-closed {
+  --tr: var(--outline);
+  --tsp-pill: var(--surface-highest);
+}
+.tsp-support .lp-sup-card {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tsp-support .lp-sup-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  z-index: 1;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--tr, var(--brand-logo-blue));
+}
+.tsp-support .lp-sup-band {
+  padding-left: var(--space-6);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 12%, var(--surface-lowest));
+}
+.tsp-support .lp-sup-band-title .ds-icon {
+  color: var(--tr, var(--brand-logo-blue));
+}
+.tsp-support .lp-sup-state {
+  background: var(--tsp-pill, var(--primary));
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.tsp-support .lp-sup-card.is-closed .lp-sup-state {
+  color: var(--on-surface);
+}
+.tsp-support .lp-sup-body {
+  padding-left: var(--space-6);
+}
+.tsp-support .lp-sup-head :is(h2, h3) {
+  font-weight: 800;
+}
+.tsp-support .lp-sup-meta {
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 10%, var(--surface-lowest));
+  font-weight: 600;
+}
+.tsp-support .lp-sup-last,
+.tsp-support .lp-sup-thread .timeline > li {
+  border: 1px solid color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 16%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 5%, var(--surface-lowest));
+}
+.tsp-support .lp-rec-primary {
+  min-height: 2.75rem;
+  border-radius: var(--ds-radius);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  box-shadow: none;
+}
+.tsp-support .lp-rec-primary:hover {
+  background: var(--on-primary-fixed-variant);
+  box-shadow: var(--elevation-raised);
+}
+
+/* ---------- Histórico e outros pedidos ---------- */
+.tsp-support .lp-sup-history > li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+
+/* ---------- Pedido novo ---------- */
+.tsp-support .lp-sup-new {
+  position: relative;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-logo-blue) 6%, var(--surface-lowest));
+  box-shadow: none;
+}
+.tsp-support .lp-sup-new .lp-rec-head-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  color: var(--on-primary-fixed-variant);
+}
+.tsp-support .lp-sup-new h3 {
+  font-weight: 800;
+}
+.tsp-support .lp-sup-new .lp-rec-soft-button {
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--on-primary);
+}
+.tsp-support .lp-sup-new .lp-rec-soft-button:hover {
+  background: var(--on-primary-fixed-variant);
+}
+
+/* ---------- Etapas do pedido novo ---------- */
+.tsp-support .lp-steps > li.is-current .lp-steps-num,
+.tsp-support .lp-steps > li.is-done .lp-steps-num {
+  background: var(--brand-logo-coral);
+  color: var(--on-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsp-support .lp-sup-card {
+    animation: none;
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 850px) {
+  .tsp-support .lp-sup-band,
+  .tsp-support .lp-sup-body {
+    padding-left: var(--space-5);
+  }
+}
+@media (max-width: 640px) {
+  .tsp-head .tv-welcome-art {
+    display: none;
+  }
+  .tsp-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .tsp-head .tv-eyebrow,
+  .tsp-head h1 {
+    padding-right: 0;
+  }
+  .tsp-support .tj-head-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

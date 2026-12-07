@@ -20,6 +20,8 @@ import "@/styles/p03.css";
 import "@/styles/tj-journey.css";
 import "@/styles/p04-p06.css";
 import "@/styles/tr-record.css";
+import "@/styles/tsp-support.css";
+import "@/styles/ds-modal.css";
 import "@/styles/p07-p09.css";
 import "@/styles/p10-p12.css";
 import "@/styles/p13-p15.css";
