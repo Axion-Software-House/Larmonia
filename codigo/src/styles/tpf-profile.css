@@ -1,0 +1,271 @@
+/*
+ * P-15 · Perfil e suporte com layout próprio no novo padrão visual
+ * (07/12/2026, pedido do responsável pelo projeto). Cabeçalho, números e
+ * botões `tv-*`; aqui a identidade no cabeçalho e o mosaico de cartões
+ * tingidos no tom da seção (`.tpf-tile.tone-*`), com caixas internas
+ * brancas (`.tpf-box`). Preferências, aviso e chamados mantêm a base de
+ * p13-p15.css; este arquivo é carregado depois dele. Somente tokens.
+ */
+@media (min-width: 641px) {
+  .tpf-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+
+/* ---------- Identidade no cabeçalho ---------- */
+.tpf-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+.tpf-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  border: 3px solid var(--brand-logo-yellow);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+}
+.tpf-photo img,
+.tpf-photo .ds-avatar-box {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tpf-id-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tpf-name {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tpf-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tpf-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.tpf-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.tpf-photo-actions.is-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 26rem;
+}
+.tpf-upload {
+  cursor: pointer;
+}
+.tpf-upload:focus-within {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.tpf-hint {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* ---------- Mosaico ---------- */
+.tpf-mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "links links"
+    "prefs support";
+  align-items: stretch;
+  gap: var(--space-5);
+}
+.tpf-links {
+  grid-area: links;
+}
+.tpf-links-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.tpf-links-side {
+  display: grid;
+  gap: var(--space-4);
+}
+.tpf-prefs {
+  grid-area: prefs;
+}
+.tpf-support {
+  grid-area: support;
+}
+.tpf-tile {
+  --tp: var(--brand-logo-blue);
+  --tp-ink: var(--on-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--tp) 36%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tp) 14%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tpf-tile.tone-coral {
+  --tp: var(--brand-logo-coral);
+}
+.tpf-tile.tone-yellow {
+  --tp: var(--brand-logo-yellow);
+  --tp-ink: var(--on-tertiary-fixed-variant);
+  background: color-mix(in srgb, var(--tp) 22%, var(--surface-lowest));
+}
+.tpf-tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.tpf-tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--tp);
+  color: var(--tp-ink);
+}
+.lp-rec .tpf-tile-head h2 {
+  margin: 0;
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tpf-tile-head p {
+  margin: var(--space-1) 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tpf-profile .tpf-box {
+  border: 1px solid color-mix(in srgb, var(--tp) 24%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tpf-links .tpf-box,
+.tpf-profile .lp-prof-ticket-body.tpf-box {
+  padding: var(--space-4);
+}
+.tpf-profile .tpf-cta {
+  justify-self: start;
+}
+/* Botão do suporte no pé do cartão, alinhado com o de preferências. */
+.tpf-support .lp-prof-ticket {
+  margin-top: auto;
+}
+
+/* Modalidades e substituições. */
+.tpf-chips {
+  display: grid;
+  gap: var(--space-2);
+}
+.lp-rec .tpf-chips h3 {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tpf-chips p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+.tpf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tp) 30%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tpf-chip .ds-icon {
+  color: var(--brand-logo-coral);
+}
+.tpf-chips ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  font: var(--type-body-sm);
+}
+
+/* Preferências e suporte: caixas brancas sobre o cartão tingido. */
+.tpf-profile .lp-prof-pref.tpf-box {
+  justify-content: flex-start;
+  padding: var(--space-4);
+  background: var(--surface-lowest);
+}
+.tpf-profile .lp-prof-pref > .ds-icon {
+  flex: none;
+  color: var(--on-tertiary-fixed-variant);
+}
+.tpf-profile .lp-prof-pref > span {
+  flex: 1;
+}
+.tpf-profile .lp-prof-notice.tpf-box {
+  background: var(--surface-lowest);
+}
+
+@media (max-width: 1100px) {
+  .tpf-mosaic,
+  .tpf-links-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tpf-mosaic {
+    grid-template-areas:
+      "links"
+      "prefs"
+      "support";
+  }
+}
+/* Celular: identidade compacta e botões de largura total. */
+@media (max-width: 640px) {
+  .tpf-photo {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .tpf-photo-actions,
+  .tpf-photo-actions.is-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+  .tpf-profile .tv-btn {
+    width: 100%;
+  }
+  .tpf-tile {
+    padding: var(--space-4);
+  }
+  .tpf-tile-head p,
+  .tpf-hint {
+    text-align: justify;
+    hyphens: auto;
+  }
+}

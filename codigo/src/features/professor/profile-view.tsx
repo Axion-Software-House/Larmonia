@@ -1,30 +1,68 @@
 "use client";
 /**
- * P-15 · Perfil e Suporte — composição Stitch final.
- * Conta (nome definido pela instituição e foto opcional), vínculos derivados
- * da carteira real, as DUAS preferências de aviso existentes na base, suporte
- * técnico (mesmo fluxo de chamados) e encerramento de sessão. Sem senha, tema,
- * idioma, canais de notificação ou administração de conta: não existem na base.
+ * P-15 · Perfil e Suporte — layout próprio no novo padrão visual
+ * (07/12/2026, pedido do responsável pelo projeto): cabeçalho `tv-welcome`
+ * com a identidade (foto, nome, perfil), números `tv-kpis` e mosaico de
+ * cartões tingidos no tom da seção (vínculos em coral, avisos em amarelo,
+ * suporte em azul). Mesmas regras de antes: nome e perfil definidos pela
+ * instituição e foto opcional; vínculos derivados da carteira real; as DUAS
+ * preferências de aviso existentes na base; suporte técnico (mesmo fluxo de
+ * chamados). Sem senha, tema, idioma, canais de notificação ou administração
+ * de conta: não existem na base. Sair fica no menu do perfil (shell).
  */
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { people, personById, occurrences } from "@/data/catalog";
+import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { people, personById, demoDate } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { author, list, obj, str } from "@/domain/records";
-import { hrefFor } from "@/domain/navigation";
+import { dayLabel } from "@/domain/selectors";
+import type { PortalState } from "@/domain/models";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { TechnicalSupport } from "@/features/institutional/technical-support";
-import { RecordTitle, SoftChip } from "@/components/molecules/record-layout";
+import { SoftChip } from "@/components/molecules/record-layout";
+import { Avatar } from "@/components/molecules/ds";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { RankedBars } from "@/components/organisms/charts";
 
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-function Account() {
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** Carteira derivada dos registros (mesma regra de antes; nada é editável aqui). */
+function useCarteira() {
+  const { state } = usePortal();
+  const mine = people.filter((p) => !p.other && teacherOf(state, p) === author);
+  return {
+    mine,
+    instruments: [...new Set(mine.map((p) => p.instrument))],
+    nuclei: [...new Set(mine.map((p) => p.nucleus))],
+    transitions: list(obj(state.coordination).transitions).filter(
+      (t) => str(t.teacher) === author,
+    ),
+  };
+}
+
+/** Chamados técnicos do próprio professor e os que aguardam o retorno dele. */
+function myTickets(state: PortalState) {
+  const tickets = list(state.professor.supportTickets).filter(
+    (t) => (str(t.requester) || "professor") === "professor",
+  );
+  const waiting = tickets.filter((t) =>
+    ["Correção disponibilizada", "Aguardando informação"].includes(
+      str(t.state),
+    ),
+  ).length;
+  return { tickets, waiting };
+}
+
+/** Cabeçalho com a identidade: foto opcional, nome e perfil (da instituição). */
+function ProfileHead() {
+  const hoje = useHojeServidor();
   const { state, update } = usePortal();
-  const profile = obj(state.professor.profile);
-  const photo = str(profile.photo);
+  const photo = str(obj(state.professor.profile).photo);
   const [error, setError] = useState("");
   const setPhoto = (value: unknown) =>
     update((s) => ({
@@ -35,198 +73,264 @@ function Account() {
       },
     }));
   return (
-    <section className="lp-rec-card lp-prof-card" aria-labelledby="prof-conta">
-      <div className="lp-prof-head">
-        <Icon name="badge" size={22} />
-        <h2 id="prof-conta">Minha conta</h2>
-        <span className="lp-prof-lock">
-          <Icon name="lock" size={14} />
-          Definido pela instituição
-        </span>
-      </div>
-      <div className="lp-prof-id">
-        <span className="lp-prof-photo">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="Foto de perfil" width={96} height={96} />
-          ) : (
-            <Icon name="person" size={40} />
-          )}
-        </span>
-        <div className="lp-prof-id-text">
-          <strong className="lp-prof-name">
-            {author}
-            <SoftChip tone="blue">Professor</SoftChip>
-          </strong>
-          <span className="lp-rec-muted">
-            Foto opcional, usada para identificação nas jornadas e aulas. JPG,
-            PNG ou WebP de até 2 MB.
-          </span>
-          <div className="lp-prof-photo-actions">
-            <label className="lp-rec-primary lp-prof-upload">
-              <Icon name="photo_camera" size={18} />
-              {photo ? "Alterar foto" : "Enviar foto"}
-              <input
-                type="file"
-                className="visually-hidden"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  if (
-                    !PHOTO_TYPES.includes(f.type) ||
-                    f.size > 2 * 1024 * 1024
-                  ) {
-                    setError("Escolha JPG, PNG ou WebP de até 2 MB.");
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    try {
-                      setPhoto(reader.result);
-                      setError("");
-                    } catch {
-                      setError("Não foi possível salvar a foto.");
-                    }
-                  };
-                  reader.readAsDataURL(f);
-                }}
-              />
-            </label>
-            {photo && (
-              <button
-                type="button"
-                className="lp-link"
-                onClick={() => setPhoto(null)}
-              >
-                Remover foto
-              </button>
+    <header className="tv-welcome tpf-head">
+      <div className="tv-welcome-text">
+        <p className="tv-eyebrow">
+          <span className="tv-eyebrow-dot" aria-hidden />
+          {hoje === undefined ? " " : (hoje?.rotulo ?? dayLabel(demoDate))}
+        </p>
+        <h1 id="page-title" tabIndex={-1}>
+          Perfil e suporte
+        </h1>
+        <p className="tv-lead">
+          Sua conta, vínculos, preferências de avisos e ajuda técnica do Portal.
+        </p>
+        <div className="tpf-id">
+          <span className="tpf-photo">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt="Foto de perfil" width={96} height={96} />
+            ) : (
+              <Avatar name={author} tone="strong" size="lg" />
             )}
+          </span>
+          <div className="tpf-id-text">
+            <strong className="tpf-name">{author}</strong>
+            <span className="tpf-tags">
+              <SoftChip tone="blue">Professor</SoftChip>
+              <span className="tpf-lock">
+                <Icon name="lock" size={14} />
+                Nome e perfil definidos pela instituição
+              </span>
+            </span>
           </div>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
+        </div>
+        <div className={"tpf-photo-actions" + (photo ? " is-pair" : "")}>
+          <label className="tv-btn tv-btn-primary tpf-upload">
+            <Icon name="photo_camera" size={18} />
+            {photo ? "Alterar foto" : "Enviar foto"}
+            <input
+              type="file"
+              className="visually-hidden"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                if (!PHOTO_TYPES.includes(f.type) || f.size > 2 * 1024 * 1024) {
+                  setError("Escolha JPG, PNG ou WebP de até 2 MB.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => {
+                  try {
+                    setPhoto(reader.result);
+                    setError("");
+                  } catch {
+                    setError("Não foi possível salvar a foto.");
+                  }
+                };
+                reader.readAsDataURL(f);
+              }}
+            />
+          </label>
+          {photo && (
+            <button
+              type="button"
+              className="tv-btn tv-btn-ghost"
+              onClick={() => setPhoto(null)}
+            >
+              <Icon name="delete" size={18} />
+              Remover foto
+            </button>
           )}
         </div>
+        <p className="tpf-hint">
+          Foto opcional, usada para identificação nas jornadas e aulas. JPG, PNG
+          ou WebP de até 2 MB.
+        </p>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
       </div>
-      <dl className="lp-prof-fields">
+      <div className="tv-welcome-art" aria-hidden>
+        <span className="tv-welcome-halo" />
+        <img
+          className="tv-art-s"
+          src="/marca/marca-s.png"
+          alt=""
+          width="640"
+          height="640"
+        />
+        <img
+          className="tv-art-dots"
+          src="/marca/marca-pontos.png"
+          alt=""
+          width="640"
+          height="640"
+        />
+        <img
+          className="tv-art-star"
+          src="/marca/marca-estrela.png"
+          alt=""
+          width="640"
+          height="640"
+        />
+      </div>
+    </header>
+  );
+}
+
+/** Números informativos do vínculo (sem meta nem desempenho docente). */
+function ProfileNumbers() {
+  const { state } = usePortal();
+  const { mine, instruments, nuclei } = useCarteira();
+  const { tickets, waiting } = myTickets(state);
+  return (
+    <section className="tv-kpis" aria-label="Resumo do perfil">
+      <div className="tv-kpi">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="library_music" size={22} />
+        </span>
+        <span className="tv-kpi-value">{instruments.length}</span>
+        <span className="tv-kpi-label">
+          {plural(instruments.length, "Modalidade", "Modalidades")}
+        </span>
+        <span className="tv-kpi-note">Ensinadas na sua carteira</span>
+      </div>
+      <div className="tv-kpi tone-coral">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="hub" size={22} />
+        </span>
+        <span className="tv-kpi-value">{nuclei.length}</span>
+        <span className="tv-kpi-label">
+          {plural(nuclei.length, "Núcleo", "Núcleos")}
+        </span>
+        <span className="tv-kpi-note">Das jornadas que você acompanha</span>
+      </div>
+      <div className="tv-kpi tone-yellow">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="groups" size={22} />
+        </span>
+        <span className="tv-kpi-value">{mine.length}</span>
+        <span className="tv-kpi-label">Jornadas na carteira</span>
+        <span className="tv-kpi-note">Definidas pela secretaria</span>
+      </div>
+      <div className="tv-kpi tone-soft">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="support_agent" size={22} />
+        </span>
+        <span className="tv-kpi-value">{tickets.length}</span>
+        <span className="tv-kpi-label">
+          {plural(tickets.length, "Chamado técnico", "Chamados técnicos")}
+        </span>
+        <span className="tv-kpi-note">
+          {waiting > 0
+            ? plural(waiting, "1 aguarda você", waiting + " aguardam você")
+            : "Funcionamento do Portal"}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** Cartão do mosaico, tingido no tom da seção, com ícone em bloco de cor. */
+function Tile({
+  id,
+  tone,
+  icon,
+  title,
+  lead,
+  className = "",
+  children,
+}: {
+  id: string;
+  tone: "blue" | "coral" | "yellow";
+  icon: string;
+  title: string;
+  lead: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={`tpf-tile tone-${tone} ${className}`}
+      aria-labelledby={id}
+    >
+      <div className="tpf-tile-head">
+        <span className="tpf-tile-icon" aria-hidden>
+          <Icon name={icon} size={22} />
+        </span>
         <div>
-          <dt>
-            Nome
-            <Icon name="verified_user" size={16} />
-          </dt>
-          <dd>{author}</dd>
+          <h2 id={id}>{title}</h2>
+          <p>{lead}</p>
         </div>
-        <div>
-          <dt>
-            Perfil de acesso
-            <Icon name="school" size={16} />
-          </dt>
-          <dd>Professor</dd>
-        </div>
-      </dl>
+      </div>
+      {children}
     </section>
   );
 }
 
 function Links() {
-  const { state } = usePortal();
-  const mine = people.filter((p) => !p.other && teacherOf(state, p) === author);
-  const instruments = [...new Set(mine.map((p) => p.instrument))];
-  const nuclei = [...new Set(mine.map((p) => p.nucleus))];
-  const transitions = list(obj(state.coordination).transitions).filter(
-    (t) => str(t.teacher) === author,
-  );
+  const { mine, instruments, nuclei, transitions } = useCarteira();
+  const byNucleus = nuclei.map((n) => ({
+    label: n,
+    value: mine.filter((p) => p.nucleus === n).length,
+  }));
   return (
-    <section
-      className="lp-rec-card lp-prof-card"
-      aria-labelledby="prof-vinculos"
+    <Tile
+      id="prof-vinculos"
+      tone="coral"
+      icon="account_tree"
+      title="Vínculos na Larmonia"
+      lead="Definidos pela secretaria e pela Coordenação a partir da sua carteira. Divergência? Use “Informar inconsistência”."
+      className="tpf-links"
     >
-      <div className="lp-prof-head">
-        <Icon name="account_tree" size={22} />
-        <div>
-          <h2 id="prof-vinculos">Vínculos na Larmonia</h2>
-          <p className="lp-rec-muted">
-            Definidos pela secretaria e pela Coordenação a partir da sua
-            carteira. Divergência? Use “Informar inconsistência”.
-          </p>
+      <div className="tpf-links-body">
+        <div className="tpf-box">
+          {mine.length ? (
+            <RankedBars
+              caption="Jornadas da carteira por núcleo"
+              data={byNucleus}
+            />
+          ) : (
+            <p className="lp-rec-muted">Nenhuma jornada na sua carteira.</p>
+          )}
         </div>
-      </div>
-      <dl className="lp-prof-sum">
-        <div className="tone-blue">
-          <dt>
-            <Icon name="library_music" size={18} />
-            {instruments.length === 1 ? "Modalidade" : "Modalidades"}
-          </dt>
-          <dd>{instruments.length}</dd>
-        </div>
-        <div className="tone-orange">
-          <dt>
-            <Icon name="hub" size={18} />
-            {nuclei.length === 1 ? "Núcleo" : "Núcleos"}
-          </dt>
-          <dd>{nuclei.length}</dd>
-        </div>
-        <div className="tone-yellow">
-          <dt>
-            <Icon name="groups" size={18} />
-            Jornadas na carteira
-          </dt>
-          <dd>{mine.length}</dd>
-        </div>
-        {transitions.length > 0 && (
-          <div className="tone-blue">
-            <dt>
-              <Icon name="swap_horiz" size={18} />
-              Substituições autorizadas
-            </dt>
-            <dd>{transitions.length}</dd>
-          </div>
-        )}
-      </dl>
-      <div className="lp-prof-more-row">
-        <details className="lp-prof-more">
-          <summary>
-            Ver detalhes dos vínculos
-            <Icon name="expand_more" size={18} />
-          </summary>
-          <div className="lp-prof-more-body">
-            <div>
-              <h3>{instruments.length === 1 ? "Modalidade" : "Modalidades"}</h3>
-              <p>{instruments.join(", ") || "Nenhuma"}</p>
-            </div>
-            <div>
-              <h3>{nuclei.length === 1 ? "Núcleo" : "Núcleos"}</h3>
-              <p>{nuclei.join(", ") || "Nenhum"}</p>
-            </div>
-            <div>
-              <h3>Jornadas na sua carteira</h3>
+        <div className="tpf-links-side">
+          {instruments.length > 0 && (
+            <div className="tpf-chips">
+              <h3>{plural(instruments.length, "Modalidade", "Modalidades")}</h3>
               <p>
-                {mine.length === 1 ? "1 jornada" : mine.length + " jornadas"}
+                {instruments.map((i) => (
+                  <span key={i} className="tpf-chip">
+                    <Icon name="music_note" size={14} />
+                    {i}
+                  </span>
+                ))}
               </p>
             </div>
-            {transitions.length > 0 && (
-              <div>
-                <h3>Substituições autorizadas</h3>
-                <ul>
-                  {transitions.map((t, i) => (
-                    <li key={str(t.id) || i}>
-                      {str(t.type)} ·{" "}
-                      {personById(str(t.pid))?.name || "Jornada"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </details>
-        <PortalLink screen="P-02" className="lp-link">
-          Consultar Meus alunos
-          <Icon name="chevron_right" size={16} />
-        </PortalLink>
+          )}
+          {transitions.length > 0 && (
+            <div className="tpf-chips">
+              <h3>Substituições autorizadas</h3>
+              <ul>
+                {transitions.map((t, i) => (
+                  <li key={str(t.id) || i}>
+                    {str(t.type)} · {personById(str(t.pid))?.name || "Jornada"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <PortalLink screen="P-02" className="tv-btn tv-btn-primary tpf-cta">
+            Consultar Meus alunos
+            <Icon name="chevron_right" size={18} />
+          </PortalLink>
+        </div>
       </div>
-    </section>
+    </Tile>
   );
 }
 
@@ -245,27 +349,26 @@ function Preferences() {
   const items = [
     {
       name: "mural" as const,
+      icon: "campaign",
       label: "Novidades do mural",
       help: "Avisos e publicações institucionais do mural do Início.",
     },
     {
       name: "events" as const,
+      icon: "event",
       label: "Lembretes de formações e encontros",
       help: "Lembretes de formações MIL e encontros da escola.",
     },
   ];
   return (
-    <section className="lp-rec-card lp-prof-card" aria-labelledby="prof-avisos">
-      <div className="lp-prof-head">
-        <Icon name="notifications_active" size={22} />
-        <div>
-          <h2 id="prof-avisos">Preferências de avisos</h2>
-          <p className="lp-rec-muted">
-            Avisos internos do Portal. Não alteram suas pendências, que vêm dos
-            registros.
-          </p>
-        </div>
-      </div>
+    <Tile
+      id="prof-avisos"
+      tone="yellow"
+      icon="notifications_active"
+      title="Preferências de avisos"
+      lead="Avisos internos do Portal. Não alteram suas pendências, que vêm dos registros."
+      className="tpf-prefs"
+    >
       <form
         className="lp-prof-prefs"
         onSubmit={(e) => {
@@ -286,7 +389,8 @@ function Preferences() {
         }}
       >
         {items.map((i) => (
-          <label className="lp-prof-pref" key={i.name}>
+          <label className="lp-prof-pref tpf-box" key={i.name}>
+            <Icon name={i.icon} size={20} />
             <span>
               <strong>{i.label}</strong>
               <small>{i.help}</small>
@@ -310,7 +414,7 @@ function Preferences() {
           {done && !changed && <p role="status">Preferências salvas.</p>}
           <button
             type="submit"
-            className="lp-rec-primary"
+            className="tv-btn tv-btn-primary"
             disabled={!changed || !d.ready}
           >
             <Icon name="check" size={18} />
@@ -318,37 +422,25 @@ function Preferences() {
           </button>
         </div>
       </form>
-    </section>
+    </Tile>
   );
 }
 
 function Support() {
   const { state } = usePortal();
   const q = useSearchParams();
-  const tickets = list(state.professor.supportTickets).filter(
-    (t) => (str(t.requester) || "professor") === "professor",
-  );
-  const waiting = tickets.filter((t) =>
-    ["Correção disponibilizada", "Aguardando informação"].includes(
-      str(t.state),
-    ),
-  ).length;
+  const { tickets, waiting } = myTickets(state);
   const open = !!q.get("item-tech-mine-professor") || waiting > 0;
   return (
-    <section
-      className="lp-rec-card lp-prof-card lp-prof-support"
-      aria-labelledby="prof-suporte"
+    <Tile
+      id="prof-suporte"
+      tone="blue"
+      icon="support_agent"
+      title="Ajuda e suporte técnico"
+      lead="Funcionamento do Portal"
+      className="lp-prof-support tpf-support"
     >
-      <div className="lp-prof-head">
-        <span className="lp-prof-head-icon" aria-hidden>
-          <Icon name="support_agent" size={22} />
-        </span>
-        <div>
-          <h2 id="prof-suporte">Ajuda e suporte técnico</h2>
-          <p className="lp-rec-muted">Funcionamento do Portal</p>
-        </div>
-      </div>
-      <div className="lp-prof-notice">
+      <div className="lp-prof-notice tpf-box">
         <Icon name="info" size={18} />
         <p>
           <strong>Canal exclusivo para o sistema.</strong> Necessidade
@@ -359,7 +451,7 @@ function Support() {
         </p>
       </div>
       <details className="lp-prof-ticket" open={open}>
-        <summary className="lp-rec-primary">
+        <summary className="tv-btn tv-btn-primary">
           <Icon name="support_agent" size={18} />
           Solicitar suporte técnico
           {tickets.length > 0 && (
@@ -371,109 +463,23 @@ function Support() {
             </small>
           )}
         </summary>
-        <div className="lp-prof-ticket-body">
+        <div className="lp-prof-ticket-body tpf-box">
           <TechnicalSupport professor />
         </div>
       </details>
-    </section>
-  );
-}
-
-const draftKinds: Record<string, string> = {
-  lesson: "Registro de aula",
-  moment: "Momento Atual",
-  report: "Relatório",
-  map: "Mapa",
-  evolution: "Evolução",
-  issue: "Inconsistência",
-  experience: "Experiência",
-};
-/** Encerrar sessão: avisa sobre rascunhos em andamento (mesmas chaves da P-11). */
-function Session() {
-  const router = useRouter();
-  const [drafts, setDrafts] = useState<string[] | undefined>(undefined);
-  const leave = () => router.push(hrefFor("S-01"));
-  return (
-    <section className="lp-rec-card lp-prof-card" aria-labelledby="prof-sessao">
-      <div className="lp-prof-head">
-        <Icon name="logout" size={22} />
-        <h2 id="prof-sessao">Sessão</h2>
-      </div>
-      {drafts === undefined ? (
-        <button
-          type="button"
-          className="lp-rec-soft-button lp-prof-logout"
-          onClick={() => {
-            let found: string[] = [];
-            try {
-              found = Object.keys(sessionStorage)
-                .filter(
-                  (k) =>
-                    k.startsWith("larmonia-next-draft:") &&
-                    /lesson:|moment:|report:|map:|evolution:|issue:|experience:/.test(
-                      k,
-                    ),
-                )
-                .map((k) => {
-                  const [kind, ref] = k
-                    .replace("larmonia-next-draft:", "")
-                    .split(":");
-                  const o = occurrences.find((o) => o.id === ref);
-                  const who = personById(o?.members[0] || ref)?.name;
-                  return (
-                    (draftKinds[kind] || "Registro") + (who ? " · " + who : "")
-                  );
-                });
-            } catch {}
-            if (found.length) setDrafts(found);
-            else leave();
-          }}
-        >
-          <Icon name="logout" size={18} />
-          Encerrar sessão
-        </button>
-      ) : (
-        <div className="lp-prof-drafts" role="alert">
-          <p>
-            <Icon name="warning" size={18} />
-            <strong>Você tem rascunhos não enviados:</strong>
-          </p>
-          <ul>
-            {drafts.map((d, i) => (
-              <li key={i}>{d}</li>
-            ))}
-          </ul>
-          <div className="lp-prof-drafts-actions">
-            <PortalLink screen="P-11" className="lp-rec-primary">
-              Continuar no Portal
-            </PortalLink>
-            <button type="button" className="lp-link is-danger" onClick={leave}>
-              Sair mesmo assim
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
+    </Tile>
   );
 }
 
 export function ProfileView() {
   return (
-    <div className="lp-rec lp-rec-prof ds-scope">
-      <RecordTitle
-        title="Perfil e suporte"
-        lead="Sua conta, vínculos, preferências de avisos e ajuda técnica do Portal."
-      />
-      <div className="lp-rec-grid lp-prof-grid">
-        <div className="lp-rec-main">
-          <Account />
-          <Links />
-          <Preferences />
-        </div>
-        <div className="lp-rec-side">
-          <Support />
-          <Session />
-        </div>
+    <div className="lp-rec lp-rec-prof tpf-profile ds-scope">
+      <ProfileHead />
+      <ProfileNumbers />
+      <div className="tpf-mosaic">
+        <Links />
+        <Preferences />
+        <Support />
       </div>
     </div>
   );
