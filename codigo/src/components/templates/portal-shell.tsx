@@ -1,6 +1,6 @@
 "use client";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRoutePosition } from "@/infrastructure/use-route-position";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -220,6 +220,15 @@ const directionNav: readonly NavGroup[] = [
 ];
 const iconFor = (id: string): LucideIcon =>
   extraIcons[id] || screenIcons[id] || FileText;
+/**
+ * Formação MIL dentro do menu do Professor (pedido do responsável pelo
+ * projeto, 07/12/2026): "Formação MIL" abre a F-01 e as telas F-02 a F-09
+ * aparecem como sub-links logo abaixo, sem trocar de menu lateral.
+ */
+const isFormation = (id: string) => /^F-0[1-9]$/.test(id);
+const formationSub: readonly NavItem[] = catalog
+  .filter((s) => isFormation(s.id) && s.id !== "F-01")
+  .map((s) => [s.id, s.title, iconFor(s.id)] as const);
 const toneFor = (id: string) =>
   /^(P-11|P-14|C-10|S-07|S-08|S-09|D-02|P-06|C-02)$/.test(id)
     ? "orange"
@@ -261,6 +270,39 @@ export function PortalShell({
       return false;
     }
   });
+  // Sub-links da Formação MIL: abertos/fechados pelo botão ao lado do item,
+  // escolha guardada neste navegador. Sem escolha, abrem dentro da formação.
+  // Lidos na montagem para o menu não "pular" a cada troca de página.
+  const [formacaoAberta, setFormacaoAberta] = useState(() => {
+    try {
+      const v = localStorage.getItem("larmonia-menu-formacao");
+      if (v) return v === "1";
+    } catch {}
+    return isFormation(screen);
+  });
+  const alternarFormacao = () =>
+    setFormacaoAberta((a) => {
+      try {
+        localStorage.setItem("larmonia-menu-formacao", a ? "0" : "1");
+      } catch {}
+      return !a;
+    });
+  // O menu nasce de novo a cada página: mantém a rolagem dele no mesmo lugar.
+  const rolagemMenu = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = rolagemMenu.current;
+    if (!el) return;
+    try {
+      el.scrollTop = Number(sessionStorage.getItem("larmonia-menu-rolagem") || 0);
+    } catch {}
+    const guardar = () => {
+      try {
+        sessionStorage.setItem("larmonia-menu-rolagem", String(el.scrollTop));
+      } catch {}
+    };
+    el.addEventListener("scroll", guardar, { passive: true });
+    return () => el.removeEventListener("scroll", guardar);
+  }, []);
   const [animando, setAnimando] = useState(false);
   useEffect(() => {
     if (!animando) return;
@@ -365,6 +407,8 @@ export function PortalShell({
   };
   const area = areaEntries.find((a) => a.profile === profile)!;
   const isCoord = profile === "coordenacao";
+  const comFormacao = profile === "professor";
+  const formationOpen = comFormacao && formacaoAberta;
   const isCurrent = (id: string) =>
     screen === id || (isCoord && navTarget(screen) === id);
   const purpose = catalog.find((s) => s.id === screen)?.purpose;
@@ -427,7 +471,7 @@ export function PortalShell({
         >
           <Icon name={compacto ? "chevron_right" : "chevron_left"} size={18} />
         </button>
-        <div className="ds-sidebar-scroll">
+        <div className="ds-sidebar-scroll" ref={rolagemMenu}>
           <div className="ds-brand">
             {isCoord ? (
               <PortalLink screen={area.screen} className="ds-brand-link">
@@ -467,25 +511,68 @@ export function PortalShell({
               <div className="ds-nav-group" key={g.label}>
                 <p>{g.label}</p>
                 {g.items.map(([id, label, icon]) => (
-                  <PortalLink
-                    key={id}
-                    screen={id}
-                    className="ds-nav-item"
-                    current={isCurrent(id)}
-                    title={compacto ? label : undefined}
-                  >
-                    {glyph(icon)}
-                    <span>{label}</span>
-                    {id === "C-02" && !isCoord && (
-                      <span className="ds-nav-counter">
-                        {
-                          state.supports.filter(
-                            (s) => actor(s) === "Ação da coordenação",
-                          ).length
-                        }
-                      </span>
+                  <Fragment key={id}>
+                    {comFormacao && id === "F-01" ? (
+                      <div className="ds-nav-row">
+                        <PortalLink
+                          screen={id}
+                          className={`ds-nav-item ${isFormation(screen) && screen !== "F-01" ? "is-ancestor" : ""}`}
+                          current={isCurrent(id)}
+                          title={compacto ? label : undefined}
+                        >
+                          {glyph(icon)}
+                          <span>{label}</span>
+                        </PortalLink>
+                        <button
+                          type="button"
+                          className="ds-nav-toggle"
+                          aria-expanded={formationOpen}
+                          aria-controls="nav-formacao"
+                          aria-label={formationOpen ? "Fechar links da Formação MIL" : "Abrir links da Formação MIL"}
+                          title={formationOpen ? "Fechar links da Formação MIL" : "Abrir links da Formação MIL"}
+                          onClick={alternarFormacao}
+                        >
+                          <Icon name="expand_more" size={20} />
+                        </button>
+                      </div>
+                    ) : (
+                    <PortalLink
+                      screen={id}
+                      className="ds-nav-item"
+                      current={isCurrent(id)}
+                      title={compacto ? label : undefined}
+                    >
+                      {glyph(icon)}
+                      <span>{label}</span>
+                      {id === "C-02" && !isCoord && (
+                        <span className="ds-nav-counter">
+                          {
+                            state.supports.filter(
+                              (s) => actor(s) === "Ação da coordenação",
+                            ).length
+                          }
+                        </span>
+                      )}
+                    </PortalLink>
                     )}
-                  </PortalLink>
+                    {/* Sub-links da Formação MIL (botão ao lado do item). */}
+                    {formationOpen && id === "F-01" && (
+                      <div className="ds-nav-sub" id="nav-formacao" role="group" aria-label="Formação MIL">
+                        {formationSub.map(([subId, subLabel, subIcon]) => (
+                          <PortalLink
+                            key={subId}
+                            screen={subId}
+                            className="ds-nav-item ds-nav-subitem"
+                            current={screen === subId}
+                            title={compacto ? subLabel : undefined}
+                          >
+                            {glyph(subIcon, 18)}
+                            <span>{subLabel}</span>
+                          </PortalLink>
+                        ))}
+                      </div>
+                    )}
+                  </Fragment>
                 ))}
                 {profile === "direcao" &&
                   g.label === "Transição de ambiente" && (
@@ -618,7 +705,9 @@ export function PortalShell({
                 </span>
               );
             })()}
-            <span className="ds-topbar-crumb-area">{area.name}</span>
+            <span className="ds-topbar-crumb-area">
+              {isFormation(screen) ? "Formação MIL" : area.name}
+            </span>
             <Icon name="chevron_right" size={18} className="ds-topbar-crumb-sep" />
             <strong aria-current="page">{screenTitle}</strong>
           </nav>
