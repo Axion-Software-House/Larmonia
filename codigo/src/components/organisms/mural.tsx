@@ -56,7 +56,23 @@ export function Mural() {
         </div>
       </div>
       {!rows.length ? (
-        <p className="tv-mural-empty">Nenhuma novidade no mural por enquanto.</p>
+        <div className="tv-mural-empty" role="status">
+          <span className="tv-mural-empty-icon" aria-hidden>
+            <Icon name="campaign" size={26} />
+          </span>
+          <div>
+            <strong>Nenhuma novidade no mural por enquanto</strong>
+            <p>
+              Quando a Coordenação ou a Direção publicarem recitais, eventos ou
+              comunicados, eles aparecem aqui.
+            </p>
+          </div>
+          <span className="tv-mural-empty-dots" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
       ) : (
         <div className="tv-mural-grid">
           {rows.map((p, i) => {

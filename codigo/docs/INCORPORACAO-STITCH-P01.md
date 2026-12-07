@@ -350,3 +350,11 @@ S-02 com `ScreenHero` e "Marcar todos como lidos" no topo; cartões de aviso tin
 Mesmo estilo `.td-ops`; embutido na P-15 continua funcionando. Placeholders específicos nos campos.
 
 Complemento da revisão final: os cartões `lr-card`/`lc-card` da Coordenação foram tingidos pelo significado (azul padrão, coral para decisão e apoio, amarelo para orientação e marcos, verde para concluído, suave para vazio) em `tc-coordination.css`; D-05, A-01, T-01 a T-04 e S-11 ganharam o `ScreenHero` com título e propósito do catálogo (`screens.tsx`, lista `customHeading` em `screen-page.tsx`).
+
+## P-01 · Mural sem publicações (07/12/2026)
+
+As cinco publicações do mural na versão de teste são fictícias (`src/data/demo-mural.ts`). No Portal com servidor, o mural vem de `GET /api/professor/mural/` e mostra só o que a Coordenação ou a Direção cadastrarem (Publicado ou Programado, na vigência, para todos ou para o professor). A ligação da P-01 a essa rota ainda está pendente.
+
+- **Estado vazio no padrão novo:** em vez da caixa tracejada, um cartão tingido de azul com o ícone do mural em bloco sólido, "Nenhuma novidade no mural por enquanto", a frase "Quando a Coordenação ou a Direção publicarem recitais, eventos ou comunicados, eles aparecem aqui." e os três pontos nas cores da logo (no celular, sem os pontos e com o texto justificado).
+- Estilos em `tv-home.css` (`.tv-mural-empty*`), só com tokens.
+

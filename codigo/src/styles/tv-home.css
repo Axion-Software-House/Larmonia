@@ -778,12 +778,69 @@
 .tv-mural-cta:hover {
   text-decoration: underline;
 }
+/* Mural sem publicações: cartão tingido no padrão novo (07/12/2026). */
 .tv-mural-empty {
-  padding: var(--space-6);
-  border: 1px dashed var(--outline-variant);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  border-left: var(--space-1) solid var(--brand-logo-blue);
   border-radius: var(--radius-lg);
-  text-align: center;
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
   color: var(--on-surface-variant);
+}
+.tv-mural-empty-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-logo-blue);
+  color: var(--on-primary);
+}
+.tv-mural-empty strong {
+  display: block;
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-mural-empty p {
+  margin: var(--space-1) 0 0;
+  font: var(--type-body-sm);
+}
+/* Três pontos nas cores da logo, como no símbolo. */
+.tv-mural-empty-dots {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.tv-mural-empty-dots i {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-blue);
+}
+.tv-mural-empty-dots i:nth-child(2) {
+  background: var(--brand-logo-coral);
+}
+.tv-mural-empty-dots i:nth-child(3) {
+  background: var(--brand-logo-yellow);
+}
+@media (max-width: 640px) {
+  .tv-mural-empty {
+    align-items: flex-start;
+    padding: var(--space-4);
+  }
+  .tv-mural-empty p {
+    text-align: justify;
+    hyphens: auto;
+  }
+  .tv-mural-empty-dots {
+    display: none;
+  }
 }
 /* Cores por categoria (só aparência; o conteúdo vem da publicação). */
 .tv-mural-card.kind-recital {
