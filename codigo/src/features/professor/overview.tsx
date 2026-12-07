@@ -91,167 +91,62 @@ export function ProfessorHome({ title }: { title: string }) {
   const rest = shown.slice(1);
   const [nextName, ...nextMeta] = (next?.note || "").split(" · ");
   const day = dayLabel(demoDate);
-  const attentionLinks = (
-    <>
-      <PortalLink screen="P-11" className="lp-link">
-        Ver todas as pendências
-        <Icon name="chevron_right" size={16} className="m-only" />
-      </PortalLink>
-      <span className="lp-sep d-only" aria-hidden>
-        ·
-      </span>
-      <PortalLink screen="P-12" className="lp-link lp-link-muted">
-        Orientações
-        <Icon name="open_in_new" size={16} className="m-only" />
-      </PortalLink>
-    </>
-  );
   return (
-    <div className="lp-home">
-      <header className="lp-home-head">
-        <div className="lp-home-hello">
-          <nav className="lp-breadcrumb d-only" aria-label="Caminho">
-            <span>Professor</span>
-            <Icon name="chevron_right" size={14} />
-            <span aria-current="page">Início</span>
-          </nav>
-          <p className="lp-eyebrow m-only">{day}</p>
-          <div className="lp-title-row">
-            <h1 id="page-title" tabIndex={-1}>
-              {title}
-            </h1>
-            {purpose && <p>{purpose}</p>}
-          </div>
-          <span className="lp-home-ornament m-only" aria-hidden>
-            <Icon name="music_note" size={24} />
-            <span />
-          </span>
-        </div>
-        <div className="lp-home-status">
-          <p className="lp-date d-only">
+    <div className="th-home">
+      {/* Boas-vindas nas cores da marca, com o resumo do dia. */}
+      <header className="th-hero">
+        <span className="th-hero-aurora" aria-hidden>
+          <i />
+          <i />
+        </span>
+        <img
+          className="th-hero-star"
+          src="/marca/marca-estrela.png"
+          alt=""
+          aria-hidden
+          width="640"
+          height="640"
+        />
+        <div className="th-hero-text">
+          <p className="th-hero-date">
             <Icon name="calendar_month" size={18} />
             <span>{day}</span>
           </p>
-          <div className="lp-summary-chips" aria-label="Resumo do dia">
-            <PortalLink screen="P-18" className="lp-summary-chip is-lessons">
-              <span className="lp-dot d-only" aria-hidden />
-              <Icon name="schedule" size={16} className="m-only" />
-              {plural(lessonsToday, "aula hoje", "aulas hoje")}
-            </PortalLink>
-            <PortalLink screen="P-11" className="lp-summary-chip is-pending">
-              <Icon name="pending_actions" size={15} />
-              {plural(pendingCount, "pendência", "pendências")}
-            </PortalLink>
-            <PortalLink screen="P-12" className="lp-summary-chip is-guidance">
-              <Icon name="tips_and_updates" size={15} className="d-only" />
-              <Icon name="lightbulb" size={16} className="m-only" />
-              {plural(guidanceCount, "nova orientação", "novas orientações")}
-            </PortalLink>
-          </div>
+          <h1 id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          {purpose && <p className="th-hero-lead">{purpose}</p>}
         </div>
+        <nav className="th-hero-stats" aria-label="Resumo do dia">
+          <PortalLink screen="P-18" className="th-stat">
+            <strong>{lessonsToday}</strong>
+            <span>{lessonsToday === 1 ? "aula hoje" : "aulas hoje"}</span>
+          </PortalLink>
+          <PortalLink screen="P-11" className="th-stat is-pending">
+            <strong>{pendingCount}</strong>
+            <span>{pendingCount === 1 ? "pendência" : "pendências"}</span>
+          </PortalLink>
+          <PortalLink screen="P-12" className="th-stat">
+            <strong>{guidanceCount}</strong>
+            <span>{guidanceCount === 1 ? "nova orientação" : "novas orientações"}</span>
+          </PortalLink>
+        </nav>
       </header>
-      <div className="lp-home-grid">
-        <div className="lp-home-main">
-          {next ? (
-            <section className="lp-hero" aria-labelledby="next-action-title">
-              <svg
-                className="lp-hero-art d-only"
-                viewBox="0 0 200 200"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M70,140 C55,140 45,150 45,165 C45,180 55,190 70,190 C85,190 95,180 95,165 L95,60 L155,40 L155,120 C140,120 130,130 130,145 C130,160 140,170 155,170 C170,170 180,160 180,145 L180,10 L80,35 L80,140 Z" />
-              </svg>
-              <span className="lp-hero-glow m-only" aria-hidden />
-              <Icon name="timer" size={72} className="lp-hero-timer m-only" />
-              <div className="lp-hero-body">
-                <div className="lp-hero-tags">
-                  <span className="lp-hero-tag">
-                    <span className="lp-dot m-only" aria-hidden />
-                    Próxima ação
-                  </span>
-                  <span className="lp-hero-type">
-                    {next.pending ? "Pendência" : "Orientação"}
-                  </span>
-                </div>
-                <div className="lp-hero-text">
-                  <h2 id="next-action-title">{next.title}</h2>
-                  {next.note && (
-                    <p className="lp-hero-person">
-                      <Icon name="person" size={18} />
-                      <strong>{nextName}</strong>
-                      {nextMeta.length > 0 && (
-                        <span> · {nextMeta.join(" · ")}</span>
-                      )}
-                    </p>
-                  )}
-                </div>
-                <div className="lp-hero-actions">
-                  <PortalLink
-                    screen={next.screen}
-                    params={{
-                      j: next.person,
-                      o: next.occurrence,
-                      s: next.support,
-                    }}
-                    className="lp-btn lp-btn-on-primary"
-                  >
-                    {next.pending ? "Resolver agora" : "Abrir orientação"}
-                    <Icon name="arrow_forward" size={18} />
-                  </PortalLink>
-                  {next.person && (
-                    <PortalLink
-                      screen="P-03"
-                      params={{ j: next.person }}
-                      className="lp-btn lp-btn-on-primary-soft"
-                    >
-                      <Icon name="auto_stories" size={18} className="d-only" />
-                      Ver jornada do aluno
-                    </PortalLink>
-                  )}
-                </div>
-              </div>
-            </section>
-          ) : (
-            <section className="lp-hero is-calm" aria-label="Próxima ação">
-              <div className="lp-hero-body">
-                <div className="lp-hero-tags">
-                  <span className="lp-hero-tag">Próxima ação</span>
-                </div>
-                <div className="lp-hero-text">
-                  <h2>Tudo em dia por aqui.</h2>
-                  <p className="lp-hero-person">
-                    Nenhum registro ou retorno aguardando você.
-                  </p>
-                </div>
-              </div>
-            </section>
-          )}
-          <section
-            className="lp-block lp-attention"
-            aria-labelledby="attention-title"
-          >
-            <div className="lp-block-head">
-              <div className="lp-block-title">
-                <span className="lp-round-icon is-orange d-only" aria-hidden>
-                  <Icon name="assignment_late" size={18} />
-                </span>
-                <Icon
-                  name="notification_important"
-                  size={22}
-                  className="lp-block-icon is-orange m-only"
-                />
-                <h2 id="attention-title">Precisa da sua atenção</h2>
-                <span
-                  className="lp-count"
-                  aria-label={plural(items.length, "item", "itens")}
-                >
+
+      <div className="th-grid">
+        <div className="th-main">
+          <Mural />
+          <section className="th-card th-attention" aria-labelledby="attention-title">
+            <div className="th-card-head">
+              <h2 id="attention-title">
+                <Icon name="assignment_late" size={20} />
+                Precisa da sua atenção
+                <span className="th-count" aria-label={plural(items.length, "item", "itens")}>
                   {items.length}
                 </span>
-              </div>
-              <div className="lp-block-links d-only">{attentionLinks}</div>
+              </h2>
             </div>
-            <div className="lp-attention-list">
+            <div className="th-attention-list">
               {rest.map((a) => {
                 const k = attentionKind(a);
                 return (
@@ -259,88 +154,92 @@ export function ProfessorHome({ title }: { title: string }) {
                     key={a.id}
                     screen={a.screen}
                     params={{ j: a.person, o: a.occurrence, s: a.support }}
-                    className={`lp-attention-item tone-${k.tone}`}
+                    className={`th-attention-item tone-${k.tone}`}
                   >
-                    <span className="lp-attention-icon" aria-hidden>
-                      <Icon
-                        name={k.icon}
-                        size={20}
-                        className={k.mobileIcon ? "d-only" : ""}
-                      />
-                      {k.mobileIcon && (
-                        <Icon
-                          name={k.mobileIcon}
-                          size={20}
-                          className="m-only"
-                        />
-                      )}
+                    <span className="th-attention-icon" aria-hidden>
+                      <Icon name={k.icon} size={18} />
                     </span>
-                    <span className="lp-attention-text">
-                      <span className="lp-attention-title">
-                        <strong>{a.title}</strong>
-                        {k.tag && (
-                          <span className={`lp-tag d-only tag-${k.tone}`}>
-                            {k.tag}
-                          </span>
-                        )}
-                      </span>
-                      <span className="lp-attention-note">{a.note}</span>
+                    <span className="th-attention-text">
+                      <strong>{a.title}</strong>
+                      <span>{a.note}</span>
                     </span>
-                    <span className="lp-attention-action d-only">
-                      {k.action || "Resolver pendência"}
-                      <Icon name="arrow_forward" size={16} />
-                    </span>
-                    <span className="lp-attention-button m-only">
-                      {k.short}
-                    </span>
+                    <Icon name="chevron_right" size={18} className="th-attention-go" />
                   </PortalLink>
                 );
               })}
               {!items.length && <Empty>Tudo em dia por aqui.</Empty>}
               {items.length > 0 && !rest.length && (
-                <Empty>
-                  O item que precisa de você está em destaque acima.
-                </Empty>
+                <Empty>O item que precisa de você está em destaque acima.</Empty>
               )}
             </div>
-            <div className="lp-block-links lp-block-foot m-only">
-              {attentionLinks}
+            <div className="th-card-foot">
+              <PortalLink screen="P-11" className="th-link">
+                Ver todas as pendências
+                <Icon name="chevron_right" size={16} />
+              </PortalLink>
+              <PortalLink screen="P-12" className="th-link th-link-muted">
+                Orientações
+              </PortalLink>
             </div>
           </section>
-          <aside className="lp-note d-only">
-            <Icon name="spa" size={28} />
-            <span>
-              <strong>Tempo pedagógico respeitado</strong>
-              <span>
-                O foco principal das pendências é salvaguardar a memória afetiva
-                e técnica de cada estudante, sem pressa.
-              </span>
-            </span>
-          </aside>
         </div>
-        <section className="lp-block lp-today" aria-labelledby="today-title">
-          <div className="lp-block-head">
-            <div className="lp-block-title">
-              <span className="lp-round-icon is-blue d-only" aria-hidden>
-                <Icon name="calendar_today" size={18} />
-              </span>
-              <Icon
-                name="calendar_month"
-                size={22}
-                className="lp-block-icon is-blue m-only"
-              />
-              <h2 id="today-title">Aulas de hoje</h2>
+        <aside className="th-side" aria-label="Seu dia">
+          {next ? (
+            <section className="th-next" aria-labelledby="next-action-title">
+              <p className="th-next-tags">
+                <span className="th-next-tag">Próxima ação</span>
+                <span className="th-next-type">{next.pending ? "Pendência" : "Orientação"}</span>
+              </p>
+              <h2 id="next-action-title">{next.title}</h2>
+              {next.note && (
+                <p className="th-next-person">
+                  <Icon name="person" size={18} />
+                  <strong>{nextName}</strong>
+                  {nextMeta.length > 0 && <span> · {nextMeta.join(" · ")}</span>}
+                </p>
+              )}
+              <div className="th-next-actions">
+                <PortalLink
+                  screen={next.screen}
+                  params={{ j: next.person, o: next.occurrence, s: next.support }}
+                  className="th-btn th-btn-primary"
+                >
+                  {next.pending ? "Resolver agora" : "Abrir orientação"}
+                  <Icon name="arrow_forward" size={18} />
+                </PortalLink>
+                {next.person && (
+                  <PortalLink screen="P-03" params={{ j: next.person }} className="th-btn th-btn-ghost">
+                    Ver jornada
+                  </PortalLink>
+                )}
+              </div>
+            </section>
+          ) : (
+            <section className="th-next is-calm" aria-label="Próxima ação">
+              <p className="th-next-tags">
+                <span className="th-next-tag">Próxima ação</span>
+              </p>
+              <h2>Tudo em dia por aqui.</h2>
+              <p className="th-next-person">Nenhum registro ou retorno aguardando você.</p>
+            </section>
+          )}
+
+          <section className="th-card th-today" aria-labelledby="today-title">
+            <div className="th-card-head">
+              <h2 id="today-title">
+                <Icon name="calendar_today" size={20} />
+                Aulas de hoje
+              </h2>
+              <PortalLink screen="P-18" className="th-link">
+                Ver agenda
+                <Icon name="chevron_right" size={16} />
+              </PortalLink>
             </div>
-            <PortalLink screen="P-18" className="lp-link">
-              Ver agenda
-              <Icon name="open_in_new" size={14} className="d-only" />
-              <Icon name="chevron_right" size={16} className="m-only" />
-            </PortalLink>
-          </div>
-          <TodayLessons rows={today} />
-        </section>
+            <TodayLessons rows={today} />
+          </section>
+
+        </aside>
       </div>
-      <Mural />
     </div>
   );
 }

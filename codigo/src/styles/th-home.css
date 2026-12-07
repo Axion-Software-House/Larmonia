@@ -1,0 +1,596 @@
+/*
+ * P-01 · Início do Professor, renovado em 06/12/2026 com as cores da logo:
+ * faixa de boas-vindas com o resumo do dia, Mural Larmonia em destaque e a
+ * coluna "Seu dia" (próxima ação, aulas de hoje e o que precisa de atenção).
+ * Movimento sutil de entrada; nada se move com prefers-reduced-motion.
+ * Somente tokens. Registro: docs/INCORPORACAO-STITCH-P01.md (§ renovação).
+ */
+.th-home {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-3);
+}
+
+/* ---------- Boas-vindas ---------- */
+.th-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  color: var(--on-primary);
+  background:
+    radial-gradient(80% 120% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 90%, transparent) 0%, transparent 70%),
+    linear-gradient(135deg, var(--primary) 0%, var(--on-primary-fixed-variant) 100%);
+  box-shadow: var(--depth-brand);
+  animation: th-rise 800ms var(--ease-cinema) both;
+}
+.th-hero-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: blur(48px);
+}
+.th-hero-aurora i {
+  position: absolute;
+  border-radius: var(--radius-full);
+  aspect-ratio: 1;
+}
+.th-hero-aurora i:nth-child(1) {
+  width: 32%;
+  right: 18%;
+  top: -40%;
+  background: var(--brand-logo-coral);
+  opacity: 0.45;
+  animation: th-drift 24s ease-in-out infinite alternate;
+}
+.th-hero-aurora i:nth-child(2) {
+  width: 22%;
+  right: -4%;
+  bottom: -50%;
+  background: var(--brand-logo-yellow);
+  opacity: 0.35;
+  animation: th-drift 30s ease-in-out infinite alternate-reverse;
+}
+.th-hero-star {
+  position: absolute;
+  right: var(--space-5);
+  top: var(--space-4);
+  width: var(--space-7);
+  height: var(--space-7);
+  opacity: 0.9;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--brand-logo-yellow) 60%, transparent));
+  animation: th-twinkle 6s ease-in-out infinite;
+}
+.th-hero-text {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 36rem;
+}
+.th-hero-date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-label-md);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand-logo-yellow);
+}
+.th-hero h1 {
+  font: var(--type-h1);
+  letter-spacing: -0.01em;
+  color: var(--on-primary);
+}
+.th-hero h1:focus {
+  outline: none;
+}
+.th-hero-lead {
+  font: var(--type-body-md);
+  color: color-mix(in srgb, var(--on-primary) 82%, transparent);
+}
+.th-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.th-stat {
+  display: grid;
+  min-width: 7.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--on-primary) 22%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--on-primary);
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.th-stat strong {
+  font: var(--type-h2);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.th-stat span {
+  font: var(--type-body-sm);
+  color: color-mix(in srgb, var(--on-primary) 85%, transparent);
+}
+.th-stat.is-pending strong {
+  color: var(--brand-logo-yellow);
+}
+.th-stat:hover {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--on-primary) 18%, transparent);
+}
+
+/* ---------- Grade ---------- */
+.th-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+.th-main,
+.th-side {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* ---------- Mural Larmonia ---------- */
+.th-mural {
+  display: grid;
+  gap: var(--space-4);
+}
+.th-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.th-section-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--brand-logo-coral);
+}
+.th-section-head h2 {
+  font: var(--type-h2);
+  color: var(--on-surface);
+}
+.th-section-head p {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.th-mural-feature {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  color: var(--on-primary);
+  background: linear-gradient(135deg, var(--brand-logo-coral) 0%, var(--brand-logo-blue) 100%);
+  box-shadow: var(--elevation-raised);
+  animation: th-rise 800ms var(--ease-cinema) 120ms both;
+}
+.th-mural-feature::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--space-6) * -1);
+  bottom: calc(var(--space-6) * -1);
+  width: 12rem;
+  aspect-ratio: 1;
+  background: var(--brand-logo-yellow);
+  opacity: 0.7;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: th-twinkle 9s ease-in-out infinite;
+}
+.th-mural-feature .th-mural-tag {
+  background: color-mix(in srgb, var(--on-primary) 20%, transparent);
+  color: var(--on-primary);
+}
+.th-mural-feature h3 {
+  position: relative;
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.th-mural-feature p {
+  position: relative;
+  max-width: 34rem;
+  font: var(--type-body-md);
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+}
+.th-mural-feature .th-mural-cta {
+  position: relative;
+  justify-self: start;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--primary);
+}
+.th-mural-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.th-mural-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  animation: th-rise 700ms var(--ease-cinema) both;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.th-mural-card:nth-child(1) { animation-delay: 200ms; }
+.th-mural-card:nth-child(2) { animation-delay: 260ms; }
+.th-mural-card:nth-child(3) { animation-delay: 320ms; }
+.th-mural-card:nth-child(n + 4) { animation-delay: 380ms; }
+.th-mural-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-raised);
+}
+.th-mural-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.th-mural-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--kind-soft, var(--surface-container));
+  color: var(--kind, var(--primary));
+}
+.th-mural-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--kind-soft, var(--surface-container));
+  color: var(--kind-ink, var(--on-surface-variant));
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.th-mural-card h3 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.th-mural-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.th-mural-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.th-mural-cta:hover {
+  text-decoration: underline;
+}
+/* Cores por categoria (só aparência; o conteúdo vem da publicação). */
+.kind-recital {
+  --kind: var(--brand-logo-coral);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --kind-ink: var(--on-error-container);
+}
+.kind-evento {
+  --kind: var(--on-tertiary-fixed-variant);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  --kind-ink: var(--on-tertiary-fixed-variant);
+}
+.kind-encontros,
+.kind-formacao {
+  --kind: var(--primary);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  --kind-ink: var(--on-primary-fixed-variant);
+}
+.kind-comunicado,
+.kind-outro {
+  --kind: var(--on-surface-variant);
+  --kind-soft: var(--surface-container);
+  --kind-ink: var(--on-surface-variant);
+}
+.th-mural-empty {
+  padding: var(--space-6);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Seu dia ---------- */
+.th-next {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-left: var(--space-1) solid var(--brand-logo-coral);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  animation: th-rise 700ms var(--ease-cinema) 160ms both;
+}
+.th-next.is-calm {
+  border-left-color: var(--success);
+}
+.th-next-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.th-next-tag,
+.th-next-type {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.th-next-tag {
+  background: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  color: var(--on-primary-fixed-variant);
+}
+.th-next-type {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.th-next h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.th-next-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.th-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.th-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--ds-radius);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.th-btn-primary {
+  background: linear-gradient(135deg, var(--brand-logo-blue) 0%, var(--primary) 100%);
+  color: var(--on-primary);
+}
+.th-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--elevation-raised);
+}
+.th-btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface-lowest);
+  color: var(--primary);
+}
+.th-btn-ghost:hover {
+  background: var(--surface-low);
+}
+.th-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  animation: th-rise 700ms var(--ease-cinema) 240ms both;
+}
+.th-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.th-card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.th-card-head h2 .ds-icon {
+  color: var(--brand-logo-blue);
+}
+.th-count {
+  min-width: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 35%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+}
+.th-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+.th-link:hover {
+  text-decoration: underline;
+}
+.th-link-muted {
+  color: var(--on-surface-variant);
+}
+.th-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.th-attention-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.th-attention-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--ds-radius);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: background var(--duration-fast);
+}
+.th-attention-item:hover {
+  background: var(--surface-low);
+}
+.th-attention-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  color: var(--brand-logo-coral);
+}
+.th-attention-item.tone-blue .th-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
+.th-attention-item.tone-yellow .th-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.th-attention-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.th-attention-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.th-attention-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.th-attention-go {
+  color: var(--outline);
+}
+
+/* ---------- Movimento ---------- */
+@keyframes th-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes th-drift {
+  to { transform: translate(-18%, 14%) scale(1.15); }
+}
+@keyframes th-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.08) rotate(10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-home *,
+  .th-home *::before,
+  .th-home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1200px) {
+  .th-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .th-hero {
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+  }
+  .th-hero h1 {
+    font: var(--type-h1-mobile);
+  }
+  .th-hero-star {
+    width: var(--space-6);
+    height: var(--space-6);
+  }
+  .th-stat {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+  }
+  /* Celular: a próxima ação vem antes do mural. */
+  .th-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .th-main,
+  .th-side {
+    display: contents;
+  }
+  .th-next { order: 1; }
+  .th-mural { order: 2; }
+  .th-today { order: 3; }
+  .th-attention { order: 4; }
+  .th-mural-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .th-mural-feature {
+    padding: var(--space-5);
+  }
+}
