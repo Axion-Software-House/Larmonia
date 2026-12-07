@@ -112,11 +112,6 @@ const coordinationNav = [
     ],
   },
 ] as const;
-const coordinationQuick = [
-  ["C-01", "Início", "home"],
-  ["C-02", "Central", "assignment"],
-  ["C-05", "Alunos", "group"],
-] as const;
 /** Item de menu que representa a tela atual (C-03 pertence à Central). */
 const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
 /** Período letivo da data de referência do portal (sem seletor funcional). */
@@ -222,12 +217,6 @@ const directionNav: readonly NavGroup[] = [
     ],
   },
   { label: "Configurações", items: [["D-05", dTitle("D-05"), Settings]] },
-];
-const directionQuick: readonly NavItem[] = [
-  ["D-01", "Visão", Landmark],
-  ["D-02", "Sensíveis", ShieldCheck],
-  ["D-03", "Acessos", KeyRound],
-  ["D-04", "Auditoria", History],
 ];
 const iconFor = (id: string): LucideIcon =>
   extraIcons[id] || screenIcons[id] || FileText;
@@ -385,19 +374,6 @@ export function PortalShell({
         : profile === "direcao"
           ? directionNav
           : extended;
-  const quick: readonly NavItem[] =
-    profile === "professor"
-      ? ([
-          ["P-01", "Início", "home"],
-          ["P-02", "Alunos", "group"],
-          ["P-18", "Agenda", "calendar_today"],
-          ["P-11", "Pendências", "assignment_late"],
-        ] as const)
-      : profile === "coordenacao"
-        ? coordinationQuick
-        : profile === "direcao"
-          ? directionQuick
-          : groups.flatMap((g) => g.items).slice(0, 4);
   // AUD-23: a exportação integral da sessão foi retirada da interface. Ela
   // entregava a qualquer perfil os registros restritos. Cópia da sessão para
   // QA só por ferramenta técnica fora do Portal (docs/CORRECAO-AUD-23-EXPORTACAO.md).
@@ -592,11 +568,29 @@ export function PortalShell({
       </aside>
       <div className="ds-workspace" inert={menu || undefined}>
         <header className="ds-topbar">
+          {/* Celular: o menu abre pelo botão ao lado da marca (sem barra fixa embaixo). */}
+          <button
+            type="button"
+            id="mobile-menu"
+            className="ds-icon-button ds-menu-toggle m-only"
+            aria-expanded={menu}
+            aria-controls="portal-navigation"
+            aria-label={menu ? "Fechar menu" : "Abrir menu"}
+            onClick={() => setMenu(!menu)}
+          >
+            <Icon name="menu" size={24} />
+          </button>
           {isCoord && (
             <span className="ds-topbar-coord m-only">
               <span className="ds-topbar-brand m-only">
                 <strong>
-                  <span className="ds-topbar-dot" aria-hidden />
+                  <img
+                    className="ds-topbar-logo"
+                    src="/marca/marca-simbolo.png"
+                    alt=""
+                    width="24"
+                    height="24"
+                  />
                   Larmonia
                 </strong>
                 <small>Coordenação Pedagógica</small>
@@ -704,36 +698,6 @@ export function PortalShell({
           {children}
         </main>
       </div>
-      <nav className="ds-bottomnav" aria-label="Navegação rápida">
-        {quick.map(([id, label, icon]) => (
-          <PortalLink
-            key={id}
-            screen={id}
-            className="ds-bottomnav-item"
-            current={isCurrent(id)}
-          >
-            {glyph(icon, isCoord ? 24 : 22)}
-            <span>{label}</span>
-          </PortalLink>
-        ))}
-        <button
-          type="button"
-          id="mobile-menu"
-          className="ds-bottomnav-item"
-          aria-expanded={menu}
-          aria-controls="portal-navigation"
-          data-current={
-            isCoord && !quick.some(([id]) => isCurrent(id)) ? "true" : undefined
-          }
-          onClick={() => setMenu(!menu)}
-        >
-          <Icon
-            name={isCoord ? "more_horiz" : "menu"}
-            size={isCoord ? 24 : 22}
-          />
-          <span>{isCoord ? "Mais" : "Menu"}</span>
-        </button>
-      </nav>
       {menu && (
         <button
           className="ds-backdrop"

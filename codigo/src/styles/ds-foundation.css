@@ -41,7 +41,8 @@
 
   --ds-sidebar: 288px;
   --ds-topbar: 4rem;
-  --ds-bottomnav: 4rem;
+  /* Sem navegação inferior fixa desde 06/12/2026 (o menu abre pelo topo). */
+  --ds-bottomnav: 0rem;
 }
 
 /* Ícone: Material Symbols Outlined (self-hosted). Largura fixa evita
