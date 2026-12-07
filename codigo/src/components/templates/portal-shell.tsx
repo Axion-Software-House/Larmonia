@@ -258,6 +258,22 @@ export function PortalShell({
   const [menu, setMenu] = useState(false);
   const [saindo, setSaindo] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
+  // Menu lateral recolhido (só ícones), escolha guardada neste navegador.
+  const [compacto, setCompacto] = useState(false);
+  useEffect(() => {
+    try {
+      setCompacto(localStorage.getItem("larmonia-menu-compacto") === "1");
+    } catch {}
+  }, []);
+  const alternarCompacto = () => {
+    setPerfilAberto(false);
+    setCompacto((c) => {
+      try {
+        localStorage.setItem("larmonia-menu-compacto", c ? "0" : "1");
+      } catch {}
+      return !c;
+    });
+  };
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -403,7 +419,7 @@ export function PortalShell({
   };
   return (
     <div
-      className={`portal-shell ds-shell ${isCoord ? "ds-shell--coord" : ""} ${menu ? "menu-open" : ""}`}
+      className={`portal-shell ds-shell ${isCoord ? "ds-shell--coord" : ""} ${menu ? "menu-open" : ""} ${compacto ? "is-compact" : ""}`}
     >
       <a className="skip-link" href="#main">
         Ir para o conteúdo
@@ -435,6 +451,16 @@ export function PortalShell({
                 </span>
               </PortalLink>
             )}
+            <button
+              type="button"
+              className="ds-collapse"
+              onClick={alternarCompacto}
+              aria-pressed={compacto}
+              aria-label={compacto ? "Expandir menu" : "Recolher menu"}
+              title={compacto ? "Expandir menu" : "Recolher menu"}
+            >
+              <Icon name={compacto ? "chevron_right" : "chevron_left"} size={20} />
+            </button>
             <Button
               variant="quiet"
               className="ds-drawer-close"
@@ -454,6 +480,7 @@ export function PortalShell({
                     screen={id}
                     className="ds-nav-item"
                     current={isCurrent(id)}
+                    title={compacto ? label : undefined}
                   >
                     {glyph(icon)}
                     <span>{label}</span>
@@ -490,6 +517,7 @@ export function PortalShell({
                 screen="F-11"
                 className="ds-support-link"
                 current={screen === "F-11"}
+                title={compacto ? "Gestão da formação" : undefined}
               >
                 <Icon name="auto_stories" size={20} />
                 <span>Gestão da formação</span>
@@ -539,6 +567,7 @@ export function PortalShell({
               type="button"
               id="profile-button"
               className="ds-person"
+              title={compacto ? personName : undefined}
               aria-haspopup="menu"
               aria-expanded={perfilAberto}
               aria-controls={perfilAberto ? "profile-menu" : undefined}
@@ -574,7 +603,7 @@ export function PortalShell({
           )}
           <span className="ds-topbar-title">
             <span className="ds-topbar-mark" aria-hidden>
-              <Icon name="school" size={20} />
+              <img src="/marca/marca-simbolo.png" alt="" width="28" height="28" />
             </span>
             <strong>Portal Larmonia</strong>
             <span className="ds-topbar-sep" aria-hidden>

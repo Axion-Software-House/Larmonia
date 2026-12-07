@@ -1,0 +1,788 @@
+/*
+ * P-01 · Início do Professor, versão visual (06/12/2026), no padrão das
+ * telas de acesso: página clara com o brilho suave das cores da logo, cartões
+ * brancos, cores da marca só como acento (ícones, pontos, barras) e entrada
+ * encadeada sutil. Sem cartões azuis e sem degradês nos cartões.
+ * Somente tokens. Registro: docs/INCORPORACAO-STITCH-P01.md.
+ */
+.tv-home {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+  position: relative;
+  isolation: isolate;
+}
+/* Brilho da marca ao fundo (como o lado do formulário no login). */
+.tv-home::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-6) * -1) 0 auto;
+  height: 26rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 70% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(35% 60% at 70% 10%, color-mix(in srgb, var(--brand-logo-coral) 9%, transparent) 0%, transparent 70%),
+    radial-gradient(40% 70% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 12%, transparent) 0%, transparent 70%);
+}
+
+/* ---------- Cabeçalho ---------- */
+.tv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+}
+.tv-head-text {
+  display: grid;
+  gap: var(--space-2);
+}
+.tv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.tv-eyebrow-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-coral);
+  box-shadow: var(--ring-focus);
+  animation: tv-pulse 2.4s ease-in-out infinite;
+}
+.tv-head h1 {
+  font: var(--type-display-mobile);
+  letter-spacing: -0.02em;
+  color: var(--on-surface);
+}
+.tv-head h1:focus {
+  outline: none;
+}
+.tv-lead {
+  font: var(--type-body-md);
+  color: var(--on-surface-variant);
+}
+.tv-lead strong {
+  color: var(--on-surface);
+}
+
+/* ---------- Botões e links ---------- */
+.tv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--ds-radius);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.tv-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.tv-btn-primary:hover {
+  transform: translateY(-1px);
+  background: var(--on-primary-fixed-variant);
+  box-shadow: var(--elevation-raised);
+}
+.tv-btn-primary .ds-icon {
+  transition: transform var(--duration-normal) var(--ease);
+}
+.tv-btn-primary:hover .ds-icon {
+  transform: translateX(3px);
+}
+.tv-btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface-lowest);
+  color: var(--primary);
+}
+.tv-btn-ghost:hover {
+  background: var(--surface-low);
+}
+.tv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tv-link:hover {
+  text-decoration: underline;
+}
+.tv-link-muted {
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Números do dia ---------- */
+.tv-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tv-kpi {
+  --tone: var(--primary);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon value"
+    "icon label"
+    "note note";
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  color: var(--on-surface);
+  text-decoration: none;
+  overflow: hidden;
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.tv-kpi:nth-child(1) { animation-delay: 80ms; }
+.tv-kpi:nth-child(2) { animation-delay: 140ms; }
+.tv-kpi:nth-child(3) { animation-delay: 200ms; }
+.tv-kpi:nth-child(4) { animation-delay: 260ms; }
+/* Fio da cor do tipo na base do bloco. */
+.tv-kpi::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--space-1);
+  background: var(--tone);
+  transform: scaleX(0.18);
+  transform-origin: left;
+  transition: transform 600ms var(--ease-cinema);
+}
+.tv-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--elevation-raised);
+}
+.tv-kpi:hover::after {
+  transform: scaleX(1);
+}
+.tv-kpi.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+}
+.tv-kpi.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 26%, var(--surface-lowest));
+}
+.tv-kpi-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+}
+.tv-kpi.tone-blue .tv-kpi-icon {
+  color: var(--primary);
+}
+.tv-kpi.tone-coral .tv-kpi-icon {
+  color: var(--on-error-container);
+}
+.tv-kpi.tone-yellow .tv-kpi-icon {
+  color: var(--on-tertiary-fixed-variant);
+}
+.tv-kpi-value {
+  grid-area: value;
+  font: var(--type-display-mobile);
+  line-height: 1;
+}
+.tv-kpi-label {
+  grid-area: label;
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.tv-kpi-note {
+  grid-area: note;
+  margin-top: var(--space-3);
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Grade ---------- */
+.tv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas:
+    "today stack"
+    "week attention";
+  align-items: start;
+  gap: var(--space-5);
+}
+.tv-today { grid-area: today; }
+.tv-stack { grid-area: stack; display: grid; gap: var(--space-5); }
+.tv-week {
+  grid-area: week;
+  align-self: stretch;
+  grid-template-rows: auto 1fr;
+}
+/* O gráfico da semana acompanha a altura da linha. */
+.tv-week .ds-columns {
+  display: flex;
+  flex-direction: column;
+}
+.tv-week .ds-columns-plot {
+  flex: 1;
+  height: auto;
+  min-height: 9.5rem;
+}
+.tv-attention { grid-area: attention; }
+.tv-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  min-width: 0;
+  animation: tv-rise 800ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tv-stack > .tv-card:nth-child(2) { animation-delay: 380ms; }
+.tv-week { animation-delay: 440ms; }
+.tv-attention { animation-delay: 500ms; }
+.tv-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.tv-card-head h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-card-sub {
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.tv-count {
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+}
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tv-chip.is-coral {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-chip.is-blue {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--on-primary-fixed-variant);
+}
+.tv-chip.is-muted {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Linha do tempo de hoje ---------- */
+.tv-timeline {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Linha vertical que liga os horários. */
+.tv-timeline::before {
+  content: "";
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: calc(4.25rem + var(--space-3) + 5px);
+  width: 2px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+}
+.tv-slot {
+  display: grid;
+  grid-template-columns: 4.25rem 12px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 380ms);
+}
+.tv-slot-time {
+  display: grid;
+  justify-items: end;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.tv-slot-time strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-slot-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  outline: 3px solid var(--surface-lowest);
+}
+.tv-slot.is-pending .tv-slot-dot {
+  background: var(--brand-logo-coral);
+}
+.tv-slot.is-cancelled .tv-slot-dot {
+  background: var(--outline-variant);
+}
+.tv-slot-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease),
+    border-color var(--duration-normal) var(--ease);
+}
+.tv-slot-card:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  box-shadow: var(--elevation-card);
+}
+.tv-slot.is-pending .tv-slot-card {
+  border-left: var(--space-1) solid var(--brand-logo-coral);
+}
+.tv-slot.is-cancelled .tv-slot-card {
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.tv-slot.is-cancelled .tv-slot-main strong,
+.tv-slot.is-cancelled .tv-slot-time strong {
+  text-decoration: line-through;
+  color: var(--on-surface-variant);
+}
+.tv-slot-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tv-slot-main strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tv-slot-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-slot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.tv-slot-go {
+  color: var(--outline);
+}
+
+/* ---------- Próxima ação ---------- */
+.tv-next {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-4);
+}
+.tv-next-icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-next.is-calm .tv-next-icon {
+  background: var(--success-container);
+  color: var(--success);
+}
+.tv-next-body {
+  display: grid;
+  gap: var(--space-1);
+}
+.tv-next-tag {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-error-container);
+}
+.tv-next.is-calm .tv-next-tag {
+  color: var(--success);
+}
+.tv-next h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-next-person {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-next-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Precisa da sua atenção ---------- */
+.tv-attention-list {
+  display: grid;
+  gap: var(--space-1);
+}
+.tv-attention-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--ds-radius);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: background var(--duration-fast);
+}
+.tv-attention-item:hover {
+  background: var(--surface-low);
+}
+.tv-attention-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-attention-item.tone-blue .tv-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
+.tv-attention-item.tone-yellow .tv-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 28%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.tv-attention-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tv-attention-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.tv-attention-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Mural Larmonia ---------- */
+.tv-mural {
+  display: grid;
+  gap: var(--space-4);
+}
+.tv-mural > .tv-card-head h2 {
+  font: var(--type-h2);
+}
+.tv-mural-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tv-mural-card {
+  --kind: var(--primary);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  --kind-ink: var(--on-primary-fixed-variant);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  overflow: hidden;
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 550ms);
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+/* Faixa fina na cor da categoria (sem degradê). */
+.tv-mural-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--kind);
+}
+.tv-mural-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--elevation-raised);
+}
+.tv-mural-card.is-featured {
+  grid-column: span 2;
+  grid-row: span 2;
+  align-content: end;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-7);
+}
+/* Símbolo da logo bem suave ao fundo do destaque. */
+.tv-mural-card.is-featured::after {
+  content: "";
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  width: 11rem;
+  aspect-ratio: 1;
+  background: url("/marca/marca-simbolo.png") center / contain no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+  animation: tv-float 10s ease-in-out infinite alternate;
+}
+.tv-mural-card.is-featured > * {
+  position: relative;
+  z-index: 1;
+}
+.tv-mural-card.is-featured h3 {
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.tv-mural-card.is-featured p {
+  -webkit-line-clamp: 4;
+  font: var(--type-body-md);
+}
+.tv-mural-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tv-mural-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: var(--kind-soft);
+  color: var(--kind-ink);
+}
+.tv-mural-card.is-featured .tv-mural-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+.tv-mural-tag {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--kind-soft);
+  color: var(--kind-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tv-mural-star {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tv-mural-card h3 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-mural-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-mural-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.tv-mural-cta:hover {
+  text-decoration: underline;
+}
+.tv-mural-empty {
+  padding: var(--space-6);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+/* Cores por categoria (só aparência; o conteúdo vem da publicação). */
+.tv-mural-card.kind-recital {
+  --kind: var(--brand-logo-coral);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --kind-ink: var(--on-error-container);
+}
+.tv-mural-card.kind-evento {
+  --kind: var(--brand-logo-yellow);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-yellow) 28%, var(--surface-lowest));
+  --kind-ink: var(--on-tertiary-fixed-variant);
+}
+.tv-mural-card.kind-comunicado,
+.tv-mural-card.kind-outro {
+  --kind: var(--outline);
+  --kind-soft: var(--surface-container);
+  --kind-ink: var(--on-surface-variant);
+}
+
+/* ---------- Movimento ---------- */
+@keyframes tv-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes tv-float {
+  to { transform: translateY(-10px) rotate(-6deg); }
+}
+@keyframes tv-pulse {
+  50% { transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-home *,
+  .tv-home *::before,
+  .tv-home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1280px) {
+  .tv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-mural-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-mural-card.is-featured {
+    grid-row: auto;
+  }
+}
+@media (max-width: 1100px) {
+  .tv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "stack"
+      "today"
+      "week"
+      "attention";
+  }
+}
+@media (max-width: 640px) {
+  .tv-kpis {
+    gap: var(--space-3);
+  }
+  .tv-kpi {
+    padding: var(--space-3) var(--space-4);
+  }
+  .tv-kpi-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .tv-kpi-note {
+    display: none;
+  }
+  .tv-mural-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-mural-card.is-featured {
+    grid-column: auto;
+    padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  }
+  .tv-slot {
+    grid-template-columns: 3.25rem 12px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .tv-timeline::before {
+    left: calc(3.25rem + var(--space-2) + 5px);
+  }
+  .tv-slot-tags {
+    display: none;
+  }
+}

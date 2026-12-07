@@ -26,7 +26,7 @@ function muralKind(category: string) {
 }
 function MuralCta({ p }: { p: Record<string, unknown> }) {
   return p.cta && p.destination ? (
-    <a className="th-mural-cta" href={str(p.destination)}>
+    <a className="tv-mural-cta" href={str(p.destination)}>
       <span>{str(p.cta)}</span>
       <Icon name="arrow_forward" size={16} />
     </a>
@@ -35,7 +35,7 @@ function MuralCta({ p }: { p: Record<string, unknown> }) {
 /**
  * P-01 · Mural Larmonia (ESC-38): o que está acontecendo na escola, publicado
  * pela Coordenação ou pela Direção. Vigência, público e ordem pelas regras de
- * `domain/mural.ts`; a primeira publicação vira o destaque.
+ * `domain/mural.ts`; a primeira publicação ganha mais espaço.
  */
 export function Mural() {
   const { state } = usePortal();
@@ -47,40 +47,38 @@ export function Mural() {
         Number(a.order || 0) - Number(b.order || 0) ||
         a.key.localeCompare(b.key),
     );
-  const [featured, ...others] = rows;
   return (
-    <section className="th-mural" aria-labelledby="mural-title">
-      <header className="th-section-head">
-        <span className="th-section-icon" aria-hidden>
-          <Icon name="campaign" size={22} />
-        </span>
+    <section className="tv-mural" aria-labelledby="mural-title">
+      <div className="tv-card-head">
         <div>
           <h2 id="mural-title">Mural Larmonia</h2>
-          <p>Recitais, eventos e comunicados da escola</p>
+          <p className="tv-card-sub">Recitais, eventos e comunicados da escola</p>
         </div>
-      </header>
-      {!featured && (
-        <p className="th-mural-empty">Nenhuma novidade no mural por enquanto.</p>
-      )}
-      {featured && (
-        <article className={`th-mural-feature kind-${muralKind(str(featured.category)).kind}`}>
-          <span className="th-mural-tag">{str(featured.category)}</span>
-          <h3>{str(featured.title)}</h3>
-          <p>{str(featured.description)}</p>
-          <MuralCta p={featured} />
-        </article>
-      )}
-      {others.length > 0 && (
-        <div className="th-mural-list">
-          {others.map((p) => {
+      </div>
+      {!rows.length ? (
+        <p className="tv-mural-empty">Nenhuma novidade no mural por enquanto.</p>
+      ) : (
+        <div className="tv-mural-grid">
+          {rows.map((p, i) => {
             const k = muralKind(str(p.category));
+            const featured = i === 0;
             return (
-              <article className={`th-mural-card kind-${k.kind}`} key={p.key}>
-                <div className="th-mural-top">
-                  <span className="th-mural-icon" aria-hidden>
-                    <Icon name={k.icon} size={20} />
+              <article
+                className={`tv-mural-card kind-${k.kind} ${featured ? "is-featured" : ""}`}
+                key={p.key}
+                style={{ ["--i" as string]: i }}
+              >
+                <div className="tv-mural-top">
+                  <span className="tv-mural-icon" aria-hidden>
+                    <Icon name={k.icon} size={featured ? 26 : 20} />
                   </span>
-                  <span className="th-mural-tag">{str(p.category)}</span>
+                  <span className="tv-mural-tag">{str(p.category)}</span>
+                  {p.priority === "Destaque" && (
+                    <span className="tv-mural-star">
+                      <Icon name="star" size={14} />
+                      Destaque
+                    </span>
+                  )}
                 </div>
                 <h3>{str(p.title)}</h3>
                 <p>{str(p.description)}</p>

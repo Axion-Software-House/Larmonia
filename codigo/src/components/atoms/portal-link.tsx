@@ -12,6 +12,7 @@ export function PortalLink({
   current = false,
   legacy = false,
   role,
+  title,
 }: {
   screen: string;
   params?: RouteParams;
@@ -21,6 +22,8 @@ export function PortalLink({
   legacy?: boolean;
   /** Papel ARIA quando o link é item de menu (ex.: menu do perfil). */
   role?: string;
+  /** Dica ao passar o mouse (ex.: menu lateral recolhido, só com ícones). */
+  title?: string;
 }) {
   const { update } = usePortal();
   const { direction } = useActingAuthor();
@@ -37,6 +40,7 @@ export function PortalLink({
         href={href}
         className={className}
         role={role}
+        title={title}
         aria-current={current ? "page" : undefined}
       >
         {children}
@@ -47,6 +51,7 @@ export function PortalLink({
       className={className}
       href={href}
       role={role}
+      title={title}
       aria-current={current ? "page" : undefined}
       onClick={(e) => {
         try {
