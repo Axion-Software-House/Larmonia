@@ -1102,13 +1102,6 @@ button.lp-rec-soft-button {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 850px) {
-  /* P-08 não usa o RecordForm: mesma regra de teclado das telas de registro. */
-  .portal-shell:has(.lp-rec-map :is(input, textarea, select):focus)
-    .ds-bottomnav {
-    transform: translateY(110%);
-  }
-}
 
 /* ---------- Refinamento: P-09 dados de apoio recolhidos ---------- */
 .lp-ctx.is-collapsible > summary {

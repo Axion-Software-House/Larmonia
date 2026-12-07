@@ -9,7 +9,7 @@
   "c01.css": {
     "cor_hex": 0,
     "cor_rgb": 12,
-    "raio_literal": 7,
+    "raio_literal": 6,
     "sombra_literal": 1,
     "fonte_literal": 1
   },
@@ -176,9 +176,9 @@
   },
   "ds-shell.css": {
     "cor_hex": 0,
-    "cor_rgb": 2,
+    "cor_rgb": 1,
     "raio_literal": 0,
-    "sombra_literal": 4,
+    "sombra_literal": 3,
     "fonte_literal": 0
   },
   "ds-toast.css": {
