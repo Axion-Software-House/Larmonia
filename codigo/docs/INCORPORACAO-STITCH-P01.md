@@ -124,3 +124,26 @@ Decisões visuais para sua confirmação:
 - **Movimento:** entrada encadeada sutil, aurora lenta e brilho da estrela; desligados com `prefers-reduced-motion`.
 - **Dados de demonstração:** `src/data/demo-mural.ts` traz 5 publicações fictícias no formato da gestão do mural, para a versão de teste abrir com conteúdo. Com servidor, o mural vem de `GET /api/professor/mural/`.
 - **Estilos:** `src/styles/th-home.css`, só com tokens. Em `tokens.css` entraram `--elevation-card` e `--elevation-raised` (apelidos de `--depth-1` e `--depth-2`). O motivo: a catraca de tokens conta como sombra literal qualquer `box-shadow` com dígito, inclusive o do nome `--depth-1`.
+
+## Versão visual da P-01 e menu lateral com destaque (06/12/2026, segunda rodada)
+
+O responsável pelo projeto não aprovou a composição anterior (faixa azul e destaque do mural em degradê) e pediu um início mais visual, com gráficos, no padrão das telas de acesso. Esta versão substitui a da seção anterior. Também foi pedido mais destaque no menu lateral, com opção de recolher para ficar só com os ícones.
+
+**P-01:**
+- Página clara com o brilho suave das cores da logo ao fundo, cartões brancos e cores da marca só como acento. Não há cartões azuis nem degradês nos cartões.
+- Cabeçalho com data, saudação e uma frase-resumo ("Hoje você tem 4 aulas e 18 pendências").
+- Quatro números do dia, todos links: aulas hoje (com o horário da primeira), pendências, orientações novas e alunos nas aulas de hoje.
+- **Sua agenda de hoje** em linha do tempo (`organisms/day-timeline.tsx`). A situação de cada aula aparece por cor e por texto: prevista, com pendência ou cancelada. Cada aula abre a jornada.
+- **Comece por aqui**: a próxima ação.
+- **Pendências por tipo** em barras horizontais ordenadas. **Aulas da semana** em colunas de segunda a sábado, com o dia atual em destaque. **Precisa da sua atenção** em lista compacta. **Mural Larmonia** em cartões brancos com faixa e ícone na cor da categoria; a primeira publicação ocupa mais espaço.
+- **Gráficos** (`organisms/charts.tsx`, `styles/ds-charts.css`):
+  - feitos pela skill de visualização: uma série e uma cor por gráfico, barras de até 24 px, valor na ponta;
+  - dica no hover (`title`) e uma tabela equivalente para leitores de tela;
+  - mostram só agenda e tarefas, sem meta nem indicador de desempenho docente (regra da P-01 no catálogo);
+  - as três cores da logo reprovam como paleta categórica no validador (amarelo com contraste 1,57:1; azul abaixo do piso de croma), por isso não aparecem juntas como séries de dados.
+- Movimento de entrada encadeado, barras que crescem e pontos da linha do tempo; tudo desligado com `prefers-reduced-motion`. Estilos em `src/styles/tv-home.css`, só com tokens. O `th-home.css` da versão anterior foi removido.
+
+**Menu lateral (todas as áreas):**
+- Fundo no padrão do palco das telas de acesso: azul profundo da marca, brilho suave e o fio de três cores. Item ativo em pílula branca com ícone coral; avatar amarelo.
+- Botão para recolher e expandir. No modo recolhido ficam só os ícones; os nomes continuam acessíveis e aparecem como dica. A escolha fica guardada no navegador (`larmonia-menu-compacto`). No celular continua a gaveta.
+- No celular, o símbolo da logo também substitui o ícone de escola na barra superior.
