@@ -3,8 +3,9 @@
  * S-02 no shell: o sino abre um cartão com os avisos não lidos, com acesso
  * direto à ação, em vez de levar a outra página. Mesma fonte e mesmas regras
  * da tela de Notificações (`./notices`): marcar como lido não resolve a
- * pendência, e a autorização é conferida de novo ao abrir o destino. A tela
- * completa (histórico) continua em "Ver todas".
+ * pendência, e a autorização é conferida de novo ao abrir o destino. Todos
+ * os avisos ficam no próprio cartão, com rolagem: primeiro os não lidos,
+ * depois os lidos (histórico), sem levar a outra página.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -12,8 +13,6 @@ import type { Profile } from "@/domain/models";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { useNotices, useNoticeReads } from "./notices";
-
-const MAX = 5;
 
 export function NotificationsBell({ profile }: { profile: Profile }) {
   const notices = useNotices(profile);
@@ -24,7 +23,7 @@ export function NotificationsBell({ profile }: { profile: Profile }) {
   const path = usePathname();
   const params = useSearchParams();
   const unread = notices.filter((n) => !reads[n.id]);
-  const shown = unread.slice(0, MAX);
+  const read = notices.filter((n) => reads[n.id]);
 
   // Fecha ao navegar, com Esc ou clicando fora.
   useEffect(() => setOpen(false), [path, params]);
@@ -93,46 +92,76 @@ export function NotificationsBell({ profile }: { profile: Profile }) {
               </button>
             )}
           </header>
-          {shown.length > 0 ? (
-            <ul className="ds-bell-list" aria-label="Avisos não lidos">
-              {shown.map((n, i) => (
-                <li key={n.id} className="ds-bell-item" style={{ ["--i" as string]: i }}>
-                  <span className={`ds-bell-icon tone-${n.tone}`} aria-hidden>
-                    <Icon name={n.icon} size={18} />
-                  </span>
-                  <span className="ds-bell-text">
-                    <span className="ds-bell-kicker">{n.kicker}</span>
-                    <strong>{n.name}</strong>
-                    {n.meta && <span className="ds-bell-meta">{n.meta}</span>}
-                    <span className="ds-bell-actions">
-                      <PortalLink screen={n.screen} params={n.params} className="ds-bell-go">
-                        {n.action}
-                        <Icon name="arrow_forward" size={14} />
-                      </PortalLink>
-                      <button
-                        type="button"
-                        className="ds-bell-read"
-                        onClick={() => markRead([n.id])}
-                      >
-                        Marcar como lido
-                      </button>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {notices.length > 0 ? (
+            <div className="ds-bell-scroll">
+              {unread.length > 0 ? (
+                <ul className="ds-bell-list" aria-label="Avisos não lidos">
+                  {unread.map((n, i) => (
+                    <li key={n.id} className="ds-bell-item" style={{ ["--i" as string]: Math.min(i, 8) }}>
+                      <span className={`ds-bell-icon tone-${n.tone}`} aria-hidden>
+                        <Icon name={n.icon} size={18} />
+                      </span>
+                      <span className="ds-bell-text">
+                        <span className="ds-bell-kicker">{n.kicker}</span>
+                        <strong>{n.name}</strong>
+                        {n.meta && <span className="ds-bell-meta">{n.meta}</span>}
+                        <span className="ds-bell-actions">
+                          <PortalLink screen={n.screen} params={n.params} className="ds-bell-go">
+                            {n.action}
+                            <Icon name="arrow_forward" size={14} />
+                          </PortalLink>
+                          <button
+                            type="button"
+                            className="ds-bell-read"
+                            onClick={() => markRead([n.id])}
+                          >
+                            Marcar como lido
+                          </button>
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="ds-bell-empty">
+                  <Icon name="notifications_off" size={24} />
+                  Tudo em dia. Nenhum aviso novo.
+                </p>
+              )}
+              {read.length > 0 && (
+                <>
+                  <h3 className="ds-bell-section">Lidas</h3>
+                  <ul className="ds-bell-list is-read" aria-label="Avisos lidos">
+                    {read.map((n) => (
+                      <li key={n.id} className="ds-bell-item">
+                        <span className={`ds-bell-icon tone-${n.tone}`} aria-hidden>
+                          <Icon name={n.icon} size={18} />
+                        </span>
+                        <span className="ds-bell-text">
+                          <span className="ds-bell-kicker">{n.kicker}</span>
+                          <strong>{n.name}</strong>
+                          <span className="ds-bell-meta">
+                            Lido em {new Date(reads[n.id]).toLocaleDateString("pt-BR")}
+                          </span>
+                          <span className="ds-bell-actions">
+                            <PortalLink screen={n.screen} params={n.params} className="ds-bell-go">
+                              {n.action}
+                              <Icon name="arrow_forward" size={14} />
+                            </PortalLink>
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           ) : (
             <p className="ds-bell-empty">
               <Icon name="notifications_off" size={24} />
-              Tudo em dia. Nenhum aviso novo.
+              Tudo em dia. Nenhum aviso por aqui.
             </p>
           )}
-          <footer className="ds-bell-foot">
-            <PortalLink screen="S-02" params={{ requester: profile }} className="ds-bell-all">
-              {unread.length > MAX ? `Ver todas (${unread.length})` : "Ver todas e o histórico"}
-              <Icon name="chevron_right" size={16} />
-            </PortalLink>
-          </footer>
         </section>
       )}
     </div>
