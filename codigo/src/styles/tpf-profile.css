@@ -173,6 +173,19 @@
 .tpf-profile .tpf-cta {
   justify-self: start;
 }
+/* Botão principal na cor do cartão (coral, amarelo ou azul), não no azul fixo. */
+.tpf-tile .tv-btn-primary {
+  background: var(--tp);
+  color: var(--tp-ink);
+}
+.tpf-tile .tv-btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tp) 82%, var(--on-surface));
+  color: var(--on-primary);
+}
+.tpf-tile.tone-yellow .tv-btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tp) 85%, var(--on-tertiary-fixed-variant));
+  color: var(--tp-ink);
+}
 /* Botão do suporte no pé do cartão, alinhado com o de preferências. */
 .tpf-support .lp-prof-ticket {
   margin-top: auto;
