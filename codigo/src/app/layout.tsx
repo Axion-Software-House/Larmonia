@@ -17,6 +17,7 @@ import "@/styles/p01.css";
 import "@/styles/ds-charts.css";
 import "@/styles/tv-home.css";
 import "@/styles/ts-students.css";
+import "@/styles/ta-agenda.css";
 import "@/styles/p03.css";
 import "@/styles/p04-p06.css";
 import "@/styles/p07-p09.css";

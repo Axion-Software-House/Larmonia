@@ -201,3 +201,26 @@ Pedido do responsável pelo projeto, após conferir a P-02:
 
 - **Formato e Nivelamento** voltaram a ser menus suspensos, agora no visual do novo padrão (`components/molecules/dropdown.tsx`): botão com rótulo e valor, cor da marca quando há filtro, lista com contagem e ✓, teclado (setas, Enter, Esc, Home e End) e papéis ARIA de listbox. O componente de grupos de botões (`choice-chips`) da rodada anterior foi removido.
 - **Ações dos cartões padronizadas:** "Abrir jornada" (também em duplas e turmas, com o mesmo destino de antes) e "Informar inconsistência" ficam lado a lado, como dois botões iguais que ocupam a largura toda, também no celular.
+
+## P-18 · Agenda no novo padrão (06/12/2026)
+
+Com a P-02 aprovada pela Direção, o responsável pelo projeto pediu a Agenda no mesmo padrão. A composição Stitch anterior ("p09_agenda") fica no histórico do git. Dados, regras e destinos não mudaram:
+- dia escolhido em `state.professor.date` (domingo pula para segunda) e navegação por semana e por data;
+- filtro de formato (Todas, Individual, Turmas e duplas);
+- ação principal da aula: substituição na P-10, "Registrar aula" quando o registro está pendente, "Planejar" ou "Consultar planejamento" na P-19 da aula futura, e "Ver registro realizado";
+- participantes, "Precisa da sua atenção", contexto da substituição e volta à mesma posição da lista;
+- cancelamento continua sem gerar registro pendente.
+
+- Cartão de cabeçalho com a data do servidor, o resumo da semana, o botão "Dia da agenda" e o filtro de formato num menu suspenso (`Dropdown`), com contagem do dia.
+- **Semana como gráfico:** cada dia mostra o número de aulas e uma barra proporcional ao dia mais cheio. O dia escolhido fica em azul da marca com a barra amarela, e o dia da agenda leva uma etiqueta.
+- Números do dia em blocos coloridos: aulas, pendências (link para a P-11), substituições e canceladas.
+- **Cronograma do dia:** linha do tempo com a situação padronizada da P-02 (próxima, agendada, realizada, cancelada), com a mesma regra da "próxima aula", sem relógio do navegador. Uma aula com registro concluído conta como realizada.
+- Ações da aula lado a lado e do mesmo tamanho: "Abrir jornada" ou "Jornada do grupo", mais a ação principal.
+- **Situação do dia** em barra segmentada (`SegmentedBar`) e resumo de pendências e cancelamentos. A substituição aparece num cartão amarelo.
+- **Celular:**
+  - cabeçalho compacto;
+  - semana em seis colunas curtas;
+  - horário e ponto numa linha acima de cada aula, com o cartão na largura toda;
+  - etiquetas quebram a linha;
+  - sem rolagem lateral.
+- Estilos em `src/styles/ta-agenda.css`, só com tokens. O bloco `.lp-ag-*` de `p16-p19.css` foi removido.
