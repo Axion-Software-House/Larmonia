@@ -366,13 +366,6 @@
   padding: 0.25rem 1.5rem 1.5rem;
 }
 
-/* Faixa de demonstração: ferramenta do protótipo, no rodapé da área de trabalho. */
-.ds-preview-note {
-  margin: 0 1.5rem 1.5rem !important;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--outline-variant);
-  border-bottom: 0 !important;
-}
 
 /* ---------- Navegação inferior (celular) ---------- */
 .ds-bottomnav,
@@ -456,14 +449,6 @@
   .ds-workspace > .main-content.ds-main {
     padding: 0 1rem
       calc(var(--ds-bottomnav) + 2rem + env(safe-area-inset-bottom));
-  }
-  .ds-preview-note {
-    margin: 0 1rem
-      calc(var(--ds-bottomnav) + 1rem + env(safe-area-inset-bottom)) !important;
-  }
-  .ds-workspace > .main-content + .ds-preview-note,
-  .ds-workspace > .ds-preview-note {
-    order: 3;
   }
   .ds-bottomnav {
     position: fixed;

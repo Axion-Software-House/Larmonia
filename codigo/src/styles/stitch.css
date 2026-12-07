@@ -199,15 +199,6 @@ select:focus-visible {
   font-weight: 800;
 }
 
-/* Faixa "Versão de teste" */
-.preview-note {
-  margin: 0 clamp(1.25rem, 3vw, 2.5rem);
-  border-bottom: 1px dashed var(--outline-variant);
-}
-.preview-note summary {
-  color: var(--on-surface-variant);
-}
-
 /* Área de conteúdo */
 .main-content {
   max-width: 1280px;
@@ -866,9 +857,6 @@ form [role="status"]:not(:empty) {
   }
   .main-content {
     padding: 1rem 1rem 7rem;
-  }
-  .preview-note {
-    margin: 0 1rem;
   }
 }
 @media (max-width: 620px) {
