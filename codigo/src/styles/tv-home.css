@@ -864,6 +864,27 @@
   }
 }
 @media (max-width: 640px) {
+  /* Botões ocupam toda a largura do cartão. */
+  .tv-welcome-actions,
+  .tv-next-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-welcome-actions .tv-btn,
+  .tv-next-actions .tv-btn {
+    width: 100%;
+  }
+  /* Textos descritivos justificados, com hifenização (pt-BR). */
+  .tv-lead,
+  .tv-mural-card p,
+  .tv-next-person {
+    text-align: justify;
+    hyphens: auto;
+  }
+  /* Cabeçalho dos cartões: título em cima, link embaixo quando não cabe. */
+  .tv-card-head {
+    flex-wrap: wrap;
+  }
   .tv-welcome {
     padding: var(--space-5);
   }
@@ -878,7 +899,13 @@
     margin: 0;
     opacity: 0.9;
   }
+  /* Espaço do símbolo só ao lado da data e do nome; o resto usa a largura toda. */
   .tv-welcome-text {
+    width: 100%;
+    max-width: none;
+  }
+  .tv-welcome .tv-eyebrow,
+  .tv-welcome h1 {
     padding-right: var(--space-7);
   }
   .tv-kpis {
