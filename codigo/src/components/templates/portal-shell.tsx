@@ -53,6 +53,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Button } from "@/components/atoms/button";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { sair } from "@/infrastructure/acesso-cliente";
 import { hrefFor } from "@/domain/navigation";
 import { areaEntries, screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
@@ -256,6 +257,7 @@ export function PortalShell({
   const { state } = usePortal();
   const acting = useActingAuthor();
   const [menu, setMenu] = useState(false);
+  const [saindo, setSaindo] = useState(false);
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -306,6 +308,19 @@ export function PortalShell({
     router.push(
       hrefFor(areaEntries.find((a) => a.profile === profile)!.screen),
     );
+  };
+  // Sair: encerra a sessão no servidor e volta ao acesso (S-01, /login/).
+  // Mesmo sem resposta do servidor, a pessoa volta ao acesso; a sessão
+  // expira sozinha e nenhuma tela confia no navegador para autorizar.
+  const sairDoPortal = async () => {
+    setSaindo(true);
+    try {
+      await sair();
+    } catch {}
+    try {
+      sessionStorage.removeItem("larmonia-next-trail");
+    } catch {}
+    router.replace(hrefFor("S-01"));
   };
   const area = areaEntries.find((a) => a.profile === profile)!;
   const isCoord = profile === "coordenacao";
@@ -376,19 +391,19 @@ export function PortalShell({
           <div className="ds-brand">
             {isCoord ? (
               <PortalLink screen={area.screen} className="ds-brand-link">
-                <span className="ds-brand-text">
-                  <strong>
-                    <Icon name="music_note" size={28} />
-                    Larmonia
-                  </strong>
-                  <small>música para a vida</small>
+                <span className="ds-brand-mark" aria-hidden>
+                  <img src="/marca/marca-simbolo.png" alt="" width="40" height="40" />
                 </span>
-                <span className="ds-brand-pill">Coordenação</span>
+                <span className="ds-brand-text">
+                  <strong>Larmonia</strong>
+                  <small>música para a vida</small>
+                  <span className="ds-brand-pill">Coordenação</span>
+                </span>
               </PortalLink>
             ) : (
               <PortalLink screen={area.screen} className="ds-brand-link">
                 <span className="ds-brand-mark" aria-hidden>
-                  L
+                  <img src="/marca/marca-simbolo.png" alt="" width="40" height="40" />
                 </span>
                 <span className="ds-brand-text">
                   <strong>Portal Larmonia</strong>
@@ -476,14 +491,25 @@ export function PortalShell({
             />
             <span>Suporte técnico</span>
           </PortalLink>
-          {!isCoord && (
-            <span className="ds-signature">
-              <span className="ds-signature-mark" aria-hidden>
-                <Icon name="auto_stories" size={14} />
-              </span>
-              <span>Larmonia · Música para a vida</span>
+          <div className="ds-person">
+            <span className="ds-avatar" aria-hidden>
+              {initialsLabel}
             </span>
-          )}
+            <span className="ds-person-text">
+              <strong title={personName}>{personName}</strong>
+              <small>{personRole}</small>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="ds-signout"
+            onClick={() => void sairDoPortal()}
+            disabled={saindo}
+            aria-busy={saindo || undefined}
+          >
+            <Icon name="logout" size={20} />
+            <span>{saindo ? "Saindo…" : "Sair"}</span>
+          </button>
         </div>
       </aside>
       <div className="ds-workspace" inert={menu || undefined}>
@@ -531,18 +557,6 @@ export function PortalShell({
               <Icon name="notifications" size={24} />
               <span className="visually-hidden">Notificações</span>
             </PortalLink>
-            <span className="ds-person">
-              <span className="ds-avatar" aria-hidden>
-                {initialsLabel}
-              </span>
-              <span className="ds-person-text">
-                <strong>{personName}</strong>
-                <small>{personRole}</small>
-              </span>
-              <span className="ds-person-icon" aria-hidden>
-                <Icon name="person" size={18} />
-              </span>
-            </span>
           </span>
         </header>
         <main
