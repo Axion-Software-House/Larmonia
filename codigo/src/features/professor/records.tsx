@@ -1,4 +1,5 @@
 "use client";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { ReportDelivery } from "@/features/coordenacao/closure";
 import { Collection } from "@/components/organisms/collection";
@@ -24,7 +25,6 @@ import {
   type FormField,
   type Values,
 } from "@/components/organisms/record-form";
-import { RecordTitle } from "@/components/molecules/record-layout";
 import { LessonRecordView, MomentRecordView } from "./record-views";
 import { ReportView } from "./report-view";
 import { SubstitutionView } from "./substitution-view";
@@ -78,8 +78,13 @@ export function LessonRecord({
   // P-04 desenha o próprio cabeçalho (padrão Stitch); P-10 mantém o anterior.
   const frame = (content: ReactNode) => (
     <div className="lp-rec ds-scope">
-      <RecordTitle
+      <ScreenHero
         title={substitution ? "Aula de substituição" : "Registrar aula"}
+        lead={
+          substitution
+            ? "Registro da aula dada no lugar do professor titular, aberto pela Agenda."
+            : "Registro da aula, aberto pela Agenda a partir da aula escolhida."
+        }
       />
       {content}
     </div>
@@ -88,21 +93,27 @@ export function LessonRecord({
     return frame(
       <Empty>
         Selecione uma aula na Agenda.{" "}
-        <PortalLink screen="P-18">Abrir agenda</PortalLink>
+        <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+          Abrir agenda
+        </PortalLink>
       </Empty>,
     );
   if (o.state === "Cancelada")
     return frame(
       <Empty>
         Aula cancelada. Não há registro a preencher.{" "}
-        <PortalLink screen="P-18">Voltar à agenda</PortalLink>
+        <PortalLink screen="P-18" className="tv-btn tv-btn-ghost">
+          Voltar à agenda
+        </PortalLink>
       </Empty>,
     );
   if (substitution && !o.substitute)
     return frame(
       <Empty>
         Abra a aula de substituição autorizada pela Agenda.{" "}
-        <PortalLink screen="P-18">Abrir agenda</PortalLink>
+        <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+          Abrir agenda
+        </PortalLink>
       </Empty>,
     );
   const old = state.lessons.find((l) => l.occurrence === o.id);
@@ -352,7 +363,7 @@ export function MomentRecord({ personId }: { personId: string }) {
   if (!p)
     return (
       <div className="lp-rec ds-scope">
-        <RecordTitle title="Momento Atual da Jornada" />
+        <ScreenHero title="Momento Atual da Jornada" />
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );
@@ -497,7 +508,7 @@ export function ReportRecord({
       <Empty>Jornada não encontrada.</Empty>
     ) : (
       <div className="lp-rec ds-scope">
-        <RecordTitle title="Relatório Semestral" />
+        <ScreenHero title="Relatório Semestral" />
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );

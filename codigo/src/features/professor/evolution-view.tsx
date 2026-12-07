@@ -9,6 +9,7 @@
  * Interação, Som, Acolhimento). Nenhuma dimensão é obrigatória. Edição só da
  * própria observação, com versão anterior preservada.
  */
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { useEffect, useState } from "react";
 import pedagogy from "@/data/pedagogy.json";
 import { personById } from "@/data/catalog";
@@ -27,7 +28,6 @@ import { saveMisaObservation } from "@/domain/shared-rules";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
 import {
-  RecordTitle,
   SoftChip,
 } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
@@ -148,14 +148,21 @@ export function EvolutionView({
   if (!stage)
     return (
       <div className="lp-rec ds-scope">
-        <RecordTitle
+        <ScreenHero
           title="Evolução da criança"
           lead="Esta Jornada não é de Iniciação Musical. A leitura do instrumento é feita no Mapa de Nivelamento."
-        />
-        <PortalLink screen="P-08" params={{ j: p.id }} className="lp-link">
-          Consultar mapa do instrumento
-          <Icon name="chevron_right" size={16} />
-        </PortalLink>
+        >
+          <div className="tv-welcome-actions">
+            <PortalLink
+              screen="P-08"
+              params={{ j: p.id }}
+              className="tv-btn tv-btn-primary"
+            >
+              Consultar mapa do instrumento
+              <Icon name="chevron_right" size={16} />
+            </PortalLink>
+          </div>
+        </ScreenHero>
       </div>
     );
   const info = im[stage];

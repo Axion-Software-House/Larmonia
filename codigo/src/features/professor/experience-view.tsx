@@ -6,6 +6,7 @@
  * (Recital da programação institucional e ofertas criadas pela Coordenação).
  * Regras de indicação e de apresentação: experiences.tsx (inalteradas).
  */
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { RecordHero } from "./record-hero";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { useEffect, useState } from "react";
@@ -29,7 +30,6 @@ import {
 } from "@/components/organisms/record-form";
 import {
   ContextPanel,
-  RecordTitle,
   SoftChip,
 } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
@@ -213,7 +213,7 @@ export function TeacherExperiences({ personId }: { personId: string }) {
   if (!p)
     return (
       <div className="lp-rec ds-scope">
-        <RecordTitle title="Experiências Musicais" />
+        <ScreenHero title="Experiências Musicais" />
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );
