@@ -1,0 +1,142 @@
+/*
+ * Gráficos do Design System (src/components/organisms/charts.tsx).
+ * Uma série e uma cor por gráfico; barras de até 24 px, ponta arredondada de
+ * 4 px e base reta; grade e eixo em linha fina recessiva; texto sempre nas
+ * cores de texto (nunca na cor da série). Somente tokens.
+ */
+.ds-columns,
+.ds-ranked {
+  --series: var(--primary);
+  --series-soft: color-mix(in srgb, var(--brand-logo-blue) 28%, var(--surface-lowest));
+  margin: 0;
+}
+.ds-columns.tone-coral,
+.ds-ranked.tone-coral {
+  --series: var(--brand-logo-coral);
+  --series-soft: color-mix(in srgb, var(--brand-logo-coral) 26%, var(--surface-lowest));
+}
+
+/* ---------- Colunas ---------- */
+.ds-columns-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: var(--space-2);
+  height: 9.5rem;
+  padding-top: var(--space-5);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.ds-column {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+.ds-column-bar {
+  width: min(100%, 1.5rem);
+  height: max(var(--h, 0%), var(--space-1));
+  border-radius: var(--space-1) var(--space-1) 0 0;
+  background: var(--series-soft);
+  transform-origin: bottom;
+  animation: ds-grow-y 900ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 200ms);
+  transition: filter var(--duration-fast);
+}
+.ds-column.is-emphasis .ds-column-bar {
+  background: var(--series);
+}
+.ds-column:hover .ds-column-bar {
+  filter: brightness(1.08) saturate(1.1);
+}
+.ds-column-value {
+  margin-bottom: var(--space-1);
+  font: var(--type-label-md);
+  font-weight: 700;
+  color: var(--on-surface-variant);
+  animation: ds-fade 600ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 700ms);
+}
+.ds-column.is-emphasis .ds-column-value {
+  color: var(--on-surface);
+  font-weight: 800;
+}
+.ds-columns-axis {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+.ds-columns-axis span {
+  flex: 1 1 0;
+  text-align: center;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ds-columns-axis span.is-emphasis {
+  color: var(--on-surface);
+  font-weight: 800;
+}
+
+/* ---------- Barras ordenadas ---------- */
+.ds-ranked-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.ds-ranked-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.ds-ranked-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.ds-ranked-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ds-ranked-bar {
+  flex: 0 0 auto;
+  width: calc(max(var(--w, 0%), var(--space-1)) * 0.82);
+  height: 0.875rem;
+  border-top-right-radius: var(--space-1);
+  border-bottom-right-radius: var(--space-1);
+  background: var(--series);
+  transform-origin: left;
+  animation: ds-grow-x 900ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+}
+.ds-ranked-value {
+  font: var(--type-label-md);
+  font-weight: 800;
+  color: var(--on-surface);
+  animation: ds-fade 600ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 800ms);
+}
+
+@keyframes ds-grow-y {
+  from { transform: scaleY(0); }
+}
+@keyframes ds-grow-x {
+  from { transform: scaleX(0); }
+}
+@keyframes ds-fade {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-column-bar,
+  .ds-column-value,
+  .ds-ranked-bar,
+  .ds-ranked-value {
+    animation: none;
+  }
+}
