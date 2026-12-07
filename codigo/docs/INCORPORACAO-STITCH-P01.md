@@ -358,3 +358,13 @@ As cinco publicações do mural na versão de teste são fictícias (`src/data/d
 - **Estado vazio no padrão novo:** em vez da caixa tracejada, um cartão tingido de azul com o ícone do mural em bloco sólido, "Nenhuma novidade no mural por enquanto", a frase "Quando a Coordenação ou a Direção publicarem recitais, eventos ou comunicados, eles aparecem aqui." e os três pontos nas cores da logo (no celular, sem os pontos e com o texto justificado).
 - Estilos em `tv-home.css` (`.tv-mural-empty*`), só com tokens.
 
+## P-04 · Registrar aula em etapas (07/12/2026)
+
+Os cartões do registro ainda estavam no formato antigo. Novo layout, só de apresentação: campos, regras, validação, rascunho e conferência continuam os mesmos do `RecordForm`.
+
+- **Barra de etapas** (`record-steps.tsx`): fixa no topo durante a rolagem, com as quatro etapas nas cores da logo (azul, coral, amarelo, verde). Cada etapa mostra "Falta preencher", "Preenchida" (número vira ✓ no tom da etapa) ou "Opcional", e o contador "N de M obrigatórias preenchidas". Tocar numa etapa leva até ela. A barra só lê o formulário; não grava nem bloqueia nada.
+- **Cartões de etapa:** fundo branco com borda no tom, cabeçalho em faixa colorida com número em medalhão e etiqueta em pílula branca. Campos com borda no tom e foco na cor da etapa. "Esta aula já foi realizada?" e "Foco da aula" lado a lado no computador; quando só há um campo curto, ele ocupa a linha.
+- **Participação:** um cartão por aluno (dois por linha no computador), com ponto colorido no nome; "Presente" fica verde, "Ausente" coral e "Não informada" neutra.
+- **Contexto:** Continuidade anterior e Apoio pedagógico com cabeçalho em faixa colorida; no computador a coluna acompanha a rolagem. No celular (até 850 px) os dois painéis vão para depois da última etapa e dos botões, fechados, e só abrem quando o professor toca (pedido do responsável).
+- Estilos em `trn-lesson.css` (escopo `.trn-lesson`, carregado depois de `tr-record.css`), só com tokens.
+
