@@ -135,6 +135,7 @@ function PasswordField({
   autoComplete,
   describedBy,
   aside,
+  placeholder,
 }: {
   id: string;
   label: string;
@@ -143,6 +144,8 @@ function PasswordField({
   autoComplete: string;
   describedBy?: string;
   aside?: ReactNode;
+  /** Instrução curta no padrão dos campos de acesso ("Digite…", "Crie…"). */
+  placeholder: string;
 }) {
   const [show, setShow] = useState(false);
   return (
@@ -156,6 +159,7 @@ function PasswordField({
         <input
           id={id}
           type={show ? "text" : "password"}
+          placeholder={placeholder}
           value={value}
           autoComplete={autoComplete}
           required
@@ -181,11 +185,13 @@ function EmailField({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
+  placeholder: string;
 }) {
   return (
     <div className="field access-field">
@@ -197,7 +203,7 @@ function EmailField({
           type="email"
           inputMode="email"
           autoComplete="username"
-          placeholder="nome@exemplo.com"
+          placeholder={placeholder}
           value={value}
           required
           onChange={(e) => onChange(e.target.value)}
@@ -221,6 +227,7 @@ function CodeField({
   onChange: (v: string) => void;
   reserva?: boolean;
 }) {
+  const placeholder = reserva ? "Digite um código de reserva" : "Digite os 6 números";
   return (
     <div className="field access-field">
       <label htmlFor={id}>{label}</label>
@@ -233,6 +240,7 @@ function CodeField({
           autoComplete="one-time-code"
           pattern={reserva ? undefined : "[0-9]*"}
           maxLength={reserva ? 32 : 6}
+          placeholder={placeholder}
           value={value}
           required
           onChange={(e) => onChange(e.target.value)}
@@ -503,10 +511,17 @@ function Login() {
         Entre com o e-mail institucional para acompanhar as jornadas.
       </p>
       <form className="access-form" onSubmit={submitSenha} noValidate>
-        <EmailField id="login-email" label="E-mail institucional" value={email} onChange={setEmail} />
+        <EmailField
+          id="login-email"
+          label="E-mail institucional"
+          value={email}
+          onChange={setEmail}
+          placeholder="Digite seu e-mail institucional"
+        />
         <PasswordField
           id="login-password"
           label="Senha"
+          placeholder="Digite sua senha"
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
@@ -596,6 +611,7 @@ function FirstAccess() {
             <PasswordField
               id="new-password"
               label="Nova senha"
+              placeholder="Crie uma nova senha"
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
@@ -605,6 +621,7 @@ function FirstAccess() {
             <PasswordField
               id="confirm-password"
               label="Confirme a nova senha"
+              placeholder="Repita a nova senha"
               value={confirm}
               onChange={setConfirm}
               autoComplete="new-password"
@@ -708,21 +725,13 @@ export function RecoveryScreen() {
             recebe as instruções para criar uma nova senha.
           </p>
           <form className="access-form" onSubmit={send} noValidate>
-            <div className="field access-field">
-              <label htmlFor="recovery-email">E-mail da conta</label>
-              <span className="access-input">
-                <Mail size={20} aria-hidden />
-                <input
-                  id="recovery-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </span>
-            </div>
+            <EmailField
+              id="recovery-email"
+              label="E-mail da conta"
+              value={email}
+              onChange={setEmail}
+              placeholder="Digite o e-mail da sua conta"
+            />
             <ErrorText text={error} />
             <Button
               type="submit"
@@ -763,6 +772,7 @@ export function RecoveryScreen() {
             <PasswordField
               id="reset-password"
               label="Nova senha"
+              placeholder="Crie uma nova senha"
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
@@ -772,6 +782,7 @@ export function RecoveryScreen() {
             <PasswordField
               id="reset-confirm"
               label="Confirme a nova senha"
+              placeholder="Repita a nova senha"
               value={confirm}
               onChange={setConfirm}
               autoComplete="new-password"
