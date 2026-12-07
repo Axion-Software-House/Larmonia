@@ -9,7 +9,12 @@ import { registeredMoment } from "@/domain/people";
 import { author, uid } from "@/domain/records";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { momentLabels, personById, supportKinds } from "@/data/catalog";
+import {
+  demoDate,
+  momentLabels,
+  personById,
+  supportKinds,
+} from "@/data/catalog";
 import {
   closed,
   publicLog,
@@ -44,10 +49,11 @@ import { REPLY_CHOICE, ReplyTarget } from "@/components/molecules/reply-target";
 import { shownAuthor } from "@/domain/direction-signature";
 import {
   ContextPanel,
-  RecordIdentity,
-  RecordTitle,
-  RecordTop,
+  useRecordBack,
 } from "@/components/molecules/record-layout";
+import { Avatar } from "@/components/molecules/ds";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { dayLabel as dayLabelOf } from "@/domain/selectors";
 
 const nextStep = (r: Support) =>
   actor(r) === "Encerrados"
@@ -63,43 +69,136 @@ const when = (at: string) =>
     timeStyle: "short",
   });
 
-/** Moldura comum às três visões da P-06. */
+/** Cor da situação do pedido: com você (coral), com a Coordenação (azul), encerrado (cinza). */
+const toneOf = (r: Support) =>
+  closed(r)
+    ? "is-closed"
+    : actor(r) === "Aguardando professor"
+      ? "st-voce"
+      : "st-coordenacao";
+
+/** Números dos pedidos da jornada (informativos; sem prazo nem desempenho). */
+function SupportNumbers({ person }: { person: Person }) {
+  const { state } = usePortal();
+  const related = state.supports.filter(
+    (s) => s.person === person.id || s.members.includes(person.id),
+  );
+  const open = related.filter((r) => !closed(r));
+  const withYou = open.filter((r) => actor(r) === "Aguardando professor");
+  const withCoord = open.length - withYou.length;
+  const past = related.length - open.length;
+  return (
+    <section className="tv-kpis" aria-label="Resumo dos pedidos de apoio">
+      <div className="tv-kpi">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="forum" size={22} />
+        </span>
+        <span className="tv-kpi-value">{open.length}</span>
+        <span className="tv-kpi-label">Em acompanhamento</span>
+        <span className="tv-kpi-note">Pedidos abertos nesta jornada</span>
+      </div>
+      <div className="tv-kpi tone-coral">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="reply" size={22} />
+        </span>
+        <span className="tv-kpi-value">{withYou.length}</span>
+        <span className="tv-kpi-label">Com você</span>
+        <span className="tv-kpi-note">Aguardam o seu retorno</span>
+      </div>
+      <div className="tv-kpi tone-yellow">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="support_agent" size={22} />
+        </span>
+        <span className="tv-kpi-value">{withCoord}</span>
+        <span className="tv-kpi-label">Com a Coordenação</span>
+        <span className="tv-kpi-note">Em análise ou orientação</span>
+      </div>
+      <div className="tv-kpi tone-soft">
+        <span className="tv-kpi-icon" aria-hidden>
+          <Icon name="task_alt" size={22} />
+        </span>
+        <span className="tv-kpi-value">{past}</span>
+        <span className="tv-kpi-label">{past === 1 ? "Encerrado" : "Encerrados"}</span>
+        <span className="tv-kpi-note">Diálogo preservado</span>
+      </div>
+    </section>
+  );
+}
+
+/** Voltar pela trilha real (mesma regra do RecordTop). */
+function SupportBack({ person }: { person: Person }) {
+  const backTo = useRecordBack({ j: person.id });
+  return (
+    <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={backTo.go}>
+      <Icon name="arrow_back" size={18} />
+      <span className="d-only">{backTo.desktop}</span>
+      <span className="m-only">{backTo.mobile}</span>
+    </button>
+  );
+}
+
+/** Moldura comum às três visões da P-06 (cabeçalho do novo padrão). */
 function SupportFrame({
   person,
   title = "Pedido de Apoio Pedagógico",
-  crumb = "Pedido de apoio",
   lead = "Canal de diálogo com a coordenação para orientar a condução pedagógica da jornada.",
+  numbers = true,
   children,
 }: {
   person?: Person;
   title?: string;
-  crumb?: string;
   lead?: ReactNode;
+  /** Números dos pedidos (lista e acompanhamento; não no pedido novo). */
+  numbers?: boolean;
   children: ReactNode;
 }) {
+  const hoje = useHojeServidor();
   return (
-    <div className="lp-rec lp-rec-support-page ds-scope">
-      {person && (
-        <RecordTop
-          crumbs={["Professor", "Meus alunos", person.name, crumb]}
-          journey={{ j: person.id }}
-        />
-      )}
-      <RecordTitle title={title} icon="support" lead={lead} />
-      {person && (
-        <RecordIdentity
-          person={person}
-          note={author}
-          side={
-            <span className="lp-rec-journey-tag">
-              <span className="ds-label">Jornada</span>
-              <strong>
-                {person.instrument} · {person.nucleus}
-              </strong>
-            </span>
-          }
-        />
-      )}
+    <div className="lp-rec lp-rec-support-page tr-record tsp-support ds-scope">
+      <header className="tv-welcome tsp-head">
+        <div className="tv-welcome-text">
+          {person && (
+            <div className="tj-head-tools">
+              <SupportBack person={person} />
+            </div>
+          )}
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabelOf(demoDate))}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="tv-lead">{lead}</p>
+          {person && (
+            <div className="tj-name tr-student">
+              <Avatar name={person.name} tone="strong" size="md" />
+              <div className="tj-name-text">
+                <strong className="tr-student-name">{person.name}</strong>
+                <span className="tj-tag">
+                  <Icon name="music_note" size={16} />
+                  Jornada · {person.instrument} · {person.nucleus}
+                </span>
+              </div>
+            </div>
+          )}
+          {person && (
+            <p className="tj-meta">
+              <span>
+                <Icon name="person" size={16} />
+                {author}
+              </span>
+            </p>
+          )}
+        </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
+      </header>
+      {person && numbers && <SupportNumbers person={person} />}
       {children}
     </div>
   );
@@ -116,6 +215,7 @@ function JourneyContext({ person }: { person: Person }) {
     <ContextPanel
       icon="psychology"
       title="Momento Atual"
+      className="tr-tone-yellow"
       meta="Consulta da jornada"
     >
       {moment?.values[1] ? (
@@ -179,7 +279,7 @@ export function TeacherSupport({
       <SupportFrame
         person={p}
         title="Novo pedido de apoio"
-        crumb="Novo pedido"
+        numbers={false}
         lead="Descreva o que precisa de apoio. A coordenação analisa o pedido e responde no acompanhamento desta jornada."
       >
         <NewRequest key={p.id} personId={p.id} />
@@ -208,6 +308,7 @@ export function TeacherSupport({
             <ContextPanel
               icon="history"
               title="Outros pedidos"
+              className="tr-tone-soft"
               meta={
                 related.length > 1
                   ? related.length - 1 + " nesta jornada"
@@ -247,7 +348,7 @@ export function TeacherSupport({
           </aside>
           <div className="lp-rec-main">
             <section
-              className={`lp-rec-card lp-sup-card ${closed(request) ? "is-closed" : ""}`}
+              className={`lp-rec-card lp-sup-card ${toneOf(request)}`}
               aria-labelledby="support-kind"
             >
               <div className="lp-sup-band">
@@ -314,6 +415,7 @@ export function TeacherSupport({
           <ContextPanel
             icon="history"
             title="Histórico de apoios"
+            className="tr-tone-soft"
             meta={
               past.length === 1
                 ? "1 pedido encerrado"
@@ -359,7 +461,7 @@ export function TeacherSupport({
             const last = publicLog(r).at(-1);
             return (
               <section
-                className="lp-rec-card lp-sup-card"
+                className={`lp-rec-card lp-sup-card ${toneOf(r)}`}
                 key={r.id}
                 aria-labelledby={"kind-" + r.id}
               >
