@@ -381,3 +381,7 @@ A Direção achou a tela de registro pesada demais. A P-04 foi refeita como pass
 - **Contexto recolhido:** Continuidade anterior, Planejamento prévio, Apoio pedagógico e Versões ficam numa faixa "Para consultar, se precisar", fechados e com o resumo visível. No celular (até 850 px) a faixa vai para depois do formulário.
 - Estilos em `trn-lesson.css` (`.trw-*`), só com tokens.
 
+## Geral · Perfis sempre em círculo (07/12/2026)
+
+Pedido do responsável: "tudo que for perfil seja uma bola e não um quadrado". Uma regra única em `ds-avatar.css`, carregado depois de `ds-tiles.css`, deixa redondos o `Avatar` do DS (`.ds-avatar-box`), o avatar do menu (`.ds-avatar`), `.avatar`, os avatares das listas e painéis (`.lr-avatar`, `.roster-avatar`, `.lp-tl-head-avatar`), a foto do perfil (`.tpf-photo`) e as iniciais nas listas (`.row-media` sem ícone). Os ícones das listas continuam quadrados arredondados. O `!important` é proposital: é uma regra de identidade para o Portal inteiro.
+

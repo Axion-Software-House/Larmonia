@@ -32,6 +32,7 @@ import "@/styles/tpx-professor.css";
 import "@/styles/tc-coordination.css";
 import "@/styles/td-direction-system.css";
 import "@/styles/ds-tiles.css";
+import "@/styles/ds-avatar.css";
 import { createRoot } from "react-dom/client";
 import { PortalProvider } from "@/infrastructure/portal-provider";
 import { ScreenPage } from "@/components/templates/screen-page";

@@ -1,0 +1,25 @@
+/*
+ * Perfis sempre em círculo (pedido do responsável pelo projeto, 07/12/2026:
+ * "tudo que for perfil seja uma bola e não um quadrado"). Carregado por
+ * último para valer sobre as regras de cada tela. Vale para o Avatar do
+ * DS, o avatar do menu, os avatares das listas e painéis, a foto do perfil
+ * e as iniciais nas listas (Collection); os ícones das listas continuam
+ * como estão. `!important` aqui é proposital: é uma regra de identidade
+ * para todo o Portal e não deve ser desfeita por estilo de tela.
+ */
+:is(
+    .ds-avatar-box,
+    .ds-avatar,
+    .avatar,
+    .lr-avatar,
+    .roster-avatar,
+    .lp-tl-head-avatar,
+    .tpf-photo,
+    .tpf-photo img
+  ),
+.row-media:not(:has(svg, .ds-icon)) {
+  border-radius: var(--radius-full) !important;
+}
+:is(.ds-avatar-box, .ds-avatar, .avatar, .lr-avatar, .roster-avatar) {
+  aspect-ratio: 1;
+}
