@@ -23,6 +23,20 @@
   box-shadow: var(--ds-shadow-bar);
   color: var(--on-surface-variant);
 }
+/* Fio com as três cores da logo no topo do menu (mesmo das telas de acesso). */
+.ds-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
 .ds-sidebar-scroll {
   flex: 1;
   min-height: 0;
@@ -44,16 +58,26 @@
   text-decoration: none;
   border-radius: var(--ds-radius);
 }
+/* Símbolo da logo numa placa clara (no lugar da antiga letra "L"). */
 .ds-brand-mark {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: var(--space-1);
   border-radius: var(--ds-radius);
-  background: var(--primary);
-  color: var(--on-primary);
-  font: var(--type-h3);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
   flex-shrink: 0;
+  transition: transform var(--duration-normal) var(--ease-cinema);
+}
+.ds-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ds-brand-link:hover .ds-brand-mark {
+  transform: rotate(-6deg) scale(1.05);
 }
 .ds-brand-text {
   display: flex;
@@ -116,10 +140,10 @@
   color: var(--on-surface);
 }
 .ds-nav-item[aria-current="page"] {
-  background: var(--primary-container);
+  background: linear-gradient(135deg, var(--brand-logo-blue) 0%, var(--primary) 100%);
   color: var(--on-primary-container);
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgba(31, 41, 55, 0.05);
+  font-weight: 700;
+  box-shadow: var(--depth-2);
 }
 .ds-nav-counter {
   margin-left: auto;
@@ -150,23 +174,68 @@
 .ds-support-link[aria-current="page"] {
   color: var(--primary);
 }
-.ds-signature {
+/* Perfil e Sair no rodapé do menu (saíram da barra superior). Seletores
+   com .ds-shell para valer também na Coordenação e na gaveta do celular. */
+.ds-shell .ds-sidebar-foot .ds-person {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding-top: 0.25rem;
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
-  color: var(--on-surface-variant);
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
 }
-.ds-signature-mark {
+.ds-shell .ds-sidebar-foot .ds-avatar {
   display: grid;
   place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.375rem;
-  background: var(--surface-variant);
-  color: var(--primary);
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--brand-logo-blue) 0%, var(--primary) 100%);
+  color: var(--on-primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  box-shadow: var(--ring-focus);
+}
+.ds-shell .ds-sidebar-foot .ds-person-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.ds-shell .ds-sidebar-foot .ds-person-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-signout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+.ds-signout:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ds-signout:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 /* ---------- Área de trabalho e barra superior ---------- */
@@ -232,49 +301,6 @@
   background: var(--surface-high);
   color: var(--on-surface);
 }
-.ds-person {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-left: 0.5rem;
-}
-.ds-avatar {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font: var(--type-body-sm);
-  font-weight: 700;
-  box-shadow: 0 0 0 2px var(--surface-page);
-}
-.ds-person-text {
-  display: flex;
-  flex-direction: column;
-}
-.ds-person-text strong {
-  font: var(--type-body-sm);
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--on-surface);
-}
-.ds-person-text small {
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
-  color: var(--on-surface-variant);
-}
-.ds-person-icon {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
 /* Conteúdo: telas no padrão Stitch usam a margem de 24 px do Stitch. */
 .ds-workspace > .main-content {
   flex: 1;
@@ -359,21 +385,8 @@
   }
   .ds-topbar-sep,
   .ds-topbar-area,
-  .ds-topbar-bell,
-  .ds-person-text,
-  .ds-person-icon {
+  .ds-topbar-bell {
     display: none;
-  }
-  .ds-person {
-    padding: 0;
-  }
-  .ds-avatar {
-    width: 2rem;
-    height: 2rem;
-    background: var(--primary);
-    color: var(--on-primary);
-    font: var(--type-label-md);
-    box-shadow: none;
   }
   .ds-workspace > .main-content {
     padding-bottom: calc(
