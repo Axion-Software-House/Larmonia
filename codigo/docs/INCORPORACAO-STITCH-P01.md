@@ -224,3 +224,14 @@ Com a P-02 aprovada pela Direção, o responsável pelo projeto pediu a Agenda n
   - etiquetas quebram a linha;
   - sem rolagem lateral.
 - Estilos em `src/styles/ta-agenda.css`, só com tokens. O bloco `.lp-ag-*` de `p16-p19.css` foi removido.
+
+### P-18 · calendário próprio e ajustes (06/12/2026)
+
+- **Calendário da marca** (`components/molecules/date-picker.tsx`) no lugar do seletor de data nativo da Agenda:
+  - botão com a data por extenso; cartão com o mês e os dias de segunda a domingo;
+  - dia escolhido em azul, dia da agenda com anel amarelo, ponto coral nos dias com aulas (respeitando o filtro de formato) e domingos indisponíveis;
+  - atalho "Ir para o dia da agenda";
+  - teclado: setas, PageUp e PageDown para o mês, Enter e Esc;
+  - contas em texto AAAA-MM-DD e UTC ao meio-dia, sem relógio do navegador.
+- **Botão "Dia da agenda" removido do cabeçalho:** só levava ao dia de referência e, já nele, não fazia nada visível. O atalho continua no calendário, e a etiqueta "Dia da agenda" continua na semana.
+- **Correção:** ao abrir o menu de formato, o conteúdo do cartão de cabeçalho subia. O cartão cortava o que passava das bordas, e o foco na opção rolava o conteúdo dele. Agora o cabeçalho da Agenda não corta o menu, e o menu suspenso e o calendário focam sem rolar (`preventScroll`).
