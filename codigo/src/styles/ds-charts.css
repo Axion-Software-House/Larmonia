@@ -140,3 +140,62 @@
     animation: none;
   }
 }
+
+/* ---------- Barra segmentada (um todo em partes) ---------- */
+.ds-segbar {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.ds-segbar-track {
+  display: flex;
+  gap: 2px;
+  height: 1.75rem;
+}
+.ds-segbar-part {
+  display: flex;
+  flex: var(--grow, 1) 1 0;
+  align-items: center;
+  min-width: var(--space-2);
+  padding-inline: var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--seg, var(--primary));
+  color: var(--seg-ink, var(--on-primary));
+  transform-origin: left;
+  animation: ds-grow-x 900ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 200ms);
+}
+.ds-segbar-pct {
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ds-segbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ds-segbar-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ds-segbar-legend strong {
+  color: var(--on-surface);
+}
+.ds-segbar-swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--space-1);
+  background: var(--seg, var(--primary));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-segbar-part {
+    animation: none;
+  }
+}

@@ -175,3 +175,24 @@ A Direção aprovou o novo layout do Início, e o responsável pelo projeto pedi
 - **Alunos por instrumento** (barras horizontais, `RankedBars`), na coluna lateral junto com os vínculos encerrados. É informativo: sem meta nem desempenho.
 - Busca e filtros num cartão. Cartões de atendimento com faixa e tom da cor do formato (individual azul, dupla coral, turma amarela), situação, pendências e orientações em etiquetas, e botão principal de largura total no celular.
 - Estilos em `src/styles/ts-students.css`, só com tokens. O `p02.css` da composição anterior foi removido.
+
+### P-02 · segunda rodada (06/12/2026)
+
+Pedido do responsável pelo projeto, após conferir a P-02:
+
+- **Filtros:** os menus suspensos de formato e nivelamento viraram grupos de botões (`components/molecules/choice-chips.tsx`), com todas as opções à vista e a contagem por formato.
+- **Cartões ou lista:** o professor escolhe a visualização, e a escolha fica no rascunho da tela (`layout`). A lista mostra horário, aluno ou grupo (com os participantes), situação, etiquetas, abrir jornada e informar inconsistência.
+- **Situação da aula** com cor e texto padronizados em cartões, lista, legenda e gráfico:
+  - **Próxima aula** em amarelo, com ponto pulsante;
+  - **Agendada** em azul;
+  - **Realizada** em verde;
+  - **Cancelada** em cinza e riscada.
+- **Regra da "próxima aula":** é a primeira aula agendada a partir do dia da agenda (data de referência do Portal). Não usa o relógio do navegador (AUD-04/05). Quando o servidor fornecer a hora operacional, a marcação passa a seguir o horário real.
+- **Situação das aulas:** barra segmentada (`SegmentedBar`, em `organisms/charts.tsx`) com legenda e tabela para leitores de tela.
+- **Cartões padronizados:** a mesma estrutura em todos (cabeçalho, situação e horário, etiquetas, participantes, ações no rodapé) e a mesma altura por linha. A faixa lateral segue a situação; o formato aparece no avatar e no texto.
+- **Celular:**
+  - cabeçalho compacto, sem o símbolo, com os atalhos lado a lado;
+  - números menores;
+  - busca e filtros na primeira linha, período e visualização na segunda;
+  - botões de largura total;
+  - sem rolagem lateral.

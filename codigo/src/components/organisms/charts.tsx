@@ -105,3 +105,48 @@ export function RankedBars({
     </figure>
   );
 }
+
+export interface SegmentDatum {
+  key: string;
+  label: string;
+  value: number;
+}
+
+/**
+ * Barra segmentada alta: um todo dividido em até 6 partes, lido de relance
+ * (skill de visualização). Cada parte mostra a fração quando cabe; a legenda
+ * dá os nomes e os valores; a tabela atende leitores de tela. As cores vêm de
+ * `.ds-seg-<key>` no CSS de quem usa (ex.: situação das aulas).
+ */
+export function SegmentedBar({ caption, data }: { caption: string; data: SegmentDatum[] }) {
+  const parts = data.filter((d) => d.value > 0);
+  const total = parts.reduce((n, d) => n + d.value, 0);
+  if (!total) return null;
+  const pct = (v: number) => Math.round((v / total) * 100);
+  return (
+    <figure className="ds-segbar">
+      <div className="ds-segbar-track" aria-hidden>
+        {parts.map((d, i) => (
+          <span
+            key={d.key}
+            className={`ds-segbar-part ds-seg-${d.key}`}
+            style={{ ["--grow" as string]: d.value, ["--i" as string]: i }}
+            title={`${d.label}: ${d.value} (${pct(d.value)}%)`}
+          >
+            {pct(d.value) >= 12 && <span className="ds-segbar-pct">{pct(d.value)}%</span>}
+          </span>
+        ))}
+      </div>
+      <ul className="ds-segbar-legend" aria-hidden>
+        {parts.map((d) => (
+          <li key={d.key}>
+            <span className={`ds-segbar-swatch ds-seg-${d.key}`} />
+            <span>{d.label}</span>
+            <strong>{d.value}</strong>
+          </li>
+        ))}
+      </ul>
+      <TableView caption={caption} rows={parts.map((d) => ({ label: d.label, value: d.value }))} />
+    </figure>
+  );
+}

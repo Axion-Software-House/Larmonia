@@ -20,25 +20,26 @@ import { useDraft } from "@/infrastructure/use-draft";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { Avatar, FilterChip, Segmented } from "@/components/molecules/ds";
-import { RankedBars } from "@/components/organisms/charts";
+import { Avatar, Segmented } from "@/components/molecules/ds";
+import { ChoiceChips } from "@/components/molecules/choice-chips";
+import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { lessonAttention } from "@/components/organisms/agenda-list";
 import type { Occurrence } from "@/domain/models";
 import { author } from "@/domain/records";
 import { closedLinks, inActiveRoster } from "@/domain/people";
 
-const FORMATS = ["Todos os formatos", "Individual", "Dupla", "Turma"];
-const MAPS = ["Todos os mapas", "Com avaliação ou revisão pendente"];
+type Situacao = "proxima" | "agendada" | "realizada" | "cancelada";
+/** Situação da aula: cor e texto padronizados em cartões, lista e gráfico. */
+const SITUACAO: Record<Situacao, { label: string; icon: string }> = {
+  proxima: { label: "Próxima aula", icon: "alarm" },
+  agendada: { label: "Agendada", icon: "event" },
+  realizada: { label: "Realizada", icon: "task_alt" },
+  cancelada: { label: "Cancelada", icon: "event_busy" },
+};
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const weekday = (date: string) =>
-  capital(
-    new Date(date + "T12:00:00").toLocaleDateString("pt-BR", {
-      weekday: "long",
-    }),
-  );
 const person = (id: string) => people.find((p) => p.id === id);
 const span = (o: Occurrence) => o.time + (o.end ? " – " + o.end : "");
 
@@ -51,7 +52,9 @@ export function Students() {
     view: "Todos",
     map: "Todos os mapas",
     page: 1,
+    layout: "cards",
   });
+  const layout = value.layout === "list" ? "list" : "cards";
   // Carteira ativa = titularidade atual (mesma regra da C-04, C-05 e Jornada
   // completa). Jornadas transferidas por troca definitiva saem da carteira;
   // participantes de dupla/turma continuam apenas os que são do professor.
@@ -118,6 +121,22 @@ export function Students() {
       }, {}),
   ).map(([label, value]) => ({ label, value }));
   const studentsShown = new Set(rows.flatMap((o) => o.members)).size;
+  // "Próxima aula": a primeira aula agendada a partir do dia da agenda (data
+  // de referência do Portal), sem relógio do navegador (AUD-04/05).
+  const nextId = [...all]
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .find((o) => o.state === "Agendada")?.id;
+  const situacao = (o: Occurrence): Situacao =>
+    o.state === "Cancelada"
+      ? "cancelada"
+      : o.state === "Realizada"
+        ? "realizada"
+        : o.id === nextId
+          ? "proxima"
+          : "agendada";
+  const porSituacao = (["realizada", "proxima", "agendada", "cancelada"] as Situacao[]).map(
+    (k) => ({ key: k, label: SITUACAO[k].label, value: all.filter((o) => situacao(o) === k).length }),
+  );
   const clear = () =>
     save({
       search: "",
@@ -125,27 +144,16 @@ export function Students() {
       format: "Todos os formatos",
       map: "Todos os mapas",
       page: 1,
+      layout,
     });
-  const chips = (
-    <>
-      <FilterChip
-        label="Formato"
-        options={FORMATS}
-        value={value.format}
-        active={value.format !== "Todos os formatos"}
-        onChange={(e) => save({ ...value, format: e.target.value, page: 1 })}
-      />
-      <FilterChip
-        label="Nivelamento"
-        options={MAPS}
-        value={value.map}
-        active={value.map !== "Todos os mapas"}
-        onChange={(e) => save({ ...value, map: e.target.value, page: 1 })}
-      />
-    </>
-  );
+  const formatChoices = ["Todos os formatos", "Individual", "Dupla", "Turma"].map((f) => ({
+    value: f,
+    label: f === "Todos os formatos" ? "Todos" : f,
+    count: all.filter((o) => f === "Todos os formatos" || o.kind === f).length,
+  }));
+  const days = [...new Set(paged.rows.map((o) => o.date))].sort();
   return (
-    <div className="ts-students ds-scope">
+    <div className={`ts-students ds-scope layout-${layout}`}>
       <header className="tv-welcome ts-head">
         <div className="tv-welcome-text">
           <p className="tv-eyebrow">
@@ -157,8 +165,7 @@ export function Students() {
           </h1>
           <p className="tv-lead">
             Você acompanha <strong>{plural(journeys, "aluno", "alunos")}</strong> em{" "}
-            {plural(all.length, "atendimento previsto", "atendimentos previstos")}. Busque, filtre
-            e abra a jornada de cada um.
+            {plural(all.length, "atendimento previsto", "atendimentos previstos")}.
           </p>
           <div className="tv-welcome-actions">
             <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
@@ -215,7 +222,19 @@ export function Students() {
 
       <div className="ts-grid">
         <div className="ts-main">
-          <section className="tv-card ts-controls" aria-label="Busca e filtros">
+          <section className="tv-card ts-status-card" aria-labelledby="status-title">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="status-title">Situação das aulas</h2>
+                <p className="tv-card-sub">
+                  {plural(all.length, "atendimento", "atendimentos")} a partir do dia da agenda
+                </p>
+              </div>
+            </div>
+            <SegmentedBar caption="Situação das aulas" data={porSituacao} />
+          </section>
+
+          <section className="tv-card ts-controls" aria-label="Busca, visualização e filtros">
             <div className="ts-controls-row">
               <label className="ts-search">
                 <Icon name="search" size={20} />
@@ -227,16 +246,6 @@ export function Students() {
                   onChange={(e) => save({ ...value, search: e.target.value, page: 1 })}
                 />
               </label>
-              <Segmented
-                label="Período"
-                className="ts-period"
-                value={value.view as "Hoje" | "Todos"}
-                options={[
-                  { value: "Hoje", label: "Hoje", count: todayCount },
-                  { value: "Todos", label: "Todos", count: matching.length },
-                ]}
-                onChange={(view) => save({ ...value, view, page: 1 })}
-              />
               <button
                 type="button"
                 className="ts-filter-toggle m-only"
@@ -245,13 +254,58 @@ export function Students() {
                 onClick={() => setShowFilters(!showFilters)}
               >
                 <Icon name="tune" size={18} />
-                Filtros
+                <span className="visually-hidden">Filtros</span>
                 {activeFilters > 0 && <span className="ts-filter-count">{activeFilters}</span>}
               </button>
+              <div className="ts-controls-tools">
+                <Segmented
+                  label="Período"
+                  className="ts-period"
+                  value={value.view as "Hoje" | "Todos"}
+                  options={[
+                    { value: "Hoje", label: "Do dia", count: todayCount },
+                    { value: "Todos", label: "Todos", count: matching.length },
+                  ]}
+                  onChange={(view) => save({ ...value, view, page: 1 })}
+                />
+                <div className="ts-layout" role="group" aria-label="Visualização">
+                  <button
+                    type="button"
+                    aria-pressed={layout === "cards"}
+                    title="Ver em cartões"
+                    onClick={() => save({ ...value, layout: "cards" })}
+                  >
+                    <Icon name="grid_view" size={20} />
+                    <span className="ts-layout-text">Cartões</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={layout === "list"}
+                    title="Ver em lista"
+                    onClick={() => save({ ...value, layout: "list" })}
+                  >
+                    <Icon name="view_list" size={20} />
+                    <span className="ts-layout-text">Lista</span>
+                  </button>
+                </div>
+              </div>
             </div>
             <div className={`ts-filters ${showFilters ? "is-open" : ""}`} id="roster-filters">
-              <span className="ts-filters-label d-only">Filtros</span>
-              {chips}
+              <ChoiceChips
+                label="Formato"
+                choices={formatChoices}
+                value={value.format}
+                onChange={(format) => save({ ...value, format, page: 1 })}
+              />
+              <ChoiceChips
+                label="Nivelamento"
+                choices={[
+                  { value: "Todos os mapas", label: "Todos" },
+                  { value: "Com avaliação ou revisão pendente", label: "Avaliação ou revisão pendente", icon: "tune" },
+                ]}
+                value={value.map}
+                onChange={(map) => save({ ...value, map, page: 1 })}
+              />
               {anyFilter && (
                 <button type="button" className="ts-clear" onClick={clear}>
                   <Icon name="close" size={16} />
@@ -262,25 +316,45 @@ export function Students() {
           </section>
 
           {error && <p role="alert">{error}</p>}
-          <p className="ts-count" role="status">
-            <strong>{plural(studentsShown, "aluno", "alunos")}</strong> em{" "}
-            {plural(rows.length, "atendimento", "atendimentos")}
-          </p>
+          <div className="ts-list-head">
+            <p className="ts-count" role="status">
+              <strong>{plural(studentsShown, "aluno", "alunos")}</strong> em{" "}
+              {plural(rows.length, "atendimento", "atendimentos")}
+            </p>
+            <ul className="ts-legend" aria-label="Legenda das situações">
+              {(["proxima", "agendada", "realizada", "cancelada"] as Situacao[]).map((k) => (
+                <li key={k} className={`sit-${k}`}>
+                  <span className="ts-legend-dot" aria-hidden />
+                  {SITUACAO[k].label}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          {[...new Set(paged.rows.map((o) => o.date))].sort().map((d) => (
+          {days.map((d) => (
             <section className="ts-day" key={d} aria-label={dayLabel(d)}>
               <h2 className="ts-day-title">
                 <span className="ts-day-dot" aria-hidden />
                 {capital(dayLabel(d))}
                 {d === demoDate && <span className="tv-chip is-blue">Dia da agenda</span>}
               </h2>
-              <div className="ts-cards">
-                {paged.rows
-                  .filter((o) => o.date === d)
-                  .map((o, i) => (
-                    <RosterCard key={o.id} o={o} index={i} />
-                  ))}
-              </div>
+              {layout === "cards" ? (
+                <div className="ts-cards">
+                  {paged.rows
+                    .filter((o) => o.date === d)
+                    .map((o, i) => (
+                      <RosterCard key={o.id} o={o} index={i} sit={situacao(o)} />
+                    ))}
+                </div>
+              ) : (
+                <ul className="ts-rows" aria-label={`Aulas de ${dayLabel(d)}`}>
+                  {paged.rows
+                    .filter((o) => o.date === d)
+                    .map((o, i) => (
+                      <RosterRow key={o.id} o={o} index={i} sit={situacao(o)} />
+                    ))}
+                </ul>
+              )}
             </section>
           ))}
           {!rows.length && <Empty>Nenhum resultado. Altere a busca ou os filtros.</Empty>}
@@ -332,91 +406,104 @@ export function Students() {
   );
 }
 
-function RosterCard({ o, index }: { o: Occurrence; index: number }) {
+/** Informações comuns a cartão e linha (mesma regra de alertas da P-01). */
+function useLesson(o: Occurrence) {
   const { state } = usePortal();
   const first = person(o.members[0]);
   const individual = o.kind === "Individual";
-  const cancelled = o.state === "Cancelada";
   const relevant = lessonAttention(state, o);
   const pending = relevant.filter((a) => a.pending).length;
-  const guidance = relevant.length > pending;
-  const memberPending = (id: string) =>
-    relevant.filter((a) => a.pending && a.person === id).length;
-  const title = individual ? first?.name : o.name;
-  const kind = individual ? "individual" : o.kind === "Turma" ? "turma" : "dupla";
-  const status = cancelled ? "is-cancelled" : pending > 0 ? "is-pending" : "";
+  return {
+    first,
+    individual,
+    pending,
+    guidance: relevant.length > pending,
+    memberPending: (id: string) => relevant.filter((a) => a.pending && a.person === id).length,
+    title: individual ? first?.name : o.name,
+    kind: individual ? "individual" : o.kind === "Turma" ? "turma" : "dupla",
+    target: { j: o.members[0], o: o.id, g: individual ? undefined : o.id },
+  };
+}
+
+function SituationBadge({ sit }: { sit: Situacao }) {
+  return (
+    <span className={`ts-sit sit-${sit}`}>
+      {sit === "proxima" ? <span className="ts-sit-pulse" aria-hidden /> : <Icon name={SITUACAO[sit].icon} size={14} />}
+      {SITUACAO[sit].label}
+    </span>
+  );
+}
+
+function LessonTags({ o, pending, guidance }: { o: Occurrence; pending: number; guidance: boolean }) {
+  if (o.state === "Cancelada" || (!pending && !guidance && !o.substitute)) return null;
+  return (
+    <div className="ts-tags">
+      {pending > 0 && (
+        <span className="tv-chip is-coral">
+          <Icon name="assignment_late" size={14} />
+          {pending === 1 ? "1 pendência" : `${pending} pendências`}
+        </span>
+      )}
+      {guidance && (
+        <span className="tv-chip is-blue">
+          <Icon name="lightbulb" size={14} />
+          Nova orientação
+        </span>
+      )}
+      {o.substitute && (
+        <span className="tv-chip is-muted">
+          <Icon name="swap_horiz" size={14} />
+          Substituição
+        </span>
+      )}
+    </div>
+  );
+}
+
+function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situacao }) {
+  const l = useLesson(o);
   return (
     <article
       data-roster-entry
-      className={`ts-card kind-${kind} ${status}`}
+      className={`ts-card sit-${sit} kind-${l.kind}`}
       style={{ ["--i" as string]: Math.min(index, 8) }}
     >
       <header className="ts-card-head">
         <Avatar
-          name={individual ? first?.name : undefined}
-          icon={individual ? undefined : o.kind === "Turma" ? "groups" : "group"}
-          tone={cancelled ? "neutral" : individual ? "blue" : o.kind === "Turma" ? "yellow" : "orange"}
+          name={l.individual ? l.first?.name : undefined}
+          icon={l.individual ? undefined : o.kind === "Turma" ? "groups" : "group"}
+          tone={sit === "cancelada" ? "neutral" : l.individual ? "blue" : o.kind === "Turma" ? "yellow" : "orange"}
           size="lg"
         />
         <div className="ts-card-id">
-          <h3>{title}</h3>
+          <h3>{l.title}</h3>
           <p>
-            {first?.instrument} · {o.kind}
-            {!individual && ` (${o.members.length})`}
+            {l.first?.instrument} · {o.kind}
+            {!l.individual && ` (${o.members.length})`}
           </p>
         </div>
-        <span className={`ts-state state-${searchText(o.state)}`}>
-          {o.substitute && !cancelled ? "Substituição" : o.state}
-        </span>
       </header>
-      <p className="ts-when">
-        <Icon name="schedule" size={18} />
-        <span>
-          {weekday(o.date)} · {span(o)}
+      <div className="ts-card-meta">
+        <SituationBadge sit={sit} />
+        <span className="ts-when">
+          <Icon name="schedule" size={16} />
+          {span(o)}
+          {o.room ? ` · ${o.room}` : ""}
         </span>
-        {o.room && (
-          <>
-            <span aria-hidden>·</span>
-            <span>{o.room}</span>
-          </>
-        )}
-      </p>
-      {(pending > 0 || guidance || o.substitute) && !cancelled && (
-        <div className="ts-tags">
-          {pending > 0 && (
-            <span className="tv-chip is-coral">
-              <Icon name="assignment_late" size={14} />
-              {pending === 1 ? "1 pendência" : `${pending} pendências`}
-            </span>
-          )}
-          {guidance && (
-            <span className="tv-chip is-blue">
-              <Icon name="lightbulb" size={14} />
-              Nova orientação
-            </span>
-          )}
-          {o.substitute && (
-            <span className="tv-chip is-muted">
-              <Icon name="swap_horiz" size={14} />
-              Aula de substituição
-            </span>
-          )}
-        </div>
-      )}
+      </div>
+      <LessonTags o={o} pending={l.pending} guidance={l.guidance} />
       {o.kind === "Dupla" && (
         <ul className="ts-members" aria-label="Participantes">
           {o.members.map((id) => {
             const p = person(id);
-            const n = memberPending(id);
+            const n = l.memberPending(id);
             return (
               <li key={id}>
                 <Avatar name={p?.name} size="sm" tone="neutral" />
                 <span className="ts-member-text">
                   <strong>{p?.name}</strong>
                   <small className={n ? "is-pending" : ""}>
-                    {n
-                      ? plural(n, "pendência na jornada", "pendências na jornada")
-                      : `${p?.instrument} · ${p?.nucleus}`}
+                    {n ? plural(n, "pendência na jornada", "pendências na jornada") : `${p?.instrument} · ${p?.nucleus}`}
                   </small>
                 </span>
                 <PortalLink screen="P-03" params={{ j: id }} className="tv-link">
@@ -431,9 +518,7 @@ function RosterCard({ o, index }: { o: Occurrence; index: number }) {
       )}
       {o.kind === "Turma" && (
         <div className="ts-class">
-          <span className="ts-class-label">
-            {plural(o.members.length, "aluno", "alunos")} · jornadas individuais:
-          </span>
+          <span className="ts-class-label">{plural(o.members.length, "aluno", "alunos")} · jornadas individuais:</span>
           <span className="ts-class-names">
             {o.members.map((id) => (
               <PortalLink key={id} screen="P-03" params={{ j: id }}>
@@ -444,14 +529,8 @@ function RosterCard({ o, index }: { o: Occurrence; index: number }) {
         </div>
       )}
       <footer className="ts-actions">
-        <PortalLink
-          screen="P-03"
-          params={{ j: o.members[0], o: o.id, g: individual ? undefined : o.id }}
-          className="tv-btn tv-btn-primary"
-        >
-          {individual
-            ? "Abrir jornada"
-            : `Ver alunos e jornadas (${o.members.length})`}
+        <PortalLink screen="P-03" params={l.target} className="tv-btn tv-btn-primary">
+          {l.individual ? "Abrir jornada" : `Ver alunos e jornadas (${o.members.length})`}
           <Icon name="arrow_forward" size={18} />
         </PortalLink>
         <PortalLink screen="P-14" params={{ j: o.members[0], o: o.id }} className="ts-issue">
@@ -459,5 +538,56 @@ function RosterCard({ o, index }: { o: Occurrence; index: number }) {
         </PortalLink>
       </footer>
     </article>
+  );
+}
+
+/** Linha da lista: mesma informação do cartão, em uma faixa compacta. */
+function RosterRow({ o, index, sit }: { o: Occurrence; index: number; sit: Situacao }) {
+  const l = useLesson(o);
+  return (
+    <li
+      data-roster-entry
+      className={`ts-row sit-${sit} kind-${l.kind}`}
+      style={{ ["--i" as string]: Math.min(index, 10) }}
+    >
+      <span className="ts-row-time">
+        <strong>{o.time}</strong>
+        {o.end && <span>{o.end}</span>}
+      </span>
+      <span className="ts-row-main">
+        <PortalLink screen="P-03" params={l.target} className="ts-row-title">
+          {l.title}
+        </PortalLink>
+        <span className="ts-row-sub">
+          {l.first?.instrument} · {o.kind}
+          {!l.individual && ` (${o.members.length})`}
+          {o.room ? ` · ${o.room}` : ""}
+        </span>
+        {!l.individual && (
+          <span className="ts-row-members">
+            {o.members.map((id) => (
+              <PortalLink key={id} screen="P-03" params={{ j: id }}>
+                {person(id)?.name}
+                {l.memberPending(id) > 0 && <span className="visually-hidden"> (com pendência)</span>}
+              </PortalLink>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className="ts-row-status">
+        <SituationBadge sit={sit} />
+        <LessonTags o={o} pending={l.pending} guidance={l.guidance} />
+      </span>
+      <span className="ts-row-actions">
+        <PortalLink screen="P-03" params={l.target} className="ts-row-open" title="Abrir jornada">
+          <Icon name="arrow_forward" size={20} />
+          <span className="visually-hidden">Abrir jornada de {l.title}</span>
+        </PortalLink>
+        <PortalLink screen="P-14" params={{ j: o.members[0], o: o.id }} className="ts-row-issue" title="Informar inconsistência">
+          <Icon name="report" size={18} />
+          <span className="visually-hidden">Informar inconsistência</span>
+        </PortalLink>
+      </span>
+    </li>
   );
 }
