@@ -95,6 +95,7 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 - recadastrar os webhooks do Emusys sem `/nova` (back-end);
 - levar o calendário próprio aos campos de data nativos restantes (ex.: filtros De/Até da D-04, que aceitam vazio);
 - telas de `/formacao/` (F-xx): aguardam o design próprio;
+- ligar o mural da P-01 a `GET /api/professor/mural/` (hoje lê as publicações fictícias de `demo-mural.ts`);
 - limpar regras antigas sem uso em `p07-p09.css`, `p13-p15.css`, `p16-p19.css` e `c*.css` (cabeçalhos `lr-hero`, `lp-tl-head`, `lp-sub-hero`…);
 - seletor "Outra jornada" da P-13 continua `<select>` nativo porque `tools/verify_identity.cjs` lê esse contrato;
 - chips de situação com contagem da D-02 a D-04 ainda não viraram menu suspenso;
