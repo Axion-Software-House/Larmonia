@@ -139,6 +139,7 @@ export function LessonRecord({
     {
       name: "focus",
       label: "Foco da aula",
+      placeholder: "Ex.: leitura rítmica, postura, repertório.",
       type: "text",
       required: true,
       group: "1. Trabalho realizado",
@@ -146,12 +147,14 @@ export function LessonRecord({
     {
       name: "work",
       label: "O que foi trabalhado?",
+      placeholder: "Descreva o que foi feito na aula, em poucas frases.",
       required: true,
       group: "1. Trabalho realizado",
     },
     {
       name: "support",
       label: "Estratégias e apoios · opcional",
+      placeholder: "Como você conduziu e que apoios ofereceu?",
       group: "1. Trabalho realizado",
     },
     ...o.members.flatMap((id) => [
@@ -164,6 +167,7 @@ export function LessonRecord({
       {
         name: "note-" + id,
         label: "Observação individual",
+        placeholder: "Algo específico deste aluno que vale registrar.",
         group: "2. " + personById(id)?.name,
       },
       ...(singularMembers.includes(id)
@@ -192,6 +196,7 @@ export function LessonRecord({
     {
       name: "next",
       label: "O que retomar na próxima aula?",
+      placeholder: "O que deve continuar ou ser revisto na próxima aula.",
       group: "3. Continuidade",
     },
     ...(old
@@ -199,6 +204,7 @@ export function LessonRecord({
           {
             name: "correction",
             label: "Motivo da correção",
+            placeholder: "Explique o que está sendo corrigido e por quê.",
             required: true,
             group: "3. Continuidade",
           },

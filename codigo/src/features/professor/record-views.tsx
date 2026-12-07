@@ -115,6 +115,7 @@ export function LessonRecordView({
         return {
           ...f,
           label: "Estratégias e apoios utilizados",
+          placeholder: "Como você conduziu e que apoios ofereceu?",
           group: "estrategias",
           help: "Recursos e mediações que ajudaram no encontro.",
         };

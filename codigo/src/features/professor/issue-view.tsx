@@ -179,6 +179,7 @@ export function IssueView({ personId }: { personId: string }) {
                 {
                   name: "name",
                   label: "Nome do aluno",
+                  placeholder: "Digite o nome como aparece no cadastro",
                   type: "text",
                   required: true,
                   when: (v) => v.kind === "Aluno não aparece" || !p,
@@ -192,6 +193,7 @@ export function IssueView({ personId }: { personId: string }) {
                 {
                   name: "description",
                   label: "Descreva brevemente a inconsistência",
+                  placeholder: "Ex.: o horário da aula no Portal é diferente do combinado com a secretaria.",
                   required: true,
                   help: "Informe com objetividade o que aparece no Portal e o que foi combinado, para facilitar a conferência.",
                 },

@@ -672,6 +672,11 @@ export function TeacherReply({ id }: { id: string }) {
               ? "Conte o que aconteceu"
               : "Acrescente as informações para a coordenação"
           }
+          placeholder={
+            oriented && !complement
+              ? "Conte como foi aplicar a orientação na aula."
+              : "Escreva o que a Coordenação precisa saber."
+          }
           value={draft.value.text}
           required
           onChange={(e) => draft.save({ ...draft.value, text: e.target.value })}

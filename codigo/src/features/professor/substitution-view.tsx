@@ -78,12 +78,14 @@ export function SubstitutionView({
           ? {
               ...f,
               label: "Observação individual · só quando necessário",
+              placeholder: "Só se houver algo específico deste aluno.",
               group: "presenca",
               subgroup: memberName,
             }
           : {
               ...f,
               label: "Observações relevantes · opcional",
+              placeholder: "Algo importante para quem acompanha a jornada.",
               group: "aula",
             };
       if (f.name === "realized") return { ...f, group: "aula" };
@@ -94,12 +96,14 @@ export function SubstitutionView({
         return {
           ...f,
           label: "Estratégias e apoios utilizados · opcional",
+          placeholder: "Como você conduziu e que apoios ofereceu?",
           group: "aula",
         };
       if (f.name === "next")
         return {
           ...f,
           label: "Continuidade para o professor titular",
+          placeholder: "O que o professor titular precisa saber para seguir.",
           help: "Aparece como continuidade anterior no próximo registro desta jornada.",
           group: "continuidade",
         };

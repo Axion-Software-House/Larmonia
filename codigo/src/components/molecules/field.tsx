@@ -11,6 +11,16 @@ import {
 import { searchText } from "@/domain/collections";
 import { Button } from "@/components/atoms/button";
 type Common = { label: string; help?: string };
+/**
+ * Textos de apoio padrão (placeholder) quando a tela não informa um próprio:
+ * todo campo de registro mostra o que se espera nele. Só orientam a escrita;
+ * não criam regra nem valor (o campo continua vazio até ser preenchido).
+ */
+export const PLACEHOLDER = {
+  text: "Digite aqui",
+  textarea: "Escreva aqui com suas palavras…",
+  select: "Selecione uma opção",
+} as const;
 export function Field({
   label,
   help,
@@ -23,6 +33,11 @@ export function Field({
       <input
         id={id}
         aria-describedby={help ? id + "-help" : undefined}
+        placeholder={
+          !props.type || props.type === "text" || props.type === "search"
+            ? PLACEHOLDER.text
+            : undefined
+        }
         {...props}
       />
       {help && <small id={id + "-help"}>{help}</small>}
@@ -42,6 +57,7 @@ export function TextArea({
         id={id}
         rows={4}
         aria-describedby={help ? id + "-help" : undefined}
+        placeholder={PLACEHOLDER.textarea}
         {...props}
       />
       {help && <small id={id + "-help"}>{help}</small>}
@@ -52,9 +68,14 @@ export function Select({
   label,
   options,
   help,
+  placeholder,
   ...props
 }: Common &
-  SelectHTMLAttributes<HTMLSelectElement> & { options: readonly string[] }) {
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    options: readonly string[];
+    /** Texto da opção vazia (sem ele, PLACEHOLDER.select). */
+    placeholder?: string;
+  }) {
   const id = useId();
   if (options.length > 15)
     return (
@@ -64,8 +85,16 @@ export function Select({
     <label className="field" htmlFor={id}>
       <span>{label}</span>
       <select id={id} {...props}>
+        {/* Vazio = ainda não escolhido: mostra o texto de apoio. */}
+        {!options.includes("") && (
+          <option value="" disabled hidden>
+            {placeholder || PLACEHOLDER.select}
+          </option>
+        )}
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o} value={o}>
+            {o || placeholder || PLACEHOLDER.select}
+          </option>
         ))}
       </select>
       {help && <small>{help}</small>}
