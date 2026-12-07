@@ -123,15 +123,6 @@
   align-items: center;
   min-width: 0;
 }
-.ds-topbar-pill {
-  padding: 0.25rem 1rem;
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--on-surface-variant);
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
 .ds-shell--coord .ds-topbar-actions {
   gap: 0.5rem;
 }
