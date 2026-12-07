@@ -31,10 +31,7 @@ import {
 import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
 import { Avatar } from "@/components/molecules/ds";
-import {
-  JourneyHistoryTabs,
-  longDate,
-} from "@/components/organisms/journey-history-tabs";
+import { JourneyTimeline } from "./journey-timeline";
 /** Referência institucional da orientação pedagógica (P-03 e C-05). */
 export function institutionalReference(person: Person) {
   const im = /IM[123]/.test(person.nucleus);
@@ -100,8 +97,7 @@ export function Guidance({
             <header>
               <strong>
                 {latest[1].origin ? guidanceLabel(latest[1]) + " · " : ""}
-                {latest[1].author ||
-                  "Autoria não informada"}
+                {latest[1].author || "Autoria não informada"}
               </strong>
               <span>{latest[1].date}</span>
             </header>
@@ -146,14 +142,12 @@ export function Guidance({
                   <header>
                     <strong>
                       {g.origin ? guidanceLabel(g) + " · " : ""}
-                      {g.author ||
-                        "Autoria não informada"}
+                      {g.author || "Autoria não informada"}
                     </strong>
                     <span>{g.date}</span>
                   </header>
                   <span className="lp-guidance-title">
-                    {g.title || guidanceLabel(g)} · versão{" "}
-                    {g.version}
+                    {g.title || guidanceLabel(g)} · versão {g.version}
                   </span>
                   <p>{g.text}</p>
                   <div className="lp-guidance-actions">
@@ -286,13 +280,6 @@ export function Guidance({
    Hub da Jornada selecionada: mesmos dados, ações e destinos da versão
    anterior; Registrar aula é a ação principal, as demais são secundárias.
    ========================================================= */
-const weekdayOf = (date: string) => {
-  const w = new Date(date + "T12:00:00").toLocaleDateString("pt-BR", {
-    weekday: "long",
-  });
-  return w.charAt(0).toUpperCase() + w.slice(1);
-};
-
 /** Voltar e Informar inconsistência no topo do cartão de cabeçalho. */
 function JourneyTop({
   personId,
@@ -307,7 +294,11 @@ function JourneyTop({
   const toRoster = previousScreen === "P-02";
   return (
     <div className="tj-head-tools">
-      <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={back}>
+      <button
+        type="button"
+        className="tv-btn tv-btn-ghost tj-tool"
+        onClick={back}
+      >
         <Icon name="arrow_back" size={18} />
         {toRoster ? "Meus alunos" : "Voltar"}
       </button>
@@ -351,7 +342,11 @@ export function Journey({
       <div className="lp-journey tj-journey ds-scope is-group">
         <header className="tv-welcome tj-head" aria-label="Grupo">
           <div className="tv-welcome-text">
-            <JourneyTop personId={p.id} name={group.name} occurrenceId={group.id} />
+            <JourneyTop
+              personId={p.id}
+              name={group.name}
+              occurrenceId={group.id}
+            />
             <p className="tv-eyebrow">
               <span className="tv-eyebrow-dot" aria-hidden />
               {hojeRotulo}
@@ -381,9 +376,27 @@ export function Journey({
           </div>
           <div className="tv-welcome-art" aria-hidden>
             <span className="tv-welcome-halo" />
-            <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
-            <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
-            <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+            <img
+              className="tv-art-s"
+              src="/marca/marca-s.png"
+              alt=""
+              width="640"
+              height="640"
+            />
+            <img
+              className="tv-art-dots"
+              src="/marca/marca-pontos.png"
+              alt=""
+              width="640"
+              height="640"
+            />
+            <img
+              className="tv-art-star"
+              src="/marca/marca-estrela.png"
+              alt=""
+              width="640"
+              height="640"
+            />
           </div>
         </header>
         <div className="lp-journey-grid">
@@ -519,7 +532,11 @@ export function Journey({
     <div className="lp-journey tj-journey ds-scope">
       <header className="tv-welcome tj-head" aria-label="Aluno e jornada">
         <div className="tv-welcome-text">
-            <JourneyTop personId={p.id} name={p.name} occurrenceId={occurrenceId} />
+          <JourneyTop
+            personId={p.id}
+            name={p.name}
+            occurrenceId={occurrenceId}
+          />
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
             {hojeRotulo}
@@ -539,15 +556,17 @@ export function Journey({
           <p className="tj-meta">
             <span>
               <Icon name="person" size={16} />
-              {currentTeacher(state, p) ||
-                "Professor não informado nesta base"}
+              {currentTeacher(state, p) || "Professor não informado nesta base"}
             </span>
             <span>
               <Icon name="cake" size={16} />
               {p.age} anos
             </span>
           </p>
-          <div className="tv-welcome-actions tj-actions" aria-label="Ações da jornada">
+          <div
+            className="tv-welcome-actions tj-actions"
+            aria-label="Ações da jornada"
+          >
             <button
               type="button"
               className="tv-btn tv-btn-primary"
@@ -589,19 +608,42 @@ export function Journey({
         </div>
         <div className="tv-welcome-art" aria-hidden>
           <span className="tv-welcome-halo" />
-          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
-          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
-          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+          <img
+            className="tv-art-s"
+            src="/marca/marca-s.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-dots"
+            src="/marca/marca-pontos.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-star"
+            src="/marca/marca-estrela.png"
+            alt=""
+            width="640"
+            height="640"
+          />
         </div>
       </header>
 
       <div id="journey-lesson-picker">
         {choosing && (
-          <section className="tv-card tj-picker" aria-labelledby="tj-picker-title">
+          <section
+            className="tv-card tj-picker"
+            aria-labelledby="tj-picker-title"
+          >
             <div className="tv-card-head">
               <div>
                 <h2 id="tj-picker-title">Qual aula deseja registrar?</h2>
-                <p className="tv-card-sub">Aulas de {firstName}, da mais recente para a mais antiga.</p>
+                <p className="tv-card-sub">
+                  Aulas de {firstName}, da mais recente para a mais antiga.
+                </p>
               </div>
             </div>
             <ul className="tj-picker-list">
@@ -687,7 +729,9 @@ export function Journey({
           </span>
           <span className="tv-kpi-value">{indications.length}</span>
           <span className="tv-kpi-label">
-            {indications.length === 1 ? "Experiência indicada" : "Experiências indicadas"}
+            {indications.length === 1
+              ? "Experiência indicada"
+              : "Experiências indicadas"}
           </span>
           <span className="tv-kpi-note">Vivência musical</span>
         </PortalLink>
@@ -700,10 +744,13 @@ export function Journey({
             <span className="tv-kpi-icon" aria-hidden>
               <Icon name="event_note" size={22} />
             </span>
-            <span className="tv-kpi-value">{dateLabel(next.date).slice(0, 5)}</span>
+            <span className="tv-kpi-value">
+              {dateLabel(next.date).slice(0, 5)}
+            </span>
             <span className="tv-kpi-label">Próxima aula</span>
             <span className="tv-kpi-note">
-              {next.time} · {planFor(state, next.id) ? "Planejada" : "Sem planejamento"}
+              {next.time} ·{" "}
+              {planFor(state, next.id) ? "Planejada" : "Sem planejamento"}
             </span>
           </PortalLink>
         ) : (
@@ -720,82 +767,14 @@ export function Journey({
 
       <div className="lp-journey-grid">
         <div className="lp-journey-main">
-          <section
-            className="lp-journey-card lp-last"
-            aria-labelledby="last-title"
-          >
-            <div className="lp-last-head">
-              <div>
-                <span className="lp-side-eyebrow is-blue d-only">
-                  <Icon name="history_edu" size={16} />
-                  Continuidade pedagógica
-                </span>
-                <h2 id="last-title">
-                  <Icon name="history_edu" size={20} className="m-only" />
-                  {latest ? (
-                    <>
-                      <span className="d-only">
-                        Última aula registrada · {longDate(latest.date)}
-                      </span>
-                      <span className="m-only">
-                        Última aula · {dateLabel(latest.date)}
-                      </span>
-                    </>
-                  ) : (
-                    "Ainda não há aula registrada"
-                  )}
-                </h2>
-              </div>
-              {latest && (
-                <span className="lp-soft-chip d-only">
-                  {weekdayOf(latest.date)}
-                </span>
-              )}
-            </div>
-            {latest ? (
-              <>
-                <div className="lp-last-box">
-                  <span className="lp-box-label">
-                    <Icon name="target" size={18} className="d-only" />
-                    Trabalho realizado
-                  </span>
-                  <p>{latest.work}</p>
-                </div>
-                <div className="lp-last-box is-continuity">
-                  <span className="lp-box-label">
-                    <Icon name="directions" size={20} className="d-only" />
-                    <Icon name="lightbulb" size={18} className="m-only" />
-                    Continuidade para o próximo encontro
-                  </span>
-                  <p>{latest.next || "Sem continuidade registrada"}</p>
-                  <span className="lp-last-foot d-only">
-                    <span>Registrado por {latest.author}</span>
-                    <span>{dateLabel(latest.date)}</span>
-                  </span>
-                </div>
-                <div className="lp-last-links">
-                  <a className="lp-link" href="#journey-history">
-                    Ver histórico de aulas
-                  </a>
-                  <PortalLink
-                    screen={
-                      latest.focus === "Aula de substituição" ? "P-10" : "P-04"
-                    }
-                    params={{ j: p.id, o: latest.occurrence }}
-                    className="lp-link"
-                  >
-                    Consultar registro completo
-                    <Icon name="arrow_forward" size={16} />
-                  </PortalLink>
-                </div>
-              </>
-            ) : (
-              <p className="lp-muted">
-                Os registros de aula aparecem aqui depois de salvos.
-              </p>
-            )}
-          </section>
+          <JourneyTimeline
+            personId={p.id}
+            firstName={p.name.split(" ")[0]}
+            latest={latest}
+          />
+        </div>
 
+        <aside className="lp-journey-side" aria-label="Contexto da jornada">
           {singular?.active && (
             <section className="lp-journey-card lp-side-card lp-singular">
               <div className="lp-side-row">
@@ -884,11 +863,6 @@ export function Journey({
             author={moment?.author}
             blocks={momentBlocks}
           />
-
-          <JourneyHistoryTabs personId={p.id} />
-        </div>
-
-        <aside className="lp-journey-side" aria-label="Contexto da jornada">
           <section className="lp-journey-card lp-side-card lp-map-card">
             <span className="lp-side-eyebrow is-blue">
               <Icon name="hub" size={16} />
@@ -1019,7 +993,6 @@ export function Journey({
               </PortalLink>
             </section>
           )}
-          <NextLessonCompact personId={p.id} />
         </aside>
       </div>
     </div>
@@ -1136,48 +1109,3 @@ function MomentCard({
 }
 
 /** Próxima aula (P-19) em forma compacta: mesma ocorrência, estado e acesso. */
-function NextLessonCompact({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const next = plannable(state, personId)[0];
-  if (!next) return null;
-  const plan = planFor(state, next.id);
-  return (
-    <section
-      className="lp-journey-card lp-next-lesson"
-      aria-labelledby="next-lesson-title"
-    >
-      <span className="lp-next-icon" aria-hidden>
-        <Icon name="event_note" size={20} />
-      </span>
-      <span className="lp-next-text">
-        <span id="next-lesson-title" className="ds-label">
-          Próxima aula
-        </span>
-        <strong>
-          {dateLabel(next.date)} · {next.time} ·{" "}
-          {next.kind === "Individual" ? "Individual" : next.name}
-        </strong>
-        <small>
-          {plan ? (
-            <>
-              <span className="lp-plan-state is-planned">Planejada</span>{" "}
-              {str(plan.objective)}
-            </>
-          ) : (
-            <>
-              <span className="lp-plan-state">Sem planejamento</span> Opcional.
-            </>
-          )}
-        </small>
-      </span>
-      <PortalLink
-        screen="P-19"
-        params={{ j: personId, o: next.id, g: next.group }}
-        className="lp-link lp-next-link"
-      >
-        {plan ? "Consultar planejamento" : "Planejar esta aula"}
-        <Icon name="arrow_forward" size={16} />
-      </PortalLink>
-    </section>
-  );
-}

@@ -33,7 +33,11 @@
   color: var(--brand-logo-coral);
 }
 .tj-tool-issue:hover {
-  background: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 12%,
+    var(--surface-lowest)
+  );
 }
 
 /* ---------- Cabeçalho ---------- */
@@ -113,7 +117,11 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--brand-logo-blue) 5%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 5%,
+    var(--surface-lowest)
+  );
 }
 .tj-picker-text {
   display: grid;
@@ -154,9 +162,14 @@
 }
 .tj-journey .lp-journey-card {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 26%, var(--line));
+  border: 1px solid
+    color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 26%, var(--line));
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 5%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--tj, var(--brand-logo-blue)) 5%,
+    var(--surface-lowest)
+  );
   box-shadow: var(--elevation-card);
   animation: tv-rise 700ms var(--ease-cinema) both;
   animation-delay: 300ms;
@@ -185,13 +198,18 @@
 /* Caixas internas em branco sobre o tom do cartão. */
 .tj-journey .lp-side-box,
 .tj-journey .lp-last-box {
-  border: 1px solid color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 16%, var(--line));
+  border: 1px solid
+    color-mix(in srgb, var(--tj, var(--brand-logo-blue)) 16%, var(--line));
   border-radius: var(--radius-md);
   background: var(--surface-lowest);
 }
 .tj-journey .lp-last-box.is-continuity {
   border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
-  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 12%,
+    var(--surface-lowest)
+  );
 }
 /* Botão do mapa no padrão dos botões do novo layout. */
 .tj-journey .lp-side-button {
@@ -282,5 +300,427 @@
     padding-inline: var(--space-2);
     text-align: center;
     line-height: 1.2;
+  }
+}
+
+/* =========================================================
+   P-03 · Linha do tempo da jornada (07/12/2026)
+   Pedido do responsável: jornada menos pesada e uma linha do tempo
+   "de verdade", com pontos coloridos e a atividade de cada ponto.
+   journey-timeline.tsx. Em largura suficiente os pontos alternam dos dois
+   lados de uma linha central; no estreito, ficam todos à direita da linha.
+   Cores por tipo: aula azul, apoio coral, experiência amarelo,
+   nivelamento/evolução verde, Momento Atual laranja, relatório neutro,
+   próxima aula tracejada. Somente tokens.
+   ========================================================= */
+.tjt {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 22%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--brand-logo-blue) 10%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--brand-logo-yellow) 14%, transparent),
+      transparent 40%
+    ),
+    var(--surface-lowest);
+  scroll-margin-top: calc(var(--ds-topbar) + var(--space-4));
+}
+.tjt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.tjt-head-text {
+  display: grid;
+  gap: var(--space-1);
+}
+.tjt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--brand-logo-blue);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tjt-head h2 {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tjt-head p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tjt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Cores por tipo (um ponto, uma cor). */
+.tjt .tone-blue {
+  --tt: var(--brand-logo-blue);
+  --tt-ink: var(--on-primary);
+}
+.tjt .tone-coral {
+  --tt: var(--brand-logo-coral);
+  --tt-ink: var(--on-primary);
+}
+.tjt .tone-yellow {
+  --tt: var(--brand-logo-yellow);
+  --tt-ink: var(--on-tertiary-fixed-variant);
+}
+.tjt .tone-green {
+  --tt: var(--success);
+  --tt-ink: var(--on-primary);
+}
+.tjt .tone-orange {
+  --tt: var(--brand-orange);
+  --tt-ink: var(--on-secondary-fixed-variant);
+}
+.tjt .tone-soft {
+  --tt: var(--outline);
+  --tt-ink: var(--on-primary);
+}
+.tjt .tone-future {
+  --tt: var(--brand-logo-blue);
+  --tt-ink: var(--brand-logo-blue);
+}
+
+/* Legenda */
+.tjt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tjt-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tt) 35%, var(--line));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tt) 10%, var(--surface-lowest));
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tjt-legend-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tt);
+}
+.tjt-legend .tone-future .tjt-legend-dot {
+  border: 2px dashed var(--tt);
+  background: var(--surface-lowest);
+}
+
+/* Linha: no estreito, data e cartão à direita da linha. */
+.tjt-line {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tjt-line::before {
+  content: "";
+  position: absolute;
+  top: var(--space-5);
+  bottom: var(--space-5);
+  left: calc(1.5rem - 2px);
+  width: 4px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    to bottom,
+    var(--brand-logo-blue),
+    var(--brand-logo-coral),
+    var(--brand-logo-yellow)
+  );
+  opacity: 0.55;
+}
+.tjt-point {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-areas:
+    "dot date"
+    "dot card";
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+  align-items: start;
+}
+.tjt-dot {
+  grid-area: dot;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid var(--surface-lowest);
+  border-radius: var(--radius-full);
+  background: var(--tt);
+  color: var(--tt-ink);
+  box-shadow: var(--elevation-card);
+}
+.tjt-point.is-future .tjt-dot {
+  border: 3px dashed var(--tt);
+  background: var(--surface-lowest);
+}
+.tjt-point.is-featured .tjt-dot {
+  outline: 4px solid color-mix(in srgb, var(--tt) 30%, transparent);
+  animation: tjt-pulse 2.4s var(--ease) infinite;
+}
+@keyframes tjt-pulse {
+  50% {
+    outline-color: color-mix(in srgb, var(--tt) 8%, transparent);
+  }
+}
+.tjt-date {
+  grid-area: date;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.tjt-date strong {
+  color: var(--tt);
+  font: var(--type-h2);
+  font-weight: 800;
+  line-height: 1;
+}
+.tjt-point.tone-yellow .tjt-date strong {
+  color: var(--on-tertiary-fixed-variant);
+}
+.tjt-card {
+  grid-area: card;
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--tt) 32%, var(--line));
+  border-top: 4px solid var(--tt);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tt) 7%, var(--surface-lowest));
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.tjt-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-card);
+}
+.tjt-point.is-future .tjt-card {
+  border-style: dashed;
+  border-top-style: dashed;
+  background: var(--surface-lowest);
+}
+.tjt-point.is-featured .tjt-card {
+  background: color-mix(in srgb, var(--tt) 12%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.tjt-type {
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tt);
+  color: var(--tt-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tjt-point.is-future .tjt-type {
+  border: 1px dashed var(--tt);
+  background: var(--surface-lowest);
+}
+.tjt-card h3 {
+  margin: 0;
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+.tjt-author,
+.tjt-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tjt-flag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+.tjt-flag.is-ok {
+  background: var(--success-container);
+}
+.tjt-boxes {
+  display: grid;
+  gap: var(--space-2);
+}
+.tjt-box {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tjt-box.is-next {
+  border-left: 4px solid var(--brand-logo-yellow);
+}
+.tjt-box-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tjt-box p {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+}
+.tjt-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.tjt-more > summary::-webkit-details-marker {
+  display: none;
+}
+.tjt-more[open] > summary .ds-icon {
+  transform: rotate(180deg);
+}
+.tjt-more-body {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  font: var(--type-body-sm);
+}
+.tjt-more-body p,
+.tjt-more-body h3 {
+  margin: 0;
+}
+.tjt-more-body h3 {
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tjt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.tjt-older {
+  justify-self: center;
+}
+
+/* Largo: linha central, pontos alternando dos dois lados. */
+@container (min-width: 44rem) {
+  .tjt-line::before {
+    left: calc(50% - 2px);
+  }
+  .tjt-point {
+    grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr);
+    grid-template-areas: "card dot date";
+    column-gap: var(--space-5);
+  }
+  .tjt-point:nth-child(even) {
+    grid-template-areas: "date dot card";
+  }
+  .tjt-point:nth-child(odd) .tjt-date {
+    justify-self: start;
+  }
+  .tjt-point:nth-child(even) .tjt-date {
+    justify-self: end;
+  }
+  /* Setinha do cartão apontando para o ponto. */
+  .tjt-card::after {
+    content: "";
+    position: absolute;
+    top: 1.1rem;
+    width: var(--space-3);
+    height: var(--space-3);
+    border: inherit;
+    border-width: 0;
+    background: inherit;
+    transform: rotate(45deg);
+  }
+  .tjt-point:nth-child(odd) .tjt-card::after {
+    right: calc(var(--space-2) * -0.75);
+    border-top: 1px solid color-mix(in srgb, var(--tt) 32%, var(--line));
+    border-right: 1px solid color-mix(in srgb, var(--tt) 32%, var(--line));
+  }
+  .tjt-point:nth-child(even) .tjt-card::after {
+    left: calc(var(--space-2) * -0.75);
+    border-bottom: 1px solid color-mix(in srgb, var(--tt) 32%, var(--line));
+    border-left: 1px solid color-mix(in srgb, var(--tt) 32%, var(--line));
+  }
+}
+
+@media (max-width: 640px) {
+  .tjt {
+    padding: var(--space-4);
+  }
+  .tjt-tools,
+  .tjt-tools > * {
+    width: 100%;
+  }
+  .tjt-tools .tv-btn {
+    justify-content: center;
+  }
+  .tjt-card {
+    padding: var(--space-3) var(--space-4);
+  }
+  .tjt-note {
+    text-align: justify;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tjt-point.is-featured .tjt-dot {
+    animation: none;
+  }
+  .tjt-card {
+    transition: none;
   }
 }

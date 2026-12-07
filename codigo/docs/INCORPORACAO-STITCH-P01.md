@@ -385,3 +385,16 @@ A Direção achou a tela de registro pesada demais. A P-04 foi refeita como pass
 
 Pedido do responsável: "tudo que for perfil seja uma bola e não um quadrado". Uma regra única em `ds-avatar.css`, carregado depois de `ds-tiles.css`, deixa redondos o `Avatar` do DS (`.ds-avatar-box`), o avatar do menu (`.ds-avatar`), `.avatar`, os avatares das listas e painéis (`.lr-avatar`, `.roster-avatar`, `.lp-tl-head-avatar`), a foto do perfil (`.tpf-photo`) e as iniciais nas listas (`.row-media` sem ícone). Os ícones das listas continuam quadrados arredondados. O `!important` é proposital: é uma regra de identidade para o Portal inteiro.
 
+## P-03 · Jornada com linha do tempo de verdade (07/12/2026)
+
+O responsável achou a jornada pesada e pediu uma linha do tempo "de verdade", com pontos e a atividade de cada ponto, colorida. Só apresentação: os registros são os de `useJourneyRecords` (os mesmos da P-13) e a próxima aula vem de `plannable`, como antes.
+
+- **Linha do tempo** (`journey-timeline.tsx`, estilos `.tjt-*` em `tj-journey.css`):
+  - Ocupa a coluna principal, com o rótulo "Linha do tempo e histórico" (texto exigido por `verify_native_routes.cjs`), o título "O caminho de {nome}" e a contagem de registros desde a primeira data.
+  - Filtro por tipo (`Dropdown`), "Linha do tempo completa" (P-13) e legenda de cores.
+  - Em largura suficiente (container ≥ 44rem), os pontos alternam dos dois lados de uma linha central em degradê azul → coral → amarelo. Os cartões têm uma setinha apontando para o ponto, e a data grande fica do lado oposto. No estreito, a linha vai para a esquerda.
+  - Cores por tipo: aula azul, apoio coral, experiência amarelo, nivelamento e evolução verde, Momento Atual laranja, relatório neutro. A próxima aula é um ponto tracejado no topo, com "Planejar esta aula"/"Consultar planejamento".
+  - A última aula registrada fica em destaque: ponto pulsando (sem animação com movimento reduzido), trabalho realizado, continuidade para o próximo encontro e "Consultar registro completo".
+  - Cada ponto tem "Ver detalhes" com o conteúdo de antes. Mostra 6 por vez, com "Mostrar registros mais antigos".
+- **Menos peso:** saíram o cartão "Última aula registrada" (agora é o destaque da linha), o cartão "Próxima aula" da lateral (agora é o ponto futuro) e o histórico em abas (`journey-history-tabs.tsx`, removido por não ter mais uso). O Acompanhamento Singular e o Momento Atual passaram para o topo da lateral.
+
