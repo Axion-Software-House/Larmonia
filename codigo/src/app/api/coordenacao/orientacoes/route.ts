@@ -1,5 +1,5 @@
 /**
- * ESC-37 · /nova/api/coordenacao/orientacoes/. GET: orientações publicadas
+ * ESC-37 · /api/coordenacao/orientacoes/. GET: orientações publicadas
  * nos núcleos da sessão (Direção: todas), com a versão vigente. POST:
  * publicar `{ chaveOperacao, nucleoId, etapa?, disciplinaEmusysId?,
  * jornadaId?, titulo?, texto, versaoEsperada, atuacao? }`.

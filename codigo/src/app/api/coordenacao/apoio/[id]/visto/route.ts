@@ -1,4 +1,4 @@
-/** ESC-24 · POST /nova/api/coordenacao/apoio/{id}/visto/: marca o pedido como visto pela Coordenação. */
+/** ESC-24 · POST /api/coordenacao/apoio/{id}/visto/: marca o pedido como visto pela Coordenação. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { marcarPedidoVisto } from "@/server/servicos/coordenacao/pedidos";
 

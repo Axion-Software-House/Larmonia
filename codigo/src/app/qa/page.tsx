@@ -14,7 +14,7 @@ export default function QA() {
         <h1>Celular · 390 px</h1>
         <iframe
           title="Portal no celular"
-          src="/nova/"
+          src="/"
           width="390"
           height="844"
           style={{ border: "1px solid #ccc" }}
@@ -24,7 +24,7 @@ export default function QA() {
         <h1>Tablet · 768 px</h1>
         <iframe
           title="Portal no tablet"
-          src="/nova/"
+          src="/"
           width="768"
           height="1024"
           style={{ border: "1px solid #ccc" }}

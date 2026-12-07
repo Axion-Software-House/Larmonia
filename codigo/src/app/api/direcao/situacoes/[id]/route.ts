@@ -1,4 +1,4 @@
-/** D-02 · GET /nova/api/direcao/situacoes/{pedidoId}/: pedido, decisões (com a fundamentação, C2) e encaminhamentos. */
+/** D-02 · GET /api/direcao/situacoes/{pedidoId}/: pedido, decisões (com a fundamentação, C2) e encaminhamentos. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerSituacaoDoPedido } from "@/server/servicos/direcao/decisoes";
 

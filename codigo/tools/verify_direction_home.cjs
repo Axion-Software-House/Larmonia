@@ -91,7 +91,7 @@ state = before;
 
 // Shell da Direção
 const d = shell("direcao", "D-01");
-ok(d.includes('href="/nova/coordenacao/inicio/?acting=direcao"') || d.includes("/coordenacao/inicio/?acting=direcao"), "Acessar Coordenação com acting=direcao");
+ok(d.includes('href="/coordenacao/inicio/?acting=direcao"') || d.includes("/coordenacao/inicio/?acting=direcao"), "Acessar Coordenação com acting=direcao");
 ok(d.includes("Acessar Coordenação") && d.includes("Mantém a autoria da Direção"), "rótulo e aviso da transição");
 ok(d.includes("/direcao/d-05/"), "D-05 preservada no menu");
 ok(!d.includes("/professor/"), "Direção não assume Professor");

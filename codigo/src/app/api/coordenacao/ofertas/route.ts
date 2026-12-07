@@ -1,5 +1,5 @@
 /**
- * C-13 · /nova/api/coordenacao/ofertas/. GET: ofertas que a sessão
+ * C-13 · /api/coordenacao/ofertas/. GET: ofertas que a sessão
  * acompanha. POST (ESC-31): propor `{ chaveOperacao, tipo, titulo,
  * objetivo, publico, nucleos, condicao, detalheCondicao, datas: [{ data,
  * hora }], vagas, grupo, atuacao? }`. Regras em

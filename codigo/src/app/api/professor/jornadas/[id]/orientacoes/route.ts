@@ -1,5 +1,5 @@
 /**
- * ESC-13 · GET /nova/api/professor/jornadas/{id}/orientacoes/: orientações
+ * ESC-13 · GET /api/professor/jornadas/{id}/orientacoes/: orientações
  * gerais aplicáveis à Jornada (versão vigente), com a leitura de quem
  * consulta. Regras em src/server/servicos/professor/orientacoes.ts.
  */

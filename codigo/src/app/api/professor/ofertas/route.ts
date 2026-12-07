@@ -1,5 +1,5 @@
 /**
- * P-07 · GET /nova/api/professor/ofertas/: ofertas publicadas para os
+ * P-07 · GET /api/professor/ofertas/: ofertas publicadas para os
  * núcleos do professor, com a própria disponibilidade e participação por
  * data. Regras em src/server/servicos/professor/ofertas.ts.
  */

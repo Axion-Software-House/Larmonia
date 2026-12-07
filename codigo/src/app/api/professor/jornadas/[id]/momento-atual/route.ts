@@ -1,5 +1,5 @@
 /**
- * ESC-03 · /nova/api/professor/jornadas/{id}/momento-atual/ (P-05).
+ * ESC-03 · /api/professor/jornadas/{id}/momento-atual/ (P-05).
  * GET: versão vigente e histórico. POST: nova versão, só pelo titular
  * vigente, com `{ versaoEsperada, chaveOperacao, campos }`. Regras em
  * src/server/servicos/professor/momento-atual.ts.

@@ -1,5 +1,5 @@
 /**
- * ESC-41 · POST /nova/api/direcao/situacoes/{pedidoId}/decisao/:
+ * ESC-41 · POST /api/direcao/situacoes/{pedidoId}/decisao/:
  * `{ chaveOperacao, versaoEsperada, fundamentacao, responsavel,
  * proximaRevisao, providencia?, compartilhamento, orientacao?, finalidade?,
  * identificar?, historicoEsperado? }`. Regras em

@@ -1,5 +1,5 @@
 /**
- * ESC-09 · /nova/api/professor/aulas/{id}/planejamento/ (P-19). Categoria E:
+ * ESC-09 · /api/professor/aulas/{id}/planejamento/ (P-19). Categoria E:
  * só o professor autor lê e grava. Regras em
  * src/server/servicos/professor/planejamento.ts.
  */

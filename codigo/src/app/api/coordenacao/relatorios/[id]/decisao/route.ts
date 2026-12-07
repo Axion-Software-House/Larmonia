@@ -1,4 +1,4 @@
-/** ESC-05 · POST /nova/api/coordenacao/relatorios/{jornadaId}/decisao/: `{ chaveOperacao, versaoEsperada, acao: "Aprovar" | "Solicitar ajuste", bloco?, comentario?, atuacao? }`. */
+/** ESC-05 · POST /api/coordenacao/relatorios/{jornadaId}/decisao/: `{ chaveOperacao, versaoEsperada, acao: "Aprovar" | "Solicitar ajuste", bloco?, comentario?, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { decidirRelatorio } from "@/server/servicos/relatorio";
 

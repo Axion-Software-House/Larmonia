@@ -1,4 +1,4 @@
-/** C-08 · GET /nova/api/coordenacao/nivelamento/{jornadaId}/: mapa, matriz e exceções com a situação da validação. */
+/** C-08 · GET /api/coordenacao/nivelamento/{jornadaId}/: mapa, matriz e exceções com a situação da validação. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerMapa } from "@/server/servicos/nivelamento";
 

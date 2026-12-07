@@ -1,27 +1,21 @@
 /**
- * F1.3 · Rotas de autenticação (/nova/api/auth/*), servidas pelo Better Auth.
+ * F1.3 · Rotas de autenticação (/api/auth/*), servidas pelo Better Auth.
  * Sem cadastro aberto (D2): contas só por LF-01B. Ver
  * src/server/identidade/auth.ts.
  *
- * Normalização do caminho, só aqui, sem mudar a configuração das telas:
- * - o Next 16 entrega `request.url` sem o basePath (`/api/auth/...`), mas o
- *   Better Auth usa o caminho público `/nova/api/auth` para montar links (o
- *   do convite, por exemplo): o prefixo é recolocado;
- * - o Portal usa `trailingSlash: true`: o Next entrega `/sign-in/email/`, e o
- *   Better Auth reconhece `/sign-in/email`: a barra final é retirada.
+ * Normalização do caminho, só aqui, sem mudar a configuração das telas: o
+ * Portal usa `trailingSlash: true`, então o Next entrega `/sign-in/email/`, e
+ * o Better Auth reconhece `/sign-in/email`: a barra final é retirada. (Desde
+ * 06/12/2026 o Portal não usa mais basePath; as rotas ficam na raiz.)
  */
 import { toNextJsHandler } from "better-auth/next-js";
 import { autenticacao } from "@/server/identidade/instancia";
 
 export const dynamic = "force-dynamic";
 
-/** Mesmo valor de `basePath` em next.config.ts. */
-const BASE_PATH = "/nova";
-
 async function normalizar(r: Request): Promise<Request> {
   const u = new URL(r.url);
-  let caminho = u.pathname.replace(/\/+$/, "") || "/";
-  if (!caminho.startsWith(BASE_PATH + "/")) caminho = BASE_PATH + caminho;
+  const caminho = u.pathname.replace(/\/+$/, "") || "/";
   if (caminho === u.pathname) return r;
   u.pathname = caminho;
   const corpo =

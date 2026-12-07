@@ -1,5 +1,5 @@
 /**
- * ESC-10 · /nova/api/professor/apoio/ (P-06). GET: pedidos das Jornadas do
+ * ESC-10 · /api/professor/apoio/ (P-06). GET: pedidos das Jornadas do
  * professor (`?jornada=` opcional), sem entradas internas. POST: novo pedido
  * `{ jornadaId, chaveOperacao, assunto, contexto, estrategias, prioridade }`.
  * Regras em src/server/servicos/professor/apoio.ts.

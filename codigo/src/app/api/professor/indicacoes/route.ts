@@ -1,5 +1,5 @@
 /**
- * P-07 · /nova/api/professor/indicacoes/. GET: indicações das Jornadas do
+ * P-07 · /api/professor/indicacoes/. GET: indicações das Jornadas do
  * titular, com a devolutiva (nunca a justificativa interna). POST (ESC-14):
  * `{ jornadaId, chaveOperacao, tipo, edicaoId?, referencia?, leitura?, outra?,
  * contribuicao, evidencias, cuidados?, funcaoBanda? }`.

@@ -1,5 +1,5 @@
 /**
- * ESC-34 · POST /nova/api/coordenacao/inconsistencias/{id}/acao/:
+ * ESC-34 · POST /api/coordenacao/inconsistencias/{id}/acao/:
  * `{ chaveOperacao, versaoEsperada, acao, texto, conferidaNoPortal?, atuacao? }`.
  */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";

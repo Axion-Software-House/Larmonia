@@ -1,5 +1,5 @@
 /**
- * ESC-11 · POST /nova/api/professor/apoio/{id}/retorno/: resposta à
+ * ESC-11 · POST /api/professor/apoio/{id}/retorno/: resposta à
  * orientação, complemento ou atualização espontânea
  * `{ chaveOperacao, historicoEsperado, texto, resultado?, emRespostaA?, tipoRetorno? }`.
  */

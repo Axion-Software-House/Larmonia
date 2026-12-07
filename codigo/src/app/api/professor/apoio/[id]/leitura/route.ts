@@ -1,4 +1,4 @@
-/** ESC-12 · POST /nova/api/professor/apoio/{id}/leitura/: marca o pedido como lido. */
+/** ESC-12 · POST /api/professor/apoio/{id}/leitura/: marca o pedido como lido. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { marcarPedidoLido } from "@/server/servicos/professor/apoio";
 

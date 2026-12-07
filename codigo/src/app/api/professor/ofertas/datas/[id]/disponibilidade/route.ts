@@ -1,4 +1,4 @@
-/** ESC-15 · POST /nova/api/professor/ofertas/datas/{id}/disponibilidade/: `{ chaveOperacao, versaoEsperada, resposta: "Posso participar" | "Não posso" }` (CT-03). */
+/** ESC-15 · POST /api/professor/ofertas/datas/{id}/disponibilidade/: `{ chaveOperacao, versaoEsperada, resposta: "Posso participar" | "Não posso" }` (CT-03). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { informarDisponibilidade } from "@/server/servicos/professor/ofertas";
 

@@ -1,4 +1,4 @@
-/** ESC-78 · POST /nova/api/coordenacao/relatorios/{jornadaId}/retificacao/: `{ chaveOperacao, versaoEsperada, acao: "Autorizar retificação" | "Recusar retificação", comentario? }` (CT-19). */
+/** ESC-78 · POST /api/coordenacao/relatorios/{jornadaId}/retificacao/: `{ chaveOperacao, versaoEsperada, acao: "Autorizar retificação" | "Recusar retificação", comentario? }` (CT-19). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { decidirRetificacao } from "@/server/servicos/relatorio";
 

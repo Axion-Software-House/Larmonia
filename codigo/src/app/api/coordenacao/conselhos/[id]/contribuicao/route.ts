@@ -1,4 +1,4 @@
-/** CT-20 · ESC-80 · POST /nova/api/coordenacao/conselhos/{id}/contribuicao/: `{ chaveOperacao, texto, contribuicaoId?, versaoContribuicao? }`. */
+/** CT-20 · ESC-80 · POST /api/coordenacao/conselhos/{id}/contribuicao/: `{ chaveOperacao, texto, contribuicaoId?, versaoContribuicao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { contribuirNoConselho } from "@/server/servicos/coordenacao/conselho";
 

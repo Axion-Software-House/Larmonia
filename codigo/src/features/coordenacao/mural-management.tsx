@@ -72,7 +72,7 @@ export function MuralManagement() {
           name: "destination",
           label: "Destino da ação · opcional",
           type: "text",
-          help: "Rota /nova/ ou endereço HTTPS. Não publicar links para módulos ainda indisponíveis.",
+          help: "Rota / ou endereço HTTPS. Não publicar links para módulos ainda indisponíveis.",
         },
       ]}
       effect={(s, v) => {

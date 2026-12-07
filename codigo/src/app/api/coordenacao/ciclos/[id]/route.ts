@@ -1,4 +1,4 @@
-/** C-06 · GET /nova/api/coordenacao/ciclos/{id}/: ciclo com tarefas, situação e histórico. */
+/** C-06 · GET /api/coordenacao/ciclos/{id}/: ciclo com tarefas, situação e histórico. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerCiclo } from "@/server/servicos/coordenacao/ciclos";
 

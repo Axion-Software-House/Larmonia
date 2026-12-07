@@ -1,4 +1,4 @@
-/** P-13 · GET /nova/api/professor/jornadas/{id}/marcos/: marcos consolidados de evolução musical (CT-12). */
+/** P-13 · GET /api/professor/jornadas/{id}/marcos/: marcos consolidados de evolução musical (CT-12). */
 import { comSessao, idValido } from "@/server/http/rota";
 import { listarMarcos } from "@/server/servicos/nivelamento";
 

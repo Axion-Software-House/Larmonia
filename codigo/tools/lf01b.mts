@@ -103,7 +103,7 @@ async function executar(): Promise<unknown> {
       const email = (o.email ?? "").trim().toLowerCase();
       await autenticacao().api.requestPasswordReset({
         // Mesmo destino de DESTINO_CONVITE (src/features/access/access.tsx).
-        body: { email, redirectTo: "/nova/login/?modo=primeiro-acesso" },
+        body: { email, redirectTo: "/login/?modo=primeiro-acesso" },
       });
       // Desenvolvimento: sem envio real, o link fica na caixa local.
       const m = caixaDesenvolvimento.ultimaPara(email);

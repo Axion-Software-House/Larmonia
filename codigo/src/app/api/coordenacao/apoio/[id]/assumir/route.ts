@@ -1,4 +1,4 @@
-/** ESC-64 · POST /nova/api/coordenacao/apoio/{id}/assumir/: assumir a demanda (CT-06) `{ chaveOperacao, historicoEsperado }`. */
+/** ESC-64 · POST /api/coordenacao/apoio/{id}/assumir/: assumir a demanda (CT-06) `{ chaveOperacao, historicoEsperado }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { assumirDemanda } from "@/server/servicos/coordenacao/pedidos";
 

@@ -1,5 +1,5 @@
 /**
- * C-11 · GET /nova/api/coordenacao/singular/: acompanhamentos Singular dos
+ * C-11 · GET /api/coordenacao/singular/: acompanhamentos Singular dos
  * núcleos da sessão (Direção: todos), sem campos restritos. Regras em
  * src/server/servicos/coordenacao/singular.ts.
  */

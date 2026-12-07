@@ -1,4 +1,4 @@
-/** ESC-65 · POST /nova/api/coordenacao/apoio/{id}/transferir/: transferir a demanda (CT-07) `{ chaveOperacao, historicoEsperado, destinoId, justificativa }`. */
+/** ESC-65 · POST /api/coordenacao/apoio/{id}/transferir/: transferir a demanda (CT-07) `{ chaveOperacao, historicoEsperado, destinoId, justificativa }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { transferirDemanda } from "@/server/servicos/coordenacao/pedidos";
 

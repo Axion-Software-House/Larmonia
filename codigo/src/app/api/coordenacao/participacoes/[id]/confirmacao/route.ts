@@ -1,4 +1,4 @@
-/** ESC-63 · POST /nova/api/coordenacao/participacoes/{id}/confirmacao/: confirma a participação do professor (CT-05) `{ chaveOperacao, versaoEsperada, atuacao? }`. */
+/** ESC-63 · POST /api/coordenacao/participacoes/{id}/confirmacao/: confirma a participação do professor (CT-05) `{ chaveOperacao, versaoEsperada, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { confirmarParticipacao } from "@/server/servicos/coordenacao/participacao";
 

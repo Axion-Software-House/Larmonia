@@ -58,9 +58,11 @@ export function validatePublication(v: Record<string, string>) {
   if (
     v.destination &&
     !/^https:\/\//i.test(v.destination) &&
-    !/^\/nova\/[a-z0-9/?=&_%.-]+$/i.test(v.destination)
+    !/^\/(?!\/)[a-z0-9/?=&_%.-]+$/i.test(v.destination)
   )
-    throw Error("Use um endereço HTTPS ou uma rota interna /nova/.");
+    throw Error(
+      "Use um endereço HTTPS ou uma rota interna do Portal (/professor/...).",
+    );
   if (v.destination) {
     const url = new URL(v.destination, "https://portal.invalid");
     if (url.username || url.password)
@@ -69,7 +71,7 @@ export function validatePublication(v: Record<string, string>) {
       v.destination.startsWith("/") &&
       !Object.entries(screenRoutes).some(
         ([code, path]) =>
-          code.startsWith("P-") && url.pathname === "/nova" + path,
+          code.startsWith("P-") && url.pathname === path,
       )
     )
       throw Error(

@@ -1,7 +1,7 @@
 /**
  * INT-01 · Recebimento HTTP dos webhooks do Emusys.
  *
- * URL: /nova/api/integracao/emusys/<tipo>/ (uma por evento, configurada
+ * URL: /api/integracao/emusys/<tipo>/ (uma por evento, configurada
  * pela escola no Emusys, com a barra final). O fornecedor não documentou
  * assinatura (E-01) e a Direção decidiu, em 02/12/2026, não usar URL
  * secreta: a URL é pública e o corpo nunca é tomado como verdade. O efeito

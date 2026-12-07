@@ -1,4 +1,4 @@
-/** C-09 · GET /nova/api/coordenacao/indicacoes/: indicações dos núcleos da sessão (Direção: todas), com a situação. */
+/** C-09 · GET /api/coordenacao/indicacoes/: indicações dos núcleos da sessão (Direção: todas), com a situação. */
 import { comSessao } from "@/server/http/rota";
 import { listarIndicacoes } from "@/server/servicos/coordenacao/indicacoes";
 

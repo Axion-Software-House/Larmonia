@@ -1,5 +1,5 @@
 /**
- * C-06 · /nova/api/coordenacao/ciclos/. GET: ciclos com tarefas nos núcleos
+ * C-06 · /api/coordenacao/ciclos/. GET: ciclos com tarefas nos núcleos
  * da sessão (Direção: todos). POST (ESC-26): abrir
  * `{ chaveOperacao, tipo, nome, prazo, jornadaId? }`. Regras em
  * src/server/servicos/coordenacao/ciclos.ts.

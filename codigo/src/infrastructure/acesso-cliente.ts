@@ -1,12 +1,12 @@
 /**
- * F1.3 · Cliente das rotas de acesso (/nova/api/auth/* e /nova/api/sessao/).
+ * F1.3 · Cliente das rotas de acesso (/api/auth/* e /api/sessao/).
  *
  * Só transporte: toda regra (senha, limite de tentativas, segundo fator,
  * sessão) é do servidor. Nenhuma senha ou código é guardado no navegador; a
  * sessão fica no cookie HttpOnly. As mensagens não revelam se uma conta
  * existe.
  */
-const AUTH = "/nova/api/auth";
+const AUTH = "/api/auth";
 
 export class ErroAcesso extends Error {}
 
@@ -122,7 +122,7 @@ export interface SituacaoSessao {
 
 export async function situacaoSessao(): Promise<SituacaoSessao> {
   try {
-    const r = await fetch("/nova/api/sessao/", {
+    const r = await fetch("/api/sessao/", {
       credentials: "same-origin",
       cache: "no-store",
     });

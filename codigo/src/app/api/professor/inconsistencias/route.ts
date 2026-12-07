@@ -1,5 +1,5 @@
 /**
- * ESC-18 · /nova/api/professor/inconsistencias/ (P-14). GET: as que o
+ * ESC-18 · /api/professor/inconsistencias/ (P-14). GET: as que o
  * professor informou. POST: `{ chaveOperacao, tipo, jornadaId?, nomeInformado?,
  * dataRelacionada?, descricao }`. Regras em
  * src/server/servicos/professor/inconsistencias.ts.

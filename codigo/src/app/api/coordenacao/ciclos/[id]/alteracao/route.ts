@@ -1,4 +1,4 @@
-/** ESC-27 · POST /nova/api/coordenacao/ciclos/{id}/alteracao/: `{ chaveOperacao, versaoEsperada, acao, prazo, motivo }`. */
+/** ESC-27 · POST /api/coordenacao/ciclos/{id}/alteracao/: `{ chaveOperacao, versaoEsperada, acao, prazo, motivo }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { alterarCiclo } from "@/server/servicos/coordenacao/ciclos";
 

@@ -1,4 +1,4 @@
-/** ESC-25 · POST /nova/api/coordenacao/nivelamento/{jornadaId}/orientacao/: `{ chaveOperacao, texto, prazo, finalidade: "reply" | "info", historicoEsperado, atuacao? }`. */
+/** ESC-25 · POST /api/coordenacao/nivelamento/{jornadaId}/orientacao/: `{ chaveOperacao, texto, prazo, finalidade: "reply" | "info", historicoEsperado, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { orientarLeitura } from "@/server/servicos/nivelamento";
 

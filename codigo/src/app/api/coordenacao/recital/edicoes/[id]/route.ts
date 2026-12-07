@@ -1,4 +1,4 @@
-/** C-12 · GET /nova/api/coordenacao/recital/edicoes/{id}/: edição com o histórico e as retificações. */
+/** C-12 · GET /api/coordenacao/recital/edicoes/{id}/: edição com o histórico e as retificações. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerEdicao } from "@/server/servicos/coordenacao/recital-edicoes";
 

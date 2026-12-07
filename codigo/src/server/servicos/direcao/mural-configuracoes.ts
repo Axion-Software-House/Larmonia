@@ -9,7 +9,7 @@
  * - situação: Rascunho, Publicado, Programado (exige início) ou Retirado;
  *   datas válidas e fim não anterior ao início;
  * - ação opcional: texto e destino juntos; destino HTTPS sem credenciais ou
- *   rota existente do professor (/nova/professor/...);
+ *   rota existente do professor (/professor/...);
  * - ordem numérica não negativa; destaques primeiro, menor ordem antes;
  * - o professor vê só o que está publicado ou programado, vigente pela data
  *   do servidor, para todos os professores ou para ele.
@@ -33,7 +33,7 @@ const ROTAS_PROFESSOR = [
   "inicio", "alunos", "jornada", "registro", "momento", "apoio", "experiencias", "nivelamento", "relatorio",
   "substituicao", "pendencias", "orientacoes", "historico", "inconsistencia", "perfil", "evolucao",
   "orientacao-pedagogica", "agenda", "planejamento",
-].map((r) => `/nova/professor/${r}/`);
+].map((r) => `/professor/${r}/`);
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface DadosPublicacao {
@@ -67,8 +67,8 @@ export function validarPublicacao(p: DadosPublicacao) {
   if (!!texto !== !!destino)
     throw erro("E-VAL", "Preencha juntos o texto da ação e seu destino, ou deixe ambos vazios.");
   if (destino) {
-    if (!/^https:\/\//i.test(destino) && !/^\/nova\/[a-z0-9/?=&_%.-]+$/i.test(destino))
-      throw erro("E-VAL", "Use um endereço HTTPS ou uma rota interna /nova/.");
+    if (!/^https:\/\//i.test(destino) && !/^\/(?!\/)[a-z0-9/?=&_%.-]+$/i.test(destino))
+      throw erro("E-VAL", "Use um endereço HTTPS ou uma rota interna do Portal (/professor/...).");
     const url = new URL(destino, "https://portal.invalid");
     if (url.username || url.password) throw erro("E-VAL", "O endereço não pode conter credenciais.");
     if (destino.startsWith("/") && !ROTAS_PROFESSOR.includes(url.pathname))

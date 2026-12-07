@@ -1,5 +1,5 @@
 /**
- * C-13 · GET /nova/api/coordenacao/ofertas/{id}/: oferta com núcleos,
+ * C-13 · GET /api/coordenacao/ofertas/{id}/: oferta com núcleos,
  * datas, histórico e as respostas dos professores por data (CT-04).
  */
 import { comSessao, idValido } from "@/server/http/rota";

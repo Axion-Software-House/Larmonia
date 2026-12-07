@@ -1,4 +1,4 @@
-/** CT-20 · GET /nova/api/coordenacao/conselhos/{id}/: recorte, contribuições e síntese (Coordenação participante; Direção acompanha). */
+/** CT-20 · GET /api/coordenacao/conselhos/{id}/: recorte, contribuições e síntese (Coordenação participante; Direção acompanha). */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerConselho } from "@/server/servicos/coordenacao/conselho";
 

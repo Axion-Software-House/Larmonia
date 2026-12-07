@@ -1,5 +1,5 @@
 /**
- * G-03 · /nova/api/integracao/emusys/carga/: carga inicial controlada.
+ * G-03 · /api/integracao/emusys/carga/: carga inicial controlada.
  * GET devolve a planilha do mapeamento (CSV); POST executa a carga. 404 sem
  * o conector ativado ou sem `LARMONIA_CARGA_SEGREDO`. Regras em
  * src/server/servicos/emusys/carga-http.ts.

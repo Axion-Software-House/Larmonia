@@ -1,4 +1,4 @@
-/** ESC-06 · POST /nova/api/coordenacao/relatorios/{jornadaId}/entrega/: `{ chaveOperacao, versaoEsperada, meio, data, responsavel, resultado, observacao }`. */
+/** ESC-06 · POST /api/coordenacao/relatorios/{jornadaId}/entrega/: `{ chaveOperacao, versaoEsperada, meio, data, responsavel, resultado, observacao }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { registrarEntrega } from "@/server/servicos/relatorio";
 

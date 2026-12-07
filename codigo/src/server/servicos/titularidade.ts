@@ -13,7 +13,7 @@
  * núcleo, da política central (F1.4). A vigência precisa ter aulas previstas
  * da Jornada na agenda persistida (EN-10), não canceladas: na substituição,
  * entre o início e o fim; na troca definitiva, a partir do início. A rota é
- * `POST /nova/api/coordenacao/jornadas/{id}/transicao/` (C-14). No Nível 3 do
+ * `POST /api/coordenacao/jornadas/{id}/transicao/` (C-14). No Nível 3 do
  * Singular, a troca efetiva é este ato (CT-10): o registro do nível na C-11
  * não troca o titular.
  */
