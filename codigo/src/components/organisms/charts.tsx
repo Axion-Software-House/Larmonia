@@ -17,19 +17,26 @@ export interface ChartDatum {
   emphasis?: boolean;
 }
 
+/**
+ * Tabela equivalente para leitores de tela. Fica dentro de um bloco
+ * escondido: tabelas ignoram o tamanho de 1 px da classe `visually-hidden`
+ * e, sozinhas, ocupavam altura invisível no fim da página.
+ */
 function TableView({ caption, rows }: { caption: string; rows: ChartDatum[] }) {
   return (
-    <table className="visually-hidden">
-      <caption>{caption}</caption>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.label}>
-            <th scope="row">{r.label}</th>
-            <td>{r.value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="visually-hidden">
+      <table>
+        <caption>{caption}</caption>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">{r.label}</th>
+              <td>{r.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
