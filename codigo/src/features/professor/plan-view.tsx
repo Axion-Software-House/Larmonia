@@ -26,8 +26,9 @@ import {
 import { hrefFor } from "@/domain/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { RecordForm, type FormField } from "@/components/organisms/record-form";
-import { RecordTop, SoftChip } from "@/components/molecules/record-layout";
-import { Avatar } from "@/components/molecules/ds";
+import { SoftChip } from "@/components/molecules/record-layout";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { RecordHero } from "./record-hero";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -75,40 +76,24 @@ export function PlanView({
     j: p.id,
     ...(groupId ? { g: groupId, o: occurrenceId } : {}),
   };
-  const top = (
-    <RecordTop
-      journey={journey}
-      crumbs={[
-        <PortalLink key="a" screen="P-18">
-          Agenda
-        </PortalLink>,
-        <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-          {p.name}
-        </PortalLink>,
-        <span key="t" aria-current="page">
-          Planejar aula
-        </span>,
-      ]}
-    />
-  );
   if (!o)
     return (
-      <div className="lp-rec lp-rec-plan ds-scope">
-        {top}
-        <section className="lp-rec-card lp-plan-hero">
-          <h1 id="page-title" tabIndex={-1}>
-            Planejar aula
-          </h1>
-          <p className="lp-rec-muted">
-            {occurrenceId
+      <div className="lp-rec lp-rec-plan tpx-rec ds-scope">
+        <RecordHero
+          title="Planejar aula"
+          lead={
+            occurrenceId
               ? "Esta aula não pode mais ser planejada: ela foi cancelada, já foi realizada ou não pertence a este aluno."
-              : "Não há aulas futuras na agenda para planejar."}
-          </p>
-          <PortalLink screen="P-18" className="lp-link">
+              : "Não há aulas futuras na agenda para planejar."
+          }
+          journey={journey}
+          person={p}
+        >
+          <PortalLink screen="P-18" className="tv-btn tv-btn-primary tpx-open">
             Abrir agenda
             <Icon name="chevron_right" size={16} />
           </PortalLink>
-        </section>
+        </RecordHero>
       </div>
     );
   const old = planFor(state, o.id);
@@ -290,85 +275,72 @@ export function PlanView({
     </>
   );
   return (
-    <div className="lp-rec lp-rec-plan ds-scope">
-      {top}
-      <section
-        className="lp-rec-card lp-plan-hero"
-        aria-labelledby="page-title"
-      >
-        <div className="lp-plan-hero-main">
-          <div className="lp-plan-chips">
-            <span className="lp-plan-chip tone-blue">
+    <div className="lp-rec lp-rec-plan tpx-rec ds-scope">
+      <RecordHero
+        title="Planejar aula"
+        lead="Apoio intencional para conduzir a aula. O preenchimento é opcional e flexível: planejar não é meta nem avaliação."
+        journey={journey}
+        person={collective ? undefined : p}
+        tags={
+          <>
+            {collective && (
+              <span className="tj-tag">
+                <Icon name="groups" size={16} />
+                {o.name} · {members.join(", ")}
+              </span>
+            )}
+            <span className="tj-tag">
               <Icon name="event" size={16} />
-              {editable ? "Aula futura" : "Aula"} · {dateLabel(o.date)} ·{" "}
-              {o.time}
+              {editable ? "Aula futura" : "Aula"} · {dateLabel(o.date)} · {o.time}
               {o.end ? "–" + o.end : ""}
             </span>
-            <span className="lp-plan-chip tone-amber">
-              <Icon name="person" size={16} />
-              {p.instrument} · {collective ? o.name : "Individual"} · {author}
+            <span className="tj-tag">
+              <Icon name="music_note" size={16} />
+              {p.instrument} · {collective ? o.name : "Individual"}
             </span>
+          </>
+        }
+        meta={
+          <>
+            <span>
+              <Icon name="person" size={16} />
+              {author}
+            </span>
+            <span>
+              <Icon name="lock" size={16} />
+              Planejamento privado do professor autor. Não é compartilhado com a
+              Coordenação, a Direção ou o substituto.
+              {collective && members.length
+                ? " Vale para toda a aula: " + members.join(", ") + "."
+                : ""}
+            </span>
+          </>
+        }
+      >
+        {options.length > 1 && (
+          <div className="tpx-switch">
+            <Dropdown
+              label="Trocar aula"
+              icon="swap_horiz"
+              options={[
+                ...(editable ? [] : [{ value: "", label: "Selecione uma aula" }]),
+                ...options.slice(0, 12).map((x) => ({
+                  value: x.id,
+                  label:
+                    `${dateLabel(x.date)} · ${x.time}` +
+                    (x.kind !== "Individual" ? " · " + x.name : "") +
+                    (planFor(state, x.id) ? " · planejada" : ""),
+                })),
+              ]}
+              value={editable ? o.id : ""}
+              onChange={(id) =>
+                id &&
+                router.push(hrefFor("P-19", { j: p.id, o: id, g: groupId }))
+              }
+            />
           </div>
-          <h1 id="page-title" tabIndex={-1}>
-            Planejar aula
-          </h1>
-          <p className="lp-rec-lead">
-            Apoio intencional para conduzir a aula. O preenchimento é opcional e
-            flexível: planejar não é meta nem avaliação.
-          </p>
-        </div>
-        <div className="lp-plan-hero-side">
-          <div className="lp-plan-person">
-            <Avatar name={collective ? o.name : p.name} tone="blue" />
-            <div>
-              <strong>
-                {collective ? o.name : p.name}
-                {!collective && p.age ? ` · ${p.age} anos` : ""}
-              </strong>
-              <span>
-                {collective
-                  ? members.join(", ")
-                  : p.instrument + " · " + p.nucleus}
-              </span>
-            </div>
-          </div>
-          {options.length > 1 && (
-            <label className="lp-plan-switch">
-              <Icon name="swap_horiz" size={18} />
-              <span className="visually-hidden">Trocar aula</span>
-              <select
-                value={editable ? o.id : ""}
-                onChange={(e) =>
-                  router.push(
-                    hrefFor("P-19", {
-                      j: p.id,
-                      o: e.target.value,
-                      g: groupId,
-                    }),
-                  )
-                }
-              >
-                {!editable && <option value="">Trocar aula</option>}
-                {options.slice(0, 12).map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {dateLabel(x.date)} · {x.time}
-                    {x.kind !== "Individual" ? " · " + x.name : ""}
-                    {planFor(state, x.id) ? " · planejada" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        <p className="lp-plan-private">
-          <Icon name="lock" size={16} />
-          Planejamento privado do professor autor. Não é compartilhado com a
-          Coordenação, a Direção ou o substituto.
-          {collective && members.length
-            ? " Vale para toda a aula: " + members.join(", ") + "."
-            : ""}
-        </p>
-      </section>
+        )}
+      </RecordHero>
 
       <div className="lp-plan-grid">
         <aside className="lp-plan-refs" aria-labelledby="plan-refs-title">

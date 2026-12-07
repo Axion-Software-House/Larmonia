@@ -28,13 +28,12 @@ import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
 import {
   RecordTitle,
-  RecordTop,
   SoftChip,
 } from "@/components/molecules/record-layout";
-import { Avatar } from "@/components/molecules/ds";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { RecordHero } from "./record-hero";
 
 const im = pedagogy.im as Record<
   string,
@@ -179,66 +178,44 @@ export function EvolutionView({
     current.some((r) => r.reference === ref),
   ).length;
   return (
-    <div className="lp-rec lp-rec-evo ds-scope">
-      <RecordTop
-        journey={{ j: p.id }}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-            {p.name}
-          </PortalLink>,
-          <span key="t" aria-current="page">
-            Evolução da criança (MISA)
-          </span>,
-        ]}
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-evo tpx-rec ds-scope">
+      <RecordHero
         title="Evolução da criança"
         lead="Acompanhamento observacional na Iniciação Musical · MISA. Descritivo, sem níveis nem classificação."
-      />
-      <section className="lp-rec-card lp-evo-id" aria-label="Criança e etapa">
-        <Avatar name={p.name} tone="yellow" size="lg" />
-        <div className="lp-evo-id-text">
-          <div className="lp-evo-id-chips m-only">
-            <SoftChip tone="blue">Iniciação Musical · {stage}</SoftChip>
-            <SoftChip>MISA</SoftChip>
-          </div>
-          <p className="lp-evo-name">
-            <strong>{p.name}</strong>
-            {p.age ? <SoftChip>{p.age} anos</SoftChip> : null}
-          </p>
-          <p className="lp-evo-line d-only">
-            <Icon name="music_note" size={16} />
-            <span>
-              Iniciação Musical — <strong>{stage}</strong> ({info.summary} ·{" "}
-              {info.age})
+        journey={{ j: p.id }}
+        person={p}
+        tools={
+          !readOnly && (
+            <a
+              href="#evo-registrar"
+              className="tv-btn tv-btn-primary tj-tool d-only"
+              onClick={() => {
+                const box = document.getElementById("evo-registrar");
+                if (box instanceof HTMLDetailsElement) box.open = true;
+              }}
+            >
+              <Icon name="add_circle" size={18} />
+              Nova observação
+            </a>
+          )
+        }
+        tags={
+          <>
+            <span className="tj-tag">
+              <Icon name="child_care" size={16} />
+              Iniciação Musical · {stage} ({info.summary} · {info.age})
             </span>
-          </p>
-          <p className="lp-evo-line d-only">
-            <Icon name="library_music" size={16} />
-            {p.instrument}
-          </p>
-          <p className="lp-evo-line">
+            <span className="tj-tag">MISA</span>
+            {p.age ? <span className="tj-tag">{p.age} anos</span> : null}
+          </>
+        }
+        meta={
+          <span>
             <Icon name="person" size={16} />
             {teacherOf(state, p)}
-          </p>
-        </div>
-        {!readOnly && (
-          <a
-            href="#evo-registrar"
-            className="lp-rec-primary d-only"
-            onClick={() => {
-              const box = document.getElementById("evo-registrar");
-              if (box instanceof HTMLDetailsElement) box.open = true;
-            }}
-          >
-            <Icon name="add_circle" size={20} />
-            Nova observação
-          </a>
-        )}
-      </section>
+          </span>
+        }
+      />
 
       <div className="lp-rec-grid lp-evo-grid">
         <div className="lp-rec-main">

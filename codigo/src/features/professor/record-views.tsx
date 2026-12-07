@@ -28,9 +28,6 @@ import {
 } from "@/components/organisms/record-form";
 import {
   ContextPanel,
-  RecordIdentity,
-  RecordTitle,
-  RecordTop,
   SoftChip,
   useRecordBack,
 } from "@/components/molecules/record-layout";
@@ -40,6 +37,8 @@ import {
 } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { RecordHero } from "./record-hero";
 import { planFor, PlanTopics } from "@/features/professor/planning";
 
 function Note({
@@ -552,49 +551,62 @@ export function MomentRecordView({
     momentGroups.map((g, i) => [g.title, { number: i + 1, title: g.title }]),
   );
   return (
-    <div className="lp-rec lp-rec-moment ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Momento Atual"]}
-        journey={{ j: p.id }}
-        reverse
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-moment tpx-rec ds-scope">
+      <RecordHero
         title="Momento Atual da Jornada"
-        chip={
-          pending ? (
-            <SoftChip tone="amber" dot>
-              Revisão pendente
-            </SoftChip>
-          ) : (
-            <SoftChip tone="amber" dot>
-              Síntese pedagógica vigente
-            </SoftChip>
-          )
-        }
         lead="Síntese qualitativa que orienta os próximos passos formativos, sem nota, nível ou escore."
-        side={
-          m.version > 0 && (
-            <span className="lp-rec-revision">
-              <Icon name="history_edu" size={18} />
+        journey={{ j: p.id }}
+        person={p}
+        tags={
+          <span className="tj-tag">
+            <Icon name="auto_awesome" size={16} />
+            {pending ? "Revisão pendente" : "Síntese pedagógica vigente"}
+          </span>
+        }
+        meta={
+          <>
+            <span>
+              <Icon name="person" size={16} />
+              Docente responsável: {author}
+            </span>
+            {m.version > 0 && (
               <span>
+                <Icon name="history_edu" size={16} />
                 Última revisão em {dateLabel(m.date)}
                 {m.author ? " por " + m.author : ""}
               </span>
-            </span>
-          )
+            )}
+          </>
         }
       />
-      <RecordIdentity
-        person={p}
-        note={author}
-        side={
-          <span className="lp-rec-journey-tag">
-            <span className="ds-label">Jornada</span>
-            <strong>
-              {p.instrument} · {p.nucleus}
-            </strong>
-          </span>
-        }
+      <Kpis
+        label="Resumo do Momento Atual"
+        items={[
+          {
+            icon: "auto_awesome",
+            value: m.version > 0 ? "v" + m.version : "—",
+            label: "Síntese vigente",
+            note: m.version > 0 ? "Versão em uso" : "Ainda sem registro",
+          },
+          {
+            icon: "event_note",
+            value: recent.length,
+            label: "Aulas desde a revisão",
+            note: since ? "Desde " + dateLabel(since) : "Aulas registradas",
+          },
+          {
+            icon: "manage_history",
+            value: history.length,
+            label: "Versões anteriores",
+            note: "No histórico de sínteses",
+          },
+          {
+            icon: "event",
+            value: m.date ? dateLabel(m.date).slice(0, 5) : "—",
+            label: "Última revisão",
+            note: m.author || "Sem revisão registrada",
+          },
+        ]}
       />
       <div className="lp-rec-grid">
         <aside className="lp-rec-side" aria-label="Registros e versões">

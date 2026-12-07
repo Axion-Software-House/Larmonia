@@ -48,7 +48,9 @@ import {
   resumedLabel,
   WITHDRAWN_LABEL,
 } from "@/domain/orientation";
-import { RecordTop, SoftChip } from "@/components/molecules/record-layout";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { Kpis } from "@/components/molecules/kpis";
+import { RecordHero } from "./record-hero";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -842,50 +844,16 @@ export function TimelineView({ personId }: { personId: string }) {
       sessionStorage.setItem(SCROLL_KEY + personId, String(window.scrollY));
     } catch {}
   };
-  const journey = `${p.instrument} · ${p.nucleus}`;
   return (
-    <div className="lp-rec lp-rec-tl ds-scope">
-      <RecordTop
+    <div className="lp-rec lp-rec-tl tpx-rec ds-scope">
+      <RecordHero
+        title="Linha do tempo"
+        lead="Memória pedagógica e trajetória contínua da Jornada."
         journey={{ j: p.id }}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-            {p.name}
-          </PortalLink>,
-          <span key="t" aria-current="page">
-            Linha do tempo
-          </span>,
-        ]}
-      />
-      <section className="lp-rec-card lp-tl-head" aria-labelledby="page-title">
-        <span className="lp-tl-head-icon d-only" aria-hidden>
-          <Icon name="history_edu" size={28} />
-        </span>
-        <span className="lp-tl-head-avatar m-only" aria-hidden>
-          <Icon name="person" size={28} />
-        </span>
-        <div className="lp-tl-head-main">
-          <div className="lp-tl-head-row">
-            <h1 id="page-title" tabIndex={-1}>
-              <span className="visually-hidden">Linha do tempo · </span>
-              {p.name}
-            </h1>
-            {p.age ? <SoftChip>{p.age} anos</SoftChip> : null}
-            <span className="d-only">
-              <SoftChip tone="blue">
-                <Icon name="library_music" size={14} />
-                {journey}
-              </SoftChip>
-            </span>
-          </div>
-          <p className="lp-tl-head-lead d-only">
-            <strong>Linha do tempo</strong> · Memória pedagógica e trajetória
-            contínua da Jornada
-          </p>
-          <p className="lp-tl-head-sub m-only">{journey}</p>
-          <p className="lp-tl-head-meta">
+        person={p}
+        tags={p.age ? <span className="tj-tag">{p.age} anos</span> : undefined}
+        meta={
+          <>
             <span>
               <Icon name="person" size={16} />
               Titular: {titular}
@@ -896,14 +864,11 @@ export function TimelineView({ personId }: { personId: string }) {
                 Substituição eventual: {substitutes.join(", ")}
               </span>
             )}
-          </p>
-          <div className="lp-tl-journey m-only">
-            <span>
-              <Icon name="music_note" size={16} />
-              Jornada: <strong>{journey}</strong>
-            </span>
-          </div>
-          {siblings.length > 0 && (
+          </>
+        }
+      >
+        {siblings.length > 0 && (
+          <div className="tpx-switch">
             <label className="lp-tl-switch">
               <span>Outra jornada desta pessoa</span>
               <select
@@ -919,66 +884,75 @@ export function TimelineView({ personId }: { personId: string }) {
                 ))}
               </select>
             </label>
-          )}
-        </div>
-        <PortalLink
-          screen="P-03"
-          params={{ j: p.id }}
-          className="lp-rec-soft-button d-only lp-tl-head-back"
-        >
-          <Icon name="arrow_back" size={18} />
-          Voltar à Jornada
-        </PortalLink>
-      </section>
+          </div>
+        )}
+      </RecordHero>
 
-      <div className="lp-tl-bar">
-        <div
-          className="lp-pend-filters lp-tl-filters"
-          role="group"
-          aria-label="Filtrar por tipo de evento"
-        >
-          <button
-            type="button"
-            aria-pressed={type === "Todos"}
-            onClick={() => set({ type: "Todos" })}
-          >
-            <Icon name="filter_list" size={16} className="m-only" />
-            Todos ({inPeriod.length})
-          </button>
-          {counts.map(([t, n]) => (
-            <button
-              type="button"
-              key={t}
-              aria-pressed={type === t}
-              onClick={() => set({ type: t })}
-            >
-              {typeLabels[t] || t} ({n})
-            </button>
-          ))}
-        </div>
-        <div className="lp-tl-bar-side">
-          {periods.length > 1 && (
-            <label className="lp-tl-period">
-              <Icon name="calendar_month" size={18} />
-              <span className="visually-hidden">Período</span>
-              <select
-                value={period}
-                onChange={(ev) => set({ period: ev.target.value })}
-              >
-                <option value="">Todos os períodos</option>
-                {periods.map((s) => (
-                  <option key={s} value={s}>
-                    {semesterLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <span className="lp-tl-order d-only">
-            <Icon name="sort" size={16} />
-            Mais recentes primeiro
-          </span>
-        </div>
+      <Kpis
+        label="Resumo da linha do tempo"
+        items={[
+          {
+            icon: "history_edu",
+            value: events.length,
+            label: "Eventos na Jornada",
+            note: since
+              ? "Desde " + months[Number(since.slice(5, 7)) - 1]?.toLowerCase() + " de " + since.slice(0, 4)
+              : "Sem eventos ainda",
+          },
+          {
+            icon: "filter_list",
+            value: filtered.length,
+            label: "Eventos exibidos",
+            note: "Conforme os filtros",
+          },
+          {
+            icon: "category",
+            value: counts.length,
+            label: "Tipos de evento",
+            note: "Presentes no período",
+          },
+          {
+            icon: "swap_horiz",
+            value: events.filter((e) => e.tag === "Aula de substituição").length,
+            label: "Aulas de substituição",
+            note: "Registradas na Jornada",
+          },
+        ]}
+      />
+
+      <div className="lp-tl-bar tpx-bar">
+        <Dropdown
+          label="Tipo de evento"
+          icon="filter_list"
+          options={[
+            { value: "Todos", label: "Todos", count: inPeriod.length },
+            ...counts.map(([t, n]) => ({
+              value: t as string,
+              label: typeLabels[t] || t,
+              count: n,
+            })),
+          ]}
+          value={type}
+          allValue="Todos"
+          onChange={(t) => set({ type: t })}
+        />
+        {periods.length > 1 && (
+          <Dropdown
+            label="Período"
+            icon="calendar_month"
+            options={[
+              { value: "", label: "Todos os períodos" },
+              ...periods.map((x) => ({ value: x, label: semesterLabel(x) })),
+            ]}
+            value={period}
+            allValue=""
+            onChange={(x) => set({ period: x })}
+          />
+        )}
+        <span className="lp-tl-order d-only">
+          <Icon name="sort" size={16} />
+          Mais recentes primeiro
+        </span>
       </div>
 
       {groups.map(([k, items]) => (

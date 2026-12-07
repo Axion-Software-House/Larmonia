@@ -12,7 +12,7 @@ import { personById } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
 import type { Lesson, Occurrence, Person, PortalState } from "@/domain/models";
 import type { RouteParams } from "@/domain/navigation";
-import { dateLabel, dayLabel } from "@/domain/selectors";
+import { dateLabel } from "@/domain/selectors";
 import { author, list, obj, str, versions } from "@/domain/records";
 import {
   RecordForm,
@@ -20,8 +20,9 @@ import {
   type FormSection,
   type Values,
 } from "@/components/organisms/record-form";
-import { RecordTop, SoftChip } from "@/components/molecules/record-layout";
-import { Avatar } from "@/components/molecules/ds";
+import { SoftChip } from "@/components/molecules/record-layout";
+import { Kpis } from "@/components/molecules/kpis";
+import { RecordHero } from "./record-hero";
 import { LessonVersionTopics } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -145,90 +146,95 @@ export function SubstitutionView({
     : o.state === "Realizada"
       ? "Aguardando registro"
       : "Aula agendada";
-  const title = collective ? o.name : p.name;
   return (
-    <div className="lp-rec lp-rec-sub ds-scope">
-      <RecordTop
-        crumbs={["Agenda", "Substituição pontual · " + title]}
+    <div className="lp-rec lp-rec-sub tr-record tpx-rec ds-scope">
+      <RecordHero
+        title="Aula de substituição"
+        lead="Substituição pontual autorizada pela Coordenação. Você vê só o necessário para conduzir esta aula e registra a sua autoria."
         journey={journeyParams}
         fallbackScreen="P-18"
-      />
-      <section
-        className="lp-rec-card lp-sub-hero"
-        aria-label="Aula de substituição autorizada"
-      >
-        <div className="lp-sub-hero-main">
-          <div className="lp-sub-chips">
-            <SoftChip tone="amber">
+        person={collective ? undefined : p}
+        tags={
+          <>
+            {collective && (
+              <span className="tj-tag">
+                <Icon name="groups" size={16} />
+                {o.name} · {o.kind}
+              </span>
+            )}
+            <span className="tj-tag">
               <Icon name="swap_horiz" size={16} />
-              Aula de substituição pontual
-            </SoftChip>
-            <SoftChip tone="blue">
+              Substituição pontual
+            </span>
+            <span className="tj-tag">
               <Icon name="schedule" size={16} />
               {transition && str(transition.end)
                 ? "Acesso temporário até " + dateLabel(str(transition.end))
                 : "Acesso restrito a esta aula"}
-            </SoftChip>
-          </div>
-          <div className="lp-sub-id">
-            <Avatar
-              name={collective ? undefined : p.name}
-              icon={collective ? "groups" : undefined}
-              tone="neutral"
-              size="lg"
-            />
-            <div>
-              <h1 id="page-title" tabIndex={-1} className="lp-sub-name">
-                <span className="visually-hidden">Aula de substituição · </span>
-                {title}
-              </h1>
-              <span className="lp-sub-meta">
-                {collective
-                  ? `${o.kind} · ${o.members
-                      .map((id) => personById(id)?.name)
-                      .join(", ")}`
-                  : `${p.age} anos · ${p.instrument} · ${p.nucleus} · Aula individual`}
-              </span>
-            </div>
-          </div>
-          <p className="lp-sub-when">
+            </span>
+          </>
+        }
+        meta={
+          <>
             <span>
-              <Icon name="calendar_today" size={18} />
-              {dayLabel(o.date)}
+              <Icon name="person" size={16} />
+              Professor titular: {titular}
             </span>
             <span>
-              <Icon name="schedule" size={18} />
-              {o.time}
-              {o.end ? "–" + o.end : ""}
+              <Icon name="swap_horiz" size={16} />
+              Substituição: {substitute} (você)
             </span>
             {o.room && (
               <span>
-                <Icon name="meeting_room" size={18} />
+                <Icon name="meeting_room" size={16} />
                 {o.room}
               </span>
             )}
+          </>
+        }
+      >
+        {transition && str(transition.note) && (
+          <p className="lp-sub-auth tpx-auth">
+            <Icon name="info" size={16} />
+            <span>
+              <strong>Orientação de continuidade da Coordenação:</strong>{" "}
+              {str(transition.note)}
+            </span>
           </p>
-        </div>
-        <div className="lp-sub-teachers">
-          <div>
-            <span className="ds-label">Professor titular</span>
-            <strong>{titular}</strong>
-          </div>
-          <div>
-            <span className="ds-label">Substituição</span>
-            <strong className="is-you">{substitute} (você)</strong>
-          </div>
-          {transition && str(transition.note) && (
-            <p className="lp-sub-auth">
-              <Icon name="info" size={16} />
-              <span>
-                <strong>Orientação de continuidade da Coordenação:</strong>{" "}
-                {str(transition.note)}
-              </span>
-            </p>
-          )}
-        </div>
-      </section>
+        )}
+      </RecordHero>
+
+      <Kpis
+        label="Resumo da aula"
+        items={[
+          {
+            icon: "event",
+            value: dateLabel(o.date).slice(0, 5),
+            label: "Data da aula",
+            note: o.time + (o.end ? "–" + o.end : ""),
+          },
+          {
+            icon: o.kind === "Individual" ? "person" : "groups",
+            value: o.kind,
+            text: true,
+            label: "Modalidade",
+            note: collective ? `${o.name} · ${o.members.length} participantes` : "Aula individual",
+          },
+          {
+            icon: "history_edu",
+            value: prior ? dateLabel(prior.date).slice(0, 5) : "—",
+            label: "Aula anterior",
+            note: prior ? "Continuidade ao lado" : "Sem aula anterior",
+          },
+          {
+            icon: old ? "history" : "edit_note",
+            value: old ? "v" + old.version : "—",
+            text: !old,
+            label: "Registro",
+            note: stateLabel,
+          },
+        ]}
+      />
 
       <div className="lp-sub-grid">
         <div className="lp-sub-context">

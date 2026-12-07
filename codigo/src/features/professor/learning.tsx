@@ -1,12 +1,11 @@
 "use client";
+import { RecordHero } from "./record-hero";
 import { exceptionStatus, exceptionSignature } from "@/domain/closure";
 import { saveMisaObservation } from "@/domain/shared-rules";
 import { useState, type ReactNode } from "react";
 import { MapView } from "./map-view";
 import {
   RecordIdentity,
-  RecordTitle,
-  RecordTop,
 } from "@/components/molecules/record-layout";
 import pedagogy from "@/data/pedagogy.json";
 import { personById } from "@/data/catalog";
@@ -115,15 +114,13 @@ export function LearningMap({
     readOnly ? (
       content
     ) : (
-      <div className="lp-rec ds-scope">
-        {p && (
-          <RecordTop
-            crumbs={["Professor", "Meus alunos", p.name, "Mapa de nivelamento"]}
-            journey={{ j: p.id }}
-            reverse
-          />
-        )}
-        <RecordTitle title="Mapa de Nivelamento" icon="hub" lead={lead} />
+      <div className="lp-rec tpx-rec ds-scope">
+        <RecordHero
+          title="Mapa de Nivelamento"
+          lead={lead}
+          journey={p ? { j: p.id } : {}}
+          person={p}
+        />
         {content}
       </div>
     );
