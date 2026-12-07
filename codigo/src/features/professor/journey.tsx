@@ -569,40 +569,62 @@ export function Journey({
           >
             <button
               type="button"
-              className="tv-btn tv-btn-primary"
+              className="tj-act is-main"
               aria-expanded={choosing}
               aria-controls="journey-lesson-picker"
               onClick={() => setChoosing(!choosing)}
             >
-              <Icon name="edit_note" size={18} />
-              <span className="d-only">Registrar aula de {firstName}</span>
-              <span className="m-only">Registrar aula</span>
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="edit_note" size={22} />
+              </span>
+              <span className="tj-act-text">
+                <span className="d-only">Registrar aula de {firstName}</span>
+                <span className="m-only">Registrar aula</span>
+              </span>
+              <Icon
+                name={choosing ? "expand_less" : "expand_more"}
+                size={20}
+                className="tj-act-go"
+              />
             </button>
             <PortalLink
               screen="P-19"
               params={{ j: p.id }}
-              className="tv-btn tv-btn-ghost"
+              className="tj-act tone-green"
             >
-              <Icon name="event_note" size={18} />
-              Planejar aula
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="event_note" size={22} />
+              </span>
+              <span className="tj-act-text">Planejar aula</span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
             </PortalLink>
             <PortalLink
               screen="P-06"
               params={{ j: p.id }}
-              className="tv-btn tv-btn-ghost"
+              className="tj-act tone-coral"
             >
-              <Icon name="support_agent" size={18} />
-              <span className="d-only">Pedir apoio à coordenação</span>
-              <span className="m-only">Pedir apoio</span>
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="support_agent" size={22} />
+              </span>
+              <span className="tj-act-text">
+                <span className="d-only">Pedir apoio à coordenação</span>
+                <span className="m-only">Pedir apoio</span>
+              </span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
             </PortalLink>
             <PortalLink
               screen="P-07"
               params={{ j: p.id }}
-              className="tv-btn tv-btn-ghost"
+              className="tj-act tone-yellow"
             >
-              <Icon name="stars" size={18} />
-              <span className="d-only">Indicar experiência musical</span>
-              <span className="m-only">Indicar experiência</span>
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="stars" size={22} />
+              </span>
+              <span className="tj-act-text">
+                <span className="d-only">Indicar experiência musical</span>
+                <span className="m-only">Indicar experiência</span>
+              </span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
             </PortalLink>
           </div>
         </div>
