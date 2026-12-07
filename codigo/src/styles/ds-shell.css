@@ -663,25 +663,34 @@
   outline-offset: 2px;
 }
 
-/* Botão de recolher/expandir (só desktop). */
+/* Botão de recolher/expandir (só desktop): círculo na borda direita do
+   menu, centrado na altura do símbolo da logo (1,5rem de respiro + metade
+   dos 2,75rem do símbolo). */
 .ds-collapse {
+  position: absolute;
+  top: calc(1.5rem + 1.375rem);
+  right: 0;
+  z-index: 3;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid color-mix(in srgb, var(--on-primary) 22%, transparent);
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--on-primary) 10%, transparent);
-  color: var(--on-primary);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  box-shadow: var(--elevation-raised);
   cursor: pointer;
+  transform: translate(50%, -50%);
   transition:
     background var(--duration-fast),
+    color var(--duration-fast),
     transform var(--duration-normal) var(--ease-cinema);
 }
 .ds-collapse:hover {
-  background: color-mix(in srgb, var(--on-primary) 22%, transparent);
-  transform: scale(1.06);
+  background: var(--primary);
+  color: var(--on-primary);
+  transform: translate(50%, -50%) scale(1.08);
 }
 .ds-workspace {
   transition: margin-left var(--duration-normal) var(--ease-cinema);

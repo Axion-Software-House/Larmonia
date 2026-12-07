@@ -425,6 +425,17 @@ export function PortalShell({
         Ir para o conteúdo
       </a>
       <aside className="ds-sidebar" id="portal-navigation">
+        {/* Recolher/expandir: na borda do menu, alinhado à linha da marca. */}
+        <button
+          type="button"
+          className="ds-collapse"
+          onClick={alternarCompacto}
+          aria-pressed={compacto}
+          aria-label={compacto ? "Expandir menu" : "Recolher menu"}
+          title={compacto ? "Expandir menu" : "Recolher menu"}
+        >
+          <Icon name={compacto ? "chevron_right" : "chevron_left"} size={18} />
+        </button>
         <div className="ds-sidebar-scroll">
           <div className="ds-brand">
             {isCoord ? (
@@ -451,16 +462,6 @@ export function PortalShell({
                 </span>
               </PortalLink>
             )}
-            <button
-              type="button"
-              className="ds-collapse"
-              onClick={alternarCompacto}
-              aria-pressed={compacto}
-              aria-label={compacto ? "Expandir menu" : "Recolher menu"}
-              title={compacto ? "Expandir menu" : "Recolher menu"}
-            >
-              <Icon name={compacto ? "chevron_right" : "chevron_left"} size={20} />
-            </button>
             <Button
               variant="quiet"
               className="ds-drawer-close"

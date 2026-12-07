@@ -147,3 +147,18 @@ O responsável pelo projeto não aprovou a composição anterior (faixa azul e d
 - Fundo no padrão do palco das telas de acesso: azul profundo da marca, brilho suave e o fio de três cores. Item ativo em pílula branca com ícone coral; avatar amarelo.
 - Botão para recolher e expandir. No modo recolhido ficam só os ícones; os nomes continuam acessíveis e aparecem como dica. A escolha fica guardada no navegador (`larmonia-menu-compacto`). No celular continua a gaveta.
 - No celular, o símbolo da logo também substitui o ícone de escola na barra superior.
+
+## Ajustes de cor, data e botão do menu (06/12/2026, terceira rodada)
+
+Pedido do responsável pelo projeto: a P-01 estava branca demais; o dia no topo estava errado; o nome do professor deveria ganhar um cartão de destaque; e o botão de recolher o menu estava colado à logo e desalinhado.
+
+- **Cores da marca:**
+  - números do dia em blocos de cor sólida: azul (branco a 5,1:1), coral escurecido (branco a 5,0:1), amarelo com texto marrom-escuro (6:1) e azul suave;
+  - "Comece por aqui" em tom coral e "Aulas da semana" em tom amarelo;
+  - aulas da linha do tempo em tom azul ou coral, conforme a situação;
+  - mural com fundo no tom da categoria;
+  - brilho da marca mais forte ao fundo;
+  - nenhum degradê nos cartões.
+- **Cartão de boas-vindas:** saudação com o nome em destaque, frase-resumo, atalhos para a agenda e as pendências, fio de três cores e o símbolo da logo em camadas com o mesmo movimento das telas de acesso.
+- **Data:** o cabeçalho mostra a data real de hoje no fuso institucional (America/Fortaleza), lida do servidor (`GET /api/saude/`, `horaServidor`; `src/infrastructure/hora-servidor.ts`). O relógio do navegador não é usado (AUD-04/05, `tools/verify_temporal.cjs`), e sem servidor aparece o dia da demonstração. Os dados fictícios continuam na data de referência da demonstração (`DEMO_REFERENCE_DATE`, 14/09/2026); quando ela não é hoje, o cartão da agenda avisa "Agenda de demonstração · segunda-feira, 14 de setembro". Os textos da tela passaram a dizer "no dia" e "na sua agenda", em vez de "hoje", para não afirmar algo que a demonstração não garante.
+- **Botão de recolher:** saiu da linha da logo e virou um círculo na borda direita do menu, centrado na altura do símbolo da logo, nos modos expandido e recolhido.
