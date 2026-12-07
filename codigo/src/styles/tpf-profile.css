@@ -1,9 +1,8 @@
 /*
  * P-15 · Perfil e suporte com layout próprio no novo padrão visual
  * (07/12/2026, pedido do responsável pelo projeto). Cabeçalho, números e
- * botões `tv-*`; aqui a identidade no cabeçalho e o mosaico de cartões
- * tingidos no tom da seção (`.tpf-tile.tone-*`), com caixas internas
- * brancas (`.tpf-box`). Preferências, aviso e chamados mantêm a base de
+ * botões `tv-*` e cartões tingidos `ds-tile` (ds-tiles.css); aqui só a
+ * identidade no cabeçalho e o arranjo do mosaico. Preferências, aviso e chamados mantêm a base de
  * p13-p15.css; este arquivo é carregado depois dele. Somente tokens.
  */
 @media (min-width: 641px) {
@@ -112,79 +111,12 @@
 .tpf-support {
   grid-area: support;
 }
-.tpf-tile {
-  --tp: var(--brand-logo-blue);
-  --tp-ink: var(--on-primary);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-5);
-  border: 1px solid color-mix(in srgb, var(--tp) 36%, var(--line));
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--tp) 14%, var(--surface-lowest));
-  box-shadow: var(--elevation-card);
-  animation: tv-rise 700ms var(--ease-cinema) both;
-  animation-delay: 300ms;
-}
-.tpf-tile.tone-coral {
-  --tp: var(--brand-logo-coral);
-}
-.tpf-tile.tone-yellow {
-  --tp: var(--brand-logo-yellow);
-  --tp-ink: var(--on-tertiary-fixed-variant);
-  background: color-mix(in srgb, var(--tp) 22%, var(--surface-lowest));
-}
-.tpf-tile-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-.tpf-tile-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-md);
-  background: var(--tp);
-  color: var(--tp-ink);
-}
-.lp-rec .tpf-tile-head h2 {
-  margin: 0;
-  font: var(--type-h3);
-  font-weight: 800;
-  color: var(--on-surface);
-}
-.tpf-tile-head p {
-  margin: var(--space-1) 0 0;
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-}
-.tpf-profile .tpf-box {
-  border: 1px solid color-mix(in srgb, var(--tp) 24%, var(--line));
-  border-radius: var(--radius-md);
-  background: var(--surface-lowest);
-}
-.tpf-links .tpf-box,
-.tpf-profile .lp-prof-ticket-body.tpf-box {
+.tpf-links .ds-box,
+.tpf-profile .lp-prof-ticket-body.ds-box {
   padding: var(--space-4);
 }
 .tpf-profile .tpf-cta {
   justify-self: start;
-}
-/* Botão principal na cor do cartão (coral, amarelo ou azul), não no azul fixo. */
-.tpf-tile .tv-btn-primary {
-  background: var(--tp);
-  color: var(--tp-ink);
-}
-.tpf-tile .tv-btn-primary:not(:disabled):hover {
-  background: color-mix(in srgb, var(--tp) 82%, var(--on-surface));
-  color: var(--on-primary);
-}
-.tpf-tile.tone-yellow .tv-btn-primary:not(:disabled):hover {
-  background: color-mix(in srgb, var(--tp) 85%, var(--on-tertiary-fixed-variant));
-  color: var(--tp-ink);
 }
 /* Botão do suporte no pé do cartão, alinhado com o de preferências. */
 .tpf-support .lp-prof-ticket {
@@ -202,26 +134,14 @@
   font: var(--type-label-md);
   font-weight: 800;
 }
+.tpf-chips .ds-pill .ds-icon {
+  color: var(--brand-logo-coral);
+}
 .tpf-chips p {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-}
-.tpf-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--tp) 30%, var(--line));
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface);
-  font: var(--type-label-md);
-  font-weight: 700;
-}
-.tpf-chip .ds-icon {
-  color: var(--brand-logo-coral);
 }
 .tpf-chips ul {
   margin: 0;
@@ -230,7 +150,7 @@
 }
 
 /* Preferências e suporte: caixas brancas sobre o cartão tingido. */
-.tpf-profile .lp-prof-pref.tpf-box {
+.tpf-profile .lp-prof-pref.ds-box {
   justify-content: flex-start;
   padding: var(--space-4);
   background: var(--surface-lowest);
@@ -242,7 +162,7 @@
 .tpf-profile .lp-prof-pref > span {
   flex: 1;
 }
-.tpf-profile .lp-prof-notice.tpf-box {
+.tpf-profile .lp-prof-notice.ds-box {
   background: var(--surface-lowest);
 }
 
@@ -273,10 +193,6 @@
   .tpf-profile .tv-btn {
     width: 100%;
   }
-  .tpf-tile {
-    padding: var(--space-4);
-  }
-  .tpf-tile-head p,
   .tpf-hint {
     text-align: justify;
     hyphens: auto;

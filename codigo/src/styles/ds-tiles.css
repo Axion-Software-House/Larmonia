@@ -1,0 +1,141 @@
+/*
+ * Cartões tingidos do novo padrão visual (molecules/tile.tsx), 07/12/2026.
+ * Fundo e borda no tom da seção, ícone em bloco de cor sólida, caixas
+ * internas brancas (`.ds-box`) e botão principal na cor do cartão.
+ * Tons: azul, coral e amarelo da logo, verde (sucesso) e suave (cinza).
+ * Contraste conferido: branco sobre azul 5,1:1 e coral 5,0:1; marrom
+ * (on-tertiary-fixed-variant) sobre amarelo 6:1. Carregado por último entre os
+ * estilos, para que o tom do cartão vença os estilos das telas. Somente tokens.
+ */
+.ds-tile {
+  --tp: var(--brand-logo-blue);
+  --tp-ink: var(--on-primary);
+  --tp-tint: 14%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--tp) 36%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tp) var(--tp-tint), var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.ds-tile.tone-coral {
+  --tp: var(--brand-logo-coral);
+}
+.ds-tile.tone-yellow {
+  --tp: var(--brand-logo-yellow);
+  --tp-ink: var(--on-tertiary-fixed-variant);
+  --tp-tint: 22%;
+}
+.ds-tile.tone-green {
+  --tp: var(--success);
+  --tp-tint: 10%;
+}
+.ds-tile.tone-soft {
+  --tp: var(--outline);
+  --tp-tint: 8%;
+}
+.ds-tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.ds-tile-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: var(--tp);
+  color: var(--tp-ink);
+}
+.ds-tile-titles {
+  flex: 1;
+  min-width: 0;
+}
+.ds-tile .ds-tile-head h2 {
+  margin: 0;
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-tile-titles p {
+  margin: var(--space-1) 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ds-tile-side {
+  flex: none;
+}
+/* Caixa interna branca sobre o cartão tingido. */
+.ds-tile .ds-box {
+  border: 1px solid color-mix(in srgb, var(--tp) 24%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+/* Botão principal na cor do cartão, não no azul fixo. */
+.ds-tile .tv-btn-primary {
+  background: var(--tp);
+  color: var(--tp-ink);
+}
+.ds-tile .tv-btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tp) 82%, var(--on-surface));
+  color: var(--on-primary);
+}
+.ds-tile.tone-yellow .tv-btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tp) 85%, var(--on-tertiary-fixed-variant));
+  color: var(--tp-ink);
+}
+/* Etiqueta em pílula branca com borda no tom do cartão. */
+.ds-tile .ds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tp) 30%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+/* Grade de cartões: duas colunas no computador, uma no celular. */
+.ds-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-5);
+}
+.ds-tiles > .is-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .ds-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ds-tile {
+    padding: var(--space-4);
+  }
+  .ds-tile .tv-btn {
+    width: 100%;
+  }
+  .ds-tile-head {
+    flex-wrap: wrap;
+  }
+  .ds-tile-titles p {
+    text-align: justify;
+    hyphens: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-tile {
+    animation: none;
+  }
+}

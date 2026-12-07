@@ -27,6 +27,7 @@ import "@/styles/p10-p12.css";
 import "@/styles/p13-p15.css";
 import "@/styles/tpf-profile.css";
 import "@/styles/p16-p19.css";
+import "@/styles/ds-tiles.css";
 import { createRoot } from "react-dom/client";
 import { PortalProvider } from "@/infrastructure/portal-provider";
 import { ScreenPage } from "@/components/templates/screen-page";
