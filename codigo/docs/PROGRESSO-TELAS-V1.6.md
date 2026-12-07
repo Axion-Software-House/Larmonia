@@ -75,6 +75,11 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 | Registrar aula (cabeçalho, números da aula, painéis e seções com faixa) | P-04 | `feature/teacher-lesson-record-visual` | `record-views.tsx`, `record-layout.tsx`, `tr-record.css` |
 | Pedido de apoio (cabeçalho, números, cartões na cor da situação, acompanhamento em janela modal) | P-06 | `feature/teacher-support-visual` | `support.tsx`, `tsp-support.css`, `modal.tsx`, `ds-modal.css` |
 | Perfil e suporte (identidade no cabeçalho, números, mosaico de cartões tingidos; sem o cartão Sessão, pois Sair fica no menu do perfil) | P-15 | `feature/teacher-profile-visual` | `profile-view.tsx`, `tpf-profile.css` |
+| Correções: modal sem cartões cortados e placeholders em todo campo de registro | todas | `feature/modal-and-placeholders` | `ds-modal.css`, `field.tsx`, `record-form.tsx` |
+| Peças compartilhadas: cabeçalho, números e cartões tingidos | todas | `feature/shared-screen-blocks` | `screen-hero.tsx`, `kpis.tsx`, `tile.tsx`, `ds-tiles.css` |
+| Telas restantes do professor | P-05, P-07, P-08, P-09, P-10, P-13, P-14, P-16, P-19 | `feature/remaining-screens-visual` | `record-hero.tsx`, `tpx-professor.css` |
+| Coordenação | C-01 a C-14 | `feature/remaining-screens-visual` | `registry-ui.tsx`, `tc-coordination.css` |
+| Direção, sistema, Atendimento e Técnico | D-01 a D-05, S-02 a S-11, A-01, T-01 a T-04 | `feature/remaining-screens-visual` | `screens.tsx`, `operations.tsx`, `td-direction-system.css` |
 
 **Receita para as próximas telas:**
 1. Cartão de cabeçalho `tv-welcome`, com a data do servidor (`useHojeServidor`).
@@ -88,6 +93,10 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 
 **Pendências:**
 - recadastrar os webhooks do Emusys sem `/nova` (back-end);
-- levar o calendário próprio aos outros 5 campos de data nativos quando as telas deles forem renovadas;
+- levar o calendário próprio aos campos de data nativos restantes (ex.: filtros De/Até da D-04, que aceitam vazio);
+- telas de `/formacao/` (F-xx): aguardam o design próprio;
+- limpar regras antigas sem uso em `p07-p09.css`, `p13-p15.css`, `p16-p19.css` e `c*.css` (cabeçalhos `lr-hero`, `lp-tl-head`, `lp-sub-hero`…);
+- seletor "Outra jornada" da P-13 continua `<select>` nativo porque `tools/verify_identity.cjs` lê esse contrato;
+- chips de situação com contagem da D-02 a D-04 ainda não viraram menu suspenso;
 - `npm run test:visual` não roda neste ambiente (Playwright não instalado);
 - verificar o alerta do Dependabot (1 alto) no branch principal.
