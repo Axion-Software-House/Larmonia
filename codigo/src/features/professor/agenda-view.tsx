@@ -22,6 +22,7 @@ import { teacherOf } from "@/features/coordenacao/directory";
 import { plannable, planFor } from "./planning";
 import { Empty } from "@/components/molecules/section";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { DatePicker } from "@/components/molecules/date-picker";
 import { SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -312,10 +313,6 @@ export function AgendaView() {
             acesse cada jornada no contexto da aula.
           </p>
           <div className="tv-welcome-actions ta-head-actions">
-            <button type="button" className="tv-btn tv-btn-primary" onClick={() => setDate(demoDate)}>
-              <Icon name="today" size={18} />
-              Dia da agenda
-            </button>
             <Dropdown
               label="Formato"
               icon="category"
@@ -353,11 +350,14 @@ export function AgendaView() {
             <button type="button" aria-label="Semana anterior" onClick={() => setDate(moveDay(week[0], -7))}>
               <Icon name="chevron_left" size={20} />
             </button>
-            <label className="ta-date">
-              <span className="visually-hidden">Consultar data</span>
-              <Icon name="event" size={18} />
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
+            <DatePicker
+              label="Consultar data"
+              value={date}
+              onChange={setDate}
+              reference={demoDate}
+              marks={count}
+              isDisabled={(d) => new Date(d + "T12:00:00Z").getUTCDay() === 0}
+            />
             <button type="button" aria-label="Próxima semana" onClick={() => setDate(moveDay(week[5], 2))}>
               <Icon name="chevron_right" size={20} />
             </button>

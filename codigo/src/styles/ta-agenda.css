@@ -18,6 +18,17 @@
 .ta-head-actions {
   align-items: center;
 }
+/* O menu de formato abre por cima do conteúdo: o cartão não corta o que
+   passa das bordas (o fio colorido ganha cantos próprios) e fica acima da
+   semana. */
+.ta-head.tv-welcome {
+  z-index: 6;
+  overflow: visible;
+}
+.ta-head.tv-welcome::before {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
 
 /* ---------- Semana (dias com barra de aulas) ---------- */
 .ta-week {
@@ -61,32 +72,6 @@
 }
 .ta-week-nav > button:hover {
   background: var(--surface-low);
-}
-.ta-date {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-.ta-date .ds-icon {
-  position: absolute;
-  left: var(--space-3);
-  color: var(--brand-logo-blue);
-  pointer-events: none;
-}
-.ta-date input {
-  min-height: 2.5rem;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-6);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface);
-  font: var(--type-body-sm);
-  font-weight: 700;
-}
-.ta-date input:focus-visible {
-  outline: none;
-  border-color: var(--brand-logo-blue);
-  box-shadow: var(--ring-focus);
 }
 .ta-days {
   display: grid;
@@ -493,11 +478,8 @@
   .ta-week-nav {
     justify-content: space-between;
   }
-  .ta-date {
+  .ta-week-nav .ds-date {
     flex: 1;
-  }
-  .ta-date input {
-    width: 100%;
   }
   .ta-day .tv-card-head .ts-legend {
     width: 100%;
