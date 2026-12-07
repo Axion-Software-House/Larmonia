@@ -5,7 +5,9 @@
  * aqui só se organiza a leitura da tela.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { personById, momentLabels } from "@/data/catalog";
+import { demoDate, personById, momentLabels } from "@/data/catalog";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { Avatar } from "@/components/molecules/ds";
 import { usePortal } from "@/infrastructure/portal-provider";
 import type {
   Lesson,
@@ -15,7 +17,7 @@ import type {
   PortalState,
 } from "@/domain/models";
 import type { RouteParams } from "@/domain/navigation";
-import { dateLabel } from "@/domain/selectors";
+import { dateLabel, dayLabel } from "@/domain/selectors";
 import { author, list, str, versions } from "@/domain/records";
 import { closed } from "@/domain/support";
 import {
@@ -30,6 +32,7 @@ import {
   RecordTitle,
   RecordTop,
   SoftChip,
+  useRecordBack,
 } from "@/components/molecules/record-layout";
 import {
   JourneyHistory,
@@ -38,9 +41,6 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { planFor, PlanTopics } from "@/features/professor/planning";
-
-const modality = (o: Occurrence) =>
-  o.kind === "Individual" ? "Aula individual" : `${o.kind} · ${o.name}`;
 
 function Note({
   children,
@@ -209,51 +209,111 @@ export function LessonRecordView({
       ),
     },
   };
+  const backTo = useRecordBack(journeyParams);
+  const hoje = useHojeServidor();
+  const hojeRotulo =
+    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate));
   const continuity =
     str(o.orientation) ||
     prior?.next ||
     "Sem continuidade anterior registrada.";
   return (
-    <div className="lp-rec lp-rec-lesson ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Registrar aula"]}
-        journey={journeyParams}
-        status={<SoftChip dot>Rascunho preservado</SoftChip>}
-      />
-      <RecordTitle
-        title="Registrar aula"
-        chip={
-          <span className="d-only">
-            <SoftChip dot>Rascunho preservado nesta sessão</SoftChip>
+    <div className="lp-rec lp-rec-lesson tr-record ds-scope">
+      <header className="tv-welcome tr-head">
+        <div className="tv-welcome-text">
+          <div className="tj-head-tools">
+            <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={backTo.go}>
+              <Icon name="arrow_back" size={18} />
+              <span className="d-only">{backTo.desktop}</span>
+              <span className="m-only">{backTo.mobile}</span>
+            </button>
+            <span className="tj-tool tr-draft">
+              <span className="tr-draft-dot" aria-hidden />
+              Rascunho preservado nesta sessão
+            </span>
+          </div>
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hojeRotulo}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            Registrar aula
+          </h1>
+          <div className="tj-name tr-student">
+            <Avatar name={p.name} tone="strong" size="md" />
+            <div className="tj-name-text">
+              <strong className="tr-student-name">{p.name}</strong>
+              <span className="tj-tag">
+                <Icon name="music_note" size={16} />
+                {p.instrument} · {p.nucleus}
+              </span>
+            </div>
+          </div>
+          <p className="tj-meta">
+            <span>
+              <Icon name="person" size={16} />
+              Docente responsável: {author}
+            </span>
+          </p>
+        </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
+      </header>
+
+      <section className="tv-kpis" aria-label="Resumo da aula">
+        <div className="tv-kpi">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="event" size={22} />
           </span>
-        }
-        side={
-          <span className="lp-rec-kicker">
-            {old ? `Correção · versão ${old.version + 1}` : "Novo registro"}
+          <span className="tv-kpi-value">{dateLabel(o.date).slice(0, 5)}</span>
+          <span className="tv-kpi-label">Data da aula</span>
+          <span className="tv-kpi-note">
+            {o.time}
+            {o.end ? "–" + o.end : ""}
           </span>
-        }
-      />
-      <RecordIdentity
-        person={p}
-        info={[
-          {
-            label: "Data e horário",
-            icon: "event",
-            value: `${dateLabel(o.date)} · ${o.time}${o.end ? "–" + o.end : ""}`,
-          },
-          { label: "Docente responsável", icon: "person", value: author },
-          {
-            label: "Modalidade",
-            icon: o.kind === "Individual" ? "person" : "groups",
-            value: modality(o),
-          },
-        ]}
-      />
+        </div>
+        <div className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name={o.kind === "Individual" ? "person" : "groups"} size={22} />
+          </span>
+          <span className="tv-kpi-value is-text">{o.kind}</span>
+          <span className="tv-kpi-label">Modalidade</span>
+          <span className="tv-kpi-note">
+            {o.kind === "Individual" ? "Aula individual" : `${o.name} · ${o.members.length} participantes`}
+          </span>
+        </div>
+        <div className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="history_edu" size={22} />
+          </span>
+          <span className="tv-kpi-value">{prior ? dateLabel(prior.date).slice(0, 5) : "—"}</span>
+          <span className="tv-kpi-label">Aula anterior</span>
+          <span className="tv-kpi-note">
+            {prior ? "Continuidade ao lado" : "Sem aula anterior"}
+          </span>
+        </div>
+        <div className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name={old ? "history" : "edit_note"} size={22} />
+          </span>
+          <span className="tv-kpi-value">v{old ? old.version + 1 : 1}</span>
+          <span className="tv-kpi-label">{old ? "Correção" : "Novo registro"}</span>
+          <span className="tv-kpi-note">
+            {old ? `Versão ${old.version} fica no histórico` : "Primeira versão"}
+          </span>
+        </div>
+      </section>
+
       <div className="lp-rec-grid">
         <aside className="lp-rec-side" aria-label="Contexto da aula">
           <ContextPanel
             icon="history_edu"
             title="Continuidade anterior"
+            className="tr-tone-blue"
             meta={
               prior ? "Aula de " + dateLabel(prior.date) : "Sem aula anterior"
             }
@@ -285,6 +345,7 @@ export function LessonRecordView({
             <ContextPanel
               icon="bookmark"
               title="Planejamento prévio"
+              className="tr-tone-yellow"
               meta="Consulta · versão do plano da aula"
               tag={
                 <SoftChip tone="amber">
@@ -316,6 +377,7 @@ export function LessonRecordView({
           <ContextPanel
             icon="support_agent"
             title="Apoio pedagógico"
+            className="tr-tone-coral"
             meta={
               supports.length
                 ? supports.length === 1
@@ -352,6 +414,7 @@ export function LessonRecordView({
             <ContextPanel
               icon="history"
               title="Versões deste registro"
+              className="tr-tone-soft"
               meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
             >
               <details className="lp-rec-more">
