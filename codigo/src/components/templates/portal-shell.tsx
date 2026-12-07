@@ -694,53 +694,6 @@ export function PortalShell({
           )}
           {children}
         </main>
-        <details className="preview-note ds-preview-note">
-          <summary>
-            Versão de teste{customHeading ? ` · ${screen}` : ""} · trocar área e
-            conferir telas
-          </summary>
-          <div>
-            <p>
-              Áreas do portal em Next.js. Os registros demonstrativos ficam
-              nesta sessão do navegador.
-            </p>
-            <div className="inline-actions">
-              {areaEntries
-                .filter((a) =>
-                  acting.direction
-                    ? a.profile !== "professor"
-                    : a.profile === profile,
-                )
-                .map((a) => (
-                  <PortalLink
-                    key={a.profile}
-                    screen={a.screen}
-                    params={{ acting: acting.direction ? "direcao" : "" }}
-                  >
-                    Ver {a.name}
-                  </PortalLink>
-                ))}
-            </div>
-          </div>
-          <details className="screen-catalog">
-            <summary>Catálogo de telas · {catalog.length} referências</summary>
-            <div className="institutional-links">
-              {catalog
-                .filter(
-                  (s) =>
-                    s.id !== "P-17" &&
-                    (acting.direction
-                      ? !s.id.startsWith("P-")
-                      : screenProfile(s.id) === profile),
-                )
-                .map((s) => (
-                  <PortalLink key={s.id} screen={s.id}>
-                    {s.id} · {s.title}
-                  </PortalLink>
-                ))}
-            </div>
-          </details>
-        </details>
       </div>
       <nav className="ds-bottomnav" aria-label="Navegação rápida">
         {quick.map(([id, label, icon]) => (
