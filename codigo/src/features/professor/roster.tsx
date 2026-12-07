@@ -1,6 +1,9 @@
 "use client";
 /**
- * P-02 · Meus alunos — composição das telas finais do Stitch
+ * P-02 · Meus alunos — no padrão visual do novo Início do Professor
+ * (06/12/2026, aprovado pela Direção): cartão de cabeçalho com a marca,
+ * números em cores da logo, gráfico de alunos por instrumento e cartões de
+ * atendimento com a cor do formato. Composição anterior: Stitch
  * (p02_carteira_de_alunos / p02_carteira_de_alunos_desktop).
  * Mesmos dados, filtros, paginação, agrupamento por dia e destinos da versão
  * anterior; a carteira continua organizada por atendimento (ocorrência), e cada
@@ -17,18 +20,13 @@ import { useDraft } from "@/infrastructure/use-draft";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import {
-  Avatar,
-  ContextTag,
-  Crumbs,
-  FilterChip,
-  Segmented,
-} from "@/components/molecules/ds";
+import { Avatar, FilterChip, Segmented } from "@/components/molecules/ds";
+import { RankedBars } from "@/components/organisms/charts";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { lessonAttention } from "@/components/organisms/agenda-list";
 import type { Occurrence } from "@/domain/models";
 import { author } from "@/domain/records";
 import { closedLinks, inActiveRoster } from "@/domain/people";
-import catalog from "@/data/screen-catalog.json";
 
 const FORMATS = ["Todos os formatos", "Individual", "Dupla", "Turma"];
 const MAPS = ["Todos os mapas", "Com avaliação ou revisão pendente"];
@@ -108,7 +106,18 @@ export function Students() {
     Number(value.map !== "Todos os mapas");
   const anyFilter =
     !!value.search || value.view !== "Todos" || activeFilters > 0;
-  const purpose = catalog.find((s) => s.id === "P-02")?.purpose;
+  const hoje = useHojeServidor();
+  // Alunos da carteira por instrumento (informativo; sem meta nem desempenho).
+  const byInstrument = Object.entries(
+    people
+      .filter((p) => active(p.id))
+      .reduce<Record<string, number>>((acc, p) => {
+        const k = p.instrument || "Outro";
+        acc[k] = (acc[k] || 0) + 1;
+        return acc;
+      }, {}),
+  ).map(([label, value]) => ({ label, value }));
+  const studentsShown = new Set(rows.flatMap((o) => o.members)).size;
   const clear = () =>
     save({
       search: "",
@@ -136,178 +145,194 @@ export function Students() {
     </>
   );
   return (
-    <div className="lp-roster ds-scope">
-      <header className="ds-page-head">
-        <div className="ds-page-head-top d-only">
-          <Crumbs items={["Professor", "Meus alunos"]} />
-          <p className="ds-page-date">
-            <Icon name="calendar_month" size={18} />
-            <span>{dayLabel(demoDate)}</span>
+    <div className="ts-students ds-scope">
+      <header className="tv-welcome ts-head">
+        <div className="tv-welcome-text">
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate))}
           </p>
-        </div>
-        <p className="ds-eyebrow m-only">
-          <Icon name="menu_book" size={16} />
-          Professor · Carteira
-        </p>
-        <div className="ds-page-head-main">
-          <div className="ds-page-title">
-            <h1 id="page-title" tabIndex={-1}>
-              Meus alunos
-            </h1>
-            {purpose && <p>{purpose}</p>}
-          </div>
-          <div
-            className="lp-roster-summary"
-            id="roster-metrics"
-            aria-label="Resumo da carteira"
-          >
-            <span className="lp-roster-pill">
-              <Icon name="group" size={18} className="d-only" />
-              <span className="lp-dot m-only" aria-hidden />
-              <strong>{journeys}</strong> alunos e jornadas
-            </span>
-            <span className="lp-roster-pill">
-              <Icon name="people" size={18} className="d-only" />
-              <span className="lp-dot m-only" aria-hidden />
-              <strong>{duplas}</strong> {duplas === 1 ? "dupla" : "duplas"}
-            </span>
-            <span className="lp-roster-pill">
-              <Icon name="groups" size={18} className="d-only" />
-              <span className="lp-dot m-only" aria-hidden />
-              <strong>{turmas}</strong> {turmas === 1 ? "turma" : "turmas"}
-            </span>
-            <PortalLink screen="P-11" className="lp-roster-pill is-pending">
-              <Icon name="assignment_late" size={18} className="d-only" />
-              <span className="lp-dot m-only" aria-hidden />
-              <strong>{pendingTotal}</strong>{" "}
-              {pendingTotal === 1 ? "pendência" : "pendências"}
+          <h1 id="page-title" tabIndex={-1}>
+            Meus alunos
+          </h1>
+          <p className="tv-lead">
+            Você acompanha <strong>{plural(journeys, "aluno", "alunos")}</strong> em{" "}
+            {plural(all.length, "atendimento previsto", "atendimentos previstos")}. Busque, filtre
+            e abra a jornada de cada um.
+          </p>
+          <div className="tv-welcome-actions">
+            <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+              <Icon name="calendar_month" size={18} />
+              Abrir agenda
+            </PortalLink>
+            <PortalLink screen="P-11" className="tv-btn tv-btn-ghost">
+              Ver pendências
             </PortalLink>
           </div>
         </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
       </header>
 
-      <section className="lp-roster-controls" aria-label="Busca e filtros">
-        <div className="lp-roster-controls-row">
-          <Segmented
-            label="Período"
-            className="lp-roster-period"
-            value={value.view as "Hoje" | "Todos"}
-            options={[
-              { value: "Hoje", label: "Hoje", count: todayCount },
-              { value: "Todos", label: "Todos", count: matching.length },
-            ]}
-            onChange={(view) => save({ ...value, view, page: 1 })}
-          />
-          <div className="lp-roster-search-row">
-            <label className="ds-search">
-              <Icon name="search" size={20} />
-              <span className="visually-hidden">Buscar aluno ou grupo</span>
-              <input
-                type="search"
-                placeholder="Buscar aluno, dupla ou turma…"
-                value={value.search}
-                onChange={(e) =>
-                  save({ ...value, search: e.target.value, page: 1 })
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="ds-filter-toggle m-only"
-              aria-expanded={showFilters}
-              aria-controls="roster-filters"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Icon name="tune" size={18} />
-              Filtros
-              {activeFilters > 0 && (
-                <span className="ds-filter-toggle-count">{activeFilters}</span>
-              )}
-            </button>
-          </div>
+      <section className="tv-kpis" id="roster-metrics" aria-label="Resumo da carteira">
+        <div className="tv-kpi tone-blue">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="group" size={22} />
+          </span>
+          <span className="tv-kpi-value">{journeys}</span>
+          <span className="tv-kpi-label">{journeys === 1 ? "Aluno e jornada" : "Alunos e jornadas"}</span>
+          <span className="tv-kpi-note">Sob a sua titularidade</span>
         </div>
-        <div
-          className={`lp-roster-filters ${showFilters ? "is-open" : ""}`}
-          id="roster-filters"
-        >
-          <div className="lp-roster-chips">
-            <span className="ds-label d-only">Filtros:</span>
-            {chips}
-          </div>
-          {anyFilter && (
-            <button type="button" className="ds-clear" onClick={clear}>
-              <Icon name="close" size={16} />
-              Limpar filtros
-            </button>
-          )}
+        <PortalLink screen="P-11" className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="assignment_late" size={22} />
+          </span>
+          <span className="tv-kpi-value">{pendingTotal}</span>
+          <span className="tv-kpi-label">{pendingTotal === 1 ? "Pendência" : "Pendências"}</span>
+          <span className="tv-kpi-note">Nas jornadas da carteira</span>
+        </PortalLink>
+        <div className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="people" size={22} />
+          </span>
+          <span className="tv-kpi-value">{duplas}</span>
+          <span className="tv-kpi-label">{duplas === 1 ? "Dupla" : "Duplas"}</span>
+          <span className="tv-kpi-note">Cada aluno com a própria jornada</span>
+        </div>
+        <div className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="groups" size={22} />
+          </span>
+          <span className="tv-kpi-value">{turmas}</span>
+          <span className="tv-kpi-label">{turmas === 1 ? "Turma" : "Turmas"}</span>
+          <span className="tv-kpi-note">Vivências e práticas em grupo</span>
         </div>
       </section>
 
-      {error && <p role="alert">{error}</p>}
-      <p className="lp-roster-count" role="status">
-        {plural(
-          new Set(rows.flatMap((o) => o.members)).size,
-          "aluno",
-          "alunos",
-        )}{" "}
-        em {plural(rows.length, "atendimento", "atendimentos")}
-      </p>
+      <div className="ts-grid">
+        <div className="ts-main">
+          <section className="tv-card ts-controls" aria-label="Busca e filtros">
+            <div className="ts-controls-row">
+              <label className="ts-search">
+                <Icon name="search" size={20} />
+                <span className="visually-hidden">Buscar aluno ou grupo</span>
+                <input
+                  type="search"
+                  placeholder="Buscar aluno, dupla ou turma…"
+                  value={value.search}
+                  onChange={(e) => save({ ...value, search: e.target.value, page: 1 })}
+                />
+              </label>
+              <Segmented
+                label="Período"
+                className="ts-period"
+                value={value.view as "Hoje" | "Todos"}
+                options={[
+                  { value: "Hoje", label: "Hoje", count: todayCount },
+                  { value: "Todos", label: "Todos", count: matching.length },
+                ]}
+                onChange={(view) => save({ ...value, view, page: 1 })}
+              />
+              <button
+                type="button"
+                className="ts-filter-toggle m-only"
+                aria-expanded={showFilters}
+                aria-controls="roster-filters"
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <Icon name="tune" size={18} />
+                Filtros
+                {activeFilters > 0 && <span className="ts-filter-count">{activeFilters}</span>}
+              </button>
+            </div>
+            <div className={`ts-filters ${showFilters ? "is-open" : ""}`} id="roster-filters">
+              <span className="ts-filters-label d-only">Filtros</span>
+              {chips}
+              {anyFilter && (
+                <button type="button" className="ts-clear" onClick={clear}>
+                  <Icon name="close" size={16} />
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+          </section>
 
-      {[...new Set(paged.rows.map((o) => o.date))].sort().map((d) => (
-        <section className="lp-roster-day" key={d} aria-label={dayLabel(d)}>
-          <h2 className="ds-label">{dayLabel(d)}</h2>
-          <div className="lp-roster-grid">
-            {paged.rows
-              .filter((o) => o.date === d)
-              .map((o) => (
-                <RosterCard key={o.id} o={o} />
-              ))}
-          </div>
-        </section>
-      ))}
-      {!rows.length && (
-        <Empty>Nenhum resultado. Altere a busca ou os filtros.</Empty>
-      )}
-      <Pagination
-        {...paged}
-        label="atendimentos"
-        onPage={(page) => save({ ...value, page })}
-      />
-      {closed.length > 0 && (
-        <section className="lp-roster-closed" aria-labelledby="roster-closed">
-          <h2 id="roster-closed" className="ds-label">
-            Vínculos encerrados por troca definitiva
-          </h2>
-          <ul>
-            {closed.map((c) => (
-              <li key={c.person.id}>
-                <span>
-                  <strong>
-                    {c.person.name} · {c.person.instrument}
-                  </strong>
-                  <small>
-                    Transferida para {c.to} em{" "}
-                    {c.start.split("-").reverse().join("/")} · registros e
-                    histórico preservados
-                  </small>
-                </span>
-                <PortalLink
-                  screen="P-13"
-                  params={{ j: c.person.id }}
-                  className="lp-link"
-                >
-                  Consultar histórico
-                </PortalLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+          {error && <p role="alert">{error}</p>}
+          <p className="ts-count" role="status">
+            <strong>{plural(studentsShown, "aluno", "alunos")}</strong> em{" "}
+            {plural(rows.length, "atendimento", "atendimentos")}
+          </p>
+
+          {[...new Set(paged.rows.map((o) => o.date))].sort().map((d) => (
+            <section className="ts-day" key={d} aria-label={dayLabel(d)}>
+              <h2 className="ts-day-title">
+                <span className="ts-day-dot" aria-hidden />
+                {capital(dayLabel(d))}
+                {d === demoDate && <span className="tv-chip is-blue">Dia da agenda</span>}
+              </h2>
+              <div className="ts-cards">
+                {paged.rows
+                  .filter((o) => o.date === d)
+                  .map((o, i) => (
+                    <RosterCard key={o.id} o={o} index={i} />
+                  ))}
+              </div>
+            </section>
+          ))}
+          {!rows.length && <Empty>Nenhum resultado. Altere a busca ou os filtros.</Empty>}
+          <Pagination {...paged} label="atendimentos" onPage={(page) => save({ ...value, page })} />
+        </div>
+
+        <aside className="ts-side" aria-label="Visão da carteira">
+          <section className="tv-card ts-chart" aria-labelledby="instr-title">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="instr-title">Alunos por instrumento</h2>
+                <p className="tv-card-sub">{plural(journeys, "aluno", "alunos")} na carteira</p>
+              </div>
+            </div>
+            {byInstrument.length ? (
+              <RankedBars caption="Alunos por instrumento" data={byInstrument} tone="blue" />
+            ) : (
+              <Empty>Nenhum aluno na carteira.</Empty>
+            )}
+          </section>
+          {closed.length > 0 && (
+            <section className="tv-card ts-closed" aria-labelledby="roster-closed">
+              <div className="tv-card-head">
+                <h2 id="roster-closed">Vínculos encerrados</h2>
+              </div>
+              <p className="tv-card-sub">Por troca definitiva · registros e histórico preservados</p>
+              <ul>
+                {closed.map((c) => (
+                  <li key={c.person.id}>
+                    <span>
+                      <strong>
+                        {c.person.name} · {c.person.instrument}
+                      </strong>
+                      <small>
+                        Transferida para {c.to} em {c.start.split("-").reverse().join("/")}
+                      </small>
+                    </span>
+                    <PortalLink screen="P-13" params={{ j: c.person.id }} className="tv-link">
+                      Consultar histórico
+                    </PortalLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
 
-function RosterCard({ o }: { o: Occurrence }) {
+function RosterCard({ o, index }: { o: Occurrence; index: number }) {
   const { state } = usePortal();
   const first = person(o.members[0]);
   const individual = o.kind === "Individual";
@@ -315,181 +340,121 @@ function RosterCard({ o }: { o: Occurrence }) {
   const relevant = lessonAttention(state, o);
   const pending = relevant.filter((a) => a.pending).length;
   const guidance = relevant.length > pending;
-  const flagged = !cancelled && relevant.length > 0;
   const memberPending = (id: string) =>
     relevant.filter((a) => a.pending && a.person === id).length;
   const title = individual ? first?.name : o.name;
+  const kind = individual ? "individual" : o.kind === "Turma" ? "turma" : "dupla";
+  const status = cancelled ? "is-cancelled" : pending > 0 ? "is-pending" : "";
   return (
     <article
       data-roster-entry
-      className={`lp-roster-card ${cancelled ? "is-cancelled" : ""} ${flagged ? "is-flagged" : ""}`}
+      className={`ts-card kind-${kind} ${status}`}
+      style={{ ["--i" as string]: Math.min(index, 8) }}
     >
-      <div className="lp-roster-card-body">
-        <header className="lp-roster-head">
-          <Avatar
-            name={individual ? first?.name : undefined}
-            icon={
-              individual ? undefined : o.kind === "Turma" ? "groups" : "group"
-            }
-            tone={
-              cancelled
-                ? "neutral"
-                : individual
-                  ? "blue"
-                  : o.kind === "Turma"
-                    ? "yellow"
-                    : "orange"
-            }
-            size="lg"
-          />
-          <div className="lp-roster-id">
-            <h3>{title}</h3>
-            <p>
-              {first?.instrument} · {o.kind}
-              {o.kind !== "Individual" && ` (${o.members.length})`}
-              {!individual && <span className="m-only"> · {span(o)}</span>}
-            </p>
-          </div>
-          <span
-            className={`lp-roster-state d-only state-${searchText(o.state)}`}
-          >
-            {o.substitute && !cancelled ? "Substituição" : o.state}
-          </span>
-          {individual && (
-            <span className="lp-roster-time m-only">
-              {cancelled ? "Cancelada" : span(o)}
-            </span>
-          )}
-        </header>
-        <p className="lp-roster-when d-only">
-          <Icon name="schedule" size={18} />
-          <span>
-            {weekday(o.date)} · {span(o)}
-          </span>
-          {o.room && (
-            <>
-              <span className="lp-sep" aria-hidden>
-                ·
-              </span>
-              <span>{o.room}</span>
-            </>
-          )}
-        </p>
-        {o.room && (
-          <p className="lp-roster-room m-only">
-            <Icon name="meeting_room" size={18} />
-            <span>
-              {o.room}
-              {!individual &&
-                ` · ${plural(o.members.length, "aluno", "alunos")}`}
-            </span>
+      <header className="ts-card-head">
+        <Avatar
+          name={individual ? first?.name : undefined}
+          icon={individual ? undefined : o.kind === "Turma" ? "groups" : "group"}
+          tone={cancelled ? "neutral" : individual ? "blue" : o.kind === "Turma" ? "yellow" : "orange"}
+          size="lg"
+        />
+        <div className="ts-card-id">
+          <h3>{title}</h3>
+          <p>
+            {first?.instrument} · {o.kind}
+            {!individual && ` (${o.members.length})`}
           </p>
+        </div>
+        <span className={`ts-state state-${searchText(o.state)}`}>
+          {o.substitute && !cancelled ? "Substituição" : o.state}
+        </span>
+      </header>
+      <p className="ts-when">
+        <Icon name="schedule" size={18} />
+        <span>
+          {weekday(o.date)} · {span(o)}
+        </span>
+        {o.room && (
+          <>
+            <span aria-hidden>·</span>
+            <span>{o.room}</span>
+          </>
         )}
-        {(pending > 0 ||
-          guidance ||
-          o.substitute ||
-          o.state !== "Agendada") && (
-          <div className="lp-roster-tags">
-            {cancelled && (
-              <ContextTag icon="event_busy" tone="neutral">
-                Cancelada
-              </ContextTag>
-            )}
-            {o.state === "Realizada" && (
-              <span className="m-only">
-                <ContextTag icon="task_alt" tone="neutral">
-                  Realizada
-                </ContextTag>
-              </span>
-            )}
-            {!cancelled && pending > 0 && (
-              <ContextTag icon="assignment_late" tone="amber">
-                Pendência · {pending}
-              </ContextTag>
-            )}
-            {!cancelled && guidance && (
-              <ContextTag icon="lightbulb" tone="blue">
-                Nova orientação
-              </ContextTag>
-            )}
-            {o.substitute && (
-              <ContextTag icon="swap_horiz" tone="yellow">
-                Aula de substituição
-              </ContextTag>
-            )}
-          </div>
-        )}
-        {o.kind === "Dupla" && (
-          <ul className="lp-roster-members" aria-label="Participantes">
-            {o.members.map((id) => {
-              const p = person(id);
-              const n = memberPending(id);
-              return (
-                <li key={id}>
-                  <Avatar name={p?.name} size="sm" tone="neutral" />
-                  <span className="lp-roster-member-text">
-                    <strong>{p?.name}</strong>
-                    <small className={n ? "is-pending" : ""}>
-                      {n
-                        ? plural(
-                            n,
-                            "pendência na jornada",
-                            "pendências na jornada",
-                          )
-                        : `${p?.instrument} · ${p?.nucleus}`}
-                    </small>
-                  </span>
-                  <PortalLink
-                    screen="P-03"
-                    params={{ j: id }}
-                    className="lp-roster-member-link"
-                  >
-                    <span className="d-only">Abrir jornada</span>
-                    <span className="m-only">Abrir</span>
-                    <span className="visually-hidden"> de {p?.name}</span>
-                    <Icon name="arrow_forward" size={14} />
-                  </PortalLink>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {o.kind === "Turma" && (
-          <div className="lp-roster-class">
-            <span className="lp-roster-class-label">
-              {plural(o.members.length, "aluno", "alunos")} · jornadas
-              individuais:
+      </p>
+      {(pending > 0 || guidance || o.substitute) && !cancelled && (
+        <div className="ts-tags">
+          {pending > 0 && (
+            <span className="tv-chip is-coral">
+              <Icon name="assignment_late" size={14} />
+              {pending === 1 ? "1 pendência" : `${pending} pendências`}
             </span>
-            <span className="lp-roster-class-names">
-              {o.members.map((id) => (
-                <PortalLink key={id} screen="P-03" params={{ j: id }}>
-                  {person(id)?.name}
+          )}
+          {guidance && (
+            <span className="tv-chip is-blue">
+              <Icon name="lightbulb" size={14} />
+              Nova orientação
+            </span>
+          )}
+          {o.substitute && (
+            <span className="tv-chip is-muted">
+              <Icon name="swap_horiz" size={14} />
+              Aula de substituição
+            </span>
+          )}
+        </div>
+      )}
+      {o.kind === "Dupla" && (
+        <ul className="ts-members" aria-label="Participantes">
+          {o.members.map((id) => {
+            const p = person(id);
+            const n = memberPending(id);
+            return (
+              <li key={id}>
+                <Avatar name={p?.name} size="sm" tone="neutral" />
+                <span className="ts-member-text">
+                  <strong>{p?.name}</strong>
+                  <small className={n ? "is-pending" : ""}>
+                    {n
+                      ? plural(n, "pendência na jornada", "pendências na jornada")
+                      : `${p?.instrument} · ${p?.nucleus}`}
+                  </small>
+                </span>
+                <PortalLink screen="P-03" params={{ j: id }} className="tv-link">
+                  Abrir
+                  <span className="visually-hidden"> jornada de {p?.name}</span>
+                  <Icon name="arrow_forward" size={14} />
                 </PortalLink>
-              ))}
-            </span>
-          </div>
-        )}
-      </div>
-      <footer className="lp-roster-actions">
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {o.kind === "Turma" && (
+        <div className="ts-class">
+          <span className="ts-class-label">
+            {plural(o.members.length, "aluno", "alunos")} · jornadas individuais:
+          </span>
+          <span className="ts-class-names">
+            {o.members.map((id) => (
+              <PortalLink key={id} screen="P-03" params={{ j: id }}>
+                {person(id)?.name}
+              </PortalLink>
+            ))}
+          </span>
+        </div>
+      )}
+      <footer className="ts-actions">
         <PortalLink
           screen="P-03"
-          params={{
-            j: o.members[0],
-            o: o.id,
-            g: individual ? undefined : o.id,
-          }}
-          className={`lp-roster-open ${flagged || o.kind === "Turma" ? "is-tonal" : ""}`}
+          params={{ j: o.members[0], o: o.id, g: individual ? undefined : o.id }}
+          className="tv-btn tv-btn-primary"
         >
           {individual
             ? "Abrir jornada"
-            : `Ver alunos e jornadas da ${o.kind === "Turma" ? "turma" : "dupla"} (${o.members.length})`}
+            : `Ver alunos e jornadas (${o.members.length})`}
           <Icon name="arrow_forward" size={18} />
         </PortalLink>
-        <PortalLink
-          screen="P-14"
-          params={{ j: o.members[0], o: o.id }}
-          className="lp-roster-issue"
-        >
+        <PortalLink screen="P-14" params={{ j: o.members[0], o: o.id }} className="ts-issue">
           Informar inconsistência
         </PortalLink>
       </footer>

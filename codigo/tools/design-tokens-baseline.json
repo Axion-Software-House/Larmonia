@@ -202,13 +202,6 @@
     "sombra_literal": 0,
     "fonte_literal": 1
   },
-  "p02.css": {
-    "cor_hex": 0,
-    "cor_rgb": 0,
-    "raio_literal": 3,
-    "sombra_literal": 0,
-    "fonte_literal": 4
-  },
   "p03.css": {
     "cor_hex": 0,
     "cor_rgb": 0,
@@ -303,6 +296,13 @@
   "tokens.css": {
     "cor_hex": 39,
     "cor_rgb": 4,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "ts-students.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 0
