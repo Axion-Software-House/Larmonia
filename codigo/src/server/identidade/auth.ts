@@ -45,7 +45,7 @@ export interface OpcoesAutenticacao {
   pool: pg.Pool;
   /** Segredo de assinatura (32+ caracteres), só do ambiente. */
   segredo: string;
-  /** Origem pública do Portal, por exemplo http://localhost:3000. */
+  /** Origem pública do Portal, por exemplo http://localhost:4173. */
   urlBase: string;
   /** Caminho público das rotas de autenticação. */
   caminho?: string;
