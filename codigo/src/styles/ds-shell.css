@@ -543,7 +543,6 @@
     linear-gradient(170deg, var(--primary) 0%, var(--on-primary-fixed-variant) 100%);
   color: color-mix(in srgb, var(--on-primary) 88%, transparent);
   box-shadow: var(--depth-brand);
-  transition: width var(--duration-normal) var(--ease-cinema);
 }
 .portal-shell.ds-shell .ds-brand-text strong {
   color: var(--on-primary);
@@ -663,77 +662,85 @@
   color: var(--on-primary);
   transform: translate(50%, -50%) scale(1.08);
 }
-.ds-workspace {
-  transition: margin-left var(--duration-normal) var(--ease-cinema);
-}
 
-/* Recolhido: só os ícones. Os nomes continuam no DOM (leitores de tela) e
-   aparecem como dica ao passar o mouse. */
+/* Recolhido: só os ícones (desktop). Nada muda de lugar: os ícones ficam na
+   mesma posição nos dois modos, os textos não quebram linha e só esmaecem,
+   e os títulos dos grupos guardam o espaço. A largura só anima quando a
+   pessoa clica no botão (.is-animating); ao trocar de página, o menu já
+   nasce no estado escolhido. Os nomes continuam no DOM (leitores de tela)
+   e aparecem como dica ao passar o mouse. */
+.ds-sidebar-scroll {
+  overflow-x: hidden;
+}
+.ds-brand-text,
+.ds-nav-group > p,
+.ds-nav-item > span,
+.ds-support-link > span,
+.ds-period > span,
+.ds-sidebar-foot .ds-person-text {
+  white-space: nowrap;
+  transition: opacity 180ms var(--ease);
+}
+.ds-nav-item,
+.ds-support-link,
+.ds-period,
+.ds-sidebar-foot .ds-person {
+  overflow: hidden;
+}
 @media (min-width: 851px) {
   .portal-shell.is-compact {
     --ds-sidebar: 5.5rem;
   }
+  .portal-shell.is-animating .ds-sidebar {
+    transition: width 320ms var(--ease-cinema);
+  }
+  .portal-shell.is-animating .ds-workspace {
+    transition: margin-left 320ms var(--ease-cinema);
+  }
+  /* Ao expandir, os textos voltam depois que a largura abre. */
+  .portal-shell.is-animating:not(.is-compact) .ds-brand-text,
+  .portal-shell.is-animating:not(.is-compact) .ds-nav-group > p,
+  .portal-shell.is-animating:not(.is-compact) .ds-nav-item > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-support-link > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-period > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-sidebar-foot .ds-person-text {
+    transition-delay: 160ms;
+  }
   .portal-shell.ds-shell.is-compact .ds-sidebar-scroll {
-    padding: var(--space-5) var(--space-3) var(--space-3);
+    padding-inline: 1rem;
   }
   .portal-shell.ds-shell.is-compact .ds-brand {
-    flex-direction: column;
-    gap: var(--space-3);
-    margin: 0 0 var(--space-5);
-    padding: 0;
-  }
-  .portal-shell.ds-shell.is-compact .ds-brand-link {
-    flex: 0;
-    justify-content: center;
-  }
-  .portal-shell.ds-shell.is-compact .ds-brand-text,
-  .portal-shell.ds-shell.is-compact .ds-nav-hint,
-  .portal-shell.ds-shell.is-compact .ds-nav-counter,
-  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person-text,
-  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person > .ds-icon:last-child {
-    display: none;
+    padding-inline: 0.375rem 0;
   }
   .portal-shell.ds-shell.is-compact .ds-nav {
-    gap: var(--space-3);
-    padding: 0;
+    padding-inline: 0;
   }
-  .portal-shell.ds-shell.is-compact .ds-nav-group > p {
-    height: 1px;
-    margin: 0 var(--space-3);
-    padding: 0;
-    overflow: hidden;
-    color: transparent;
-    background: color-mix(in srgb, var(--on-primary) 18%, transparent);
-  }
-  .portal-shell.ds-shell.is-compact .ds-nav-group:first-child > p {
-    display: none;
-  }
-  .portal-shell.ds-shell.is-compact .ds-nav-item,
-  .portal-shell.ds-shell.is-compact .ds-support-link {
-    justify-content: center;
-    padding: var(--space-3);
-  }
+  .portal-shell.ds-shell.is-compact .ds-brand-text,
+  .portal-shell.ds-shell.is-compact .ds-nav-group > p,
   .portal-shell.ds-shell.is-compact .ds-nav-item > span:not(.ds-icon),
   .portal-shell.ds-shell.is-compact .ds-support-link > span:not(.ds-icon),
-  .portal-shell.ds-shell.is-compact .ds-period > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .portal-shell.ds-shell.is-compact .ds-period > span,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person-text,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person > .ds-icon:last-child,
+  .portal-shell.ds-shell.is-compact .ds-nav-hint,
+  .portal-shell.ds-shell.is-compact .ds-nav-counter {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Ícone centrado no menu recolhido sem mudar de lugar ao expandir. */
+  .portal-shell.ds-shell.is-compact .ds-nav-item,
+  .portal-shell.ds-shell.is-compact .ds-support-link {
+    padding-left: calc(1.75rem - 10px);
   }
   .portal-shell.ds-shell.is-compact .ds-period {
-    justify-content: center;
-    padding: var(--space-2);
+    padding-left: calc(1.75rem - 9px);
   }
   .portal-shell.ds-shell.is-compact .ds-sidebar-foot {
-    margin: 0 var(--space-2) var(--space-3);
+    margin-inline: 0.5rem;
     padding: var(--space-1);
   }
   .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person {
-    justify-content: center;
-    padding: var(--space-2) 0;
+    padding-left: 0.75rem;
   }
   /* O menu do perfil abre ao lado do menu lateral. */
   .portal-shell.ds-shell.is-compact .ds-profile-menu {
@@ -745,10 +752,16 @@
   .ds-collapse {
     display: none;
   }
+  .portal-shell.ds-shell .ds-sidebar {
+    transition:
+      transform 320ms var(--ease-cinema),
+      visibility 320ms;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .portal-shell.ds-shell .ds-sidebar,
-  .ds-workspace,
+  .portal-shell.is-animating .ds-sidebar,
+  .portal-shell.is-animating .ds-workspace,
   .ds-collapse {
     transition: none;
   }

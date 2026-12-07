@@ -906,7 +906,7 @@
   }
   .tv-welcome .tv-eyebrow,
   .tv-welcome h1 {
-    padding-right: var(--space-7);
+    padding-right: 5.25rem;
   }
   .tv-kpis {
     gap: var(--space-3);

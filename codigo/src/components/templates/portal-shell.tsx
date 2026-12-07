@@ -251,14 +251,25 @@ export function PortalShell({
   const [saindo, setSaindo] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
   // Menu lateral recolhido (só ícones), escolha guardada neste navegador.
-  const [compacto, setCompacto] = useState(false);
-  useEffect(() => {
+  // Lida já na montagem (o shell só aparece no navegador, depois do
+  // PortalProvider): a cada troca de página o menu nasce no estado certo,
+  // sem animar. A animação só acontece quando a pessoa clica no botão.
+  const [compacto, setCompacto] = useState(() => {
     try {
-      setCompacto(localStorage.getItem("larmonia-menu-compacto") === "1");
-    } catch {}
-  }, []);
+      return localStorage.getItem("larmonia-menu-compacto") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [animando, setAnimando] = useState(false);
+  useEffect(() => {
+    if (!animando) return;
+    const t = setTimeout(() => setAnimando(false), 400);
+    return () => clearTimeout(t);
+  }, [animando]);
   const alternarCompacto = () => {
     setPerfilAberto(false);
+    setAnimando(true);
     setCompacto((c) => {
       try {
         localStorage.setItem("larmonia-menu-compacto", c ? "0" : "1");
@@ -399,7 +410,7 @@ export function PortalShell({
   };
   return (
     <div
-      className={`portal-shell ds-shell ${isCoord ? "ds-shell--coord" : ""} ${menu ? "menu-open" : ""} ${compacto ? "is-compact" : ""}`}
+      className={`portal-shell ds-shell ${isCoord ? "ds-shell--coord" : ""} ${menu ? "menu-open" : ""} ${compacto ? "is-compact" : ""} ${animando ? "is-animating" : ""}`}
     >
       <a className="skip-link" href="#main">
         Ir para o conteúdo
