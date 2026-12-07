@@ -55,8 +55,8 @@ const mensagemDe = (e: unknown) =>
 const LINK_INVALIDO = "O link expirou ou já foi usado. Peça um novo.";
 
 /** Destinos dos links enviados por e-mail (convite e recuperação). */
-export const DESTINO_CONVITE = "/nova/login/?modo=primeiro-acesso";
-export const DESTINO_RECUPERACAO = "/nova/compartilhado/s-04/";
+export const DESTINO_CONVITE = "/login/?modo=primeiro-acesso";
+export const DESTINO_RECUPERACAO = "/compartilhado/s-04/";
 
 function AccessLayout({
   title,
@@ -87,9 +87,9 @@ function AccessLayout({
         <div className="access-stage-inner">
           <div className="access-symbol">
             <span className="access-halo" />
-            <img className="access-symbol-s" src="/nova/marca/marca-s.png" alt="" width="640" height="640" />
-            <img className="access-symbol-dots" src="/nova/marca/marca-pontos.png" alt="" width="640" height="640" />
-            <img className="access-symbol-star" src="/nova/marca/marca-estrela.png" alt="" width="640" height="640" />
+            <img className="access-symbol-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+            <img className="access-symbol-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+            <img className="access-symbol-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
           </div>
           <p className="access-stage-eyebrow">Portal Larmonia</p>
           <p className="access-stage-title">Jornada Musical</p>
@@ -106,7 +106,7 @@ function AccessLayout({
           <div className="access-brand">
             <span className="brand-mark">
               <img
-                src="/nova/logo-larmonia-recorte.png"
+                src="/logo-larmonia-recorte.png"
                 alt="Larmonia — música para a vida"
                 width="184"
                 height="44"

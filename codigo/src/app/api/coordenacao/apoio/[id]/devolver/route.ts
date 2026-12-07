@@ -1,4 +1,4 @@
-/** ESC-65 · POST /nova/api/coordenacao/apoio/{id}/devolver/: devolver a demanda à fila (CT-07) `{ chaveOperacao, historicoEsperado, justificativa }`. */
+/** ESC-65 · POST /api/coordenacao/apoio/{id}/devolver/: devolver a demanda à fila (CT-07) `{ chaveOperacao, historicoEsperado, justificativa }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { devolverDemanda } from "@/server/servicos/coordenacao/pedidos";
 

@@ -1,5 +1,5 @@
 /**
- * EN-10 · GET /nova/api/professor/agenda/?de=AAAA-MM-DD&ate=AAAA-MM-DD:
+ * EN-10 · GET /api/professor/agenda/?de=AAAA-MM-DD&ate=AAAA-MM-DD:
  * aulas do professor da sessão no período (P-18), com a situação do
  * registro e do planejamento. Regras em
  * src/server/servicos/professor/registro-aula.ts.

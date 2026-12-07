@@ -1,5 +1,5 @@
 /**
- * P-03 · GET /nova/api/professor/jornadas/{id}/singular/: plano Singular
+ * P-03 · GET /api/professor/jornadas/{id}/singular/: plano Singular
  * compartilhado vigente (foco, nível, especialista, estratégias, responsável
  * e próxima revisão), ou `null`. Nunca os campos restritos.
  */

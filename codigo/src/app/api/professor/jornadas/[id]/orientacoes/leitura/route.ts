@@ -1,5 +1,5 @@
 /**
- * ESC-13 · POST /nova/api/professor/jornadas/{id}/orientacoes/leitura/:
+ * ESC-13 · POST /api/professor/jornadas/{id}/orientacoes/leitura/:
  * registra a leitura da versão vigente `{ orientacaoId, versao }`.
  */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";

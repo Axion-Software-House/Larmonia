@@ -1,5 +1,5 @@
 /**
- * Módulo do professor · GET /nova/api/professor/jornadas/{id}/: dados da
+ * Módulo do professor · GET /api/professor/jornadas/{id}/: dados da
  * Jornada, titular vigente e versão (P-03). Escopo no servidor (E5 v1.6).
  */
 import { comSessao, idValido } from "@/server/http/rota";

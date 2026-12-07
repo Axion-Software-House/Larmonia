@@ -1,4 +1,4 @@
-/** CT-20 · ESC-81 · POST /nova/api/coordenacao/conselhos/{id}/encerramento/: `{ chaveOperacao, versaoEsperada, sintese, encaminhamentos? }` (só o responsável). */
+/** CT-20 · ESC-81 · POST /api/coordenacao/conselhos/{id}/encerramento/: `{ chaveOperacao, versaoEsperada, sintese, encaminhamentos? }` (só o responsável). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { encerrarConselho } from "@/server/servicos/coordenacao/conselho";
 

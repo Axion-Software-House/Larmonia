@@ -1,4 +1,4 @@
-/** CT-02 · POST /nova/api/coordenacao/ofertas/{id}/publicacao/: publica (ou atualiza a publicação) para os núcleos confirmados `{ chaveOperacao, versaoEsperada, atuacao? }`. */
+/** CT-02 · POST /api/coordenacao/ofertas/{id}/publicacao/: publica (ou atualiza a publicação) para os núcleos confirmados `{ chaveOperacao, versaoEsperada, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { publicarOferta } from "@/server/servicos/coordenacao/ofertas";
 

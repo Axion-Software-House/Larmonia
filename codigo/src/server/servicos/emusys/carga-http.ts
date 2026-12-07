@@ -2,7 +2,7 @@
  * G-03 · Fachada HTTP da carga inicial (procedimento técnico, sem tela).
  *
  * Roda na hospedagem, onde está a credencial do Emusys: a credencial nunca
- * sai do servidor. Rota: /nova/api/integracao/emusys/carga/.
+ * sai do servidor. Rota: /api/integracao/emusys/carga/.
  *
  * - `GET`: devolve a planilha do mapeamento (CSV), sem dados de alunos;
  * - `POST`: executa a carga com `{ chave, decisor, pedido?, planilha? }`. O

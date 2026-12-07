@@ -1,5 +1,5 @@
 /**
- * INT-01 · POST /nova/api/integracao/emusys/<tipo>/: webhooks do Emusys.
+ * INT-01 · POST /api/integracao/emusys/<tipo>/: webhooks do Emusys.
  * 404 enquanto o conector não estiver ativado (produção e credencial no
  * cofre). Sem URL secreta, por decisão da Direção de 02/12/2026. Responde
  * logo; a releitura, quando devida, roda depois da resposta (`after`).

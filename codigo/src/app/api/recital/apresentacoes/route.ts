@@ -1,5 +1,5 @@
 /**
- * C-12 e P-07 · /nova/api/recital/apresentacoes/. GET (`?edicao=`):
+ * C-12 e P-07 · /api/recital/apresentacoes/. GET (`?edicao=`):
  * apresentações no escopo da sessão. POST (ESC-16): preparar ou alterar
  * `{ apresentacaoId?, chaveOperacao, versaoEsperada, edicaoId, musica,
  * autoria, arranjo?, duracao, formacao, dataApresentacao?, preparacao,

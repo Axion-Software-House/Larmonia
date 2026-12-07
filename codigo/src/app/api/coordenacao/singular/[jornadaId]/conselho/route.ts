@@ -1,4 +1,4 @@
-/** CT-20 · ESC-79 · POST /nova/api/coordenacao/singular/{jornadaId}/conselho/: abrir a discussão `{ chaveOperacao, finalidade, recorte: [chaves compartilháveis] }`. */
+/** CT-20 · ESC-79 · POST /api/coordenacao/singular/{jornadaId}/conselho/: abrir a discussão `{ chaveOperacao, finalidade, recorte: [chaves compartilháveis] }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { abrirConselho } from "@/server/servicos/coordenacao/conselho";
 

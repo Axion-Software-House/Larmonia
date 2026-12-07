@@ -1,4 +1,4 @@
-/** C-12 · POST /nova/api/coordenacao/recital/edicoes/{id}/alteracao/: alterar, registrar realização ou encerrar (ESC-71) `{ chaveOperacao, versaoEsperada, acao, periodo?, local?, observacao? }`. */
+/** C-12 · POST /api/coordenacao/recital/edicoes/{id}/alteracao/: alterar, registrar realização ou encerrar (ESC-71) `{ chaveOperacao, versaoEsperada, acao, periodo?, local?, observacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { alterarEdicao } from "@/server/servicos/coordenacao/recital-edicoes";
 

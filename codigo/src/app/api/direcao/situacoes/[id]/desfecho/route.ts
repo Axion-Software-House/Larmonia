@@ -1,4 +1,4 @@
-/** CT-21 · ESC-84 · POST /nova/api/direcao/situacoes/{pedidoId}/desfecho/: `{ chaveOperacao, versaoEsperada, encaminhamentoRef, fundamento }`. Fluxo sensível: recusado até a validação jurídica (C-01). */
+/** CT-21 · ESC-84 · POST /api/direcao/situacoes/{pedidoId}/desfecho/: `{ chaveOperacao, versaoEsperada, encaminhamentoRef, fundamento }`. Fluxo sensível: recusado até a validação jurídica (C-01). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { poolAplicacao, transacao } from "@/server/db/conexao";
 import { exigirValidacaoJuridica } from "@/server/servicos/direcao/ativacao-juridica";

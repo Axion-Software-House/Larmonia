@@ -1,7 +1,7 @@
 /**
  * INT-01 · Execução agendada do conector (Vercel Cron ou chamada técnica).
  *
- * GET /nova/api/integracao/emusys/reconciliar/. Com `CRON_SECRET`
+ * GET /api/integracao/emusys/reconciliar/. Com `CRON_SECRET`
  * configurado, exige `Authorization: Bearer <CRON_SECRET>`. Sem ele (decisão
  * da Direção de 02/12/2026: só o token), a rota é pública e roda no máximo
  * uma vez a cada 20 horas, para não gastar o limite do fornecedor. Responde

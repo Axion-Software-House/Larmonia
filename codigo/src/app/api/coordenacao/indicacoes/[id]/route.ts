@@ -1,5 +1,5 @@
 /**
- * C-09 · GET /nova/api/coordenacao/indicacoes/{id}/: indicação com o
+ * C-09 · GET /api/coordenacao/indicacoes/{id}/: indicação com o
  * histórico e a justificativa interna (C1; leitura da Direção registrada).
  */
 import { comSessao, idValido } from "@/server/http/rota";

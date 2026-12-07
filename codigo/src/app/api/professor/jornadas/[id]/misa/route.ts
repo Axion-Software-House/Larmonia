@@ -1,5 +1,5 @@
 /**
- * P-16 · /nova/api/professor/jornadas/{id}/misa/. GET: observações MISA com
+ * P-16 · /api/professor/jornadas/{id}/misa/. GET: observações MISA com
  * as versões. POST (ESC-08): criar ou editar (só o autor)
  * `{ observacaoId?, chaveOperacao, versaoEsperada, data, referencia,
  * descricao, mediacao?, dimensoes?, proximoConvite? }`. Recusado até a

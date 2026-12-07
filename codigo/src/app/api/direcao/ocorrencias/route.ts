@@ -1,5 +1,5 @@
 /**
- * D-02 · CT-14 · /nova/api/direcao/ocorrencias/. GET: Histórico de
+ * D-02 · CT-14 · /api/direcao/ocorrencias/. GET: Histórico de
  * Ocorrências Institucionais (C2). POST (ESC-73): `{ ocorrenciaId?, pedidoId?,
  * chaveOperacao, versaoEsperada, data, categoria, descricao, providencias,
  * responsavel, situacao }`. Fluxo sensível: recusado até a validação

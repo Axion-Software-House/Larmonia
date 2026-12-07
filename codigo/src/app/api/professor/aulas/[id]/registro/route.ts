@@ -1,5 +1,5 @@
 /**
- * ESC-01 e ESC-02 · /nova/api/professor/aulas/{id}/registro/ (P-04, P-10).
+ * ESC-01 e ESC-02 · /api/professor/aulas/{id}/registro/ (P-04, P-10).
  * GET: ocorrência, registro vigente e histórico. POST: novo registro ou
  * correção pelo autor. Regras em src/server/servicos/professor/registro-aula.ts.
  */

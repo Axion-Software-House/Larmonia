@@ -40,7 +40,7 @@ async function capturar(b, base, rota, w, h) {
     locale: "pt-BR",
   });
   const p = await ctx.newPage();
-  await p.goto(base + "/nova/" + rota, { waitUntil: "networkidle" });
+  await p.goto(base + "/" + rota, { waitUntil: "networkidle" });
   await p.addStyleTag({
     content:
       "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}",

@@ -1,4 +1,4 @@
-/** C-07 · GET /nova/api/coordenacao/relatorios/{jornadaId}/: relatório da Jornada para análise. */
+/** C-07 · GET /api/coordenacao/relatorios/{jornadaId}/: relatório da Jornada para análise. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerRelatorio } from "@/server/servicos/relatorio";
 

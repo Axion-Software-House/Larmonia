@@ -1,5 +1,5 @@
 /**
- * C-14 · ESC-36 · POST /nova/api/coordenacao/jornadas/{id}/transicao/:
+ * C-14 · ESC-36 · POST /api/coordenacao/jornadas/{id}/transicao/:
  * substituição pontual ou troca definitiva de professor
  * `{ chaveOperacao, versaoEsperada, tipo, profissionalId, inicio, fim?, motivo? }`.
  * Direção ou Coordenação com o núcleo da Jornada. No Nível 3 do Singular, a

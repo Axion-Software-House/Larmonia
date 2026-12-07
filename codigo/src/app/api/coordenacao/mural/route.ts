@@ -1,5 +1,5 @@
 /**
- * C-01 · /nova/api/coordenacao/mural/. GET: publicações do mural para a
+ * C-01 · /api/coordenacao/mural/. GET: publicações do mural para a
  * gestão. POST (ESC-38): criar ou editar `{ publicacaoId?, chaveOperacao,
  * versaoEsperada, categoria, titulo, descricao, situacao, inicio?, fim?,
  * publicoProfissionalId?, prioridade?, ordem?, acaoTexto?, acaoDestino?,

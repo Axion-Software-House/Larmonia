@@ -1,5 +1,5 @@
 /**
- * C-02 · GET /nova/api/coordenacao/apoio/?fila=&minhas=1: fila de pedidos
+ * C-02 · GET /api/coordenacao/apoio/?fila=&minhas=1: fila de pedidos
  * de apoio dos núcleos da sessão (Direção: todos), com o estado na fila, o
  * responsável principal e a novidade. Regras em
  * src/server/servicos/coordenacao/pedidos.ts.

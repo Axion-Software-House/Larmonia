@@ -1,4 +1,4 @@
-/** ESC-77 · POST /nova/api/professor/jornadas/{id}/relatorio/retificacao/: solicitar retificação `{ chaveOperacao, versaoEsperada, justificativa }` (CT-19). */
+/** ESC-77 · POST /api/professor/jornadas/{id}/relatorio/retificacao/: solicitar retificação `{ chaveOperacao, versaoEsperada, justificativa }` (CT-19). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { solicitarRetificacao } from "@/server/servicos/relatorio";
 

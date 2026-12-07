@@ -1,4 +1,4 @@
-/** ESC-29 · POST /nova/api/coordenacao/nivelamento/{jornadaId}/excecao/: `{ chaveOperacao, versaoEsperada, chave, decisao: "Validado" | "Devolvido para ajuste", nota, atuacao? }`. */
+/** ESC-29 · POST /api/coordenacao/nivelamento/{jornadaId}/excecao/: `{ chaveOperacao, versaoEsperada, chave, decisao: "Validado" | "Devolvido para ajuste", nota, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { validarExcecao } from "@/server/servicos/nivelamento";
 

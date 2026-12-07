@@ -1,5 +1,5 @@
 /**
- * C-12 · /nova/api/coordenacao/recital/edicoes/. GET: edições do Recital.
+ * C-12 · /api/coordenacao/recital/edicoes/. GET: edições do Recital.
  * POST (ESC-70): criar `{ chaveOperacao, nome, periodo?, local? }`. Regras em
  * src/server/servicos/coordenacao/recital-edicoes.ts.
  */

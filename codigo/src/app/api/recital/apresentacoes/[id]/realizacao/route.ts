@@ -1,5 +1,5 @@
 /**
- * ESC-17 · POST /nova/api/recital/apresentacoes/{id}/realizacao/: registro
+ * ESC-17 · POST /api/recital/apresentacoes/{id}/realizacao/: registro
  * único da realização `{ chaveOperacao, versaoEsperada, texto,
  * participantes: [{ jornadaId, presenca, observacao? }] }` (Coordenação).
  */

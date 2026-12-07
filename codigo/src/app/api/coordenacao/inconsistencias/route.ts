@@ -1,5 +1,5 @@
 /**
- * C-10 · GET /nova/api/coordenacao/inconsistencias/?abertas=1:
+ * C-10 · GET /api/coordenacao/inconsistencias/?abertas=1:
  * inconsistências dos núcleos da sessão (Direção: todas), com o histórico.
  * Regras em src/server/servicos/coordenacao/inconsistencias.ts.
  */

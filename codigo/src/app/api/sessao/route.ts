@@ -1,5 +1,5 @@
 /**
- * F1.3 · GET /nova/api/sessao/: situação da sessão para a S-01 decidir o
+ * F1.3 · GET /api/sessao/: situação da sessão para a S-01 decidir o
  * próximo passo (área inicial ou ativação do segundo fator). Devolve só
  * competências e segundo fator da própria conta: nenhum token, nenhum dado
  * institucional. Sem sessão válida: `{ autenticado: false }`.

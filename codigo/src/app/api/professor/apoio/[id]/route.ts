@@ -1,4 +1,4 @@
-/** ESC-10 · GET /nova/api/professor/apoio/{id}/: pedido sem entradas internas. */
+/** ESC-10 · GET /api/professor/apoio/{id}/: pedido sem entradas internas. */
 import { comSessao, idValido } from "@/server/http/rota";
 import { lerPedido } from "@/server/servicos/professor/apoio";
 

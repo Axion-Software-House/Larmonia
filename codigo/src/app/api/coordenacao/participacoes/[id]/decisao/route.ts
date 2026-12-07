@@ -1,4 +1,4 @@
-/** ESC-76 · POST /nova/api/coordenacao/participacoes/{id}/decisao/: manter, alterar ou cancelar (CT-17) `{ chaveOperacao, versaoEsperada, decisao, justificativa, atuacao? }`. */
+/** ESC-76 · POST /api/coordenacao/participacoes/{id}/decisao/: manter, alterar ou cancelar (CT-17) `{ chaveOperacao, versaoEsperada, decisao, justificativa, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { decidirSinalizacao } from "@/server/servicos/coordenacao/participacao";
 

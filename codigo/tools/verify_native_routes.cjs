@@ -245,8 +245,8 @@ assert.equal(muralDomain.activePublication({...publication,status:'Retirado'},pu
 assert.equal(muralDomain.activePublication(publication,publication.audience,Date.parse('2026-09-22T03:00:00Z')),false);
 assert.throws(()=>muralDomain.validatePublication({...publication,start:'2026-09-25'}));
 assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'javascript:alert(1)'}));
-assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'/nova/coordenacao/ciclos/'}));
-muralDomain.validatePublication({...publication,cta:'Abrir experiências',destination:'/nova/professor/experiencias/'});
+assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'/coordenacao/ciclos/'}));
+muralDomain.validatePublication({...publication,cta:'Abrir experiências',destination:'/professor/experiencias/'});
 state.institutional={...state.institutional,'mural:test':publication};
 render('C-06','helena-v',undefined,{'item-mural-management':'mural:test'});
 const muralForm=forms.find(x=>x.id.startsWith('institutional:mural:test'));

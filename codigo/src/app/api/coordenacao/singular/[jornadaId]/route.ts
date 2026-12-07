@@ -1,5 +1,5 @@
 /**
- * C-11 · /nova/api/coordenacao/singular/{jornadaId}/. GET: acompanhamento
+ * C-11 · /api/coordenacao/singular/{jornadaId}/. GET: acompanhamento
  * com as versões e os campos restritos (C1; leitura da Direção registrada).
  * POST (ESC-35): decisão `{ chaveOperacao, versaoEsperada, decisao,
  * barreira?, foco?, nivel?, especialista?, decisaoConjunta?,

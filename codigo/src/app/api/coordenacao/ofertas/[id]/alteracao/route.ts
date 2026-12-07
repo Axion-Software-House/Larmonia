@@ -1,4 +1,4 @@
-/** ESC-32 · POST /nova/api/coordenacao/ofertas/{id}/alteracao/: `{ chaveOperacao, versaoEsperada, situacao, vagas, grupo, datas?, sintese, atuacao? }`. */
+/** ESC-32 · POST /api/coordenacao/ofertas/{id}/alteracao/: `{ chaveOperacao, versaoEsperada, situacao, vagas, grupo, datas?, sintese, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { alterarOferta } from "@/server/servicos/coordenacao/ofertas";
 

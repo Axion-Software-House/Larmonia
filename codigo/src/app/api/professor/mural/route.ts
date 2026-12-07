@@ -1,4 +1,4 @@
-/** P-01 · GET /nova/api/professor/mural/: publicações vigentes para o professor (todos ou ele), destaques primeiro. */
+/** P-01 · GET /api/professor/mural/: publicações vigentes para o professor (todos ou ele), destaques primeiro. */
 import { comSessao } from "@/server/http/rota";
 import { muralDoProfessor } from "@/server/servicos/direcao/mural-configuracoes";
 

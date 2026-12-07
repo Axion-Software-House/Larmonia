@@ -47,7 +47,7 @@ export interface OpcoesAutenticacao {
   segredo: string;
   /** Origem pública do Portal, por exemplo http://localhost:3000. */
   urlBase: string;
-  /** Caminho das rotas de autenticação, com o basePath do Next. */
+  /** Caminho público das rotas de autenticação. */
   caminho?: string;
   correio: Correio;
 }
@@ -55,7 +55,7 @@ export interface OpcoesAutenticacao {
 export function criarAutenticacao(op: OpcoesAutenticacao) {
   if (!op.segredo || op.segredo.length < 32)
     throw erro("E-TMP", "Segredo de autenticação ausente ou curto.");
-  const caminho = op.caminho ?? "/nova/api/auth";
+  const caminho = op.caminho ?? "/api/auth";
   const contaAtiva = async (contaId: string) =>
     (
       await op.pool.query<{ situacao: string }>(
@@ -202,7 +202,7 @@ export function criarAutenticacao(op: OpcoesAutenticacao) {
       before: createAuthMiddleware(async (ctx) => {
         // O token da sessão só circula no cookie HttpOnly: estas rotas o
         // devolveriam no corpo, legível por script. Por HTTP, a tela usa
-        // /nova/api/sessao/; o servidor continua chamando `api.getSession`.
+        // /api/sessao/; o servidor continua chamando `api.getSession`.
         if (
           ctx.request &&
           (ctx.path === "/get-session" || ctx.path === "/list-sessions")

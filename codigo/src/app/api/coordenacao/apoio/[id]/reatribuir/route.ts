@@ -1,4 +1,4 @@
-/** ESC-66 · POST /nova/api/coordenacao/apoio/{id}/reatribuir/: reatribuição pela Direção (CT-07) `{ chaveOperacao, historicoEsperado, destinoId, justificativa }`. */
+/** ESC-66 · POST /api/coordenacao/apoio/{id}/reatribuir/: reatribuição pela Direção (CT-07) `{ chaveOperacao, historicoEsperado, destinoId, justificativa }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { reatribuirDemanda } from "@/server/servicos/coordenacao/pedidos";
 

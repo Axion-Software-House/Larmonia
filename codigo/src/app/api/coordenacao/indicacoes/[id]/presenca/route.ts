@@ -1,4 +1,4 @@
-/** ESC-33 · POST /nova/api/coordenacao/indicacoes/{id}/presenca/: `{ chaveOperacao, versaoEsperada, presenca: "Presente" | "Ausente", observacao, atuacao? }`. */
+/** ESC-33 · POST /api/coordenacao/indicacoes/{id}/presenca/: `{ chaveOperacao, versaoEsperada, presenca: "Presente" | "Ausente", observacao, atuacao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { registrarPresenca } from "@/server/servicos/coordenacao/indicacoes";
 

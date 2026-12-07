@@ -1,4 +1,4 @@
-/** ESC-75 · POST /nova/api/coordenacao/ofertas/{id}/resposta-nucleo/: `{ chaveOperacao, versaoEsperada, nucleoId, resposta: "Confirmado" | "Recusou", observacao? }` (CT-16). */
+/** ESC-75 · POST /api/coordenacao/ofertas/{id}/resposta-nucleo/: `{ chaveOperacao, versaoEsperada, nucleoId, resposta: "Confirmado" | "Recusou", observacao? }` (CT-16). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { responderPeloNucleo } from "@/server/servicos/coordenacao/ofertas";
 

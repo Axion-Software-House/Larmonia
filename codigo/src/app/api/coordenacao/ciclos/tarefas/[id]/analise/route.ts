@@ -1,4 +1,4 @@
-/** ESC-28 · POST /nova/api/coordenacao/ciclos/tarefas/{id}/analise/: `{ chaveOperacao, versaoEsperada, decisao, nota, dimensao? }`. */
+/** ESC-28 · POST /api/coordenacao/ciclos/tarefas/{id}/analise/: `{ chaveOperacao, versaoEsperada, decisao, nota, dimensao? }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { analisarTarefa } from "@/server/servicos/coordenacao/ciclos";
 

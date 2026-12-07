@@ -1,5 +1,5 @@
 /**
- * D-05 · /nova/api/direcao/configuracoes/. GET: configurações vigentes e
+ * D-05 · /api/direcao/configuracoes/. GET: configurações vigentes e
  * histórico. POST (ESC-43; PDV-06): nova versão `{ chaveOperacao,
  * versaoEsperada, valores, vigencia, motivo }`. Só a Direção.
  */

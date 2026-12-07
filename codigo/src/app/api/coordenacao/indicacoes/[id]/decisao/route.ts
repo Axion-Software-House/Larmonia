@@ -1,4 +1,4 @@
-/** ESC-30 · POST /nova/api/coordenacao/indicacoes/{id}/decisao/: `{ chaveOperacao, versaoEsperada, decisao, disponibilidade?, motivoEspera?, familia, condicoes, participacao, devolutiva, justificativaInterna?, ofertaId?, planoAcompanhamento?, atuacao? }` (CT-01). */
+/** ESC-30 · POST /api/coordenacao/indicacoes/{id}/decisao/: `{ chaveOperacao, versaoEsperada, decisao, disponibilidade?, motivoEspera?, familia, condicoes, participacao, devolutiva, justificativaInterna?, ofertaId?, planoAcompanhamento?, atuacao? }` (CT-01). */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { decidirIndicacao } from "@/server/servicos/coordenacao/indicacoes";
 

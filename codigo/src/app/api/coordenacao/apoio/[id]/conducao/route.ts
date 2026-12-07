@@ -1,5 +1,5 @@
 /**
- * ESC-23 · POST /nova/api/coordenacao/apoio/{id}/conducao/: decisão da C-03
+ * ESC-23 · POST /api/coordenacao/apoio/{id}/conducao/: decisão da C-03
  * `{ chaveOperacao, historicoEsperado, acao, texto, justificativa?,
  * responsavel, prioridade, prazo?, finalidade?, motivo?, solicitarResposta?,
  * pertinencia?, atuacao? }`.

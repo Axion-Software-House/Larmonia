@@ -1,5 +1,5 @@
 /**
- * P-08 · /nova/api/professor/jornadas/{id}/mapa/. GET: matriz publicada do
+ * P-08 · /api/professor/jornadas/{id}/mapa/. GET: matriz publicada do
  * instrumento, mapa vigente e situação das exceções. POST (ESC-07): revisão
  * do mapa `{ chaveOperacao, versaoEsperada, conteudos, notas?, revisados }`.
  * Regras em src/server/servicos/nivelamento.ts.

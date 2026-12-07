@@ -1,5 +1,5 @@
 /**
- * ESC-60 · GET /nova/api/professor/jornadas/{id}/linha-do-tempo/: eventos de
+ * ESC-60 · GET /api/professor/jornadas/{id}/linha-do-tempo/: eventos de
  * atividade da Jornada (P-13), do mais recente para o mais antigo.
  */
 import { comSessao, idValido } from "@/server/http/rota";

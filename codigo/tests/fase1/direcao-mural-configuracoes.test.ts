@@ -62,16 +62,20 @@ test("ESC-38 · mural: validação, quem publica, versões e o que o professor v
     message: "Preencha juntos o texto da ação e seu destino, ou deixe ambos vazios.",
   });
   await assert.rejects(salvarPublicacao(db.app, coord(), pub({ acaoTexto: "Abrir", acaoDestino: "http://x.test" })), {
-    message: "Use um endereço HTTPS ou uma rota interna /nova/.",
+    message: "Use um endereço HTTPS ou uma rota interna do Portal (/professor/...).",
+  });
+  // Duas barras no início apontam para outro site, mesmo com caminho de rota do professor.
+  await assert.rejects(salvarPublicacao(db.app, coord(), pub({ acaoTexto: "Abrir", acaoDestino: "//x.test/professor/agenda/" })), {
+    message: "Use um endereço HTTPS ou uma rota interna do Portal (/professor/...).",
   });
   await assert.rejects(salvarPublicacao(db.app, coord(), pub({ acaoTexto: "Abrir", acaoDestino: "https://u:s@x.test" })), {
     message: "O endereço não pode conter credenciais.",
   });
-  await assert.rejects(salvarPublicacao(db.app, coord(), pub({ acaoTexto: "Abrir", acaoDestino: "/nova/formacao/" })), {
+  await assert.rejects(salvarPublicacao(db.app, coord(), pub({ acaoTexto: "Abrir", acaoDestino: "/formacao/" })), {
     message: /Escolha uma rota existente do professor/,
   });
   await assert.rejects(salvarPublicacao(db.app, coord(), pub({ ordem: -1 })), { codigo: "E-VAL" });
-  const geral = await salvarPublicacao(db.app, coord(), pub({ titulo: "Geral", acaoTexto: "Ver agenda", acaoDestino: "/nova/professor/agenda/" }));
+  const geral = await salvarPublicacao(db.app, coord(), pub({ titulo: "Geral", acaoTexto: "Ver agenda", acaoDestino: "/professor/agenda/" }));
   const destaque = await salvarPublicacao(db.app, direcao(), pub({ titulo: "Destaque", prioridade: "Destaque", ordem: 5 }));
   await salvarPublicacao(db.app, coord(), pub({ titulo: "Só para outro", publicoProfissionalId: P.outro }));
   await salvarPublicacao(db.app, coord(), pub({ titulo: "Rascunho", situacao: "Rascunho" }));

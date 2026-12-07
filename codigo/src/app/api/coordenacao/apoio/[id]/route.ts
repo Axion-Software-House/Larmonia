@@ -1,5 +1,5 @@
 /**
- * C-03 · GET /nova/api/coordenacao/apoio/{id}/: pedido completo, com as
+ * C-03 · GET /api/coordenacao/apoio/{id}/: pedido completo, com as
  * entradas internas (C1). Leitura da Direção registrada (LR).
  */
 import { comSessao, idValido } from "@/server/http/rota";

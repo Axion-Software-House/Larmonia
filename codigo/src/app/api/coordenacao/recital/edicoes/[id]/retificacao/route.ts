@@ -1,4 +1,4 @@
-/** ESC-72 · POST /nova/api/coordenacao/recital/edicoes/{id}/retificacao/: retificação posterior ao encerramento `{ chaveOperacao, versaoEsperada, periodo?, local?, justificativa }`. */
+/** ESC-72 · POST /api/coordenacao/recital/edicoes/{id}/retificacao/: retificação posterior ao encerramento `{ chaveOperacao, versaoEsperada, periodo?, local?, justificativa }`. */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { retificarEdicao } from "@/server/servicos/coordenacao/recital-edicoes";
 

@@ -1,4 +1,4 @@
-/** D14 · ESC-42 · POST /nova/api/direcao/concessoes/: registrar concessão extraordinária `{ chaveOperacao, beneficiarioId, escopo, justificativa, inicio, fim }`. Fluxo sensível: recusado até a validação jurídica (C-01). */
+/** D14 · ESC-42 · POST /api/direcao/concessoes/: registrar concessão extraordinária `{ chaveOperacao, beneficiarioId, escopo, justificativa, inicio, fim }`. Fluxo sensível: recusado até a validação jurídica (C-01). */
 import { comSessao, corpoJson } from "@/server/http/rota";
 import { exigirValidacaoJuridica } from "@/server/servicos/direcao/ativacao-juridica";
 import { registrarConcessaoExtraordinaria, type PedidoConcessaoExtraordinaria } from "@/server/servicos/impedimento";

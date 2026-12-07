@@ -1,5 +1,5 @@
 /**
- * P-09 · /nova/api/professor/jornadas/{id}/relatorio/. GET: relatório com
+ * P-09 · /api/professor/jornadas/{id}/relatorio/. GET: relatório com
  * versões, decisões, retificações e entregas. POST (ESC-04): enviar
  * `{ chaveOperacao, versaoEsperada, blocos: [5 textos] }`, inclusive a nova
  * versão durante a retificação. Regras em src/server/servicos/relatorio.ts.

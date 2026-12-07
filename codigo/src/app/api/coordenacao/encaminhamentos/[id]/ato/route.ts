@@ -1,6 +1,6 @@
 /**
  * ESC-39 (Coordenação) e ESC-40 (Direção) · POST
- * /nova/api/coordenacao/encaminhamentos/{id}/ato/: `{ chaveOperacao,
+ * /api/coordenacao/encaminhamentos/{id}/ato/: `{ chaveOperacao,
  * eventosEsperados, acao: recebimento | providencia | conclusao | devolucao |
  * reenvio | encerramento, texto?, atuacao? }`.
  */

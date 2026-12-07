@@ -5,11 +5,21 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const logo = "data:image/png;base64," + readFileSync("public/logo-larmonia-recorte.png").toString("base64");
+const dataUrl = (f) => "data:image/png;base64," + readFileSync(path.join("public", f)).toString("base64");
+// Imagens da pasta public/ citadas pelo caminho público (sem prefixo desde
+// a retirada do basePath /nova): viram data URL no arquivo único.
+const IMAGENS = [
+  "logo-larmonia-recorte.png",
+  "marca/marca-s.png",
+  "marca/marca-pontos.png",
+  "marca/marca-estrela.png",
+];
 const novaAssets = {
-  name: "nova-assets",
+  name: "public-assets",
   setup(b) {
-    b.onResolve({ filter: /^\/nova\// }, (a) => ({ path: path.join(root, "public", a.path.slice(6)) }));
+    b.onResolve({ filter: /^\/(logo-larmonia[^/]*|marca\/[^/]+)\.png$/ }, (a) => ({
+      path: path.join(root, "public", a.path.slice(1)),
+    }));
   },
 };
 const result = await build({
@@ -31,9 +41,10 @@ const result = await build({
   plugins: [novaAssets],
   logLevel: "warning",
 });
-const js = result.outputFiles.find((f) => f.path.endsWith(".js")).text
-  .replaceAll("/nova/logo-larmonia-recorte.png", logo)
-  .replaceAll("</script", "<\\/script");
+const js = IMAGENS.reduce(
+  (t, f) => t.replaceAll(`"/${f}"`, `"${dataUrl(f)}"`),
+  result.outputFiles.find((f) => f.path.endsWith(".js")).text,
+).replaceAll("</script", "<\\/script");
 const css = result.outputFiles.find((f) => f.path.endsWith(".css")).text
   // o esqueleto do Artifact usa 14px no body; o portal define 16px em html/body
   .replaceAll(',url() format("woff")', "")

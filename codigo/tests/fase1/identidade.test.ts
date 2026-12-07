@@ -17,7 +17,7 @@ import {
 } from "../../src/server/servicos/contas.ts";
 
 const URL_BASE = "http://localhost:3000";
-const CAMINHO = "/nova/api/auth";
+const CAMINHO = "/api/auth";
 const SENHA = "senha-ficticia-123";
 
 let db: BancoTeste;
@@ -72,7 +72,7 @@ const cabecalhos = (j: Jarro) => new Headers({ cookie: cookieDe(j) });
 /** Convite (LF-01B) e criação da primeira senha pelo link recebido. */
 async function ativar(email: string, ip: string) {
   const r = await chamar("POST", "/request-password-reset", {
-    corpo: { email, redirectTo: "/nova/login/" },
+    corpo: { email, redirectTo: "/login/" },
     ip,
   });
   assert.equal(r.status, 200);
@@ -214,7 +214,7 @@ test("LF-01B · autoatribuição recusada; decisor sem Direção recusado; chave
 test("Convite e S-04 · senha fraca recusada no servidor; senha válida cria a credencial e abre sessão", async () => {
   const ip = "10.0.2.1";
   await chamar("POST", "/request-password-reset", {
-    corpo: { email: contas.titular.email, redirectTo: "/nova/login/" },
+    corpo: { email: contas.titular.email, redirectTo: "/login/" },
     ip,
   });
   const token = new URL(caixa.ultimaPara(contas.titular.email)!.link).pathname.split("/").pop()!;
@@ -252,11 +252,11 @@ test("D1 · recuperação com resposta genérica, sem registro institucional", a
   const audAntes = (await db.admin.query(`SELECT count(*)::int n FROM auditoria`)).rows[0].n;
   const msgsAntes = caixa.mensagens().length;
   const existe = await chamar("POST", "/request-password-reset", {
-    corpo: { email: contas.outro.email, redirectTo: "/nova/login/" },
+    corpo: { email: contas.outro.email, redirectTo: "/login/" },
     ip,
   });
   const naoExiste = await chamar("POST", "/request-password-reset", {
-    corpo: { email: "ninguem@exemplo.invalid", redirectTo: "/nova/login/" },
+    corpo: { email: "ninguem@exemplo.invalid", redirectTo: "/login/" },
     ip,
   });
   assert.equal(existe.status, 200);
