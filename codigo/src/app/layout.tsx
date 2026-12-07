@@ -25,6 +25,7 @@ import "@/styles/p07-p09.css";
 import "@/styles/p10-p12.css";
 import "@/styles/p13-p15.css";
 import "@/styles/p16-p19.css";
+import "@/styles/tg-guidance.css";
 import "@/styles/c01.css";
 import "@/styles/c02-c03.css";
 import "@/styles/c04-c05.css";

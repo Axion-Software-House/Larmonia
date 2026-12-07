@@ -251,3 +251,20 @@ Com a Agenda aprovada pela Direção, o responsável pelo projeto pediu as Pend�
 - Coluna lateral: **Pendências por tipo** (`RankedBars`), orientações para leitura com acesso direto e rascunhos em andamento.
 - Celular: cabeçalho compacto, números menores, busca e filtro empilhados, ações lado a lado.
 - Estilos em `src/styles/tp-pending.css`, só com tokens. As classes `.lp-pend-*` continuam em uso na S-02 (Notificações) e não foram removidas.
+
+## P-12 · Orientações no novo padrão (06/12/2026)
+
+Pedido do responsável pelo projeto, depois da P-11. Ajuste da P-11 na mesma rodada: o botão "Rascunhos" do cabeçalho saiu, porque não levava a lugar perceptível; o cartão "Rascunhos em andamento" continua na coluna lateral.
+
+Na P-12, dados, regras e conteúdo não mudaram:
+- orientações e pedidos de complemento visíveis pela titularidade (`supportVisibleTo`);
+- situações (Aguardando resposta, Informativa, Respondida, Sem efeito, Atendido), próximo passo e prazo;
+- formulário de retorno da P-06 com rascunho, pedido original, histórico, assinatura e nada de anotação interna;
+- grade lista/detalhe de `p10-p12.css`: o detalhe fica ao lado no desktop e logo abaixo do item escolhido no celular.
+
+- Cartão de cabeçalho com a data do servidor e o resumo de ativas e encerradas.
+- Números por situação: com você, com a Coordenação, novas e encerradas.
+- **Situação das orientações** em barra segmentada; busca e filtro de situação num menu suspenso (`Dropdown`), com contagem.
+- Itens com a cor da situação (com você em coral, com a Coordenação em azul, encerrada em cinza) e borda azul no item aberto.
+- Detalhe com o fio de três cores, orientação vigente em azul, complemento em amarelo e próximo passo em coral. O botão de resposta ocupa a largura toda, e "Abrir jornada" e "Abrir pedido de apoio" ficam lado a lado e do mesmo tamanho.
+- Estilos em `src/styles/tg-guidance.css`, só com tokens e escopados em `.tg-guidance`, carregados depois de `p10-p12.css`.

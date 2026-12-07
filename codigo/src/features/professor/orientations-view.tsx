@@ -1,6 +1,10 @@
 "use client";
 /**
- * P-12 · Orientações (composição Stitch).
+ * P-12 · Orientações — no padrão visual do novo Início do Professor
+ * (06/12/2026, aprovado pela Direção): cartão de cabeçalho, números por
+ * situação, barra de situação, filtro em menu suspenso e itens com a cor da
+ * situação. Os blocos de domínio (orientação, complemento, respondida, sem
+ * efeito, retorno da P-06) não mudam. Composição anterior: Stitch.
  * Orientações da Coordenação ligadas aos pedidos de apoio (mesma fonte da
  * lista anterior: pedidos com orientação pública). Resumo útil visível
  * (orientação vigente + próximo passo); pedido original e histórico sob
@@ -14,11 +18,14 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { actor, closed, originName, publicLog, unread } from "@/domain/support";
 import { searchText } from "@/domain/collections";
-import { dateLabel } from "@/domain/selectors";
+import { dateLabel, dayLabel as dayLabelLong } from "@/domain/selectors";
 import { author } from "@/domain/records";
 import { supportVisibleTo } from "@/domain/responsibility";
 import type { Support } from "@/domain/models";
-import { RecordTitle, SoftChip } from "@/components/molecules/record-layout";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { SegmentedBar } from "@/components/organisms/charts";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { demoDate } from "@/data/catalog";
 import { Avatar } from "@/components/molecules/ds";
 import { SupportTimeline } from "@/components/organisms/support-timeline";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -122,16 +129,21 @@ const latestOrientation = (r: Support) =>
     .filter((l) => l.kind === "orientation")
     .at(-1);
 
+/** Tom da situação no novo padrão: com você (coral), com a Coordenação (azul), encerrada (cinza). */
+const situacaoTom = (r: Support) =>
+  actor(r) === "Encerrados" ? "encerrada" : actor(r) === "Aguardando professor" ? "comvoce" : "coordenacao";
+
 function Tags({ r, isNew }: { r: Support; isNew: boolean }) {
   const st = statusOf(r);
   return (
     <span className="lp-ori-tags">
       {isNew && (
-        <SoftChip tone="blue" dot>
+        <span className="tv-chip is-blue">
+          <span className="tg-new-dot" aria-hidden />
           Nova orientação
-        </SoftChip>
+        </span>
       )}
-      <span className={`lp-state-tag tone-${st.tone}`}>
+      <span className={`tg-state st-${situacaoTom(r)}`}>
         <Icon name={st.icon} size={14} />
         {st.label}
       </span>
@@ -264,10 +276,7 @@ function Detail({ r }: { r: Support }) {
           {!replying && (
             <button
               type="button"
-              className={
-                (update ? "lp-rec-soft-button" : "lp-rec-primary") +
-                " lp-ori-reply-open"
-              }
+              className={(update ? "tv-btn tv-btn-ghost" : "tv-btn tv-btn-primary") + " lp-ori-reply-open"}
               aria-expanded={false}
               aria-controls={"ori-reply-" + r.id}
               onClick={() => setReplying(true)}
@@ -331,21 +340,18 @@ function Detail({ r }: { r: Support }) {
           <SupportTimeline entries={log} support={r} />
         </div>
       </details>
-      <div className="lp-ori-links">
-        <PortalLink screen="P-03" params={{ j: r.person }} className="lp-link">
-          <Icon name="menu_book" size={16} />
+      {/* Ações lado a lado e do mesmo tamanho (padrão das telas novas). */}
+      <div className="lp-ori-links tg-actions">
+        <PortalLink screen="P-03" params={{ j: r.person }} className="tv-btn tv-btn-ghost">
+          <Icon name="auto_stories" size={18} />
           Abrir jornada
         </PortalLink>
-        <PortalLink
-          screen="P-06"
-          params={{ j: r.person, s: r.id }}
-          className="lp-link"
-        >
-          <Icon name="support_agent" size={16} />
+        <PortalLink screen="P-06" params={{ j: r.person, s: r.id }} className="tv-btn tv-btn-ghost">
+          <Icon name="support_agent" size={18} />
           Abrir pedido de apoio
-          {request ? " · enviado em " + dateLabel(request.at) : ""}
         </PortalLink>
       </div>
+      {request && <p className="tg-sent">Pedido de apoio enviado em {dateLabel(request.at)}.</p>}
     </section>
   );
 }
@@ -394,48 +400,102 @@ export function OrientationsView() {
   const active = rows.filter((r) => !closed(r)).length;
   const done = rows.length - active;
   const selIndex = selected ? shown.indexOf(selected) : -1;
+  const hoje = useHojeServidor();
+  const comVoce = rows.filter((r) => actor(r) === "Aguardando professor").length;
+  const comCoord = rows.filter((r) => actor(r) === "Ação da coordenação").length;
+  const novas = rows.filter((r) => unread(state, r)).length;
+  const porSituacao = [
+    { key: "comvoce", label: "Com você", value: comVoce },
+    { key: "coordenacao", label: "Com a Coordenação", value: comCoord },
+    { key: "encerrada", label: "Encerradas", value: done },
+  ];
   return (
-    <div className="lp-rec lp-rec-ori ds-scope">
-      <RecordTitle
-        title="Orientações"
-        chip={
-          <SoftChip tone="blue" dot>
-            {active === 1 ? "1 ativa" : active + " ativas"}
-            {done ? ` · ${done} encerrada${done > 1 ? "s" : ""}` : ""}
-          </SoftChip>
-        }
-        lead="Orientações da Coordenação e da Direção ligadas às jornadas dos seus alunos: leitura, situação, próximo passo e resposta."
-      />
-      <div className="lp-rec-card lp-pend-controls">
-        <label className="ds-search lp-pend-search">
-          <Icon name="search" size={20} />
-          <span className="visually-hidden">Buscar aluno ou assunto</span>
-          <input
-            type="search"
-            placeholder="Buscar aluno ou assunto"
-            value={query}
-            onChange={(e) =>
-              view.save({ ...view.value, query: e.target.value })
-            }
-          />
-        </label>
-        <div
-          className="lp-pend-filters"
-          role="group"
-          aria-label="Filtrar orientações"
-        >
-          {filters.map((f) => (
-            <button
-              type="button"
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => view.save({ ...view.value, filter: f, id: "" })}
-            >
-              {f} ({found.filter((r) => match(r, f)).length})
-            </button>
-          ))}
+    <div className="lp-rec lp-rec-ori tg-guidance ds-scope">
+      <header className="tv-welcome tg-head">
+        <div className="tv-welcome-text">
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabelLong(demoDate))}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            Orientações
+          </h1>
+          <p className="tv-lead">
+            Retornos da Coordenação e da Direção sobre as jornadas dos seus alunos:{" "}
+            <strong>{active === 1 ? "1 ativa" : `${active} ativas`}</strong>
+            {done ? ` e ${done === 1 ? "1 encerrada" : `${done} encerradas`}` : ""}.
+          </p>
         </div>
-      </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
+      </header>
+
+      <section className="tv-kpis" aria-label="Resumo das orientações">
+        <div className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="bolt" size={22} />
+          </span>
+          <span className="tv-kpi-value">{comVoce}</span>
+          <span className="tv-kpi-label">Com você</span>
+          <span className="tv-kpi-note">Aguardando sua resposta</span>
+        </div>
+        <div className="tv-kpi tone-blue">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="hourglass_top" size={22} />
+          </span>
+          <span className="tv-kpi-value">{comCoord}</span>
+          <span className="tv-kpi-label">Com a Coordenação</span>
+          <span className="tv-kpi-note">Em análise</span>
+        </div>
+        <div className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="mark_email_unread" size={22} />
+          </span>
+          <span className="tv-kpi-value">{novas}</span>
+          <span className="tv-kpi-label">{novas === 1 ? "Nova" : "Novas"}</span>
+          <span className="tv-kpi-note">Ainda não lidas</span>
+        </div>
+        <div className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="task_alt" size={22} />
+          </span>
+          <span className="tv-kpi-value">{done}</span>
+          <span className="tv-kpi-label">{done === 1 ? "Encerrada" : "Encerradas"}</span>
+          <span className="tv-kpi-note">Histórico preservado</span>
+        </div>
+      </section>
+
+      <section className="tv-card tg-controls" aria-label="Situação, busca e filtro">
+        <div className="tg-controls-status">
+          <span className="tg-controls-label">Situação das orientações</span>
+          {rows.length > 0 && <SegmentedBar caption="Situação das orientações" data={porSituacao} />}
+        </div>
+        <div className="tg-controls-row">
+          <label className="ts-search">
+            <Icon name="search" size={20} />
+            <span className="visually-hidden">Buscar aluno ou assunto</span>
+            <input
+              type="search"
+              placeholder="Buscar aluno ou assunto…"
+              value={query}
+              onChange={(e) => view.save({ ...view.value, query: e.target.value })}
+            />
+          </label>
+          <Dropdown
+            label="Situação"
+            icon="filter_list"
+            options={filters.map((f) => ({ value: f, label: f, count: found.filter((r) => match(r, f)).length }))}
+            value={filter}
+            allValue="Todas"
+            onChange={(f) => view.save({ ...view.value, filter: f, id: "" })}
+          />
+        </div>
+      </section>
+
       {shown.length ? (
         <div
           className="lp-ori-grid"
@@ -457,7 +517,7 @@ export function OrientationsView() {
               <button
                 type="button"
                 key={r.id}
-                className={`lp-rec-card lp-ori-item ${isSel ? "is-selected" : ""} ${closed(r) ? "is-closed" : ""}`}
+                className={`lp-rec-card lp-ori-item st-${situacaoTom(r)} ${isSel ? "is-selected" : ""} ${closed(r) ? "is-closed" : ""}`}
                 style={{ order: i * 2 }}
                 aria-pressed={isSel}
                 aria-controls="ori-detail"

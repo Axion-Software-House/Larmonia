@@ -212,10 +212,6 @@ export function PendingView() {
             pedagógica. Cada uma se resolve no próprio fluxo de origem.
           </p>
           <div className="tv-welcome-actions">
-            <a className="tv-btn tv-btn-ghost" href="#pend-drafts">
-              <Icon name="edit_document" size={18} />
-              Rascunhos
-            </a>
             <PortalLink screen="P-18" className="tv-btn tv-btn-ghost">
               <Icon name="calendar_month" size={18} />
               Abrir agenda
