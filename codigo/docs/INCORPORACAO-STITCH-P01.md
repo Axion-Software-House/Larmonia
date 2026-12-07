@@ -299,3 +299,19 @@ Pedido do responsável pelo projeto, depois da P-03. A composição Stitch anter
   - barra de ações com os botões no padrão novo.
 - Celular: cabeçalho compacto, números em duas colunas e painéis de contexto em acordeão, como antes.
 - Estilos em `src/styles/tr-record.css`, só com tokens e escopados em `.tr-record`, carregados depois de `p04-p06.css`. As outras telas de registro (P-05, P-06, P-10 e demais) não mudam.
+
+## P-15 · Perfil e suporte com layout próprio (07/12/2026)
+
+Pedido do responsável pelo projeto: a tela estava "branca demais" e o botão "Encerrar sessão" repetia o "Sair" do menu do perfil. Dados e regras não mudaram:
+- nome e perfil de acesso definidos pela instituição; foto opcional (JPG, PNG ou WebP até 2 MB);
+- vínculos derivados da carteira real (modalidades, núcleos, jornadas e substituições autorizadas);
+- as duas preferências de aviso existentes, com o mesmo rascunho;
+- o mesmo canal de suporte técnico e a mesma abertura automática quando um chamado aguarda o professor.
+
+- **Cabeçalho com a identidade:** data do servidor, título, foto (ou iniciais) com borda amarela, nome, etiqueta "Professor", aviso de que nome e perfil vêm da instituição e as ações da foto lado a lado. O antigo cartão "Minha conta" saiu.
+- **Números em blocos coloridos:** modalidades, núcleos, jornadas na carteira e chamados técnicos (com quantos aguardam o professor).
+- **Mosaico de cartões tingidos no tom da seção**, com o ícone em bloco de cor sólida e caixas internas brancas: Vínculos em coral, na largura total (gráfico de jornadas por núcleo ao lado das modalidades); Preferências em amarelo e Suporte em azul, lado a lado.
+- **Sem o cartão "Sessão":** sair fica só no menu do perfil (shell). O aviso de rascunhos não enviados que existia nesse cartão saiu junto.
+- Celular: identidade compacta, números em duas colunas, cartões empilhados e botões de largura total.
+- Estilos em `src/styles/tpf-profile.css`, só com tokens e carregados depois de `p13-p15.css`, de onde saíram cerca de 300 linhas que ficaram sem uso.
+
