@@ -245,6 +245,7 @@ export function PortalShell({
   title,
   children,
   customHeading = false,
+  bell,
 }: {
   profile: Profile;
   screen: string;
@@ -252,6 +253,8 @@ export function PortalShell({
   children: ReactNode;
   /** A tela desenha o próprio cabeçalho (padrão Stitch, ex.: P-01). */
   customHeading?: boolean;
+  /** Sino com o painel de avisos (S-02); sem ele, o sino leva à tela S-02. */
+  bell?: ReactNode;
 }) {
   const { state } = usePortal();
   const acting = useActingAuthor();
@@ -623,14 +626,16 @@ export function PortalShell({
                 <span className="visually-hidden">Suporte</span>
               </PortalLink>
             )}
-            <PortalLink
-              screen="S-02"
-              className="ds-icon-button ds-topbar-bell"
-              params={{ requester: profile }}
-            >
-              <Icon name="notifications" size={24} />
-              <span className="visually-hidden">Notificações</span>
-            </PortalLink>
+            {bell ?? (
+              <PortalLink
+                screen="S-02"
+                className="ds-icon-button ds-topbar-bell"
+                params={{ requester: profile }}
+              >
+                <Icon name="notifications" size={24} />
+                <span className="visually-hidden">Notificações</span>
+              </PortalLink>
+            )}
           </span>
         </header>
         <main
