@@ -73,6 +73,8 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 | Orientações (situação, filtro, detalhe com ações lado a lado) | P-12 | `feature/teacher-guidance-visual` | `orientations-view.tsx`, `tg-guidance.css` |
 | Jornada do aluno (cabeçalho com ações, números, cartões com faixa por tipo) | P-03 | `feature/teacher-journey-visual` | `journey.tsx`, `tj-journey.css` |
 | Registrar aula (cabeçalho, números da aula, painéis e seções com faixa) | P-04 | `feature/teacher-lesson-record-visual` | `record-views.tsx`, `record-layout.tsx`, `tr-record.css` |
+| Pedido de apoio (cabeçalho, números, cartões na cor da situação, acompanhamento em janela modal) | P-06 | `feature/teacher-support-visual` | `support.tsx`, `tsp-support.css`, `modal.tsx`, `ds-modal.css` |
+| Perfil e suporte (identidade no cabeçalho, números, mosaico de cartões tingidos; sem o cartão Sessão, pois Sair fica no menu do perfil) | P-15 | `feature/teacher-profile-visual` | `profile-view.tsx`, `tpf-profile.css` |
 
 **Receita para as próximas telas:**
 1. Cartão de cabeçalho `tv-welcome`, com a data do servidor (`useHojeServidor`).

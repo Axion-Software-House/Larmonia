@@ -28,6 +28,7 @@ import "@/styles/tsp-support.css";
 import "@/styles/p07-p09.css";
 import "@/styles/p10-p12.css";
 import "@/styles/p13-p15.css";
+import "@/styles/tpf-profile.css";
 import "@/styles/p16-p19.css";
 import "@/styles/tg-guidance.css";
 import "@/styles/c01.css";
