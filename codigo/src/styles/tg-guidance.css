@@ -1,0 +1,233 @@
+/*
+ * P-12 · Orientações no padrão visual do novo Início do Professor
+ * (06/12/2026, aprovado pela Direção). Reaproveita o cartão de cabeçalho, os
+ * números e os cartões (`tv-*`) e a busca da P-02 (`.ts-search`). A grade
+ * lista/detalhe continua a de p10-p12.css; aqui só o visual, escopado em
+ * `.tg-guidance`. Cor da situação: com você (coral), com a Coordenação
+ * (azul), encerrada (cinza). Somente tokens.
+ */
+.tg-guidance {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+@media (min-width: 641px) {
+  .tg-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+
+/* ---------- Situação (cores) ---------- */
+.st-comvoce {
+  --st: var(--brand-logo-coral);
+  --st-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --st-ink: var(--on-error-container);
+}
+.st-coordenacao {
+  --st: var(--brand-logo-blue);
+  --st-soft: color-mix(in srgb, var(--brand-logo-blue) 15%, var(--surface-lowest));
+  --st-ink: var(--on-primary-fixed-variant);
+}
+.st-encerrada {
+  --st: var(--outline);
+  --st-soft: var(--surface-container);
+  --st-ink: var(--on-surface-variant);
+}
+.ds-seg-comvoce {
+  --seg: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
+}
+.ds-seg-coordenacao {
+  --seg: var(--primary);
+}
+.ds-seg-encerrada {
+  --seg: var(--outline);
+}
+.tg-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tg-new-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+}
+
+/* ---------- Situação, busca e filtro ---------- */
+.tg-controls {
+  position: relative;
+  z-index: 5;
+  gap: var(--space-4);
+  background: color-mix(in srgb, var(--brand-logo-blue) 7%, var(--surface-lowest));
+}
+.tg-controls-status {
+  display: grid;
+  gap: var(--space-2);
+}
+.tg-controls-label {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.tg-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Itens da lista ---------- */
+.tg-guidance .lp-ori-item {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--st) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--st) 6%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease),
+    border-color var(--duration-normal) var(--ease);
+}
+.tg-guidance .lp-ori-item::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--st);
+}
+.tg-guidance .lp-ori-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-raised);
+}
+.tg-guidance .lp-ori-item.is-selected {
+  border: 2px solid var(--primary);
+  box-shadow: var(--elevation-raised);
+}
+.tg-guidance .lp-ori-item-name strong {
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.tg-guidance .lp-ori-item-next {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--ds-radius);
+  background: var(--surface-lowest);
+}
+.tg-guidance .lp-ori-item-next .ds-icon {
+  color: var(--st);
+}
+
+/* ---------- Detalhe ---------- */
+.tg-guidance .lp-ori-detail {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-raised);
+}
+/* Fio com as três cores da logo no topo do detalhe. */
+.tg-guidance .lp-ori-detail::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.tg-guidance .lp-ori-current {
+  border-left: var(--space-1) solid var(--brand-logo-blue);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 7%, var(--surface-lowest));
+}
+.tg-guidance .lp-ori-current.op-complement {
+  border-left-color: var(--brand-logo-yellow);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 12%, var(--surface-lowest));
+}
+.tg-guidance .lp-ori-next {
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-coral) 9%, var(--surface-lowest));
+}
+.tg-guidance .lp-ori-reply-open {
+  width: 100%;
+}
+/* Abrir jornada e Abrir pedido de apoio lado a lado. */
+.tg-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.tg-actions .tv-btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  text-align: center;
+  line-height: 1.2;
+}
+.tg-sent {
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+  .tg-guidance {
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .tg-head .tv-welcome-art {
+    display: none;
+  }
+  .tg-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .tg-head .tv-eyebrow,
+  .tg-head h1 {
+    padding-right: 0;
+  }
+  .tg-guidance .tv-kpi {
+    padding: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .tg-guidance .tv-kpi-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .tg-guidance .tv-kpi-value {
+    font: var(--type-h2);
+    font-weight: 800;
+  }
+  .tg-controls {
+    padding: var(--space-4);
+  }
+  .tg-controls-row .ts-search {
+    flex: 1 1 100%;
+  }
+  .tg-guidance .lp-ori-item {
+    padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5);
+  }
+  .tg-actions .tv-btn {
+    font: var(--type-label-md);
+    font-weight: 800;
+  }
+}
