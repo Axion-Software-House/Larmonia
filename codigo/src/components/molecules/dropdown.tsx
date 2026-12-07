@@ -54,7 +54,7 @@ export function Dropdown<T extends string>({
     if (open)
       box.current
         ?.querySelectorAll<HTMLElement>("[role=option]")
-        [focus]?.focus();
+        [focus]?.focus({ preventScroll: true });
   }, [open, focus]);
 
   const abrir = () => {
@@ -64,7 +64,7 @@ export function Dropdown<T extends string>({
   const escolher = (v: T) => {
     onChange(v);
     setOpen(false);
-    button.current?.focus();
+    button.current?.focus({ preventScroll: true });
   };
   const teclado = (e: KeyboardEvent) => {
     if (!open) {
@@ -78,7 +78,7 @@ export function Dropdown<T extends string>({
     if (e.key === "Escape") {
       e.preventDefault();
       setOpen(false);
-      button.current?.focus();
+      button.current?.focus({ preventScroll: true });
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setFocus((f) => Math.min(ultimo, f + 1));
