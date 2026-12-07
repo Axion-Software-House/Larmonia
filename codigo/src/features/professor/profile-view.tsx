@@ -10,14 +10,12 @@
  * chamados). Sem senha, tema, idioma, canais de notificação ou administração
  * de conta: não existem na base. Sair fica no menu do perfil (shell).
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { people, personById, demoDate } from "@/data/catalog";
+import { people, personById } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { author, list, obj, str } from "@/domain/records";
-import { dayLabel } from "@/domain/selectors";
 import type { PortalState } from "@/domain/models";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { TechnicalSupport } from "@/features/institutional/technical-support";
@@ -26,6 +24,9 @@ import { Avatar } from "@/components/molecules/ds";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { RankedBars } from "@/components/organisms/charts";
+import { Kpis } from "@/components/molecules/kpis";
+import { Tile } from "@/components/molecules/tile";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -60,7 +61,6 @@ function myTickets(state: PortalState) {
 
 /** Cabeçalho com a identidade: foto opcional, nome e perfil (da instituição). */
 function ProfileHead() {
-  const hoje = useHojeServidor();
   const { state, update } = usePortal();
   const photo = str(obj(state.professor.profile).photo);
   const [error, setError] = useState("");
@@ -73,18 +73,11 @@ function ProfileHead() {
       },
     }));
   return (
-    <header className="tv-welcome tpf-head">
-      <div className="tv-welcome-text">
-        <p className="tv-eyebrow">
-          <span className="tv-eyebrow-dot" aria-hidden />
-          {hoje === undefined ? " " : (hoje?.rotulo ?? dayLabel(demoDate))}
-        </p>
-        <h1 id="page-title" tabIndex={-1}>
-          Perfil e suporte
-        </h1>
-        <p className="tv-lead">
-          Sua conta, vínculos, preferências de avisos e ajuda técnica do Portal.
-        </p>
+    <ScreenHero
+      className="tpf-head"
+      title="Perfil e suporte"
+      lead="Sua conta, vínculos, preferências de avisos e ajuda técnica do Portal."
+    >
         <div className="tpf-id">
           <span className="tpf-photo">
             {photo ? (
@@ -153,32 +146,7 @@ function ProfileHead() {
             {error}
           </p>
         )}
-      </div>
-      <div className="tv-welcome-art" aria-hidden>
-        <span className="tv-welcome-halo" />
-        <img
-          className="tv-art-s"
-          src="/marca/marca-s.png"
-          alt=""
-          width="640"
-          height="640"
-        />
-        <img
-          className="tv-art-dots"
-          src="/marca/marca-pontos.png"
-          alt=""
-          width="640"
-          height="640"
-        />
-        <img
-          className="tv-art-star"
-          src="/marca/marca-estrela.png"
-          alt=""
-          width="640"
-          height="640"
-        />
-      </div>
-    </header>
+    </ScreenHero>
   );
 }
 
@@ -188,87 +156,38 @@ function ProfileNumbers() {
   const { mine, instruments, nuclei } = useCarteira();
   const { tickets, waiting } = myTickets(state);
   return (
-    <section className="tv-kpis" aria-label="Resumo do perfil">
-      <div className="tv-kpi">
-        <span className="tv-kpi-icon" aria-hidden>
-          <Icon name="library_music" size={22} />
-        </span>
-        <span className="tv-kpi-value">{instruments.length}</span>
-        <span className="tv-kpi-label">
-          {plural(instruments.length, "Modalidade", "Modalidades")}
-        </span>
-        <span className="tv-kpi-note">Ensinadas na sua carteira</span>
-      </div>
-      <div className="tv-kpi tone-coral">
-        <span className="tv-kpi-icon" aria-hidden>
-          <Icon name="hub" size={22} />
-        </span>
-        <span className="tv-kpi-value">{nuclei.length}</span>
-        <span className="tv-kpi-label">
-          {plural(nuclei.length, "Núcleo", "Núcleos")}
-        </span>
-        <span className="tv-kpi-note">Das jornadas que você acompanha</span>
-      </div>
-      <div className="tv-kpi tone-yellow">
-        <span className="tv-kpi-icon" aria-hidden>
-          <Icon name="groups" size={22} />
-        </span>
-        <span className="tv-kpi-value">{mine.length}</span>
-        <span className="tv-kpi-label">Jornadas na carteira</span>
-        <span className="tv-kpi-note">Definidas pela secretaria</span>
-      </div>
-      <div className="tv-kpi tone-soft">
-        <span className="tv-kpi-icon" aria-hidden>
-          <Icon name="support_agent" size={22} />
-        </span>
-        <span className="tv-kpi-value">{tickets.length}</span>
-        <span className="tv-kpi-label">
-          {plural(tickets.length, "Chamado técnico", "Chamados técnicos")}
-        </span>
-        <span className="tv-kpi-note">
-          {waiting > 0
-            ? plural(waiting, "1 aguarda você", waiting + " aguardam você")
-            : "Funcionamento do Portal"}
-        </span>
-      </div>
-    </section>
-  );
-}
-
-/** Cartão do mosaico, tingido no tom da seção, com ícone em bloco de cor. */
-function Tile({
-  id,
-  tone,
-  icon,
-  title,
-  lead,
-  className = "",
-  children,
-}: {
-  id: string;
-  tone: "blue" | "coral" | "yellow";
-  icon: string;
-  title: string;
-  lead: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className={`tpf-tile tone-${tone} ${className}`}
-      aria-labelledby={id}
-    >
-      <div className="tpf-tile-head">
-        <span className="tpf-tile-icon" aria-hidden>
-          <Icon name={icon} size={22} />
-        </span>
-        <div>
-          <h2 id={id}>{title}</h2>
-          <p>{lead}</p>
-        </div>
-      </div>
-      {children}
-    </section>
+    <Kpis
+      label="Resumo do perfil"
+      items={[
+        {
+          icon: "library_music",
+          value: instruments.length,
+          label: plural(instruments.length, "Modalidade", "Modalidades"),
+          note: "Ensinadas na sua carteira",
+        },
+        {
+          icon: "hub",
+          value: nuclei.length,
+          label: plural(nuclei.length, "Núcleo", "Núcleos"),
+          note: "Das jornadas que você acompanha",
+        },
+        {
+          icon: "groups",
+          value: mine.length,
+          label: "Jornadas na carteira",
+          note: "Definidas pela secretaria",
+        },
+        {
+          icon: "support_agent",
+          value: tickets.length,
+          label: plural(tickets.length, "Chamado técnico", "Chamados técnicos"),
+          note:
+            waiting > 0
+              ? plural(waiting, "1 aguarda você", waiting + " aguardam você")
+              : "Funcionamento do Portal",
+        },
+      ]}
+    />
   );
 }
 
@@ -288,7 +207,7 @@ function Links() {
       className="tpf-links"
     >
       <div className="tpf-links-body">
-        <div className="tpf-box">
+        <div className="ds-box">
           {mine.length ? (
             <RankedBars
               caption="Jornadas da carteira por núcleo"
@@ -304,7 +223,7 @@ function Links() {
               <h3>{plural(instruments.length, "Modalidade", "Modalidades")}</h3>
               <p>
                 {instruments.map((i) => (
-                  <span key={i} className="tpf-chip">
+                  <span key={i} className="ds-pill">
                     <Icon name="music_note" size={14} />
                     {i}
                   </span>
@@ -389,7 +308,7 @@ function Preferences() {
         }}
       >
         {items.map((i) => (
-          <label className="lp-prof-pref tpf-box" key={i.name}>
+          <label className="lp-prof-pref ds-box" key={i.name}>
             <Icon name={i.icon} size={20} />
             <span>
               <strong>{i.label}</strong>
@@ -440,7 +359,7 @@ function Support() {
       lead="Funcionamento do Portal"
       className="lp-prof-support tpf-support"
     >
-      <div className="lp-prof-notice tpf-box">
+      <div className="lp-prof-notice ds-box">
         <Icon name="info" size={18} />
         <p>
           <strong>Canal exclusivo para o sistema.</strong> Necessidade
@@ -463,7 +382,7 @@ function Support() {
             </small>
           )}
         </summary>
-        <div className="lp-prof-ticket-body tpf-box">
+        <div className="lp-prof-ticket-body ds-box">
           <TechnicalSupport professor />
         </div>
       </details>
