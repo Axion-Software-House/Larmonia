@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { people, occurrences } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { PortalShell } from "./portal-shell";
+import { NotificationsBell } from "@/features/institutional/notifications-bell";
 import { ProfessorHome, Students } from "@/features/professor/overview";
 import { Journey } from "@/features/professor/journey";
 import { TeacherSupport } from "@/features/professor/support";
@@ -131,13 +132,13 @@ export function ScreenPage({ screen }: { screen: string }) {
   if (screen === "S-04") return <RecoveryScreen />;
   // S-02, S-03, S-05 a S-10 abrem no shell da área de origem (VT-01 a VT-08).
   const systemState = /^S-(0[235-9]|10)$/.test(screen);
+  const shellProfile = systemState
+    ? systemRequester(q.get("requester"))
+    : screenProfile(screen);
   return (
     <PortalShell
-      profile={
-        systemState
-          ? systemRequester(q.get("requester"))
-          : screenProfile(screen)
-      }
+      profile={shellProfile}
+      bell={<NotificationsBell profile={shellProfile} />}
       screen={screen}
       customHeading={
         [

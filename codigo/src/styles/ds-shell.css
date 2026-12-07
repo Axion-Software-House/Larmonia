@@ -782,3 +782,224 @@
     transition: none;
   }
 }
+
+/* =====================================================================
+   S-02 no shell: sino com cartão de avisos não lidos (06/12/2026).
+   ===================================================================== */
+.ds-bell {
+  position: relative;
+}
+.ds-bell-button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ds-bell-button[aria-expanded="true"] {
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+/* Contador: branco sobre coral escurecido (contraste 5:1). */
+.ds-bell-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+  outline: 2px solid var(--surface-page);
+  animation: ds-badge-pop 500ms var(--ease-cinema) both;
+}
+.ds-bell-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 60;
+  width: min(25rem, calc(100vw - var(--space-6)));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-bell-panel::before {
+  content: "";
+  display: block;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.ds-bell-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.ds-bell-head h2 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-bell-head p {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ds-bell-markall {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds-bell-markall:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 22%, var(--surface-lowest));
+}
+.ds-bell-list {
+  display: grid;
+  max-height: min(26rem, 60vh);
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+.ds-bell-item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--ds-radius);
+  animation: ds-menu-in 400ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.ds-bell-item + .ds-bell-item {
+  border-top: 1px solid var(--line);
+}
+.ds-bell-item:hover {
+  background: var(--surface-low);
+}
+.ds-bell-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ds-bell-icon.tone-orange {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ds-bell-icon.tone-yellow {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ds-bell-text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.ds-bell-kicker {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--on-surface-variant);
+}
+.ds-bell-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-bell-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ds-bell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.ds-bell-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-label-md);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.ds-bell-go:hover {
+  text-decoration: underline;
+}
+.ds-bell-read {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  cursor: pointer;
+}
+.ds-bell-read:hover {
+  color: var(--on-surface);
+  text-decoration: underline;
+}
+.ds-bell-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+.ds-bell-foot {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface-low);
+}
+.ds-bell-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.ds-bell-all:hover {
+  text-decoration: underline;
+}
+@keyframes ds-badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-bell-panel,
+  .ds-bell-item,
+  .ds-bell-badge {
+    animation: none;
+  }
+}
