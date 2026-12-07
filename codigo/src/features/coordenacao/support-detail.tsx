@@ -43,6 +43,7 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
 import {
   Deadline,
@@ -246,55 +247,46 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
   }));
   return (
     <div className="ls-page">
-      <div className="ls-topbar">
-        <PortalLink screen="C-02" className="ls-back">
-          <Icon name="arrow_back" size={18} />
-          <span className="d-only">Voltar para Central de Acompanhamento</span>
-          <span className="m-only">Voltar para Central</span>
-        </PortalLink>
-        <span className="ls-context">
-          <span className="lq-dot" aria-hidden />
-          <span className="d-only">
-            Contexto ativo: Fila: {queueLabel(actor(r))} · Pedido de apoio
-          </span>
-          <span className="m-only">{queueLabel(actor(r))}</span>
-        </span>
-      </div>
-
-      <header className="ls-header">
-        <div className="ls-header-main">
-          <p className="ls-tags">
-            <span className="lq-chip lq-chip--type">
-              <Icon name="help_center" size={14} />
-              Pedido de apoio
-            </span>
-            <span
-              className={`lq-chip ls-state-chip m-only tone-${stateTone(r.state)}`}
-            >
-              {r.state}
-            </span>
-            <PriorityChip r={r} />
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
+      <ScreenHero
+        className="cx-head"
+        title={
+          <>
             {person?.name || "Jornada"}
             {person && <span className="d-only"> · {person.instrument}</span>}
-          </h1>
-          <p className="ls-byline">
-            {person && <span className="m-only">{person.instrument} ·</span>}
-            <span>
-              <Icon name="person" size={16} />
-              {teacher}
+          </>
+        }
+        lead={
+          <>
+            {person && <span className="m-only">{person.instrument} · </span>}
+            {teacher}
+            {opened && <> · Aberto em {longDate(opened)}</>}
+          </>
+        }
+        tools={
+          <PortalLink screen="C-02" className="tv-btn tv-btn-ghost tj-tool">
+            <Icon name="arrow_back" size={18} />
+            <span className="d-only">Voltar para Central de Acompanhamento</span>
+            <span className="m-only">Voltar para Central</span>
+          </PortalLink>
+        }
+      >
+        <p className="ls-tags">
+          <span className="lq-chip lq-chip--type">
+            <Icon name="help_center" size={14} />
+            Pedido de apoio
+          </span>
+          <span className={`lq-chip ls-state-chip m-only tone-${stateTone(r.state)}`}>
+            {r.state}
+          </span>
+          <PriorityChip r={r} />
+          <span className="ls-context">
+            <span className="lq-dot" aria-hidden />
+            <span className="d-only">
+              Contexto ativo: Fila: {queueLabel(actor(r))} · Pedido de apoio
             </span>
-            {opened && (
-              <>
-                <span aria-hidden className="d-only">
-                  •
-                </span>
-                <span>Aberto em {longDate(opened)}</span>
-              </>
-            )}
-          </p>
-        </div>
+            <span className="m-only">{queueLabel(actor(r))}</span>
+          </span>
+        </p>
         <dl className="ls-facts">
           <div className="d-only">
             <dt>Situação</dt>
@@ -322,7 +314,7 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
             </dd>
           </div>
         </dl>
-      </header>
+      </ScreenHero>
 
       <div className="ls-layout">
         <div className="ls-main">
@@ -750,6 +742,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
               aria-describedby={"reason-help-" + id}
               required
               rows={3}
+              placeholder="Ex.: descreva o que mudou e por que o pedido precisa ser reaberto."
               value={reason}
               onChange={(e) => draft.save({ ...v, reason: e.target.value })}
             />
@@ -792,6 +785,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
             aria-describedby={"shared-help-" + id}
             required
             rows={6}
+            placeholder="Ex.: escreva a orientação que o professor receberá, em linguagem clara e acolhedora."
             value={v.text}
             onChange={(e) => draft.save({ ...v, text: e.target.value })}
           />
@@ -813,6 +807,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
             className="ls-just"
             aria-describedby={`justification-lock-${id} justification-help-${id}`}
             rows={4}
+            placeholder="Ex.: registre o critério da decisão para o histórico interno."
             value={justification}
             onChange={(e) =>
               draft.save({ ...v, justification: e.target.value })
@@ -828,6 +823,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
           <span className="ls-field-label">Responsável pelo próximo passo</span>
           <input
             required
+            placeholder="Ex.: nome de quem conduz o próximo passo"
             value={v.owner}
             onChange={(e) => draft.save({ ...v, owner: e.target.value })}
           />

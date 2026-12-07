@@ -48,6 +48,7 @@ import { isTestRecord } from "@/domain/people";
 import { RecordForm } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { CycleActions, TaskReviewForm } from "./closure";
 import { Fold, Pill } from "./registry-ui";
 
@@ -84,21 +85,17 @@ export function CyclesView({
   const selected = cycles.find((c) => str(c.id) === chosen) || rows[0];
   return (
     <div className="lr-page lk-page lk-page--cycles">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Rotina pedagógica · Ciclos</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Ciclos Pedagógicos
-          </h1>
-          <p className="lr-lead">
-            Organize nivelamentos, relatórios semestrais e revisões da Jornada.
-            Abrir um ciclo gera as tarefas de cada Jornada elegível.
-          </p>
-        </div>
-        <div className="lk-hero-side">
+      <ScreenHero
+        className="cx-head"
+        title="Ciclos Pedagógicos"
+        lead={
+          "Organize nivelamentos, relatórios semestrais e revisões da Jornada. Abrir um ciclo gera as tarefas de cada Jornada elegível."
+        }
+      >
+        <div className="cx-actions">
           <button
             type="button"
-            className="lk-new"
+            className="tv-btn tv-btn-primary"
             aria-expanded={creating}
             onClick={() => setCreating(!creating)}
           >
@@ -106,7 +103,7 @@ export function CyclesView({
             {creating ? "Fechar novo ciclo" : "Novo ciclo"}
           </button>
         </div>
-      </header>
+      </ScreenHero>
       <p className="lk-summary">
         <span className="lr-tag tone-primary">
           {open} {open === 1 ? "ciclo aberto" : "ciclos abertos"}

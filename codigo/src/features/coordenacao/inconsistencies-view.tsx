@@ -47,6 +47,8 @@ import { RecordForm } from "@/components/organisms/record-form";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -139,48 +141,43 @@ export function InconsistenciesView() {
     all.filter((i) => f(issueStatus(i))).length;
   return (
     <div className="lr-page lk-page li-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Coordenação pedagógica</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Inconsistências
-          </h1>
-          <p className="lr-lead">
-            Acompanhe divergências até a correção na origem e a conferência no
-            Portal.
-          </p>
-        </div>
-        <p className="lr-hero-chips li-counts">
-          <span className="lr-chip-soft is-secondary">
-            <span className="lq-dot" aria-hidden />
-            {count(
+      <ScreenHero
+        className="cx-head"
+        title="Inconsistências"
+        lead={
+          "Acompanhe divergências até a correção na origem e a conferência no Portal."
+        }
+      />
+
+      <Kpis
+        label="Situação das inconsistências"
+        items={[
+          {
+            icon: "pending_actions",
+            value: count(
               (s) =>
                 s === "Aguardando triagem" ||
                 s === "Reaberta" ||
                 s === "Devolutiva registrada",
-            )}{" "}
-            aguardando triagem
-          </span>
-          <span className="lr-chip-soft is-info">
-            <span className="lq-dot" aria-hidden />
-            {count((s) => s.startsWith("Encaminhada"))} aguardando correção na
-            origem
-          </span>
-          <span className="lr-chip-soft is-primary">
-            <span className="lq-dot" aria-hidden />
-            {count(
+            ),
+            label: "aguardando triagem",
+          },
+          {
+            icon: "forward_to_inbox",
+            value: count((s) => s.startsWith("Encaminhada")),
+            label: "aguardando correção na origem",
+          },
+          {
+            icon: "task_alt",
+            value: count(
               (s) =>
                 s.startsWith("Correção informada") ||
                 s === "Conferida no Portal",
-            )}{" "}
-            aguardando conferência
-          </span>
-          <span className="lr-chip-soft is-neutral">
-            <Icon name="check_circle" size={14} />
-            {count((s) => s === "Encerrada")} encerradas
-          </span>
-        </p>
-      </header>
+            ),
+            label: "aguardando conferência",
+          },
+        ]}
+      />
 
       <section
         className="lr-filters li-filters"

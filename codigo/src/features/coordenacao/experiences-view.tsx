@@ -40,6 +40,8 @@ import { internalNotesOf } from "@/domain/experience-internal-note";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Kpis } from "@/components/molecules/kpis";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -129,43 +131,44 @@ export function ExperiencesView() {
   };
   return (
     <div className="lr-page lk-page lx-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Acompanhamento pedagógico</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Experiências Musicais
-          </h1>
-          <p className="lr-lead">
-            Analise indicações e organize os próximos passos de cada
-            experiência.
-          </p>
-        </div>
-        <p className="lr-hero-chips lx-counts">
-          <span className="lr-chip-soft is-secondary">
-            <span className="lq-dot" aria-hidden />
-            {count(["Indicada", "Em análise", "Complemento solicitado"])}{" "}
-            aguardando análise
-          </span>
-          <span className="lr-chip-soft is-info">
-            <span className="lq-dot" aria-hidden />
-            {count(["Aguardando vaga"])} aguardando vaga
-          </span>
-          <span className="lr-chip-soft is-primary">
-            <span className="lq-dot" aria-hidden />
-            {count([
+      <ScreenHero
+        className="cx-head"
+        title="Experiências Musicais"
+        lead={
+          "Analise indicações e organize os próximos passos de cada experiência."
+        }
+      />
+
+      <Kpis
+        label="Situação das experiências"
+        items={[
+          {
+            icon: "pending_actions",
+            value: count(["Indicada", "Em análise", "Complemento solicitado"]),
+            label: "aguardando análise",
+          },
+          {
+            icon: "forward_to_inbox",
+            value: count(["Aguardando vaga"]),
+            label: "aguardando vaga",
+          },
+          {
+            icon: "task_alt",
+            value: count([
               "Aprovada",
               "Aguardando vaga",
               "Confirmada",
               "Realizada",
-            ])}{" "}
-            com decisão favorável
-          </span>
-          <span className="lr-chip-soft is-neutral">
-            <span className="lq-dot" aria-hidden />
-            {count(["Não indicada neste momento"])} não indicadas neste momento
-          </span>
-        </p>
-      </header>
+            ]),
+            label: "com decisão favorável",
+          },
+          {
+            icon: "do_not_disturb_on",
+            value: count(["Não indicada neste momento"]),
+            label: "não indicadas neste momento",
+          },
+        ]}
+      />
 
       <section
         className="lr-filters lx-filters"

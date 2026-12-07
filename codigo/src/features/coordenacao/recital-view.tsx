@@ -50,6 +50,7 @@ import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { exportCsv } from "@/infrastructure/export-csv";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm } from "@/components/organisms/record-form";
@@ -242,33 +243,28 @@ export function RecitalView() {
   ).length;
   return (
     <div className="lr-page lk-page lt-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow">Expansão da Jornada</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Recital Larmonia
-          </h1>
-          <p className="lr-lead">
-            Acompanhe a leitura pedagógica e a preparação da participação.
-          </p>
-        </div>
-        <p className="lt-hero-actions">
+      <ScreenHero
+        className="cx-head"
+        title="Recital Larmonia"
+        lead={"Acompanhe a leitura pedagógica e a preparação da participação."}
+      >
+        <div className="cx-actions">
           <button
             type="button"
-            className="lr-btn-soft"
+            className="tv-btn tv-btn-ghost"
             onClick={exportConfirmed}
           >
             <Icon name="download" size={18} /> Exportar confirmados
           </button>
           <button
             type="button"
-            className="lr-btn-soft"
+            className="tv-btn tv-btn-ghost"
             onClick={exportPresentations}
           >
             <Icon name="download" size={18} /> Exportar apresentações
           </button>
-        </p>
-      </header>
+        </div>
+      </ScreenHero>
       <p className="lk-authorship lt-principle">
         <Icon name="music_note" size={18} />
         <span>
@@ -966,9 +962,7 @@ function EditionManager({ edition: e }: { edition?: Edition }) {
       <summary>
         <Icon name="event_note" size={20} />
         <strong>Edições do Recital</strong>
-        <span className="lx-meta">
-          criar, realizar, encerrar e retificar
-        </span>
+        <span className="lx-meta">criar, realizar, encerrar e retificar</span>
         <Icon name="expand_more" size={20} className="ln-chev" />
       </summary>
       <div className="lt-editions-body">
@@ -1069,8 +1063,9 @@ function EditionManager({ edition: e }: { edition?: Edition }) {
                 </p>
                 <p className="ls-history-author">{str(r.author)}</p>
                 <p className="lk-decision-line">
-                  Antes: {str(obj(r.before).period)} · {str(obj(r.before).place)}
-                  . Justificativa: {str(r.justification)}
+                  Antes: {str(obj(r.before).period)} ·{" "}
+                  {str(obj(r.before).place)}. Justificativa:{" "}
+                  {str(r.justification)}
                 </p>
               </li>
             ))}

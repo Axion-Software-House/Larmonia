@@ -6,6 +6,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
 
 export function Pill({
   label,
@@ -20,20 +21,15 @@ export function Pill({
   onChange: (v: string) => void;
   shown?: string;
 }) {
+  const todos = /^Tod[oa]s?$/.test(options[0] ?? "") ? options[0] : undefined;
   return (
-    <label className="lq-pill lr-pill">
-      <span>{shown}:</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      <Icon name="arrow_drop_down" size={16} />
-    </label>
+    <Dropdown
+      label={shown}
+      options={options.map((o) => ({ value: o, label: o }))}
+      value={value}
+      onChange={onChange}
+      allValue={todos}
+    />
   );
 }
 

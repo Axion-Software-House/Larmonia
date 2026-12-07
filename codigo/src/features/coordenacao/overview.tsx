@@ -28,12 +28,14 @@ import { personById } from "@/data/catalog";
 import { actor, priorities, novelty, closed } from "@/domain/support";
 import { forwardingStatus, openForwardingOf } from "@/domain/forwarding";
 import type { Support } from "@/domain/models";
-import { referenceDate, today } from "@/domain/records";
+import { referenceDate } from "@/domain/records";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { AssumeButton, QueueChip } from "@/features/coordenacao/queue-card";
 
 const initial = {
@@ -248,7 +250,6 @@ export function SupportQueue() {
     (s) => actor(s) === "Encerrados",
   ).length;
   const shown = rows.slice(0, page * 10);
-  const period = `${Number(today.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${today.slice(0, 4)}`;
   const pill = (
     label: string,
     val: string,
@@ -256,42 +257,21 @@ export function SupportQueue() {
     key: keyof typeof initial,
     shownLabel = label,
   ) => (
-    <label className="lq-pill">
-      <span>{shownLabel}:</span>
-      <select
-        aria-label={label}
-        value={val}
-        onChange={(e) => set({ [key]: e.target.value })}
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      <Icon name="arrow_drop_down" size={16} />
-    </label>
+    <Dropdown
+      label={shownLabel}
+      options={options.map((o) => ({ value: o, label: o }))}
+      value={val}
+      onChange={(x) => set({ [key]: x })}
+      allValue={/^Tod[oa]s?$/.test(options[0] ?? "") ? options[0] : undefined}
+    />
   );
   return (
     <div className="lq-page">
-      <header className="lq-hero">
-        <div>
-          <p className="lq-eyebrow d-only">
-            <strong>Coordenação Pedagógica</strong>
-            <span aria-hidden>·</span>
-            <span>Central de Acompanhamento</span>
-          </p>
-          <p className="lq-eyebrow-m m-only">Coordenação · {period}</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Central de Acompanhamento
-          </h1>
-          <p className="lq-lead">
-            Organize situações que precisam de leitura, decisão ou continuidade.
-          </p>
-        </div>
-        <span className="lq-period d-only">
-          <Icon name="calendar_today" size={18} />
-          {period}
-        </span>
-      </header>
+      <ScreenHero
+        className="cx-head"
+        title="Central de Acompanhamento"
+        lead="Organize situações que precisam de leitura, decisão ou continuidade."
+      />
 
       <section className="lq-panorama" aria-label="Resumo dos pedidos">
         <span className="lq-panorama-label d-only">

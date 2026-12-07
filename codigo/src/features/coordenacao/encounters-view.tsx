@@ -61,6 +61,7 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { Pages, Pill } from "./registry-ui";
 import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
 
@@ -144,21 +145,17 @@ export function EncountersView() {
   });
   return (
     <div className="lr-page lk-page le-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow">Expansão da Jornada</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Encontros e Sessões
-          </h1>
-          <p className="lr-lead">
-            Organize experiências coletivas, participantes e realização com
-            sensibilidade formativa.
-          </p>
-        </div>
-        <p className="le-hero-actions">
+      <ScreenHero
+        className="cx-head"
+        title="Encontros e Sessões"
+        lead={
+          "Organize experiências coletivas, participantes e realização com sensibilidade formativa."
+        }
+      >
+        <div className="cx-actions">
           <button
             type="button"
-            className="lr-btn le-new-link"
+            className="tv-btn tv-btn-primary"
             onClick={() => {
               const d = document.getElementById(
                 "le-new",
@@ -172,8 +169,8 @@ export function EncountersView() {
             <Icon name="add_circle" size={18} />
             <span>Nova oferta</span>
           </button>
-        </p>
-      </header>
+        </div>
+      </ScreenHero>
       <p className="lk-authorship le-principle">
         <Icon name="diversity_3" size={18} />
         <span>
