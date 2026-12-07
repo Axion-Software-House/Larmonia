@@ -506,15 +506,18 @@ export function EvolutionView({
                       {
                         name: "text",
                         label: "Resposta observada · como se manifestou?",
+                        placeholder: "Descreva o que você observou, sem interpretar.",
                         required: true,
                       },
                       {
                         name: "support",
                         label: "Mediação ou apoio oferecido · opcional",
+                        placeholder: "Que mediação ou apoio você ofereceu?",
                       },
                       {
                         name: "next",
                         label: "Próximo convite · opcional",
+                        placeholder: "Que proposta você pretende fazer em seguida?",
                       },
                     ]}
                     actions={

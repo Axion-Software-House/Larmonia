@@ -215,6 +215,7 @@ function RectificationNotice({
                 {
                   name: "justification",
                   label: "Justificativa da retificação",
+                  placeholder: "Explique o que muda e por quê.",
                   required: true,
                 },
               ]}

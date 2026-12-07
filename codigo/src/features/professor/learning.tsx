@@ -498,11 +498,13 @@ export function Evolution({
                   {
                     name: "text",
                     label: "Como se manifestou?",
+                    placeholder: "Descreva o que você observou, sem interpretar.",
                     required: true,
                   },
                   {
                     name: "support",
                     label: "Mediação ou apoio oferecido · opcional",
+                    placeholder: "Que mediação ou apoio você ofereceu?",
                   },
                 ]}
                 onSave={(s, v) =>

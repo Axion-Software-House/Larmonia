@@ -17,6 +17,8 @@ export interface FormField {
   type?: string;
   options?: readonly string[];
   help?: string;
+  /** Texto de apoio do campo (sem ele, o padrão de molecules/field). */
+  placeholder?: string;
   required?: boolean;
   group?: string;
   /** Variante Stitch: subdivisão dentro da seção (ex.: um participante). */
@@ -127,6 +129,7 @@ export function RecordForm({
       label: f.label,
       help: f.help,
       required: f.required,
+      ...(f.placeholder ? { placeholder: f.placeholder } : {}),
       value: d.value[f.name] ?? "",
       onChange: (
         e: React.ChangeEvent<

@@ -101,6 +101,7 @@ function IndicationForm({
       return {
         ...base,
         label: "Qual outra experiência?",
+        placeholder: "Digite o nome da experiência",
         required: true,
         when: (v) => v.type === "Outra experiência",
       };
@@ -108,6 +109,7 @@ function IndicationForm({
       return {
         ...base,
         label: "Função / instrumento e disponibilidade",
+        placeholder: "Ex.: violão base, disponível às terças à tarde.",
         when: (v) => v.type === "Prática de Banda",
       };
     if (f.name === "edition")
@@ -119,6 +121,7 @@ function IndicationForm({
       return {
         ...base,
         label: "Por que esta experiência faz sentido agora?",
+        placeholder: "Conte o que no momento do aluno motiva a indicação.",
         help: "O que ela pode favorecer na jornada, em linguagem observável.",
       };
     return base;

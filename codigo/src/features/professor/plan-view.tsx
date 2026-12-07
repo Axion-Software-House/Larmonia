@@ -145,6 +145,7 @@ export function PlanView({
     {
       name: "objective",
       label: "1. Objetivo da aula",
+      placeholder: "O que você quer que o aluno desenvolva nesta aula?",
       type: "text",
       required: true,
       help: "O que você deseja favorecer nesta aula.",
@@ -152,17 +153,20 @@ export function PlanView({
     {
       name: "activities",
       label: "2. Atividades e sequência",
+      placeholder: "Liste as atividades na ordem em que pretende conduzir.",
       required: true,
       help: "Propostas, ordem e estratégias (não é um roteiro engessado).",
     },
     {
       name: "repertoire",
       label: "3. Repertório e materiais · opcional",
+      placeholder: "Músicas, exercícios, partituras ou materiais de apoio.",
       help: "Músicas, métodos, partituras ou recursos de apoio.",
     },
     {
       name: "notes",
       label: "4. Observações do plano · opcional",
+      placeholder: "Algo a lembrar antes ou durante a aula.",
       help: "Somente deste plano de aula; não é nota da Jornada.",
     },
   ];
