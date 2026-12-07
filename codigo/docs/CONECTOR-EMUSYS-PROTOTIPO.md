@@ -52,7 +52,7 @@ Também são lidas, e só elas, ambas opcionais: `LARMONIA_EMUSYS_ESCOLA_ID` (re
 Autorizada pela Direção em 02/12/2026 (informada pelo responsável pelo projeto), inclusive a carga de todos os alunos ativos a partir do Emusys. Procedimento:
 
 1. **Profissionais sem Emusys e primeira conta de Direção** (`tools/lf01b.mts`): `profissional --chave K --nome N` (sem Direção vigente, é carga inicial e o decisor é opcional) e depois `criar ... --competencias direcao`, com outro profissional como decisor.
-2. **Planilha:** `GET /nova/api/integracao/emusys/carga/` com `Authorization: Bearer <LARMONIA_CARGA_SEGREDO>`. Devolve um CSV (`;`) com uma linha por disciplina e tipo das matrículas ativas: id, tipo, nome (`curso_nome` das aulas dos últimos 120 dias), quantidade de matrículas e professores. Sem dados de alunos.
+2. **Planilha:** `GET /api/integracao/emusys/carga/` com `Authorization: Bearer <LARMONIA_CARGA_SEGREDO>`. Devolve um CSV (`;`) com uma linha por disciplina e tipo das matrículas ativas: id, tipo, nome (`curso_nome` das aulas dos últimos 120 dias), quantidade de matrículas e professores. Sem dados de alunos.
 3. **Mapeamento** (atualizado pelo adendo D-PD-25 de 03/12/2026): a Direção preenche `modalidade` com `im1`, `im2`, `im3`, `regular` (compatível com a MIL) ou `nao_contemplada`. Também aceita os rótulos "IM 2", "Regular" e "Não contemplada". A coluna `modalidade_sugerida` só aponta a etapa IM explícita no nome do Emusys e serve para conferência. Linha sem modalidade fica sem mapeamento. Aplicação: `tools/emusys.mts mapear-planilha --chave K --decisor PROF --arquivo planilha.csv`.
 4. **Carga:** `POST` na mesma rota com `{ "chave": K, "decisor": PROF, "planilha": "<CSV>" }`. **Cada matrícula** ativa com mapeamento vigente é classificada pela etapa IM ou pela idade na data da carga (ver `docs/D-PD-25-CLASSIFICACAO-TRANSICAO.md`). Para a matrícula classificada, cria o que falta:
    - o Profissional do professor da disciplina;
@@ -105,7 +105,9 @@ A prova está feita: um arquivo fora da lista que importava o cliente foi recusa
 3. Ato G-03: autorizar a configuração inicial do mapeamento e a carga inicial.
 4. Agendamento da conciliação: Vercel Cron diário (`vercel.json`; com `CRON_SECRET`, se configurado), além da releitura disparada por webhook. Também pode ser executada pelo comando.
 5. Ligar a C-10 à rota de divergências (tela aprovada; regressão visual).
-6. **Webhooks sem URL secreta (decisão da Direção, 02/12/2026).** Na ativação em produção, a gestão técnica cadastra no painel do Emusys (Administração → Funcionalidades do sistema → API → Configurar Webhooks) um webhook ativo por evento, com barra final: `https://<domínio>/nova/api/integracao/emusys/<tipo>/`, com `<tipo>` em cada um dos 9 eventos de matrícula.
+6. **Webhooks sem URL secreta (decisão da Direção, 02/12/2026).** Na ativação em produção, a gestão técnica cadastra no painel do Emusys (Administração → Funcionalidades do sistema → API → Configurar Webhooks) um webhook ativo por evento, com barra final: `https://<domínio>/api/integracao/emusys/<tipo>/`, com `<tipo>` em cada um dos 9 eventos de matrícula.
+
+   **Mudança de endereço (06/12/2026):** o Portal saiu de `/nova`. Webhooks já cadastrados com `/nova/api/integracao/emusys/<tipo>/` continuam funcionando, porque `/nova/api/...` é reescrito para `/api/...` sem redirecionar (`next.config.ts`). Na próxima revisão do painel do Emusys, recadastrar sem `/nova`; depois disso, a reescrita pode ser retirada.
 
    **Riscos aceitos pela Direção** (a URL é pública e o Emusys não assina os eventos):
    - qualquer pessoa pode enviar um evento falso. O efeito é limitado: a matrícula é marcada para releitura e os dados vêm da consulta ao Emusys, sem cadastro automático e sem mudança de titularidade;

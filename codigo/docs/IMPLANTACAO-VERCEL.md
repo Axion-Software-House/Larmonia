@@ -17,7 +17,7 @@ Em 02/12/2026 o desenvolvedor responsável informou que a Direção autorizou um
 | --- | --- |
 | Build | `npm run build` roda `prisma generate` antes do `next build`. O cliente do Prisma (`src/server/db/prisma/`) não é versionado |
 | TLS do banco | A CA pública do Supabase está em `certs/supabase-prod-ca-2021.crt` (Supabase Root 2021 CA; SHA-256 `80:70:25:AD:…:CA:FA`, válida até 26/04/2031). O `next.config.ts` inclui `certs/**` no pacote do servidor (`outputFileTracingIncludes`). As URLs usam `sslmode=verify-full&sslrootcert=certs/supabase-prod-ca-2021.crt`, caminho relativo à raiz do app |
-| Raiz do domínio | `/` redireciona (307) para `/nova/` |
+| Raiz do domínio | `/` abre o acesso (`/login/`). Desde 06/12/2026 o Portal não usa mais `/nova`: endereços antigos de tela redirecionam (307) para o caminho sem `/nova`, e `/nova/api/...` é reescrito para `/api/...` durante a transição |
 | Emusys | Continua travado: sem as variáveis do INT-01, o conector não existe e a rota de webhooks responde 404 |
 
 Conferido localmente em 02/12/2026: build com o certificado no pacote, redirecionamento da raiz e conexão do `larmonia_app` ao Supabase pela porta 6543 com o caminho relativo e TLS 1.3.
@@ -60,5 +60,5 @@ Rodam pela gestão técnica, antes do deploy que precisar delas: `prisma migrate
 ## Ordem sugerida
 
 1. Criar o projeto na Vercel (Root Directory `codigo`) e configurar as variáveis.
-2. Fazer um deploy de **pré-visualização**, protegido por Vercel Authentication, e testar `/`, `/nova/`, `/nova/login/` e `/nova/api/saude/`.
+2. Fazer um deploy de **pré-visualização**, protegido por Vercel Authentication, e testar `/`, `/login/`, `/professor/inicio/` e `/api/saude/`.
 3. Só com os itens 1 a 3 resolvidos: carga inicial, primeira conta e deploy de produção.

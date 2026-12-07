@@ -4,7 +4,7 @@ Atualizado em 01/12/2026. Registro de continuidade: o que está pronto, onde est
 
 ## Como retomar
 
-1. `cd codigo && docker compose up -d banco && npm run dev` (porta 4173, base `/nova`; login em `/nova/login/`).
+1. `cd codigo && docker compose up -d banco && npm run dev` (porta 4173, Portal na raiz desde 06/12/2026; login em `/login/`).
 2. Conferir `git log --oneline --graph develop` e as branches `feature/*` abertas.
 3. Verificação antes de cada commit: `npx tsc --noEmit && npm test` (Fase 0 com 14 `todo` intocados).
 4. Gitflow local: `feature/<nome>` a partir de `develop`; commits convencionais em inglês, sem atribuição de IA; `git merge --no-ff` em `develop` com a mensagem `merge: feature/<nome> into develop`. Nada foi enviado ao GitHub (sem push).
