@@ -1,139 +1,16 @@
 /*
- * P-04 · Registrar aula · layout novo "registro em etapas" (07/12/2026,
- * pedido do responsável pelo projeto: os cartões do registro estavam no
- * formato antigo). Só apresentação, escopado em `.trn-lesson` e carregado
- * depois de tr-record.css:
- * - barra de etapas fixa (record-steps.tsx) com o estado de cada etapa;
- * - cartões de etapa com cabeçalho em faixa colorida e número em medalhão;
- * - campos brancos com borda no tom; curtos lado a lado no computador;
- * - participação: um cartão por aluno, opções coloridas pelo valor;
- * - coluna de contexto fixa durante a rolagem (no celular, depois do
- *   formulário e recolhida).
- * Tons das etapas vêm de tr-record.css (`--tr`: azul, coral, amarelo,
- * verde). Somente tokens.
+ * P-04 · Registrar aula · passo a passo (07/12/2026, pedido da Direção:
+ * a tela de registro estava pesada). Só apresentação, escopado em
+ * `.trn-lesson`/`.trw` e carregado depois de tr-record.css:
+ * - cabeçalho leve: identidade do aluno com instrumento, núcleo e etapa em
+ *   pílulas separadas e os dados da aula numa linha (sem blocos de números);
+ * - contexto (continuidade, planejamento, apoio, versões) recolhido numa
+ *   faixa; no celular vai para depois do formulário;
+ * - uma etapa por vez (record-steps.tsx), com trilha clicável e
+ *   "Etapa anterior" / "Próxima etapa"; concluir só na última etapa;
+ * - cartões de etapa com faixa colorida; participação em cartões por aluno.
+ * Tons das etapas vêm de tr-record.css (`--tr`). Somente tokens.
  */
-
-/* ---------- Barra de etapas ---------- */
-.trn-steps {
-  position: sticky;
-  top: calc(var(--ds-topbar) + var(--space-3));
-  z-index: 5;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
-  border-radius: var(--radius-lg);
-  background: var(--surface-lowest);
-  box-shadow: var(--elevation-raised);
-}
-.trn-steps.is-empty {
-  display: none;
-}
-.trn-steps-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0;
-}
-.trn-steps-head strong {
-  font: var(--type-label-md);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--on-primary-fixed-variant);
-  text-transform: uppercase;
-}
-.trn-steps-head span {
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-}
-.trn-steps ol {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.trn-steps li {
-  --st: var(--brand-logo-blue);
-  --st-ink: var(--on-primary);
-}
-.trn-steps li.tone-coral {
-  --st: var(--brand-logo-coral);
-}
-.trn-steps li.tone-yellow {
-  --st: var(--brand-logo-yellow);
-  --st-ink: var(--on-tertiary-fixed-variant);
-}
-.trn-steps li.tone-green {
-  --st: var(--success);
-}
-.trn-steps button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 3.25rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--st) 30%, var(--line));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--st) 10%, var(--surface-lowest));
-  color: var(--on-surface);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    transform var(--duration-normal) var(--ease),
-    background var(--duration-normal) var(--ease);
-}
-.trn-steps button:hover {
-  transform: translateY(-1px);
-  background: color-mix(in srgb, var(--st) 18%, var(--surface-lowest));
-}
-.trn-steps button:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
-}
-.trn-step-num {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 2px solid var(--st);
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface);
-  font: var(--type-label-md);
-  font-weight: 800;
-}
-.trn-steps li.is-done .trn-step-num {
-  background: var(--st);
-  color: var(--st-ink);
-}
-.trn-steps li.is-optional .trn-step-num {
-  border-style: dashed;
-}
-.trn-step-text {
-  display: grid;
-  min-width: 0;
-}
-.trn-step-title {
-  overflow: hidden;
-  font: var(--type-body-sm);
-  font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.trn-step-state {
-  color: var(--on-surface-variant);
-  font: var(--type-label-md);
-}
-.trn-steps li.is-done .trn-step-state {
-  color: var(--success);
-  font-weight: 700;
-}
 
 /* ---------- Cartões de etapa ---------- */
 .trn-lesson .lp-form .record-fieldset.lp-form-section {
@@ -144,7 +21,7 @@
   border: 1px solid
     color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 34%, var(--line));
   background: var(--surface-lowest);
-  scroll-margin-top: calc(var(--ds-topbar) + 7 * var(--space-7));
+  scroll-margin-top: calc(var(--ds-topbar) + var(--space-4));
 }
 .trn-lesson .lp-form .record-fieldset.lp-form-section::before {
   content: none;
@@ -297,48 +174,7 @@
   margin-top: var(--space-1);
 }
 
-/* ---------- Coluna de contexto ---------- */
-.trn-lesson .lp-ctx.lp-rec-card {
-  background: var(--surface-lowest);
-}
-.trn-lesson .lp-ctx.lp-rec-card::before {
-  content: none;
-}
-.trn-lesson .lp-ctx > summary {
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
-  background: color-mix(
-    in srgb,
-    var(--tr, var(--brand-logo-blue)) 16%,
-    var(--surface-lowest)
-  );
-}
-.trn-lesson .lp-ctx-body {
-  padding: var(--space-4) var(--space-5) var(--space-5);
-}
-@media (min-width: 1200px) {
-  .trn-lesson .lp-rec-side {
-    position: sticky;
-    top: calc(var(--ds-topbar) + var(--space-4));
-    max-height: calc(100dvh - var(--ds-topbar) - 2 * var(--space-5));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-}
-
 /* ---------- Celular ---------- */
-/* Até 850 px (mesma faixa em que o ContextPanel começa fechado):
-   Continuidade anterior e Apoio pedagógico vão para depois da última
-   etapa, recolhidos; abrem só quando o professor toca. */
-@media (max-width: 850px) {
-  .trn-lesson .lp-rec-grid > .lp-rec-side {
-    order: 1;
-  }
-  .trn-lesson .lp-rec-grid > .lp-rec-main {
-    order: 0;
-  }
-}
 @media (max-width: 900px) {
   .trn-lesson .lp-form .record-fieldset.lp-form-section {
     grid-template-columns: minmax(0, 1fr);
@@ -349,28 +185,6 @@
   }
 }
 @media (max-width: 640px) {
-  .trn-steps {
-    top: calc(var(--ds-topbar) + var(--space-2));
-    padding: var(--space-3);
-  }
-  .trn-steps-head span {
-    display: none;
-  }
-  .trn-steps button {
-    flex-direction: column;
-    gap: var(--space-1);
-    min-height: 0;
-    padding: var(--space-2) var(--space-1);
-    text-align: center;
-  }
-  .trn-step-title {
-    max-width: 100%;
-    font: var(--type-label-md);
-    font-weight: 800;
-  }
-  .trn-step-state {
-    display: none;
-  }
   .trn-lesson .lp-form .record-fieldset legend.lp-form-legend {
     padding: var(--space-3) var(--space-4);
   }
@@ -382,7 +196,367 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trn-steps button {
+  .trw-steps button {
     transition: none;
+  }
+}
+
+/* ================= Passo a passo (P-04 leve) ================= */
+
+/* ---------- Cabeçalho leve ---------- */
+.trw .trw-head.tv-welcome {
+  padding-block: var(--space-5);
+}
+.trw .trw-head h1 {
+  margin-bottom: var(--space-3);
+}
+.trw-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.trw-id-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.trw-id-name {
+  font: var(--type-h2);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.trw-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trw-pill {
+  --pl: var(--brand-logo-blue);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--pl) 40%, var(--line));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--pl) 14%, var(--surface-lowest));
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.trw-pill .ds-icon,
+.trw-pill > svg,
+.trw-pill > span[class*="material"] {
+  color: var(--pl);
+}
+.trw-pill.is-instrument {
+  --pl: var(--brand-logo-coral);
+}
+.trw-pill.is-stage {
+  --pl: var(--brand-logo-yellow);
+}
+.trw-pill-label {
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+.trw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid
+    color-mix(in srgb, var(--brand-logo-blue) 18%, var(--line));
+  list-style: none;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.trw-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.trw-facts strong {
+  color: var(--on-surface);
+  font-weight: 800;
+}
+
+/* ---------- Corpo: contexto recolhido + etapa atual ---------- */
+.trw-body {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.trw-context {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.trw-context-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.trw-context-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+.trw-context .lp-ctx.lp-rec-card {
+  border: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 30%, var(--line));
+  background: color-mix(
+    in srgb,
+    var(--tr, var(--brand-logo-blue)) 10%,
+    var(--surface-lowest)
+  );
+  box-shadow: none;
+}
+.trw-context .lp-ctx.lp-rec-card::before {
+  content: none;
+}
+.trw-context .lp-ctx > summary,
+.trw-context .lp-ctx.is-collapsible:not([open]) > summary {
+  padding: var(--space-3) var(--space-4);
+}
+.trw-context .lp-ctx[open] > summary {
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
+}
+.trw-context .lp-ctx-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--tr, var(--brand-logo-blue));
+  color: var(--on-primary);
+}
+.trw-context .lp-ctx-title strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.trw-context .lp-ctx-body {
+  padding: var(--space-4);
+  background: var(--surface-lowest);
+}
+.trw-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* Uma etapa por vez. */
+.trw-main[data-step="trabalho"]
+  .lp-form
+  > [data-section]:not([data-section="trabalho"]),
+.trw-main[data-step="leitura"]
+  .lp-form
+  > [data-section]:not([data-section="leitura"]),
+.trw-main[data-step="estrategias"]
+  .lp-form
+  > [data-section]:not([data-section="estrategias"]),
+.trw-main[data-step="continuidade"]
+  .lp-form
+  > [data-section]:not([data-section="continuidade"]) {
+  display: none;
+}
+/* Concluir aparece na última etapa (antes dela, "Próxima etapa"). */
+.trw
+  .trw-main:not(.is-last)
+  .record-form.lp-form
+  > .form-actions.lp-form-actions
+  > button[type="submit"] {
+  display: none;
+}
+.trw .lp-form-actions .trw-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.trw .lp-form-actions .lp-form-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Trilha das etapas ---------- */
+.trw-steps {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 20%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  scroll-margin-top: calc(var(--ds-topbar) + var(--space-4));
+}
+.trw-steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.trw-steps-count {
+  color: var(--on-primary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.trw-steps-head strong {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.trw-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trw-steps li {
+  --st: var(--brand-logo-blue);
+  --st-ink: var(--on-primary);
+  position: relative;
+}
+.trw-steps li.tone-coral {
+  --st: var(--brand-logo-coral);
+}
+.trw-steps li.tone-yellow {
+  --st: var(--brand-logo-yellow);
+  --st-ink: var(--on-tertiary-fixed-variant);
+}
+.trw-steps li.tone-green {
+  --st: var(--success);
+}
+/* Linha que liga as etapas. */
+.trw-steps li + li::before {
+  content: "";
+  position: absolute;
+  top: 1.125rem;
+  right: 50%;
+  left: -50%;
+  z-index: 0;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+}
+.trw-steps li.is-done + li::before,
+.trw-steps li.is-done.is-current + li::before {
+  background: color-mix(in srgb, var(--success) 60%, var(--line));
+}
+.trw-steps button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  text-align: center;
+  cursor: pointer;
+}
+.trw-step-num {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid color-mix(in srgb, var(--st) 55%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.trw-steps li.is-optional:not(.is-current) .trw-step-num {
+  border-style: dashed;
+}
+.trw-steps li.is-done .trw-step-num {
+  border-color: var(--st);
+  background: color-mix(in srgb, var(--st) 22%, var(--surface-lowest));
+}
+.trw-steps li.is-current .trw-step-num {
+  border-color: var(--st);
+  background: var(--st);
+  color: var(--st-ink);
+  box-shadow: var(--elevation-card);
+  transform: scale(1.08);
+}
+.trw-step-title {
+  max-width: 100%;
+  overflow: hidden;
+  font: var(--type-body-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.trw-steps li.is-current .trw-step-title {
+  color: var(--on-surface);
+  font-weight: 800;
+}
+.trw-steps button:hover .trw-step-num {
+  transform: translateY(-1px);
+}
+.trw-steps button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 850px) {
+  /* Contexto depois do formulário, recolhido (pedido do responsável). */
+  .trw-context {
+    order: 1;
+  }
+  .trw-main {
+    order: 0;
+  }
+}
+@media (max-width: 640px) {
+  .trw .trw-head.tv-welcome {
+    padding-block: var(--space-4);
+  }
+  .trw-id {
+    align-items: flex-start;
+  }
+  .trw-id-name {
+    font: var(--type-h3);
+    font-weight: 800;
+  }
+  .trw-pill {
+    padding-inline: var(--space-2);
+  }
+  .trw-pill-label {
+    display: none;
+  }
+  .trw-facts {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .trw-steps {
+    padding: var(--space-3);
+  }
+  .trw-step-title {
+    font: var(--type-label-md);
+    font-weight: 700;
+  }
+  .trw-context-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

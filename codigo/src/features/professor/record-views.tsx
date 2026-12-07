@@ -4,7 +4,7 @@
  * Regras, campos, validações, versões e salvamento continuam em records.tsx;
  * aqui só se organiza a leitura da tela.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { demoDate, personById, momentLabels } from "@/data/catalog";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { Avatar } from "@/components/molecules/ds";
@@ -39,7 +39,12 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { RecordHero } from "./record-hero";
-import { RecordSteps, type RecordStep } from "./record-steps";
+import {
+  RecordSteps,
+  StepNav,
+  useRecordWizard,
+  type RecordStep,
+} from "./record-steps";
 import { planFor, PlanTopics } from "@/features/professor/planning";
 
 function Note({
@@ -210,14 +215,44 @@ export function LessonRecordView({
       ),
     },
   };
-  // Barra de etapas do novo layout (só apresentação; mesmas seções).
-  const tones = ["blue", "coral", "yellow", "green"] as const;
-  const steps: RecordStep[] = Object.entries(sections).map(([key, sec], i) => ({
-    key,
-    number: Number(sec.number ?? i + 1),
-    title: String(sec.title),
-    tone: tones[i % tones.length],
-  }));
+  // Registro em passo a passo (só apresentação; mesmas seções).
+  const steps = useMemo<RecordStep[]>(
+    () => [
+      {
+        key: "trabalho",
+        number: 1,
+        title: "Trabalho realizado",
+        short: "Trabalho",
+        tone: "blue",
+      },
+      {
+        key: "leitura",
+        number: 2,
+        title: collective
+          ? "Participação e leitura da aula"
+          : "Leitura da aula",
+        short: collective ? "Participação" : "Leitura",
+        tone: "coral",
+      },
+      {
+        key: "estrategias",
+        number: 3,
+        title: "Estratégias e apoios",
+        short: "Estratégias",
+        tone: "yellow",
+      },
+      {
+        key: "continuidade",
+        number: 4,
+        title: "Continuidade pedagógica",
+        short: "Continuidade",
+        tone: "green",
+      },
+    ],
+    [collective],
+  );
+  const wizard = useRecordWizard(steps);
+  const [nucleusName, nucleusStage] = p.nucleus.split(" · ");
   const backTo = useRecordBack(journeyParams);
   const hoje = useHojeServidor();
   const hojeRotulo =
@@ -227,8 +262,8 @@ export function LessonRecordView({
     prior?.next ||
     "Sem continuidade anterior registrada.";
   return (
-    <div className="lp-rec lp-rec-lesson tr-record trn-lesson ds-scope">
-      <header className="tv-welcome tr-head">
+    <div className="lp-rec lp-rec-lesson tr-record trn-lesson trw ds-scope">
+      <header className="tv-welcome tr-head trw-head">
         <div className="tv-welcome-text">
           <div className="tj-head-tools">
             <button
@@ -252,22 +287,72 @@ export function LessonRecordView({
           <h1 id="page-title" tabIndex={-1}>
             Registrar aula
           </h1>
-          <div className="tj-name tr-student">
+          <div className="trw-id">
             <Avatar name={p.name} tone="strong" size="md" />
-            <div className="tj-name-text">
-              <strong className="tr-student-name">{p.name}</strong>
-              <span className="tj-tag">
-                <Icon name="music_note" size={16} />
-                {p.instrument} · {p.nucleus}
-              </span>
+            <div className="trw-id-text">
+              <strong className="trw-id-name">{p.name}</strong>
+              <ul className="trw-pills" aria-label="Instrumento e núcleo">
+                <li className="trw-pill is-instrument">
+                  <Icon name="music_note" size={16} />
+                  {p.instrument}
+                </li>
+                <li className="trw-pill is-nucleus">
+                  <Icon name="school" size={16} />
+                  <span className="trw-pill-label">Núcleo</span>
+                  {nucleusName}
+                </li>
+                {nucleusStage && (
+                  <li className="trw-pill is-stage">
+                    <span className="trw-pill-label">Etapa</span>
+                    {nucleusStage}
+                  </li>
+                )}
+              </ul>
             </div>
           </div>
-          <p className="tj-meta">
-            <span>
-              <Icon name="person" size={16} />
-              Docente responsável: {author}
-            </span>
-          </p>
+          <ul className="trw-facts" aria-label="Sobre a aula">
+            <li>
+              <Icon name="event" size={18} />
+              <span>
+                Aula de <strong>{dateLabel(o.date).slice(0, 5)}</strong>
+                {o.time && (
+                  <>
+                    {" "}
+                    · {o.time}
+                    {o.end ? "–" + o.end : ""}
+                  </>
+                )}
+              </span>
+            </li>
+            <li>
+              <Icon
+                name={o.kind === "Individual" ? "person" : "groups"}
+                size={18}
+              />
+              <span>
+                <strong>{o.kind}</strong>
+                {o.kind !== "Individual" &&
+                  ` · ${o.members.length} participantes`}
+              </span>
+            </li>
+            <li>
+              <Icon name={old ? "history" : "edit_note"} size={18} />
+              <span>
+                {old ? (
+                  <>
+                    <strong>Correção · v{old.version + 1}</strong> · a versão{" "}
+                    {old.version} fica no histórico
+                  </>
+                ) : (
+                  <strong>Novo registro</strong>
+                )}
+              </span>
+            </li>
+            <li>
+              <Icon name="person" size={18} />
+              <span>Docente responsável: {author}</span>
+            </li>
+          </ul>
         </div>
         <div className="tv-welcome-art" aria-hidden>
           <span className="tv-welcome-halo" />
@@ -295,197 +380,161 @@ export function LessonRecordView({
         </div>
       </header>
 
-      <section className="tv-kpis" aria-label="Resumo da aula">
-        <div className="tv-kpi">
-          <span className="tv-kpi-icon" aria-hidden>
-            <Icon name="event" size={22} />
-          </span>
-          <span className="tv-kpi-value">{dateLabel(o.date).slice(0, 5)}</span>
-          <span className="tv-kpi-label">Data da aula</span>
-          <span className="tv-kpi-note">
-            {o.time}
-            {o.end ? "–" + o.end : ""}
-          </span>
-        </div>
-        <div className="tv-kpi tone-coral">
-          <span className="tv-kpi-icon" aria-hidden>
-            <Icon
-              name={o.kind === "Individual" ? "person" : "groups"}
-              size={22}
-            />
-          </span>
-          <span className="tv-kpi-value is-text">{o.kind}</span>
-          <span className="tv-kpi-label">Modalidade</span>
-          <span className="tv-kpi-note">
-            {o.kind === "Individual"
-              ? "Aula individual"
-              : `${o.name} · ${o.members.length} participantes`}
-          </span>
-        </div>
-        <div className="tv-kpi tone-yellow">
-          <span className="tv-kpi-icon" aria-hidden>
-            <Icon name="history_edu" size={22} />
-          </span>
-          <span className="tv-kpi-value">
-            {prior ? dateLabel(prior.date).slice(0, 5) : "—"}
-          </span>
-          <span className="tv-kpi-label">Aula anterior</span>
-          <span className="tv-kpi-note">
-            {prior ? "Continuidade ao lado" : "Sem aula anterior"}
-          </span>
-        </div>
-        <div className="tv-kpi tone-soft">
-          <span className="tv-kpi-icon" aria-hidden>
-            <Icon name={old ? "history" : "edit_note"} size={22} />
-          </span>
-          <span className="tv-kpi-value">v{old ? old.version + 1 : 1}</span>
-          <span className="tv-kpi-label">
-            {old ? "Correção" : "Novo registro"}
-          </span>
-          <span className="tv-kpi-note">
-            {old
-              ? `Versão ${old.version} fica no histórico`
-              : "Primeira versão"}
-          </span>
-        </div>
-      </section>
-
-      <div className="lp-rec-grid">
-        <aside className="lp-rec-side" aria-label="Contexto da aula">
-          <ContextPanel
-            icon="history_edu"
-            title="Continuidade anterior"
-            className="tr-tone-blue"
-            meta={
-              prior ? "Aula de " + dateLabel(prior.date) : "Sem aula anterior"
-            }
-          >
-            {prior && str(prior.focus) && (
-              <div className="lp-rec-field">
-                <span className="ds-label">Foco anterior</span>
-                <p>{str(prior.focus)}</p>
-              </div>
-            )}
-            <div className="lp-rec-quote">
-              <span className="lp-rec-quote-label">
-                <Icon name="subdirectory_arrow_right" size={16} />
-                Orientação deixada para hoje
-              </span>
-              <p>{continuity}</p>
-            </div>
-            {prior?.work && (
-              <details className="lp-rec-more">
-                <summary>
-                  Ver o que foi trabalhado
-                  <Icon name="expand_more" size={18} />
-                </summary>
-                <p>{prior.work}</p>
-              </details>
-            )}
-          </ContextPanel>
-          {plan && (
+      <div className="trw-body">
+        <aside className="trw-context" aria-label="Contexto da aula">
+          <p className="trw-context-title">
+            <Icon name="menu_book" size={18} />
+            Para consultar, se precisar
+          </p>
+          <div className="trw-context-list">
             <ContextPanel
-              icon="bookmark"
-              title="Planejamento prévio"
-              className="tr-tone-yellow"
-              meta="Consulta · versão do plano da aula"
-              tag={
-                <SoftChip tone="amber">
-                  Planejado · v{str(plan.version)}
-                </SoftChip>
+              collapsed
+              icon="history_edu"
+              title="Continuidade anterior"
+              className="tr-tone-blue"
+              meta={
+                prior ? "Aula de " + dateLabel(prior.date) : "Sem aula anterior"
               }
             >
-              {str(plan.objective) && (
+              {prior && str(prior.focus) && (
                 <div className="lp-rec-field">
-                  <span className="ds-label">Objetivo planejado</span>
-                  <p>{str(plan.objective)}</p>
+                  <span className="ds-label">Foco anterior</span>
+                  <p>{str(prior.focus)}</p>
                 </div>
               )}
-              <details className="lp-rec-more">
-                <summary>
-                  Ver planejamento completo
-                  <Icon name="expand_more" size={18} />
-                </summary>
-                <div className="lp-rec-topics">
-                  <PlanTopics plan={plan} />
-                </div>
-              </details>
-              <Note>
-                Consulta de apoio. O registro reflete o que realmente aconteceu
-                no encontro.
-              </Note>
-            </ContextPanel>
-          )}
-          <ContextPanel
-            icon="support_agent"
-            title="Apoio pedagógico"
-            className="tr-tone-coral"
-            meta={
-              supports.length
-                ? supports.length === 1
-                  ? "1 pedido em acompanhamento"
-                  : supports.length + " pedidos em acompanhamento"
-                : "Nenhum pedido em acompanhamento"
-            }
-          >
-            {supports.map((r) => (
-              <div className="lp-rec-support" key={r.id}>
-                <span className="ds-label">Coordenação pedagógica</span>
-                <strong>{r.kind}</strong>
-                <small>{r.state}</small>
-                <PortalLink
-                  screen="P-06"
-                  params={{ j: p.id, s: r.id }}
-                  className="lp-link"
-                >
-                  Abrir acompanhamento
-                  <Icon name="arrow_forward" size={16} />
-                </PortalLink>
+              <div className="lp-rec-quote">
+                <span className="lp-rec-quote-label">
+                  <Icon name="subdirectory_arrow_right" size={16} />
+                  Orientação deixada para hoje
+                </span>
+                <p>{continuity}</p>
               </div>
-            ))}
-            <PortalLink
-              screen="P-06"
-              params={{ j: p.id }}
-              className="lp-rec-soft-button"
-            >
-              <Icon name="help" size={20} />
-              Pedir apoio à Coordenação
-            </PortalLink>
-          </ContextPanel>
-          {old && (
-            <ContextPanel
-              icon="history"
-              title="Versões deste registro"
-              className="tr-tone-soft"
-              meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
-            >
-              <details className="lp-rec-more">
-                <summary>
-                  Ver registro salvo
-                  <Icon name="expand_more" size={18} />
-                </summary>
-                <p>{old.work}</p>
-                <p>{old.next}</p>
-              </details>
-              <details className="lp-rec-more">
-                <summary>
-                  Histórico de versões
-                  <Icon name="expand_more" size={18} />
-                </summary>
-                <div className="lp-rec-topics">
-                  {versions(old).map((v, i) => (
-                    <div className="topic" key={i}>
-                      <h3>Versão {str(v.version)}</h3>
-                      <LessonVersionTopics record={v} />
-                    </div>
-                  ))}
-                </div>
-              </details>
+              {prior?.work && (
+                <details className="lp-rec-more">
+                  <summary>
+                    Ver o que foi trabalhado
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <p>{prior.work}</p>
+                </details>
+              )}
             </ContextPanel>
-          )}
+            {plan && (
+              <ContextPanel
+                collapsed
+                icon="bookmark"
+                title="Planejamento prévio"
+                className="tr-tone-yellow"
+                meta="Consulta · versão do plano da aula"
+                tag={
+                  <SoftChip tone="amber">
+                    Planejado · v{str(plan.version)}
+                  </SoftChip>
+                }
+              >
+                {str(plan.objective) && (
+                  <div className="lp-rec-field">
+                    <span className="ds-label">Objetivo planejado</span>
+                    <p>{str(plan.objective)}</p>
+                  </div>
+                )}
+                <details className="lp-rec-more">
+                  <summary>
+                    Ver planejamento completo
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <div className="lp-rec-topics">
+                    <PlanTopics plan={plan} />
+                  </div>
+                </details>
+                <Note>
+                  Consulta de apoio. O registro reflete o que realmente
+                  aconteceu no encontro.
+                </Note>
+              </ContextPanel>
+            )}
+            <ContextPanel
+              collapsed
+              icon="support_agent"
+              title="Apoio pedagógico"
+              className="tr-tone-coral"
+              meta={
+                supports.length
+                  ? supports.length === 1
+                    ? "1 pedido em acompanhamento"
+                    : supports.length + " pedidos em acompanhamento"
+                  : "Nenhum pedido em acompanhamento"
+              }
+            >
+              {supports.map((r) => (
+                <div className="lp-rec-support" key={r.id}>
+                  <span className="ds-label">Coordenação pedagógica</span>
+                  <strong>{r.kind}</strong>
+                  <small>{r.state}</small>
+                  <PortalLink
+                    screen="P-06"
+                    params={{ j: p.id, s: r.id }}
+                    className="lp-link"
+                  >
+                    Abrir acompanhamento
+                    <Icon name="arrow_forward" size={16} />
+                  </PortalLink>
+                </div>
+              ))}
+              <PortalLink
+                screen="P-06"
+                params={{ j: p.id }}
+                className="lp-rec-soft-button"
+              >
+                <Icon name="help" size={20} />
+                Pedir apoio à Coordenação
+              </PortalLink>
+            </ContextPanel>
+            {old && (
+              <ContextPanel
+                collapsed
+                icon="history"
+                title="Versões deste registro"
+                className="tr-tone-soft"
+                meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
+              >
+                <details className="lp-rec-more">
+                  <summary>
+                    Ver registro salvo
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <p>{old.work}</p>
+                  <p>{old.next}</p>
+                </details>
+                <details className="lp-rec-more">
+                  <summary>
+                    Histórico de versões
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <div className="lp-rec-topics">
+                    {versions(old).map((v, i) => (
+                      <div className="topic" key={i}>
+                        <h3>Versão {str(v.version)}</h3>
+                        <LessonVersionTopics record={v} />
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              </ContextPanel>
+            )}
+          </div>
         </aside>
-        <div className="lp-rec-main">
-          <RecordSteps steps={steps} />
+        <div
+          ref={wizard.ref}
+          className={`trw-main ${wizard.isLast ? "is-last" : ""}`}
+          data-step={wizard.step.key}
+        >
+          <RecordSteps
+            steps={steps}
+            current={wizard.current}
+            root={wizard.ref}
+            onGo={wizard.go}
+          />
           <RecordForm
             key={o.id + "-" + (old?.version || 0)}
             id={"lesson:" + o.id}
@@ -497,13 +546,21 @@ export function LessonRecordView({
             submit="Conferir e concluir registro"
             reviewTitle="Conferir registro de aula"
             actions={
-              <PortalLink
-                screen="P-03"
-                params={journeyParams}
-                className="lp-form-secondary"
-              >
-                {grouped ? "Voltar à jornada do grupo" : "Voltar à jornada"}
-              </PortalLink>
+              <StepNav
+                isFirst={wizard.current === 0}
+                isLast={wizard.isLast}
+                onPrev={wizard.prev}
+                onNext={wizard.next}
+                first={
+                  <PortalLink
+                    screen="P-03"
+                    params={journeyParams}
+                    className="lp-form-secondary"
+                  >
+                    {grouped ? "Voltar à jornada do grupo" : "Voltar à jornada"}
+                  </PortalLink>
+                }
+              />
             }
           />
         </div>

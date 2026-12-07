@@ -368,3 +368,16 @@ Os cartões do registro ainda estavam no formato antigo. Novo layout, só de apr
 - **Contexto:** Continuidade anterior e Apoio pedagógico com cabeçalho em faixa colorida; no computador a coluna acompanha a rolagem. No celular (até 850 px) os dois painéis vão para depois da última etapa e dos botões, fechados, e só abrem quando o professor toca (pedido do responsável).
 - Estilos em `trn-lesson.css` (escopo `.trn-lesson`, carregado depois de `tr-record.css`), só com tokens.
 
+## P-04 · Registrar aula em passo a passo (07/12/2026)
+
+A Direção achou a tela de registro pesada demais. A P-04 foi refeita como passo a passo, só na apresentação: campos, regras, validação, rascunho e conferência continuam os mesmos do `RecordForm`. Substitui a "barra de etapas" da seção anterior.
+
+- **Cabeçalho leve:** sem os quatro blocos de números. Abaixo do nome do aluno, pílulas separadas: instrumento (coral, ícone de nota), "Núcleo" (azul, ícone de escola) e, na Iniciação Musical, "Etapa IM1/IM2/IM3" (amarelo). A documentação chama IM1–IM3 de etapas internas. Os dados da aula ficam numa linha só: data e horário, modalidade e participantes, novo registro ou correção (com a versão que fica no histórico) e o docente responsável. No celular, as pílulas aparecem sem os rótulos.
+- **Uma etapa por vez** (`record-steps.tsx`):
+  - Trilha clicável com as quatro etapas nas cores da logo, ligadas por uma linha. A etapa atual fica em destaque, as feitas mostram ✓ e as opcionais têm borda tracejada. Acima da trilha: "Etapa N de 4 · título".
+  - Na barra de ações: "Voltar à jornada" (só na primeira etapa) ou "Etapa anterior", e "Próxima etapa". "Conferir e concluir registro" só aparece na última etapa.
+  - "Próxima etapa" não avança se faltar campo obrigatório da etapa atual e mostra o aviso do navegador.
+  - Se o professor tentar concluir com obrigatório vazio em outra etapa, a tela abre essa etapa na hora. O estado é lido com `validity.valid`, porque `checkValidity()` dispara `invalid`.
+- **Contexto recolhido:** Continuidade anterior, Planejamento prévio, Apoio pedagógico e Versões ficam numa faixa "Para consultar, se precisar", fechados e com o resumo visível. No celular (até 850 px) a faixa vai para depois do formulário.
+- Estilos em `trn-lesson.css` (`.trw-*`), só com tokens.
+
