@@ -39,6 +39,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { RecordHero } from "./record-hero";
+import { RecordSteps, type RecordStep } from "./record-steps";
 import { planFor, PlanTopics } from "@/features/professor/planning";
 
 function Note({
@@ -209,6 +210,14 @@ export function LessonRecordView({
       ),
     },
   };
+  // Barra de etapas do novo layout (só apresentação; mesmas seções).
+  const tones = ["blue", "coral", "yellow", "green"] as const;
+  const steps: RecordStep[] = Object.entries(sections).map(([key, sec], i) => ({
+    key,
+    number: Number(sec.number ?? i + 1),
+    title: String(sec.title),
+    tone: tones[i % tones.length],
+  }));
   const backTo = useRecordBack(journeyParams);
   const hoje = useHojeServidor();
   const hojeRotulo =
@@ -218,11 +227,15 @@ export function LessonRecordView({
     prior?.next ||
     "Sem continuidade anterior registrada.";
   return (
-    <div className="lp-rec lp-rec-lesson tr-record ds-scope">
+    <div className="lp-rec lp-rec-lesson tr-record trn-lesson ds-scope">
       <header className="tv-welcome tr-head">
         <div className="tv-welcome-text">
           <div className="tj-head-tools">
-            <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={backTo.go}>
+            <button
+              type="button"
+              className="tv-btn tv-btn-ghost tj-tool"
+              onClick={backTo.go}
+            >
               <Icon name="arrow_back" size={18} />
               <span className="d-only">{backTo.desktop}</span>
               <span className="m-only">{backTo.mobile}</span>
@@ -258,9 +271,27 @@ export function LessonRecordView({
         </div>
         <div className="tv-welcome-art" aria-hidden>
           <span className="tv-welcome-halo" />
-          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
-          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
-          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+          <img
+            className="tv-art-s"
+            src="/marca/marca-s.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-dots"
+            src="/marca/marca-pontos.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-star"
+            src="/marca/marca-estrela.png"
+            alt=""
+            width="640"
+            height="640"
+          />
         </div>
       </header>
 
@@ -278,19 +309,26 @@ export function LessonRecordView({
         </div>
         <div className="tv-kpi tone-coral">
           <span className="tv-kpi-icon" aria-hidden>
-            <Icon name={o.kind === "Individual" ? "person" : "groups"} size={22} />
+            <Icon
+              name={o.kind === "Individual" ? "person" : "groups"}
+              size={22}
+            />
           </span>
           <span className="tv-kpi-value is-text">{o.kind}</span>
           <span className="tv-kpi-label">Modalidade</span>
           <span className="tv-kpi-note">
-            {o.kind === "Individual" ? "Aula individual" : `${o.name} · ${o.members.length} participantes`}
+            {o.kind === "Individual"
+              ? "Aula individual"
+              : `${o.name} · ${o.members.length} participantes`}
           </span>
         </div>
         <div className="tv-kpi tone-yellow">
           <span className="tv-kpi-icon" aria-hidden>
             <Icon name="history_edu" size={22} />
           </span>
-          <span className="tv-kpi-value">{prior ? dateLabel(prior.date).slice(0, 5) : "—"}</span>
+          <span className="tv-kpi-value">
+            {prior ? dateLabel(prior.date).slice(0, 5) : "—"}
+          </span>
           <span className="tv-kpi-label">Aula anterior</span>
           <span className="tv-kpi-note">
             {prior ? "Continuidade ao lado" : "Sem aula anterior"}
@@ -301,9 +339,13 @@ export function LessonRecordView({
             <Icon name={old ? "history" : "edit_note"} size={22} />
           </span>
           <span className="tv-kpi-value">v{old ? old.version + 1 : 1}</span>
-          <span className="tv-kpi-label">{old ? "Correção" : "Novo registro"}</span>
+          <span className="tv-kpi-label">
+            {old ? "Correção" : "Novo registro"}
+          </span>
           <span className="tv-kpi-note">
-            {old ? `Versão ${old.version} fica no histórico` : "Primeira versão"}
+            {old
+              ? `Versão ${old.version} fica no histórico`
+              : "Primeira versão"}
           </span>
         </div>
       </section>
@@ -443,6 +485,7 @@ export function LessonRecordView({
           )}
         </aside>
         <div className="lp-rec-main">
+          <RecordSteps steps={steps} />
           <RecordForm
             key={o.id + "-" + (old?.version || 0)}
             id={"lesson:" + o.id}

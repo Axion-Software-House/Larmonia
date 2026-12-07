@@ -1,0 +1,388 @@
+/*
+ * P-04 · Registrar aula · layout novo "registro em etapas" (07/12/2026,
+ * pedido do responsável pelo projeto: os cartões do registro estavam no
+ * formato antigo). Só apresentação, escopado em `.trn-lesson` e carregado
+ * depois de tr-record.css:
+ * - barra de etapas fixa (record-steps.tsx) com o estado de cada etapa;
+ * - cartões de etapa com cabeçalho em faixa colorida e número em medalhão;
+ * - campos brancos com borda no tom; curtos lado a lado no computador;
+ * - participação: um cartão por aluno, opções coloridas pelo valor;
+ * - coluna de contexto fixa durante a rolagem (no celular, depois do
+ *   formulário e recolhida).
+ * Tons das etapas vêm de tr-record.css (`--tr`: azul, coral, amarelo,
+ * verde). Somente tokens.
+ */
+
+/* ---------- Barra de etapas ---------- */
+.trn-steps {
+  position: sticky;
+  top: calc(var(--ds-topbar) + var(--space-3));
+  z-index: 5;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-raised);
+}
+.trn-steps.is-empty {
+  display: none;
+}
+.trn-steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+.trn-steps-head strong {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--on-primary-fixed-variant);
+  text-transform: uppercase;
+}
+.trn-steps-head span {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.trn-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trn-steps li {
+  --st: var(--brand-logo-blue);
+  --st-ink: var(--on-primary);
+}
+.trn-steps li.tone-coral {
+  --st: var(--brand-logo-coral);
+}
+.trn-steps li.tone-yellow {
+  --st: var(--brand-logo-yellow);
+  --st-ink: var(--on-tertiary-fixed-variant);
+}
+.trn-steps li.tone-green {
+  --st: var(--success);
+}
+.trn-steps button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--st) 30%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--st) 10%, var(--surface-lowest));
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.trn-steps button:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--st) 18%, var(--surface-lowest));
+}
+.trn-steps button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.trn-step-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--st);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.trn-steps li.is-done .trn-step-num {
+  background: var(--st);
+  color: var(--st-ink);
+}
+.trn-steps li.is-optional .trn-step-num {
+  border-style: dashed;
+}
+.trn-step-text {
+  display: grid;
+  min-width: 0;
+}
+.trn-step-title {
+  overflow: hidden;
+  font: var(--type-body-sm);
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.trn-step-state {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.trn-steps li.is-done .trn-step-state {
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* ---------- Cartões de etapa ---------- */
+.trn-lesson .lp-form .record-fieldset.lp-form-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  padding: 0 0 var(--space-5);
+  border: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 34%, var(--line));
+  background: var(--surface-lowest);
+  scroll-margin-top: calc(var(--ds-topbar) + 7 * var(--space-7));
+}
+.trn-lesson .lp-form .record-fieldset.lp-form-section::before {
+  content: none;
+}
+.trn-lesson .lp-form .record-fieldset.lp-form-section > * {
+  grid-column: 1 / -1;
+  margin-inline: var(--space-5);
+}
+/* Cabeçalho em faixa colorida (legend flutuante vira item da grade). */
+.trn-lesson .lp-form .record-fieldset legend.lp-form-legend {
+  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 30%, var(--line));
+  background: color-mix(
+    in srgb,
+    var(--tr, var(--brand-logo-blue)) 18%,
+    var(--surface-lowest)
+  );
+}
+.trn-lesson .lp-form .record-fieldset > legend.lp-form-legend {
+  margin-inline: 0;
+}
+.trn-lesson .lp-form-num {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+/* Número sempre no tom da etapa (o CSS antigo do celular trocava a cor). */
+.trn-lesson .lp-form .record-fieldset .lp-form-num {
+  background: var(--tr, var(--brand-logo-blue));
+  color: var(--on-primary);
+}
+.trn-lesson .lp-form > .lp-form-section:nth-of-type(4n + 3) .lp-form-num {
+  color: var(--on-tertiary-fixed-variant);
+}
+/* Etiqueta da etapa visível também no celular (antes ficava a pílula vazia). */
+.trn-lesson .lp-form-badge .lp-form-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.trn-lesson .lp-form-badge {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+}
+
+/* Campos curtos (seleção e texto de uma linha) lado a lado, só quando há
+   o par; sozinho, o campo ocupa a linha (sem vazio ao lado). */
+.trn-lesson
+  .lp-form
+  .lp-form-section:has(> label.field > select)
+  > label.field:has(> select),
+.trn-lesson
+  .lp-form
+  .lp-form-section:has(> label.field > select)
+  > label.field:has(> input:not([type="checkbox"], [type="radio"])) {
+  grid-column: auto;
+}
+.trn-lesson .lp-form .field > span {
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.trn-lesson .lp-form .field :is(input, textarea, select) {
+  border: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 30%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  transition: border-color var(--duration-normal) var(--ease);
+}
+.trn-lesson .lp-form .field :is(input, textarea, select):hover {
+  border-color: color-mix(
+    in srgb,
+    var(--tr, var(--brand-logo-blue)) 60%,
+    var(--line)
+  );
+}
+.trn-lesson .lp-form .field :is(input, textarea, select):focus-visible {
+  border-color: var(--tr, var(--brand-logo-blue));
+  outline: 3px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 35%, transparent);
+  outline-offset: 0;
+}
+
+/* Participação: um cartão por aluno, dois por linha. */
+.trn-lesson .lp-form .lp-form-section > .lp-form-sub {
+  grid-column: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(
+    in srgb,
+    var(--tr, var(--brand-logo-blue)) 6%,
+    var(--surface-lowest)
+  );
+}
+.trn-lesson
+  .lp-form
+  .lp-form-section
+  > .lp-form-sub:last-of-type:nth-of-type(odd) {
+  grid-column: 1 / -1;
+}
+.trn-lesson .lp-form-sub-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.trn-lesson .lp-form-sub-title::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tr, var(--brand-logo-blue));
+}
+/* Opções coloridas pelo valor escolhido. */
+.trn-lesson .lp-choice-option:has(input[value="Presente"]:checked) > span {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--on-primary);
+}
+.trn-lesson .lp-choice-option:has(input[value="Ausente"]:checked) > span {
+  border-color: var(--brand-logo-coral);
+  background: var(--brand-logo-coral);
+  color: var(--on-primary);
+}
+.trn-lesson .lp-choice-option:has(input[value="Não informada"]:checked) > span {
+  border-color: var(--outline);
+  background: var(--surface-highest);
+  color: var(--on-surface);
+}
+.trn-lesson .lp-form-note {
+  margin-top: var(--space-1);
+}
+
+/* ---------- Coluna de contexto ---------- */
+.trn-lesson .lp-ctx.lp-rec-card {
+  background: var(--surface-lowest);
+}
+.trn-lesson .lp-ctx.lp-rec-card::before {
+  content: none;
+}
+.trn-lesson .lp-ctx > summary {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
+  background: color-mix(
+    in srgb,
+    var(--tr, var(--brand-logo-blue)) 16%,
+    var(--surface-lowest)
+  );
+}
+.trn-lesson .lp-ctx-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+@media (min-width: 1200px) {
+  .trn-lesson .lp-rec-side {
+    position: sticky;
+    top: calc(var(--ds-topbar) + var(--space-4));
+    max-height: calc(100dvh - var(--ds-topbar) - 2 * var(--space-5));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ---------- Celular ---------- */
+/* Até 850 px (mesma faixa em que o ContextPanel começa fechado):
+   Continuidade anterior e Apoio pedagógico vão para depois da última
+   etapa, recolhidos; abrem só quando o professor toca. */
+@media (max-width: 850px) {
+  .trn-lesson .lp-rec-grid > .lp-rec-side {
+    order: 1;
+  }
+  .trn-lesson .lp-rec-grid > .lp-rec-main {
+    order: 0;
+  }
+}
+@media (max-width: 900px) {
+  .trn-lesson .lp-form .record-fieldset.lp-form-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trn-lesson .lp-form .lp-form-section > label.field,
+  .trn-lesson .lp-form .lp-form-section > .lp-form-sub {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .trn-steps {
+    top: calc(var(--ds-topbar) + var(--space-2));
+    padding: var(--space-3);
+  }
+  .trn-steps-head span {
+    display: none;
+  }
+  .trn-steps button {
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 0;
+    padding: var(--space-2) var(--space-1);
+    text-align: center;
+  }
+  .trn-step-title {
+    max-width: 100%;
+    font: var(--type-label-md);
+    font-weight: 800;
+  }
+  .trn-step-state {
+    display: none;
+  }
+  .trn-lesson .lp-form .record-fieldset legend.lp-form-legend {
+    padding: var(--space-3) var(--space-4);
+  }
+  .trn-lesson .lp-form .record-fieldset.lp-form-section > * {
+    margin-inline: var(--space-4);
+  }
+  .trn-lesson .lp-form-badge {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trn-steps button {
+    transition: none;
+  }
+}
