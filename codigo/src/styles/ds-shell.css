@@ -156,7 +156,7 @@
 }
 .ds-sidebar-foot {
   margin: 0 1rem 1rem;
-  padding: 1.5rem;
+  padding: var(--space-2);
   border-radius: var(--ds-radius);
   background: var(--surface-lowest);
   box-shadow: var(--ds-shadow-bar);
@@ -174,15 +174,33 @@
 .ds-support-link[aria-current="page"] {
   color: var(--primary);
 }
-/* Perfil e Sair no rodapé do menu (saíram da barra superior). Seletores
-   com .ds-shell para valer também na Coordenação e na gaveta do celular. */
+/* Perfil no rodapé do menu: o botão abre "Perfil e suporte" e "Sair".
+   Seletores com .ds-shell para valer também na Coordenação e na gaveta. */
+.ds-profile {
+  position: relative;
+}
+.ds-sidebar-foot > .ds-profile:not(:first-child) {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
 .ds-shell .ds-sidebar-foot .ds-person {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding: var(--space-3) 0 0;
-  border-top: 1px solid var(--line);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: transparent;
+  color: var(--on-surface-variant);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.ds-shell .ds-sidebar-foot .ds-person:hover,
+.ds-shell .ds-sidebar-foot .ds-person[aria-expanded="true"] {
+  background: var(--surface-high);
 }
 .ds-shell .ds-sidebar-foot .ds-avatar {
   display: grid;
@@ -199,6 +217,7 @@
 }
 .ds-shell .ds-sidebar-foot .ds-person-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
   text-align: left;
@@ -207,35 +226,70 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ds-signout {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 2.75rem;
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--ds-radius);
-  background: var(--surface-lowest);
-  color: var(--on-surface-variant);
   font: var(--type-body-sm);
   font-weight: 700;
-  cursor: pointer;
-  transition:
-    background var(--duration-fast),
-    color var(--duration-fast),
-    border-color var(--duration-fast);
+  color: var(--on-surface);
 }
-.ds-signout:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--brand-logo-coral) 40%, transparent);
-  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+.ds-shell .ds-sidebar-foot .ds-person-text small {
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ds-profile-menu {
+  position: absolute;
+  inset: auto 0 calc(100% + var(--space-2)) 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-profile-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ds-profile-item:hover,
+.ds-profile-item:focus-visible {
+  background: var(--surface-low);
+  outline: none;
+}
+.ds-profile-item:focus-visible {
+  box-shadow: var(--ring-focus);
+}
+.ds-profile-item .ds-icon {
+  color: var(--brand-logo-blue);
+}
+.ds-profile-item.is-signout {
   color: var(--on-error-container);
 }
-.ds-signout:disabled {
+.ds-profile-item.is-signout .ds-icon {
+  color: var(--brand-logo-coral);
+}
+.ds-profile-item.is-signout:hover {
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+}
+.ds-profile-item:disabled {
   cursor: progress;
   opacity: 0.7;
+}
+@keyframes ds-menu-in {
+  from { opacity: 0; transform: translateY(6px); }
 }
 
 /* ---------- Área de trabalho e barra superior ---------- */
@@ -492,5 +546,8 @@
   .ds-nav-item,
   .lp-btn {
     transition: none;
+  }
+  .ds-profile-menu {
+    animation: none;
   }
 }
