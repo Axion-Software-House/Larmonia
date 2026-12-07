@@ -37,6 +37,7 @@ import { Button } from "@/components/atoms/button";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
+import { Modal } from "@/components/organisms/modal";
 import { SupportTimeline } from "@/components/organisms/support-timeline";
 import {
   dayLabel,
@@ -254,6 +255,7 @@ export function TeacherSupport({
   isNew?: boolean;
 }) {
   const { state, update } = usePortal();
+  const router = useRouter();
   const p = personById(personId);
   const request = state.supports.find(
     (s) =>
@@ -299,117 +301,74 @@ export function TeacherSupport({
   const related = state.supports.filter(
     (s) => s.person === personId || s.members.includes(personId),
   );
-  if (request) {
-    const log = publicLog(request);
-    return (
-      <SupportFrame person={p}>
-        <div className="lp-rec-grid">
-          <aside className="lp-rec-side" aria-label="Contexto do pedido">
-            <ContextPanel
-              icon="history"
-              title="Outros pedidos"
-              className="tr-tone-soft"
-              meta={
-                related.length > 1
-                  ? related.length - 1 + " nesta jornada"
-                  : "Nenhum outro pedido nesta jornada"
-              }
-            >
-              <ul className="lp-sup-history">
-                {related
-                  .filter((r) => r.id !== request.id)
-                  .map((r) => (
-                    <li key={r.id}>
-                      <strong>{r.kind}</strong>
-                      <small>
-                        {r.state} · {startedAt(r)}
-                      </small>
-                      <PortalLink
-                        screen="P-06"
-                        params={{ j: p.id, s: r.id }}
-                        className="lp-link"
-                      >
-                        Abrir acompanhamento
-                        <Icon name="arrow_forward" size={16} />
-                      </PortalLink>
-                    </li>
-                  ))}
-              </ul>
-              <PortalLink
-                screen="P-06"
-                params={{ j: p.id }}
-                className="lp-link"
-              >
-                Ver todos os pedidos desta jornada
-                <Icon name="arrow_forward" size={16} />
-              </PortalLink>
-            </ContextPanel>
-            <JourneyContext person={p} />
-          </aside>
-          <div className="lp-rec-main">
-            <section
-              className={`lp-rec-card lp-sup-card ${toneOf(request)}`}
-              aria-labelledby="support-kind"
-            >
-              <div className="lp-sup-band">
-                <span className="lp-sup-band-title">
-                  <Icon
-                    name={closed(request) ? "task_alt" : "lightbulb"}
-                    size={20}
-                  />
-                  {nextStep(request)}
-                </span>
-                <span className="lp-sup-state">{request.state}</span>
-              </div>
-              <div className="lp-sup-body">
-                <div className="lp-sup-head">
-                  <div>
-                    <span className="ds-label">Assunto em diálogo</span>
-                    <h2 id="support-kind">{request.kind}</h2>
-                  </div>
-                  <span className="lp-sup-meta">
-                    <Icon name="schedule" size={16} />
-                    Iniciado em {startedAt(request)}
-                  </span>
-                </div>
-                <p className="lp-sup-owner">
-                  {request.responsible || "Coordenação Pedagógica"}
-                  {request.deadline
-                    ? " · Até " +
-                      request.deadline.split("-").reverse().join("/")
-                    : ""}
-                </p>
-                <PendingNext request={request} />
-                <div className="lp-sup-thread">
-                  <h3>Conversa e orientações</h3>
-                  <SupportTimeline entries={log} support={request} />
-                </div>
-                <details className="lp-rec-more">
-                  <summary>
-                    Contexto do pedido
-                    <Icon name="expand_more" size={18} />
-                  </summary>
-                  <p>{request.context}</p>
-                  <ul className="lp-sup-strategies">
-                    {request.strategies.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                </details>
-              </div>
-            </section>
-            {!closed(request) && (
-              <TeacherReply key={request.id} id={request.id} />
-            )}
-          </div>
-        </div>
-      </SupportFrame>
-    );
-  }
   const open = related.filter((r) => !closed(r));
   const past = related.filter((r) => closed(r));
-  return (
-    <SupportFrame person={p}>
+  // Fechar o acompanhamento volta à lista de pedidos da mesma jornada.
+  const closeRequest = () => router.replace(hrefFor("P-06", { j: p.id }));
+  /** Acompanhamento do pedido, aberto em modal sobre a lista. */
+  const requestView = (request: Support) => {
+    const log = publicLog(request);
+    return (
+      <>
+        <section
+          className={`lp-rec-card lp-sup-card ${toneOf(request)}`}
+          aria-label="Situação e conversa do pedido"
+        >
+          <div className="lp-sup-band">
+            <span className="lp-sup-band-title">
+              <Icon
+                name={closed(request) ? "task_alt" : "lightbulb"}
+                size={20}
+              />
+              {nextStep(request)}
+            </span>
+            <span className="lp-sup-state">{request.state}</span>
+          </div>
+          <div className="lp-sup-body">
+            <div className="lp-sup-head">
+              <div>
+                <span className="ds-label">Assunto em diálogo</span>
+                <h3>{request.kind}</h3>
+              </div>
+              <span className="lp-sup-meta">
+                <Icon name="schedule" size={16} />
+                Iniciado em {startedAt(request)}
+              </span>
+            </div>
+            <p className="lp-sup-owner">
+              {request.responsible || "Coordenação Pedagógica"}
+              {request.deadline
+                ? " · Até " +
+                  request.deadline.split("-").reverse().join("/")
+                : ""}
+            </p>
+            <PendingNext request={request} />
+            <div className="lp-sup-thread">
+              <h3>Conversa e orientações</h3>
+              <SupportTimeline entries={log} support={request} />
+            </div>
+            <details className="lp-rec-more">
+              <summary>
+                Contexto do pedido
+                <Icon name="expand_more" size={18} />
+              </summary>
+              <p>{request.context}</p>
+              <ul className="lp-sup-strategies">
+                {request.strategies.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        </section>
+        {!closed(request) && (
+          <TeacherReply key={request.id} id={request.id} />
+        )}
+        <JourneyContext person={p} />
+      </>
+    );
+  };
+  const listView = (
       <div className="lp-rec-grid">
         <aside className="lp-rec-side" aria-label="Histórico e contexto">
           <ContextPanel
@@ -543,6 +502,20 @@ export function TeacherSupport({
           </section>
         </div>
       </div>
+  );
+  return (
+    <SupportFrame person={p}>
+      {listView}
+      {request && (
+        <Modal
+          eyebrow={`Acompanhamento · ${p.name}`}
+          title={request.kind}
+          closeLabel="Fechar acompanhamento e voltar aos pedidos"
+          onClose={closeRequest}
+        >
+          {requestView(request)}
+        </Modal>
+      )}
     </SupportFrame>
   );
 }
