@@ -458,11 +458,6 @@ form [role="status"]:not(:empty) {
   color: var(--success);
   font-weight: 700;
 }
-.toast {
-  background: var(--on-surface);
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-}
 
 /* ---------- Blocos recolhíveis ---------- */
 .disclosure {
