@@ -368,6 +368,7 @@ export function PortalShell({
   const isCurrent = (id: string) =>
     screen === id || (isCoord && navTarget(screen) === id);
   const purpose = catalog.find((s) => s.id === screen)?.purpose;
+  const screenTitle = catalog.find((s) => s.id === screen)?.title || title;
   const extended = [
     {
       label: area.name,
@@ -592,10 +593,7 @@ export function PortalShell({
       <div className="ds-workspace" inert={menu || undefined}>
         <header className="ds-topbar">
           {isCoord && (
-            <span className="ds-topbar-coord">
-              <span className="ds-topbar-pill d-only">
-                Portal da Coordenação
-              </span>
+            <span className="ds-topbar-coord m-only">
               <span className="ds-topbar-brand m-only">
                 <strong>
                   <span className="ds-topbar-dot" aria-hidden />
@@ -605,15 +603,26 @@ export function PortalShell({
               </span>
             </span>
           )}
-          <span className="ds-topbar-title">
+          {/* Desktop: onde a pessoa está (a marca já está no menu lateral). */}
+          <nav className="ds-topbar-crumb d-only" aria-label="Você está em">
+            {(() => {
+              const PageIcon = iconFor(screen);
+              return (
+                <span className={"ds-topbar-crumb-icon " + toneFor(screen)} aria-hidden>
+                  <PageIcon size={18} />
+                </span>
+              );
+            })()}
+            <span className="ds-topbar-crumb-area">{area.name}</span>
+            <Icon name="chevron_right" size={18} className="ds-topbar-crumb-sep" />
+            <strong aria-current="page">{screenTitle}</strong>
+          </nav>
+          {/* Celular: o menu lateral fica escondido, então a marca aparece aqui. */}
+          <span className="ds-topbar-title m-only">
             <span className="ds-topbar-mark" aria-hidden>
               <img src="/marca/marca-simbolo.png" alt="" width="28" height="28" />
             </span>
             <strong>Portal Larmonia</strong>
-            <span className="ds-topbar-sep" aria-hidden>
-              |
-            </span>
-            <span className="ds-topbar-area">{area.name}</span>
           </span>
           <span className="ds-topbar-actions">
             {isCoord && (
