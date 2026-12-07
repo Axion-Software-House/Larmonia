@@ -428,11 +428,17 @@
   .ds-topbar-mark {
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: var(--space-1);
     border-radius: var(--ds-radius);
-    background: var(--primary-fixed);
-    color: var(--primary);
+    background: var(--surface-lowest);
+    box-shadow: var(--elevation-card);
+  }
+  .ds-topbar-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .ds-topbar-title strong {
     letter-spacing: -0.025em;
@@ -549,5 +555,221 @@
   }
   .ds-profile-menu {
     animation: none;
+  }
+}
+
+/* =====================================================================
+   Menu lateral com destaque da marca (06/12/2026), no padrão do palco das
+   telas de acesso: azul profundo, brilho suave nas cores da logo e o fio de
+   três cores no topo. Vale para todas as áreas (seletores com
+   .portal-shell.ds-shell para prevalecer sobre os ajustes da Coordenação).
+   Pode ser recolhido para mostrar só os ícones (.is-compact, desktop).
+   ===================================================================== */
+.portal-shell.ds-shell .ds-sidebar {
+  background:
+    radial-gradient(70% 40% at 0% 100%, color-mix(in srgb, var(--brand-logo-coral) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 30% at 100% 0%, color-mix(in srgb, var(--brand-logo-blue) 70%, transparent) 0%, transparent 70%),
+    linear-gradient(170deg, var(--primary) 0%, var(--on-primary-fixed-variant) 100%);
+  color: color-mix(in srgb, var(--on-primary) 88%, transparent);
+  box-shadow: var(--depth-brand);
+  transition: width var(--duration-normal) var(--ease-cinema);
+}
+.portal-shell.ds-shell .ds-brand-text strong {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-brand-text small {
+  color: color-mix(in srgb, var(--on-primary) 78%, transparent);
+}
+.portal-shell.ds-shell .ds-brand-pill {
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-group > p {
+  color: color-mix(in srgb, var(--on-primary) 74%, transparent);
+}
+.portal-shell.ds-shell .ds-nav-item {
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.portal-shell.ds-shell .ds-nav-item:hover {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] {
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font-weight: 800;
+  box-shadow: var(--elevation-raised);
+}
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] .ds-icon,
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] svg {
+  color: var(--brand-logo-coral);
+}
+.portal-shell.ds-shell .ds-nav-hint {
+  color: color-mix(in srgb, var(--on-primary) 74%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot {
+  border: 1px solid color-mix(in srgb, var(--on-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--on-primary) 8%, transparent);
+  box-shadow: none;
+}
+.portal-shell.ds-shell .ds-period {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-period .ds-icon {
+  color: var(--brand-logo-yellow);
+}
+.portal-shell.ds-shell .ds-support-link {
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+}
+.portal-shell.ds-shell .ds-support-link:hover,
+.portal-shell.ds-shell .ds-support-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-sidebar-foot > .ds-profile:not(:first-child) {
+  border-top-color: color-mix(in srgb, var(--on-primary) 16%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person {
+  color: color-mix(in srgb, var(--on-primary) 80%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person:hover,
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person-text strong {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person-text small {
+  color: color-mix(in srgb, var(--on-primary) 78%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-avatar {
+  background: var(--brand-logo-yellow);
+  color: var(--on-tertiary-fixed-variant);
+  box-shadow: none;
+  outline: 2px solid color-mix(in srgb, var(--on-primary) 40%, transparent);
+  outline-offset: 2px;
+}
+.portal-shell.ds-shell .ds-drawer-close {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-item:focus-visible,
+.portal-shell.ds-shell .ds-person:focus-visible,
+.portal-shell.ds-shell .ds-collapse:focus-visible,
+.portal-shell.ds-shell .ds-brand-link:focus-visible {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 2px;
+}
+
+/* Botão de recolher/expandir (só desktop). */
+.ds-collapse {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid color-mix(in srgb, var(--on-primary) 22%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--on-primary) 10%, transparent);
+  color: var(--on-primary);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    transform var(--duration-normal) var(--ease-cinema);
+}
+.ds-collapse:hover {
+  background: color-mix(in srgb, var(--on-primary) 22%, transparent);
+  transform: scale(1.06);
+}
+.ds-workspace {
+  transition: margin-left var(--duration-normal) var(--ease-cinema);
+}
+
+/* Recolhido: só os ícones. Os nomes continuam no DOM (leitores de tela) e
+   aparecem como dica ao passar o mouse. */
+@media (min-width: 851px) {
+  .portal-shell.is-compact {
+    --ds-sidebar: 5.5rem;
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-scroll {
+    padding: var(--space-5) var(--space-3) var(--space-3);
+  }
+  .portal-shell.ds-shell.is-compact .ds-brand {
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+  }
+  .portal-shell.ds-shell.is-compact .ds-brand-link {
+    flex: 0;
+    justify-content: center;
+  }
+  .portal-shell.ds-shell.is-compact .ds-brand-text,
+  .portal-shell.ds-shell.is-compact .ds-nav-hint,
+  .portal-shell.ds-shell.is-compact .ds-nav-counter,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person-text,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person > .ds-icon:last-child {
+    display: none;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav {
+    gap: var(--space-3);
+    padding: 0;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group > p {
+    height: 1px;
+    margin: 0 var(--space-3);
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: color-mix(in srgb, var(--on-primary) 18%, transparent);
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group:first-child > p {
+    display: none;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-item,
+  .portal-shell.ds-shell.is-compact .ds-support-link {
+    justify-content: center;
+    padding: var(--space-3);
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-item > span:not(.ds-icon),
+  .portal-shell.ds-shell.is-compact .ds-support-link > span:not(.ds-icon),
+  .portal-shell.ds-shell.is-compact .ds-period > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .portal-shell.ds-shell.is-compact .ds-period {
+    justify-content: center;
+    padding: var(--space-2);
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot {
+    margin: 0 var(--space-2) var(--space-3);
+    padding: var(--space-1);
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person {
+    justify-content: center;
+    padding: var(--space-2) 0;
+  }
+  /* O menu do perfil abre ao lado do menu lateral. */
+  .portal-shell.ds-shell.is-compact .ds-profile-menu {
+    inset: auto auto 0 calc(100% + var(--space-3));
+    width: 15rem;
+  }
+}
+@media (max-width: 850px) {
+  .ds-collapse {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell.ds-shell .ds-sidebar,
+  .ds-workspace,
+  .ds-collapse {
+    transition: none;
   }
 }
