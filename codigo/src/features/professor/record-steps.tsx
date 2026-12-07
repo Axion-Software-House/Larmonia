@@ -1,54 +1,123 @@
 "use client";
 /**
- * Barra de etapas do registro (novo layout da P-04, 07/12/2026).
- * Só apresentação: lê do próprio formulário quais seções existem
- * (`[data-section]`) e se os campos obrigatórios delas já estão válidos.
- * Não grava, não valida por conta própria e não bloqueia nada: quem decide
- * é o RecordForm, como antes. Clicar numa etapa leva até ela.
+ * Registro em passo a passo (P-04, 07/12/2026, pedido da Direção: a tela
+ * de registro estava pesada). Só apresentação: o formulário continua sendo
+ * o RecordForm, com os mesmos campos, validação, rascunho e conferência.
+ * Aqui só se escolhe qual etapa (`[data-section]`) aparece de cada vez.
+ *
+ * - `useRecordWizard`: etapa atual, ir/voltar, e ao tentar concluir com
+ *   campo obrigatório vazio em outra etapa, abre essa etapa na hora.
+ * - `RecordSteps`: trilha das etapas (feita, falta, opcional), clicável.
+ * - `StepNav`: "Etapa anterior" / "Próxima etapa" na barra de ações.
  */
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Icon } from "@/components/atoms/icon";
 
 export interface RecordStep {
   key: string;
   number: number;
   title: string;
-  /** Tom da etapa (mesma ordem das cores das seções). */
+  /** Rótulo curto para a trilha no celular. */
+  short: string;
   tone: "blue" | "coral" | "yellow" | "green";
 }
 
 type StepState = "done" | "pending" | "optional";
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const CONTROLS = "input, textarea, select";
 
-export function RecordSteps({ steps }: { steps: RecordStep[] }) {
-  const ref = useRef<HTMLElement>(null);
-  const [states, setStates] = useState<Record<string, StepState>>({});
-  const [present, setPresent] = useState<string[]>([]);
+const sectionOf = (root: HTMLElement | null, key: string) =>
+  root?.querySelector<HTMLElement>(`form.lp-form [data-section="${key}"]`) ??
+  null;
+
+export function useRecordWizard(steps: RecordStep[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(0);
+  const go = useCallback(
+    (i: number) => {
+      const next = Math.max(0, Math.min(steps.length - 1, i));
+      setCurrent(next);
+      requestAnimationFrame(() =>
+        ref.current
+          ?.querySelector(".trw-steps")
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+      );
+    },
+    [steps.length],
+  );
+  const next = useCallback(() => {
+    const box = sectionOf(ref.current, steps[current].key);
+    const bad = [...(box?.querySelectorAll<Control>(CONTROLS) ?? [])].find(
+      (el) => !el.validity.valid,
+    );
+    if (bad) {
+      bad.reportValidity();
+      return;
+    }
+    go(current + 1);
+  }, [current, go, steps]);
+  // Concluir com obrigatório vazio numa etapa escondida: mostra a etapa
+  // antes de o navegador tentar focar o campo.
   useEffect(() => {
-    const form = ref.current?.parentElement?.querySelector("form.lp-form");
+    const root = ref.current;
+    if (!root) return;
+    const onInvalid = (e: Event) => {
+      const box = (e.target as HTMLElement).closest?.<HTMLElement>(
+        "[data-section]",
+      );
+      const i = steps.findIndex((s) => s.key === box?.dataset.section);
+      if (i < 0 || root.dataset.step === steps[i].key) return;
+      root.dataset.step = steps[i].key;
+      setCurrent(i);
+    };
+    root.addEventListener("invalid", onInvalid, true);
+    return () => root.removeEventListener("invalid", onInvalid, true);
+  }, [steps]);
+  return {
+    ref,
+    current,
+    step: steps[current],
+    isLast: current === steps.length - 1,
+    go,
+    next,
+    prev: () => go(current - 1),
+  };
+}
+
+function useStepStates(
+  root: RefObject<HTMLDivElement | null>,
+  steps: RecordStep[],
+) {
+  const [states, setStates] = useState<Record<string, StepState>>({});
+  useEffect(() => {
+    const form = root.current?.querySelector("form.lp-form");
     if (!form) return;
     const read = () => {
       const next: Record<string, StepState> = {};
-      const found: string[] = [];
       for (const s of steps) {
         const box = form.querySelector(`[data-section="${s.key}"]`);
         if (!box) continue;
-        found.push(s.key);
         const required = [
-          ...box.querySelectorAll<
-            HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-          >("input[required], textarea[required], select[required]"),
+          ...box.querySelectorAll<Control>(
+            "input[required], textarea[required], select[required]",
+          ),
         ];
         next[s.key] = !required.length
           ? "optional"
-          : required.every((el) => el.checkValidity() && el.value.trim() !== "")
+          : required.every((el) => el.validity.valid && el.value.trim() !== "")
             ? "done"
             : "pending";
       }
       setStates(next);
-      setPresent(found);
     };
     read();
-    // Rascunho restaurado e campos que aparecem por condição.
     const observer = new MutationObserver(read);
     observer.observe(form, { childList: true, subtree: true });
     form.addEventListener("input", read);
@@ -58,48 +127,62 @@ export function RecordSteps({ steps }: { steps: RecordStep[] }) {
       form.removeEventListener("input", read);
       form.removeEventListener("change", read);
     };
-  }, [steps]);
-  const shown = steps.filter((s) => present.includes(s.key));
-  if (!shown.length)
-    return <nav ref={ref} className="trn-steps is-empty" aria-hidden />;
-  const done = shown.filter((s) => states[s.key] === "done").length;
-  const required = shown.filter((s) => states[s.key] !== "optional").length;
-  const go = (key: string) => {
-    const box = ref.current?.parentElement?.querySelector<HTMLElement>(
-      `form.lp-form [data-section="${key}"]`,
-    );
-    if (!box) return;
-    box.scrollIntoView({ behavior: "smooth", block: "start" });
-    box
-      .querySelector<HTMLElement>("input, textarea, select")
-      ?.focus({ preventScroll: true });
-  };
+  }, [root, steps]);
+  return states;
+}
+
+export function RecordSteps({
+  steps,
+  current,
+  root,
+  onGo,
+}: {
+  steps: RecordStep[];
+  current: number;
+  root: RefObject<HTMLDivElement | null>;
+  onGo: (i: number) => void;
+}) {
+  const states = useStepStates(root, steps);
+  const step = steps[current];
   return (
-    <nav ref={ref} className="trn-steps" aria-label="Etapas do registro">
-      <p className="trn-steps-head">
-        <strong>Etapas do registro</strong>
-        <span>
-          {done} de {required} obrigatórias preenchidas
+    <nav className="trw-steps" aria-label="Etapas do registro">
+      <p className="trw-steps-head" aria-live="polite">
+        <span className="trw-steps-count">
+          Etapa {current + 1} de {steps.length}
         </span>
+        <strong>{step.title}</strong>
       </p>
       <ol>
-        {shown.map((s) => {
+        {steps.map((s, i) => {
           const st = states[s.key] || "pending";
+          const here = i === current;
           return (
-            <li key={s.key} className={`tone-${s.tone} is-${st}`}>
-              <button type="button" onClick={() => go(s.key)}>
-                <span className="trn-step-num" aria-hidden>
-                  {st === "done" ? <Icon name="check" size={18} /> : s.number}
+            <li
+              key={s.key}
+              className={`tone-${s.tone} is-${st} ${here ? "is-current" : ""}`}
+            >
+              <button
+                type="button"
+                onClick={() => onGo(i)}
+                aria-current={here ? "step" : undefined}
+                aria-label={`Etapa ${s.number}: ${s.title} · ${
+                  st === "done"
+                    ? "preenchida"
+                    : st === "optional"
+                      ? "opcional"
+                      : "falta preencher"
+                }`}
+              >
+                <span className="trw-step-num" aria-hidden>
+                  {st === "done" && !here ? (
+                    <Icon name="check" size={18} />
+                  ) : (
+                    s.number
+                  )}
                 </span>
-                <span className="trn-step-text">
-                  <span className="trn-step-title">{s.title}</span>
-                  <span className="trn-step-state">
-                    {st === "done"
-                      ? "Preenchida"
-                      : st === "optional"
-                        ? "Opcional"
-                        : "Falta preencher"}
-                  </span>
+                <span className="trw-step-title" aria-hidden>
+                  <span className="d-only">{s.title}</span>
+                  <span className="m-only">{s.short}</span>
                 </span>
               </button>
             </li>
@@ -107,5 +190,44 @@ export function RecordSteps({ steps }: { steps: RecordStep[] }) {
         })}
       </ol>
     </nav>
+  );
+}
+
+/** Botões de etapa para a barra de ações do formulário. */
+export function StepNav({
+  first,
+  isFirst,
+  isLast,
+  onPrev,
+  onNext,
+}: {
+  /** O que aparece no lugar de "Etapa anterior" na primeira etapa. */
+  first: ReactNode;
+  isFirst: boolean;
+  isLast: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  return (
+    <>
+      {isFirst ? (
+        first
+      ) : (
+        <button type="button" className="lp-form-secondary" onClick={onPrev}>
+          <Icon name="arrow_back" size={18} />
+          Etapa anterior
+        </button>
+      )}
+      {!isLast && (
+        <button
+          type="button"
+          className="button primary trw-next"
+          onClick={onNext}
+        >
+          Próxima etapa
+          <Icon name="arrow_forward" size={20} />
+        </button>
+      )}
+    </>
   );
 }
