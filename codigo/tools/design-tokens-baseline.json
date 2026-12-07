@@ -240,9 +240,9 @@
   "p16-p19.css": {
     "cor_hex": 0,
     "cor_rgb": 0,
-    "raio_literal": 5,
-    "sombra_literal": 2,
-    "fonte_literal": 6
+    "raio_literal": 2,
+    "sombra_literal": 0,
+    "fonte_literal": 4
   },
   "portal.css": {
     "cor_hex": 82,
@@ -285,6 +285,13 @@
     "raio_literal": 1,
     "sombra_literal": 24,
     "fonte_literal": 35
+  },
+  "ta-agenda.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "tl-marco.css": {
     "cor_hex": 0,
