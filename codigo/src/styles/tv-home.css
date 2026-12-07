@@ -21,23 +21,98 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(40% 70% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 18%, transparent) 0%, transparent 70%),
-    radial-gradient(35% 60% at 70% 10%, color-mix(in srgb, var(--brand-logo-coral) 9%, transparent) 0%, transparent 70%),
-    radial-gradient(40% 70% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 12%, transparent) 0%, transparent 70%);
+    radial-gradient(40% 70% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(35% 60% at 70% 10%, color-mix(in srgb, var(--brand-logo-coral) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(40% 70% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 22%, transparent) 0%, transparent 70%);
 }
 
-/* ---------- Cabeçalho ---------- */
-.tv-head {
+/* ---------- Cartão de boas-vindas (destaque do nome) ---------- */
+.tv-welcome {
+  position: relative;
+  overflow: hidden;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-logo-blue) 13%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
   animation: tv-rise 700ms var(--ease-cinema) both;
 }
-.tv-head-text {
+/* Fio com as três cores da logo no topo do cartão. */
+.tv-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.tv-welcome-text {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: var(--space-2);
+  max-width: 40rem;
+}
+.tv-welcome h1 {
+  font: var(--type-display);
+  letter-spacing: -0.02em;
+  color: var(--primary);
+}
+.tv-welcome h1:focus {
+  outline: none;
+}
+.tv-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.tv-welcome-art {
+  position: relative;
+  flex-shrink: 0;
+  width: 10rem;
+  aspect-ratio: 1;
+  margin-right: var(--space-4);
+}
+.tv-welcome-art img {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+}
+.tv-welcome-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  outline: var(--space-3) solid color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent);
+  animation: tv-breathe 7s ease-in-out infinite alternate;
+}
+.tv-art-s {
+  animation:
+    tv-pop 1.1s var(--ease-cinema) 0.2s both,
+    tv-float 9s ease-in-out 1.3s infinite alternate;
+}
+.tv-art-dots {
+  animation:
+    tv-fade-in 900ms var(--ease-cinema) 0.6s both,
+    tv-sway 12s ease-in-out 1.5s infinite alternate;
+}
+.tv-art-star {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--brand-logo-yellow) 60%, transparent));
+  animation:
+    tv-star-in 1s var(--ease-cinema) 0.45s both,
+    tv-twinkle 6s ease-in-out 1.45s infinite;
 }
 .tv-eyebrow {
   display: inline-flex;
@@ -56,14 +131,6 @@
   background: var(--brand-logo-coral);
   box-shadow: var(--ring-focus);
   animation: tv-pulse 2.4s ease-in-out infinite;
-}
-.tv-head h1 {
-  font: var(--type-display-mobile);
-  letter-spacing: -0.02em;
-  color: var(--on-surface);
-}
-.tv-head h1:focus {
-  outline: none;
 }
 .tv-lead {
   font: var(--type-body-md);
@@ -137,8 +204,9 @@
   gap: var(--space-4);
 }
 .tv-kpi {
-  --tone: var(--primary);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  --tile: color-mix(in srgb, var(--brand-logo-blue) 50%, var(--primary));
+  --tile-ink: var(--on-primary);
+  --tile-chip: color-mix(in srgb, var(--on-primary) 18%, transparent);
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -149,11 +217,10 @@
   column-gap: var(--space-3);
   align-items: center;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--surface-lowest);
+  background: var(--tile);
   box-shadow: var(--elevation-card);
-  color: var(--on-surface);
+  color: var(--tile-ink);
   text-decoration: none;
   overflow: hidden;
   animation: tv-rise 700ms var(--ease-cinema) both;
@@ -165,31 +232,40 @@
 .tv-kpi:nth-child(2) { animation-delay: 140ms; }
 .tv-kpi:nth-child(3) { animation-delay: 200ms; }
 .tv-kpi:nth-child(4) { animation-delay: 260ms; }
-/* Fio da cor do tipo na base do bloco. */
+/* Estrela da logo, bem suave, no canto do bloco. */
 .tv-kpi::after {
   content: "";
   position: absolute;
-  inset: auto 0 0;
-  height: var(--space-1);
-  background: var(--tone);
-  transform: scaleX(0.18);
-  transform-origin: left;
+  right: calc(var(--space-4) * -1);
+  bottom: calc(var(--space-4) * -1);
+  width: 5rem;
+  aspect-ratio: 1;
+  background: var(--tile-ink);
+  opacity: 0.12;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   transition: transform 600ms var(--ease-cinema);
 }
 .tv-kpi:hover {
   transform: translateY(-3px);
-  box-shadow: var(--elevation-raised);
+  box-shadow: var(--depth-brand);
 }
 .tv-kpi:hover::after {
-  transform: scaleX(1);
+  transform: rotate(45deg) scale(1.15);
 }
+/* Contraste conferido: branco sobre azul ~5:1 e sobre coral 5,5:1;
+   marrom sobre amarelo 6:1. */
 .tv-kpi.tone-coral {
-  --tone: var(--brand-logo-coral);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --tile: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
 }
 .tv-kpi.tone-yellow {
-  --tone: var(--brand-logo-yellow);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 26%, var(--surface-lowest));
+  --tile: var(--brand-logo-yellow);
+  --tile-ink: var(--on-tertiary-fixed-variant);
+  --tile-chip: color-mix(in srgb, var(--surface-lowest) 45%, transparent);
+}
+.tv-kpi.tone-soft {
+  --tile: color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
+  --tile-ink: var(--on-primary-fixed-variant);
+  --tile-chip: var(--surface-lowest);
 }
 .tv-kpi-icon {
   grid-area: icon;
@@ -198,17 +274,8 @@
   width: 3rem;
   height: 3rem;
   border-radius: var(--radius-md);
-  background: var(--tone-soft);
-  color: var(--on-surface);
-}
-.tv-kpi.tone-blue .tv-kpi-icon {
-  color: var(--primary);
-}
-.tv-kpi.tone-coral .tv-kpi-icon {
-  color: var(--on-error-container);
-}
-.tv-kpi.tone-yellow .tv-kpi-icon {
-  color: var(--on-tertiary-fixed-variant);
+  background: var(--tile-chip);
+  color: var(--tile-ink);
 }
 .tv-kpi-value {
   grid-area: value;
@@ -218,14 +285,14 @@
 .tv-kpi-label {
   grid-area: label;
   font: var(--type-body-sm);
-  font-weight: 700;
-  color: var(--on-surface);
+  font-weight: 800;
 }
 .tv-kpi-note {
   grid-area: note;
   margin-top: var(--space-3);
   font: var(--type-label-md);
-  color: var(--on-surface-variant);
+  font-weight: 600;
+  opacity: 0.92;
 }
 
 /* ---------- Grade ---------- */
@@ -269,6 +336,40 @@
   animation-delay: 300ms;
 }
 .tv-stack > .tv-card:nth-child(2) { animation-delay: 380ms; }
+/* Tons suaves da marca por cartão (sem degradê). */
+.tv-card.tv-next {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 28%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+}
+.tv-card.tv-next.is-calm {
+  border-color: color-mix(in srgb, var(--success) 28%, var(--line));
+  background: var(--success-container);
+}
+.tv-card.tv-week {
+  border-color: color-mix(in srgb, var(--brand-logo-yellow) 45%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest));
+}
+.tv-card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tv-card-head h2::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--card-accent, var(--brand-logo-blue));
+}
+.tv-today { --card-accent: var(--brand-logo-blue); }
+.tv-next { --card-accent: var(--brand-logo-coral); }
+.tv-week { --card-accent: var(--brand-logo-yellow); }
+.tv-attention { --card-accent: var(--brand-logo-coral); }
+.tv-stack > .tv-card:nth-child(2) { --card-accent: var(--brand-logo-coral); }
+.tv-next .tv-card-head h2::before,
+.tv-next h2::before {
+  display: none;
+}
 .tv-week { animation-delay: 440ms; }
 .tv-attention { animation-delay: 500ms; }
 .tv-card-head {
@@ -388,9 +489,9 @@
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 22%, var(--line));
   border-radius: var(--radius-md);
-  background: var(--surface-lowest);
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
   color: var(--on-surface);
   text-decoration: none;
   transition:
@@ -404,7 +505,9 @@
   box-shadow: var(--elevation-card);
 }
 .tv-slot.is-pending .tv-slot-card {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 30%, var(--line));
   border-left: var(--space-1) solid var(--brand-logo-coral);
+  background: color-mix(in srgb, var(--brand-logo-coral) 9%, var(--surface-lowest));
 }
 .tv-slot.is-cancelled .tv-slot-card {
   background: var(--surface-low);
@@ -565,9 +668,9 @@
   align-content: start;
   gap: var(--space-2);
   padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--kind) 30%, var(--line));
   border-radius: var(--radius-lg);
-  background: var(--surface-lowest);
+  background: color-mix(in srgb, var(--kind) 9%, var(--surface-lowest));
   box-shadow: var(--elevation-card);
   overflow: hidden;
   animation: tv-rise 700ms var(--ease-cinema) both;
@@ -633,8 +736,9 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-md);
-  background: var(--kind-soft);
+  background: var(--surface-lowest);
   color: var(--kind-ink);
+  box-shadow: var(--elevation-card);
 }
 .tv-mural-card.is-featured .tv-mural-icon {
   width: 3.25rem;
@@ -717,6 +821,25 @@
 @keyframes tv-rise {
   from { opacity: 0; transform: translateY(14px); }
 }
+@keyframes tv-pop {
+  from { opacity: 0; transform: scale(0.88); }
+}
+@keyframes tv-fade-in {
+  from { opacity: 0; }
+}
+@keyframes tv-star-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-60deg); }
+}
+@keyframes tv-sway {
+  to { transform: rotate(5deg) scale(1.02); }
+}
+@keyframes tv-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.08) rotate(10deg); }
+}
+@keyframes tv-breathe {
+  to { transform: scale(1.03); }
+}
 @keyframes tv-float {
   to { transform: translateY(-10px) rotate(-6deg); }
 }
@@ -755,6 +878,23 @@
   }
 }
 @media (max-width: 640px) {
+  .tv-welcome {
+    padding: var(--space-5);
+  }
+  .tv-welcome h1 {
+    font: var(--type-display-mobile);
+  }
+  .tv-welcome-art {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-2);
+    width: 4.5rem;
+    margin: 0;
+    opacity: 0.9;
+  }
+  .tv-welcome-text {
+    padding-right: var(--space-7);
+  }
   .tv-kpis {
     gap: var(--space-3);
   }

@@ -1,9 +1,11 @@
 "use client";
+import { useEffect, useState } from "react";
 import { people, occurrences, demoDate } from "@/data/catalog";
 import { dayLabel, schedule } from "@/domain/selectors";
 import { author } from "@/domain/records";
 import { teacherAgenda, teacherAttention } from "@/domain/responsibility";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { hojeNoServidor, type HojeServidor } from "@/infrastructure/hora-servidor";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Mural } from "@/components/organisms/mural";
@@ -88,8 +90,28 @@ function weekOf(date: string) {
     return { date: x.toISOString().slice(0, 10), label: WEEKDAYS[x.getUTCDay()] };
   });
 }
+/**
+ * Data de hoje para o cabeçalho, lida do servidor (nunca do relógio do
+ * navegador, AUD-04/05). Sem servidor, o cabeçalho mostra o dia da
+ * demonstração.
+ */
+function useHojeReal() {
+  // undefined: carregando; null: servidor sem resposta.
+  const [hoje, setHoje] = useState<HojeServidor | null | undefined>(undefined);
+  useEffect(() => {
+    let ativo = true;
+    void hojeNoServidor().then((h) => {
+      if (ativo) setHoje(h);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+  return hoje;
+}
 export function ProfessorHome({ title }: { title: string }) {
   const { state } = usePortal();
+  const hojeReal = useHojeReal();
   // Só o que é do professor: aulas que ele conduz e Jornadas sob a
   // titularidade dele (AUD-01; regra única em domain/responsibility.ts).
   const scheduled = schedule(state, occurrences);
@@ -136,23 +158,35 @@ export function ProfessorHome({ title }: { title: string }) {
   ].join(" e ");
   return (
     <div className="tv-home">
-      <header className="tv-head">
-        <div className="tv-head-text">
+      <header className="tv-welcome">
+        <div className="tv-welcome-text">
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {day}
+            {hojeReal === undefined ? "\u00a0" : (hojeReal?.rotulo ?? day)}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             {title}
           </h1>
           <p className="tv-lead">
-            Hoje você tem <strong>{summary}</strong>. Comece pelo que está em destaque.
+            Na sua agenda: <strong>{summary}</strong>. Comece pelo que está em destaque.
           </p>
+          <div className="tv-welcome-actions">
+            <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+              <Icon name="calendar_month" size={18} />
+              Abrir agenda
+            </PortalLink>
+            <PortalLink screen="P-11" className="tv-btn tv-btn-ghost">
+              Ver pendências
+            </PortalLink>
+          </div>
         </div>
-        <PortalLink screen="P-18" className="tv-btn tv-btn-ghost">
-          <Icon name="calendar_month" size={18} />
-          Abrir agenda
-        </PortalLink>
+        {/* Símbolo da logo em camadas, com o mesmo movimento das telas de acesso. */}
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
       </header>
 
       <section className="tv-kpis" aria-label="Resumo do dia">
@@ -161,8 +195,8 @@ export function ProfessorHome({ title }: { title: string }) {
             <Icon name="music_note" size={22} />
           </span>
           <span className="tv-kpi-value">{lessonsToday}</span>
-          <span className="tv-kpi-label">{lessonsToday === 1 ? "Aula hoje" : "Aulas hoje"}</span>
-          <span className="tv-kpi-note">{firstLesson ? `Primeira às ${firstLesson}` : "Sem aulas hoje"}</span>
+          <span className="tv-kpi-label">{lessonsToday === 1 ? "Aula no dia" : "Aulas no dia"}</span>
+          <span className="tv-kpi-note">{firstLesson ? `Primeira às ${firstLesson}` : "Sem aulas no dia"}</span>
         </PortalLink>
         <PortalLink screen="P-11" className="tv-kpi tone-coral">
           <span className="tv-kpi-icon" aria-hidden>
@@ -180,12 +214,12 @@ export function ProfessorHome({ title }: { title: string }) {
           <span className="tv-kpi-label">{guidanceCount === 1 ? "Orientação nova" : "Orientações novas"}</span>
           <span className="tv-kpi-note">Da coordenação para você</span>
         </PortalLink>
-        <PortalLink screen="P-02" className="tv-kpi tone-blue">
+        <PortalLink screen="P-02" className="tv-kpi tone-soft">
           <span className="tv-kpi-icon" aria-hidden>
             <Icon name="group" size={22} />
           </span>
           <span className="tv-kpi-value">{studentsToday}</span>
-          <span className="tv-kpi-label">{studentsToday === 1 ? "Aluno hoje" : "Alunos hoje"}</span>
+          <span className="tv-kpi-label">{studentsToday === 1 ? "Aluno no dia" : "Alunos no dia"}</span>
           <span className="tv-kpi-note">Nas aulas previstas</span>
         </PortalLink>
       </section>
@@ -193,7 +227,16 @@ export function ProfessorHome({ title }: { title: string }) {
       <div className="tv-grid">
         <section className="tv-card tv-today" aria-labelledby="today-title">
           <div className="tv-card-head">
-            <h2 id="today-title">Sua agenda de hoje</h2>
+            <div>
+              <h2 id="today-title">Sua agenda do dia</h2>
+              {/* Os dados fictícios ficam na data de referência da demonstração
+                  (DEMO_REFERENCE_DATE); avisar quando ela não é hoje. */}
+              <p className="tv-card-sub">
+                {hojeReal && hojeReal.iso !== demoDate
+                  ? `Agenda de demonstração · ${day}`
+                  : day}
+              </p>
+            </div>
             <PortalLink screen="P-18" className="tv-link">
               Ver agenda
               <Icon name="chevron_right" size={16} />
