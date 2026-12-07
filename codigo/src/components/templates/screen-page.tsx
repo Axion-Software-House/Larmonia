@@ -182,6 +182,14 @@ export function ScreenPage({ screen }: { screen: string }) {
           "D-02",
           "D-03",
           "D-04",
+          // Cabeçalho próprio (ScreenHero) desde 07/12/2026.
+          "D-05",
+          "A-01",
+          "T-01",
+          "T-02",
+          "T-03",
+          "T-04",
+          "S-11",
         ].includes(screen) ||
         systemState ||
         // C-05: lista e Jornada completa (VT-14) desenham o próprio
