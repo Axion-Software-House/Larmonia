@@ -397,4 +397,8 @@ O responsável achou a jornada pesada e pediu uma linha do tempo "de verdade", c
   - A última aula registrada fica em destaque: ponto pulsando (sem animação com movimento reduzido), trabalho realizado, continuidade para o próximo encontro e "Consultar registro completo".
   - Cada ponto tem "Ver detalhes" com o conteúdo de antes. Mostra 6 por vez, com "Mostrar registros mais antigos".
 - **Menos peso:** saíram o cartão "Última aula registrada" (agora é o destaque da linha), o cartão "Próxima aula" da lateral (agora é o ponto futuro) e o histórico em abas (`journey-history-tabs.tsx`, removido por não ter mais uso). O Acompanhamento Singular e o Momento Atual passaram para o topo da lateral.
+- **Ações do cabeçalho em cartões:** abaixo do nome da docente, os quatro botões, que tinham tamanhos diferentes e deixavam o último sozinho na segunda linha, viraram quatro cartões iguais (`.tj-act`) nas cores da linha do tempo:
+  - Registrar aula: principal, azul sólido; continua abrindo a escolha da aula, com seta que vira.
+  - Planejar aula: verde. Pedir apoio à coordenação: coral. Indicar experiência musical: amarelo.
+  - No computador ficam em formato vertical (ícone e seta em cima, texto embaixo) e em 4 colunas, ou 2 abaixo de 1100 px. No celular, 2×2 com ícone e rótulo curto. Destinos inalterados.
 
