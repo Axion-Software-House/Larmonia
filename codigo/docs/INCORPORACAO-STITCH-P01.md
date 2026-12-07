@@ -281,3 +281,21 @@ Pedido do responsável pelo projeto, depois de Pendências e Alunos em lista. A 
 - **Cartões com faixa e tom da cor do tipo:** aula, mapa e histórico em azul; orientações e apoio em coral; Momento Atual, experiências e próxima aula em amarelo; Singular em verde. Caixas internas em branco e botão do mapa no padrão dos botões novos.
 - Celular: cabeçalho compacto sem o símbolo, Voltar e Informar inconsistência lado a lado, números em duas colunas e o histórico como lista de itens soltos.
 - Estilos em `src/styles/tj-journey.css`, só com tokens e escopados em `.tj-journey`, carregados depois de `p03.css`. A C-05 usa os mesmos cartões de orientação e não muda.
+
+## P-04 · Registrar aula no novo padrão (07/12/2026)
+
+Pedido do responsável pelo projeto, depois da P-03. A composição Stitch anterior (`INCORPORACAO-STITCH-P04-P06.md`) fica no histórico do git. Dados, regras e destinos não mudaram:
+- os mesmos campos, seções numeradas, ajudas, obrigatoriedade, conferência antes de concluir, correção com motivo e nova versão;
+- rascunho automático por aula;
+- continuidade anterior, planejamento prévio só para consulta, apoio pedagógico e versões do registro;
+- o retorno pela trilha real (Jornada, Pendências, Agenda…), agora pelo `useRecordBack`, extraído do `RecordTop` sem mudar a regra.
+
+- **Cartão de cabeçalho** com a data do servidor, "Voltar" e a etiqueta "Rascunho preservado nesta sessão" no topo, o título, o aluno com avatar e a etiqueta de instrumento e núcleo, e o docente responsável.
+- **Números em blocos coloridos:** data e horário da aula, modalidade (com o grupo e o número de participantes), aula anterior e versão do registro (novo ou correção).
+- **Painéis e seções com faixa e tom:**
+  - continuidade anterior em azul, planejamento em amarelo, apoio em coral e versões em cinza;
+  - as seções do formulário em azul, coral, amarelo e verde, com o número da seção na cor da faixa;
+  - opções marcadas em azul da marca;
+  - barra de ações com os botões no padrão novo.
+- Celular: cabeçalho compacto, números em duas colunas e painéis de contexto em acordeão, como antes.
+- Estilos em `src/styles/tr-record.css`, só com tokens e escopados em `.tr-record`, carregados depois de `p04-p06.css`. As outras telas de registro (P-05, P-06, P-10 e demais) não mudam.

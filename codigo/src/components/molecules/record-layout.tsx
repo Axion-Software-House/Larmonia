@@ -25,6 +25,26 @@ const backLabels: Record<string, [string, string]> = {
   "P-19": ["Voltar para o Planejamento", "Voltar"],
 };
 
+/** Retorno pela trilha real (origem preservada), com os rótulos por origem. */
+export function useRecordBack(journey: RouteParams, fallbackScreen = "P-03") {
+  const { back, previousScreen, previousUrl } = useBack(
+    fallbackScreen,
+    fallbackScreen === "P-03" ? journey : undefined,
+  );
+  const router = useRouter();
+  // Depois de enviar um pedido novo, voltar leva à lista (não ao formulário).
+  const afterNew = !!previousUrl && /[?&]novo=1/.test(previousUrl);
+  const [desktop, mobile] = backLabels[previousScreen || fallbackScreen] || [
+    "Voltar",
+    "Voltar",
+  ];
+  const go = () =>
+    afterNew
+      ? router.push(hrefFor(previousScreen || "P-06", { j: journey.j }))
+      : back();
+  return { go, desktop, mobile };
+}
+
 /** Barra superior: retorno pela trilha real (origem preservada) + caminho. */
 export function RecordTop({
   crumbs,
@@ -43,17 +63,7 @@ export function RecordTop({
   /** Etiqueta curta à direita no celular (ex.: rascunho). */
   status?: ReactNode;
 }) {
-  const { back, previousScreen, previousUrl } = useBack(
-    fallbackScreen,
-    fallbackScreen === "P-03" ? journey : undefined,
-  );
-  const router = useRouter();
-  // Depois de enviar um pedido novo, voltar leva à lista (não ao formulário).
-  const afterNew = !!previousUrl && /[?&]novo=1/.test(previousUrl);
-  const [desktop, mobile] = backLabels[previousScreen || fallbackScreen] || [
-    "Voltar",
-    "Voltar",
-  ];
+  const { go, desktop, mobile } = useRecordBack(journey, fallbackScreen);
   return (
     <div className={`lp-rec-top ${reverse ? "is-reverse" : ""}`}>
       <span className="d-only lp-rec-crumbs">
@@ -62,11 +72,7 @@ export function RecordTop({
       <button
         type="button"
         className="lp-rec-back"
-        onClick={() =>
-          afterNew
-            ? router.push(hrefFor(previousScreen || "P-06", { j: journey.j }))
-            : back()
-        }
+        onClick={go}
       >
         <Icon name="arrow_back" size={18} />
         <span className="d-only">{desktop}</span>

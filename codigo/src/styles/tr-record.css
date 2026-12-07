@@ -1,0 +1,226 @@
+/*
+ * P-04 · Registrar aula no padrão visual do novo Início do Professor
+ * (07/12/2026, pedido do responsável pelo projeto). Reaproveita o cartão de
+ * cabeçalho, os números e os botões (`tv-*`) e os botões do topo da P-03
+ * (`.tj-head-tools`, `.tj-tool`, `.tj-name`, `.tj-tag`, `.tj-meta`). A grade,
+ * os campos e a barra de ações continuam os de p04-p06.css; aqui só o
+ * visual, escopado em `.tr-record`. As demais telas de registro (P-05, P-06,
+ * P-10…) não mudam. Somente tokens.
+ */
+.tr-record {
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+/* ---------- Cabeçalho ---------- */
+@media (min-width: 641px) {
+  .tr-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+.tr-draft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--success) 30%, var(--line));
+  background: var(--success-container);
+  color: var(--success);
+}
+.tr-draft-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--success);
+}
+.tr-student {
+  margin-top: var(--space-1);
+}
+.tr-student-name {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+/* Valor em palavra (modalidade): menor que os números. */
+.tr-record .tv-kpi-value.is-text {
+  font: var(--type-h2);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Painéis de contexto e seções com faixa na cor do tipo ---------- */
+.tr-record .tr-tone-blue,
+.tr-record .lp-form > .lp-form-section:nth-of-type(4n + 1) {
+  --tr: var(--brand-logo-blue);
+}
+.tr-record .tr-tone-coral,
+.tr-record .lp-form > .lp-form-section:nth-of-type(4n + 2) {
+  --tr: var(--brand-logo-coral);
+}
+.tr-record .tr-tone-yellow,
+.tr-record .lp-form > .lp-form-section:nth-of-type(4n + 3) {
+  --tr: var(--brand-logo-yellow);
+}
+.tr-record .lp-form > .lp-form-section:nth-of-type(4n + 4) {
+  --tr: var(--success);
+}
+.tr-record .tr-tone-soft {
+  --tr: var(--outline);
+}
+.tr-record .lp-ctx.lp-rec-card,
+.tr-record .lp-form .record-fieldset.lp-form-section {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 26%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 5%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tr-record .lp-ctx.lp-rec-card::before,
+.tr-record .lp-form .record-fieldset.lp-form-section::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--tr, var(--brand-logo-blue));
+}
+.tr-record .lp-form .record-fieldset.lp-form-section {
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+}
+.tr-record .lp-ctx > summary {
+  padding: var(--space-5) var(--space-5) 0 var(--space-6);
+}
+.tr-record .lp-ctx-body {
+  padding: var(--space-4) var(--space-5) var(--space-5) var(--space-6);
+}
+.tr-record .lp-ctx-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 16%, var(--surface-lowest));
+  color: var(--on-primary-fixed-variant);
+}
+.tr-record .lp-ctx-title strong,
+.tr-record .lp-form .record-fieldset legend.lp-form-legend {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+/* Número da seção no tom da faixa. */
+.tr-record .lp-form-num {
+  min-width: 2rem;
+  height: 2rem;
+  background: var(--tr, var(--brand-logo-blue));
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.tr-record .tr-tone-yellow .lp-ctx-icon,
+.tr-record .lp-form > .lp-form-section:nth-of-type(4n + 3) .lp-form-num {
+  color: var(--on-tertiary-fixed-variant);
+}
+/* Caixas internas em branco sobre o tom do cartão. */
+.tr-record .lp-rec-quote,
+.tr-record .lp-rec-support,
+.tr-record .lp-rec-note {
+  border: 1px solid color-mix(in srgb, var(--tr, var(--brand-logo-blue)) 18%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tr-record .lp-rec-soft-button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  font-weight: 800;
+}
+.tr-record .lp-rec-soft-button:hover {
+  background: var(--surface-low);
+}
+/* Opções marcadas na cor da marca. */
+.tr-record .lp-choice-option input:checked + span {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- Barra de ações no padrão dos botões novos ---------- */
+.tr-record .record-form.lp-form > .form-actions.lp-form-actions {
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 22%, var(--line));
+  border-radius: var(--radius-lg);
+}
+.tr-record .lp-form-secondary {
+  border: 1px solid var(--line);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font-weight: 800;
+}
+.tr-record .lp-form-secondary:hover {
+  background: var(--surface-low);
+}
+.tr-record .record-form.lp-form > .form-actions .button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.tr-record .record-form.lp-form > .form-actions .button.primary:hover {
+  background: var(--on-primary-fixed-variant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-record .lp-ctx.lp-rec-card,
+  .tr-record .lp-form .record-fieldset.lp-form-section {
+    animation: none;
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 850px) {
+  .tr-record .lp-form .record-fieldset.lp-form-section {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  }
+  .tr-record .lp-ctx > summary {
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  }
+  .tr-record .lp-ctx[open] > summary {
+    padding-bottom: 0;
+  }
+  .tr-record .lp-ctx-body {
+    padding: var(--space-3) var(--space-4) var(--space-4) var(--space-5);
+  }
+}
+@media (max-width: 640px) {
+  .tr-record {
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .tr-head .tv-welcome-art {
+    display: none;
+  }
+  .tr-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .tr-head .tv-eyebrow,
+  .tr-head h1 {
+    padding-right: 0;
+  }
+  .tr-record .tv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tr-record .tv-kpi {
+    padding: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .tr-record .tv-kpi-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .tr-record .tv-kpi-value {
+    font: var(--type-h2);
+    font-weight: 800;
+  }
+  .tr-record .tv-kpi-value.is-text {
+    font: var(--type-body-md);
+    font-weight: 800;
+  }
+}
