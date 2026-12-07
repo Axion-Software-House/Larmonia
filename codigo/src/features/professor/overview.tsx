@@ -1,11 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
 import { people, occurrences, demoDate } from "@/data/catalog";
 import { dayLabel, schedule } from "@/domain/selectors";
 import { author } from "@/domain/records";
 import { teacherAgenda, teacherAttention } from "@/domain/responsibility";
 import { usePortal } from "@/infrastructure/portal-provider";
-import { hojeNoServidor, type HojeServidor } from "@/infrastructure/hora-servidor";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Mural } from "@/components/organisms/mural";
@@ -90,28 +89,9 @@ function weekOf(date: string) {
     return { date: x.toISOString().slice(0, 10), label: WEEKDAYS[x.getUTCDay()] };
   });
 }
-/**
- * Data de hoje para o cabeçalho, lida do servidor (nunca do relógio do
- * navegador, AUD-04/05). Sem servidor, o cabeçalho mostra o dia da
- * demonstração.
- */
-function useHojeReal() {
-  // undefined: carregando; null: servidor sem resposta.
-  const [hoje, setHoje] = useState<HojeServidor | null | undefined>(undefined);
-  useEffect(() => {
-    let ativo = true;
-    void hojeNoServidor().then((h) => {
-      if (ativo) setHoje(h);
-    });
-    return () => {
-      ativo = false;
-    };
-  }, []);
-  return hoje;
-}
 export function ProfessorHome({ title }: { title: string }) {
   const { state } = usePortal();
-  const hojeReal = useHojeReal();
+  const hojeReal = useHojeServidor();
   // Só o que é do professor: aulas que ele conduz e Jornadas sob a
   // titularidade dele (AUD-01; regra única em domain/responsibility.ts).
   const scheduled = schedule(state, occurrences);

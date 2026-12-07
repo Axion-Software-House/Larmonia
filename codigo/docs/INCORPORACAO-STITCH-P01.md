@@ -162,3 +162,16 @@ Pedido do responsável pelo projeto: a P-01 estava branca demais; o dia no topo 
 - **Cartão de boas-vindas:** saudação com o nome em destaque, frase-resumo, atalhos para a agenda e as pendências, fio de três cores e o símbolo da logo em camadas com o mesmo movimento das telas de acesso.
 - **Data:** o cabeçalho mostra a data real de hoje no fuso institucional (America/Fortaleza), lida do servidor (`GET /api/saude/`, `horaServidor`; `src/infrastructure/hora-servidor.ts`). O relógio do navegador não é usado (AUD-04/05, `tools/verify_temporal.cjs`), e sem servidor aparece o dia da demonstração. Os dados fictícios continuam na data de referência da demonstração (`DEMO_REFERENCE_DATE`, 14/09/2026); quando ela não é hoje, o cartão da agenda avisa "Agenda de demonstração · segunda-feira, 14 de setembro". Os textos da tela passaram a dizer "no dia" e "na sua agenda", em vez de "hoje", para não afirmar algo que a demonstração não garante.
 - **Botão de recolher:** saiu da linha da logo e virou um círculo na borda direita do menu, centrado na altura do símbolo da logo, nos modos expandido e recolhido.
+
+## P-02 · Meus alunos no novo padrão (06/12/2026)
+
+A Direção aprovou o novo layout do Início, e o responsável pelo projeto pediu o mesmo padrão na P-02. A composição Stitch anterior (`p02_carteira_de_alunos`) deixa de valer para esta tela e fica no histórico do git. Dados, regras e destinos não mudaram:
+- carteira pela titularidade atual (`inActiveRoster`);
+- busca, filtros de formato e nivelamento, período Hoje/Todos, paginação e agrupamento por dia;
+- acesso à jornada de cada participante de dupla ou turma, "Informar inconsistência" e vínculos encerrados por troca definitiva.
+
+- Cartão de cabeçalho igual ao do Início, com a data do servidor (`useHojeServidor`, em `src/infrastructure/hora-servidor.ts`, agora compartilhado) e o símbolo da logo em camadas.
+- Números da carteira em blocos coloridos: alunos e jornadas, pendências (link para a P-11), duplas e turmas.
+- **Alunos por instrumento** (barras horizontais, `RankedBars`), na coluna lateral junto com os vínculos encerrados. É informativo: sem meta nem desempenho.
+- Busca e filtros num cartão. Cartões de atendimento com faixa e tom da cor do formato (individual azul, dupla coral, turma amarela), situação, pendências e orientações em etiquetas, e botão principal de largura total no celular.
+- Estilos em `src/styles/ts-students.css`, só com tokens. O `p02.css` da composição anterior foi removido.

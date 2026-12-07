@@ -1,9 +1,12 @@
+"use client";
 /**
  * Data de hoje segundo o servidor (`GET /api/saude/`, campo `horaServidor`),
  * no fuso institucional. Só para exibição (cabeçalho da P-01): a referência
  * operacional continua em `domain/records.ts` (`referenceDate`, AUD-04/05) e
  * o relógio do navegador não é usado. Sem resposta do servidor, `null`.
  */
+import { useEffect, useState } from "react";
+
 const FUSO = "America/Fortaleza";
 
 export interface HojeServidor {
@@ -32,4 +35,22 @@ export async function hojeNoServidor(): Promise<HojeServidor | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Data de hoje do servidor para cabeçalhos. undefined: carregando;
+ * null: servidor sem resposta (quem usa mostra o dia da demonstração).
+ */
+export function useHojeServidor() {
+  const [hoje, setHoje] = useState<HojeServidor | null | undefined>(undefined);
+  useEffect(() => {
+    let ativo = true;
+    void hojeNoServidor().then((h) => {
+      if (ativo) setHoje(h);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
+  return hoje;
 }
