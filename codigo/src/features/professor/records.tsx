@@ -25,7 +25,11 @@ import {
   type FormField,
   type Values,
 } from "@/components/organisms/record-form";
-import { LessonRecordView, MomentRecordView } from "./record-views";
+import {
+  LessonRecordView,
+  MomentRecordView,
+  MomentReviewModal,
+} from "./record-views";
 import { ReportView } from "./report-view";
 import { SubstitutionView } from "./substitution-view";
 import { Identity } from "@/components/molecules/identity";
@@ -357,16 +361,12 @@ export function LessonRecord({
     />
   );
 }
-export function MomentRecord({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  if (!p)
-    return (
-      <div className="lp-rec ds-scope">
-        <ScreenHero title="Momento Atual da Jornada" />
-        <Empty>Jornada não encontrada.</Empty>
-      </div>
-    );
+/**
+ * Campos, valores iniciais e gravação da revisão do Momento Atual. Mesma
+ * regra na P-05 e no modal aberto pela Jornada (P-03): cada conclusão gera
+ * uma nova versão e a anterior vai para o histórico.
+ */
+function momentReview(state: PortalState, p: { id: string }) {
   const old = state.moments[p.id];
   // Sem registro, o formulário começa vazio e a primeira gravação é a versão 1.
   const m = old || { values: [] as string[], version: 0 };
@@ -413,6 +413,23 @@ export function MomentRecord({ personId }: { personId: string }) {
       [p.id],
     );
   };
+  const initial = Object.fromEntries(
+    momentLabels.map((_, i) => ["m" + i, m.values[i] || ""]),
+  );
+  return { old, m, fields, onSave, initial };
+}
+
+export function MomentRecord({ personId }: { personId: string }) {
+  const { state } = usePortal();
+  const p = personById(personId);
+  if (!p)
+    return (
+      <div className="lp-rec ds-scope">
+        <ScreenHero title="Momento Atual da Jornada" />
+        <Empty>Jornada não encontrada.</Empty>
+      </div>
+    );
+  const { old, m, fields, onSave, initial } = momentReview(state, p);
   // Mesmo critério da pendência "Revisar Momento Atual" (selectors.ts).
   const pending =
     !!old && (!old.confirmed || (!!old.values[5] && old.values[5] <= today));
@@ -423,10 +440,33 @@ export function MomentRecord({ personId }: { personId: string }) {
       moment={m}
       pending={pending}
       fields={fields}
-      initial={Object.fromEntries(
-        momentLabels.map((_, i) => ["m" + i, m.values[i] || ""]),
-      )}
+      initial={initial}
       onSave={onSave}
+    />
+  );
+}
+
+/** Revisão do Momento Atual em modal, aberta direto da Jornada (P-03). */
+export function MomentReview({
+  personId,
+  onClose,
+}: {
+  personId: string;
+  onClose: () => void;
+}) {
+  const { state } = usePortal();
+  const p = personById(personId);
+  if (!p) return null;
+  const { old, m, fields, onSave, initial } = momentReview(state, p);
+  return (
+    <MomentReviewModal
+      person={p}
+      first={!old}
+      version={m.version}
+      fields={fields}
+      initial={initial}
+      onSave={onSave}
+      onClose={onClose}
     />
   );
 }

@@ -500,3 +500,12 @@ Pedido do responsável: a tela estava "com a cara antiga". Só apresentação (`
 - **Indicadores, evidências, observação final e histórico de leituras:** no padrão novo. A versão vigente é destacada.
 - Saiu a classe `tpx-rec` desta tela.
 
+
+## Momento Atual em modal (07/12/2026)
+
+Pedido do responsável: o registro do Momento Atual abre em modal, e não mais como formulário aberto no meio da página.
+
+- **P-05:** "Registrar/Revisar Momento Atual" abre o modal (`MomentReviewModal` em `record-views.tsx`). Ele traz os seis campos oficiais em três tópicos, a conferência e "Cancelar". Saiu o formulário embutido e o botão "Recolher revisão".
+- **P-03:** o cartão Momento Atual ganha "Registrar/Revisar Momento Atual" (botão amarelo, na cor do cartão), que abre o mesmo modal sem sair da Jornada (`MomentReview` em `records.tsx`). Aparece só para o titular da jornada (`ownsJourney`), como as demais ações do titular. "Versões e registros" leva à P-05. Saiu o link "Consultar / revisar Momento Atual".
+- **Regra única:** campos e gravação vêm de `momentReview()` em `records.tsx`, usada pelas duas telas. Versão esperada, nova versão a cada conclusão e anterior no histórico, como antes.
+- **Conferência de todos os registros (`RecordForm`):** cada campo virou um bloco com rótulo pequeno e valor abaixo, na mesma linguagem dos detalhes da linha do tempo (`ds-modal.css`). Datas aparecem como dd/mm/aaaa.
