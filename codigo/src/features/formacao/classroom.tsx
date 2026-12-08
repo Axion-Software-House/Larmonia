@@ -96,6 +96,17 @@ const kindLabel: Record<FormationMaterial["kind"], string> = {
 /* Peças comuns                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Assinatura da Larmonia: as três cores da marca, como na logo. */
+function Signature() {
+  return (
+    <span className="fm-sign" aria-hidden>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 /** Abas da área de Formação (fora de uma turma). */
 function AreaTabs({ screen }: { screen: string }) {
   const tabs: [string, string, string][] = [
@@ -135,12 +146,16 @@ function AreaHead({
 }) {
   return (
     <header className="fm-area-head">
+      <BannerArt />
       <div className="fm-area-title">
         <span className="fm-area-icon" aria-hidden>
           <Icon name={icon} size={26} />
         </span>
         <div>
-          <p className="fm-kicker">Formação MIL</p>
+          <p className="fm-kicker">
+            <Signature />
+            Formação MIL
+          </p>
           <h1 id="page-title" tabIndex={-1}>
             {title}
           </h1>
@@ -456,9 +471,10 @@ function ClassShell({
   ];
   return (
     <div className={`fm fm-class tone-${cls.tone}`}>
+      <div className="fm-classbar">
       <nav className="fm-crumbs" aria-label="Caminho">
+        <Signature />
         <PortalLink screen="F-01" className="fm-crumb">
-          <Icon name="school" size={16} />
           Minhas turmas
         </PortalLink>
         <Icon name="chevron_right" size={16} />
@@ -478,6 +494,7 @@ function ClassShell({
           </PortalLink>
         ))}
       </nav>
+      </div>
       {children}
     </div>
   );

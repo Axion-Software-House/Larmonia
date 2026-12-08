@@ -1396,3 +1396,303 @@
     font: var(--type-body-md);
   }
 }
+
+/* ==================================================================
+ * Assinatura Larmonia (08/12/2026, pedido do responsável: "muito
+ * brancas e algumas pesadas"). Fundo tingido na cor da turma, pauta
+ * musical (cinco linhas) nos banners, as três cores da marca como
+ * assinatura, cartões sem sombra e com menos negrito.
+ * ================================================================== */
+.fm {
+  --fm-paper: color-mix(in srgb, var(--tone) 10%, var(--surface-lowest));
+  --fm-wash: color-mix(in srgb, var(--tone) 22%, var(--surface-page));
+  --fm-line: color-mix(in srgb, var(--tone) 22%, var(--surface-lowest));
+  /* Pauta: cinco linhas finas, como no caderno de música. */
+  --fm-staff: repeating-linear-gradient(
+    180deg,
+    transparent 0 0.85rem,
+    color-mix(in srgb, var(--surface-lowest) 26%, transparent) 0.85rem calc(0.85rem + 1px)
+  );
+  --fm-staff-ink: repeating-linear-gradient(
+    180deg,
+    transparent 0 0.85rem,
+    color-mix(in srgb, var(--tone) 30%, transparent) 0.85rem calc(0.85rem + 1px)
+  );
+  position: relative;
+  isolation: isolate;
+}
+/* Faixa tingida no alto da página, que some em direção ao conteúdo. */
+.fm::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) auto;
+  height: 26rem;
+  background:
+    radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 16%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 0% 0%, color-mix(in srgb, var(--brand-logo-coral) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--fm-wash), transparent);
+  pointer-events: none;
+}
+.ds-main:has(> .fm) {
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-page));
+}
+
+/* Assinatura: azul, coral e amarelo da marca. */
+.fm-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+.fm-sign i {
+  display: block;
+  width: 0.9rem;
+  height: 0.3rem;
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-blue);
+}
+.fm-sign i:nth-child(2) {
+  width: 0.55rem;
+  background: var(--brand-logo-coral);
+}
+.fm-sign i:nth-child(3) {
+  width: 0.35rem;
+  background: var(--brand-logo-yellow);
+}
+.fm-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Banners com a pauta. */
+/* A pauta fica à direita, atrás da arte, longe dos textos. */
+.fm-card-banner,
+.fm-offer-banner,
+.fm-profile-banner {
+  background:
+    var(--fm-staff) right bottom 0.4rem / 42% 4.4rem no-repeat,
+    linear-gradient(120deg, var(--tone-deep), var(--tone));
+}
+.fm-banner {
+  background:
+    var(--fm-staff) right var(--space-6) / 38% 4.4rem no-repeat,
+    linear-gradient(120deg, var(--tone-deep), var(--tone));
+}
+
+/* Menos peso: sem sombras, bordas suaves, cantos maiores. */
+.fm-card,
+.fm-offer,
+.fm-post,
+.fm-participation,
+.fm-work-card {
+  border-color: var(--fm-line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+.fm-card:hover {
+  box-shadow: var(--elevation-card);
+}
+.fm-card-foot {
+  border-top-color: var(--fm-line);
+  background: var(--fm-paper);
+}
+.fm-todo,
+.fm-side-card {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--tone-soft);
+}
+.fm-todo {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+}
+.fm-todo-icon {
+  background: var(--surface-lowest);
+}
+.fm-card-title,
+.fm-todo h2,
+.fm-side-card h2,
+.fm-participation strong,
+.fm-post-head strong,
+.fm-post-title,
+.fm-comment strong,
+.fm-topic-n,
+.fm-banner h1 {
+  font-weight: 700;
+}
+.fm-btn,
+.fm-area-tab,
+.fm-tab,
+.fm-chip,
+.fm-side-list a,
+.fm-side-more {
+  font-weight: 600;
+}
+
+/* Barra da turma: caminho e abas num painel tingido, com a pauta. */
+.fm-classbar {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background:
+    var(--fm-staff-ink) right var(--space-2) / 30% 4.4rem no-repeat,
+    color-mix(in srgb, var(--tone) 22%, var(--surface-lowest));
+}
+.fm-classbar .fm-tabs {
+  border-bottom: 0;
+}
+.fm-classbar .fm-tab {
+  border-radius: var(--radius-full);
+}
+.fm-classbar .fm-tab:hover {
+  background: color-mix(in srgb, var(--surface-lowest) 70%, transparent);
+}
+.fm-classbar .fm-tab.is-current {
+  background: var(--tone-deep);
+  color: var(--tone-on);
+}
+.fm-classbar .fm-tab.is-current::after {
+  display: none;
+}
+
+/* Mural: avisos brancos sobre o fundo tingido, anexos sem moldura pesada. */
+.fm-material {
+  border-color: var(--fm-line);
+  border-radius: var(--radius-md);
+  background: var(--fm-paper);
+}
+.fm-material-thumb {
+  background:
+    var(--fm-staff-ink) 0 var(--space-2) / 100% 4.4rem no-repeat,
+    var(--tone-soft);
+}
+.fm-material.kind-video .fm-material-thumb {
+  background:
+    var(--fm-staff) 0 var(--space-2) / 100% 4.4rem no-repeat,
+    linear-gradient(135deg, var(--tone-deep), var(--tone));
+}
+.fm-post-activity {
+  border: 0;
+  background: var(--tone-soft);
+}
+.fm-post-activity .fm-item-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* Trilha: tópicos em blocos tingidos, itens leves. */
+.fm-topic {
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.fm-topic h2 {
+  border-bottom: 0;
+  padding-bottom: var(--space-2);
+  font: var(--type-h3);
+  font-weight: 700;
+}
+.fm-topics {
+  gap: var(--space-4);
+}
+.fm-items > li + li {
+  border-top-color: var(--fm-line);
+}
+.fm-item:hover {
+  background: var(--fm-paper);
+}
+
+/* Atividade: cabeçalho sem filete grosso; "Seu trabalho" tingido, campos brancos. */
+.fm-assignment-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fm-assignment-icon,
+.fm-area-icon {
+  border-radius: var(--radius-md);
+  background:
+    var(--fm-staff) 0 0.35rem / 100% 3.2rem no-repeat,
+    linear-gradient(135deg, var(--tone-deep), var(--tone));
+}
+.fm-prompt {
+  padding: var(--space-4) var(--space-5);
+  border-inline-start: 4px solid var(--brand-logo-yellow);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  font: var(--type-body-md);
+}
+.fm-work-card {
+  border: 0;
+  background: var(--fm-paper);
+}
+.fm-work-card > h2 {
+  font-weight: 700;
+}
+.fm-work .topic {
+  border-color: var(--fm-line);
+  background: var(--surface-lowest);
+}
+.fm-work :is(input, textarea, select) {
+  background: var(--surface-lowest);
+}
+
+/* Histórico e encaminhamentos: linhas leves. */
+.fm-history-row {
+  border-color: var(--fm-line);
+  border-radius: var(--radius-lg);
+}
+.fm-profile-card {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--fm-paper);
+}
+.fm-chip {
+  border-color: var(--fm-line);
+}
+.fm-area-tabs {
+  border-bottom-color: var(--fm-line);
+}
+
+/* Topo das telas da área (Minhas turmas, Catálogo...): painel com a arte. */
+.fm-area-head {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-5) var(--space-5) 0;
+  border-radius: var(--radius-lg);
+  background:
+    var(--fm-staff-ink) right var(--space-5) / 34% 4.4rem no-repeat,
+    color-mix(in srgb, var(--tone) 18%, var(--surface-lowest));
+}
+.fm-area-head > :not(.fm-banner-art) {
+  position: relative;
+}
+.fm-area-head .fm-banner-art img {
+  opacity: 0.5;
+}
+.fm-area-head .fm-art-s {
+  right: var(--space-5);
+  bottom: -45%;
+  width: 11rem;
+}
+.fm-area-head .fm-art-dots {
+  right: 12rem;
+  top: -1rem;
+}
+.fm-area-head .fm-art-star {
+  right: 9.5rem;
+  bottom: auto;
+  top: var(--space-5);
+}
+.fm-area-head .fm-area-tabs {
+  border-bottom: 0;
+}
+@media (max-width: 640px) {
+  .fm-area-head {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .fm-area-head .fm-banner-art {
+    display: none;
+  }
+}
