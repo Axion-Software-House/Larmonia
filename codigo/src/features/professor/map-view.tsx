@@ -94,111 +94,153 @@ export function MapView({
   const exceptions = Object.values(savedContents).filter(
     (c) => obj(c).state === "Não aplicável",
   ).length;
+  const totalReviewed = reviewedCount(1) + reviewedCount(2);
   return (
-    <div className="lp-rec lp-rec-map tpx-rec ds-scope">
+    <div className="lp-rec lp-rec-map tmv ds-scope">
       <RecordHero
         title="Mapa de Nivelamento"
         lead="Matriz formativa oficial do instrumento. Cada conteúdo tem sua própria leitura; não existe nível geral do aluno."
         journey={{ j: p.id }}
         person={p}
-        tags={
-          <span className="tj-tag">
-            <Icon name="hub" size={16} />
-            Leitura por dimensão
-          </span>
-        }
         meta={
           <span>
             <Icon name="person" size={16} />
             {author}
           </span>
         }
-      />
-
-      <section
-        className="lp-rec-card lp-map-summary"
-        aria-labelledby="map-summary-title"
       >
-        <h2 id="map-summary-title">
+        <ul className="trw-facts" aria-label="Sobre a leitura">
+          <li>
+            <Icon name="hub" size={18} />
+            <span>
+              <strong>Leitura por dimensão</strong> · sem nível geral
+            </span>
+          </li>
+          <li>
+            <Icon name="history_edu" size={18} />
+            <span>
+              {saved ? (
+                <>
+                  <strong>Versão {str(saved.version)}</strong> vigente ·{" "}
+                  {dateLabel(str(saved.date))}
+                </>
+              ) : (
+                "Sem leitura salva"
+              )}
+            </span>
+          </li>
+          <li>
+            <Icon name="task_alt" size={18} />
+            <span>
+              <strong>
+                {totalReviewed} de {data.length * 2}
+              </strong>{" "}
+              níveis revisados nesta leitura
+            </span>
+          </li>
+        </ul>
+      </RecordHero>
+
+      <section className="tmv-summary" aria-labelledby="map-summary-title">
+        <h2 id="map-summary-title" className="tmv-section-title">
           <Icon name="hub" size={22} />
           Leitura curricular atual
         </h2>
-        <div className="lp-map-summary-grid">
+        <div className="tmv-summary-grid">
           {[1, 2].map((axis) => {
             const counts = stateCounts(savedContents, axis);
             return (
               <button
                 type="button"
                 key={axis}
-                className={`lp-map-dim-card ${openAxis === axis ? "is-active" : ""}`}
+                className={`tmv-dim-card axis-${axis} ${openAxis === axis ? "is-active" : ""}`}
                 // A4: só aponta para o painel quando ele existe no DOM.
                 aria-controls={
                   openAxis === axis ? uidBase + "-axis-" + axis : undefined
                 }
                 onClick={() => setOpenAxis(axis)}
               >
-                <span className="lp-map-dim-kicker">
-                  <Icon name={axisIcon(axis)} size={16} />
-                  {axis}. {axisName(axis)}
+                <span className="tmv-dim-icon" aria-hidden>
+                  <Icon name={axisIcon(axis)} size={22} />
                 </span>
-                <span className="lp-map-dim-states">
-                  {counts.length ? (
-                    counts.map(([s, n]) => (
-                      <span key={s} className="lp-map-count">
-                        <StateTag state={s} />
-                        <strong>{n}</strong>
+                <span className="tmv-dim-text">
+                  <span className="tmv-dim-kicker">Dimensão {axis}</span>
+                  <strong>{axisName(axis)}</strong>
+                  <span className="tmv-dim-states">
+                    {counts.length ? (
+                      counts.map(([s, n]) => (
+                        <span key={s} className="tmv-count">
+                          <StateTag state={s} />
+                          <strong>{n}</strong>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="tmv-muted">
+                        Nenhum conteúdo observado na leitura salva
                       </span>
-                    ))
-                  ) : (
-                    <span className="lp-rec-muted">
-                      Nenhum conteúdo observado na leitura salva
-                    </span>
-                  )}
+                    )}
+                  </span>
+                </span>
+                <span className="tmv-dim-go" aria-hidden>
+                  {openAxis === axis ? "Aberta abaixo" : "Abrir"}
+                  <Icon name="arrow_downward" size={16} />
                 </span>
               </button>
             );
           })}
-          <div className="lp-map-dim-card is-static">
-            <span className="lp-map-dim-kicker">
-              <Icon name="history_edu" size={16} />
-              Registro da leitura
+          <div className="tmv-dim-card is-static">
+            <span className="tmv-dim-icon" aria-hidden>
+              <Icon name="history_edu" size={22} />
             </span>
-            <strong className="lp-map-dim-value">
-              {saved ? "Versão " + str(saved.version) : "Sem leitura salva"}
-            </strong>
-            <span className="lp-rec-muted">
-              {saved
-                ? dateLabel(str(saved.date)) + " · " + str(saved.author)
-                : "A primeira revisão completa cria a versão 1."}
-            </span>
-            {exceptions > 0 && (
-              <span className="lp-rec-muted">
-                {exceptions === 1
-                  ? "1 conteúdo não aplicável"
-                  : exceptions + " conteúdos não aplicáveis"}
+            <span className="tmv-dim-text">
+              <span className="tmv-dim-kicker">Registro da leitura</span>
+              <strong>
+                {saved ? "Versão " + str(saved.version) : "Sem leitura salva"}
+              </strong>
+              <span className="tmv-muted">
+                {saved
+                  ? dateLabel(str(saved.date)) + " · " + str(saved.author)
+                  : "A primeira revisão completa cria a versão 1."}
               </span>
-            )}
+              {exceptions > 0 && (
+                <span className="tmv-muted">
+                  {exceptions === 1
+                    ? "1 conteúdo não aplicável"
+                    : exceptions + " conteúdos não aplicáveis"}
+                </span>
+              )}
+            </span>
           </div>
         </div>
       </section>
 
-      <div className="lp-rec-card lp-map-toolbar">
+      <div className="tmv-toolbar">
         <span className={`lp-map-draft ${draftError ? "is-error" : ""}`}>
           <Icon name={draftError ? "cloud_off" : "cloud_done"} size={18} />
           {draftError ? "Rascunho não salvo" : "Rascunho salvo"}
         </span>
-        <a className="lp-rec-soft-button" href="#map-history">
-          <Icon name="history" size={18} />
-          Histórico de leituras
-        </a>
-        <button
-          type="button"
-          className="lp-rec-primary d-only"
-          onClick={onReview}
-        >
-          <Icon name="task_alt" size={20} />
-          Revisar mapa completo
-        </button>
+        <ul className="tmv-legend" aria-label="Estados de cada conteúdo">
+          {mapStates.map((s) => (
+            <li key={s} className={`tone-${stateTone[s]}`}>
+              <span className="tmv-legend-dot" aria-hidden />
+              {s}
+            </li>
+          ))}
+        </ul>
+        <span className="tmv-toolbar-actions">
+          <a className="lp-rec-soft-button" href="#map-history">
+            <Icon name="history" size={18} />
+            Histórico de leituras
+          </a>
+          <button
+            type="button"
+            className="lp-rec-primary d-only"
+            onClick={onReview}
+          >
+            <Icon name="task_alt" size={20} />
+            Revisar mapa completo
+          </button>
+        </span>
       </div>
       {draftError && (
         <p role="alert" className="error">
@@ -211,84 +253,103 @@ export function MapView({
         const level = levels[axis] ?? 0;
         const l = data[level];
         const panelId = uidBase + "-axis-" + axis;
+        const done = reviewedCount(axis);
         return (
           <section
             key={axis}
-            className={`lp-rec-card lp-map-dim ${open ? "is-open" : ""}`}
+            className={`tmv-dim axis-${axis} ${open ? "is-open" : ""}`}
             aria-labelledby={panelId + "-title"}
           >
             <button
               type="button"
-              className="lp-map-dim-head"
+              className="tmv-dim-head"
               aria-expanded={open}
               aria-controls={panelId}
               onClick={() => setOpenAxis(open ? 0 : axis)}
             >
-              <span className="lp-map-dim-num" aria-hidden>
-                {axis}
+              <span className="tmv-dim-icon" aria-hidden>
+                <Icon name={axisIcon(axis)} size={22} />
               </span>
-              <span className="lp-map-dim-title">
+              <span className="tmv-dim-title">
+                <small>Dimensão {axis}</small>
                 <strong id={panelId + "-title"}>{axisName(axis)}</strong>
-                <small>
-                  {reviewedCount(axis)} de {data.length} níveis revisados nesta
-                  leitura
-                </small>
               </span>
-              <Icon name={open ? "expand_less" : "expand_more"} size={22} />
+              <span
+                className={`tmv-dim-progress ${done === data.length ? "is-done" : ""}`}
+              >
+                <Icon
+                  name={done === data.length ? "check_circle" : "pending"}
+                  size={16}
+                />
+                {done} de {data.length} níveis revisados nesta leitura
+              </span>
+              <Icon name={open ? "expand_less" : "expand_more"} size={24} />
             </button>
             {open && (
-              <div className="lp-map-dim-body" id={panelId}>
-                <p className="ds-label">
+              <div className="tmv-dim-body" id={panelId}>
+                <p className="tmv-label">
                   Níveis da matriz · escolha o nível para consultar e registrar
                 </p>
-                <div
-                  className="lp-map-ruler"
+                <ol
+                  className="tmv-levels"
                   role="group"
                   aria-label={"Níveis da matriz · " + axisName(axis)}
                 >
-                  {data.map((lv, n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      aria-pressed={level === n}
-                      onClick={() => setLevels({ ...levels, [axis]: n })}
-                    >
-                      <span className="lp-map-ruler-n">
-                        Nível {n + 1}
-                        {draft.reviewed[n + "-" + axis] && (
-                          <Icon
-                            name="check_circle"
-                            size={16}
-                            className="lp-map-ruler-check"
-                          />
-                        )}
-                        <span className="visually-hidden">
-                          {" · " + lv.title}
-                          {draft.reviewed[n + "-" + axis] ? " (revisado)" : ""}
-                        </span>
-                      </span>
-                      <span className="lp-map-ruler-t" aria-hidden>
-                        {lv.title}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <details className="lp-map-focus" key={"focus-" + level}>
+                  {data.map((lv, n) => {
+                    const reviewed = !!draft.reviewed[n + "-" + axis];
+                    return (
+                      <li
+                        key={n}
+                        className={`${level === n ? "is-current" : ""} ${reviewed ? "is-done" : ""}`}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={level === n}
+                          onClick={() => setLevels({ ...levels, [axis]: n })}
+                        >
+                          <span className="tmv-level-num" aria-hidden>
+                            {reviewed && level !== n ? (
+                              <Icon name="check" size={18} />
+                            ) : (
+                              n + 1
+                            )}
+                          </span>
+                          <span className="tmv-level-text">
+                            <span className="tmv-level-n">
+                              Nível {n + 1}
+                              <span className="visually-hidden">
+                                {" · " + lv.title}
+                                {reviewed ? " (revisado)" : ""}
+                              </span>
+                            </span>
+                            <span className="tmv-level-t" aria-hidden>
+                              {lv.title}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                <details className="tmv-focus" key={"focus-" + level}>
                   <summary>
-                    <Icon name="menu_book" size={20} />
-                    <span className="lp-map-focus-text">
+                    <span className="tmv-focus-icon" aria-hidden>
+                      <Icon name="menu_book" size={20} />
+                    </span>
+                    <span className="tmv-focus-text">
                       <strong>
                         Foco pedagógico · Nível {level + 1} · {l.title}
                       </strong>
-                      <span className="lp-map-focus-preview">
+                      <span>
                         {l.columns[0][0]}
                         {l.columns[0].length > 1 &&
                           ` e mais ${l.columns[0].length - 1}`}
                       </span>
                     </span>
-                    <span className="lp-map-focus-more">
+                    <span className="tmv-chev">
                       <span className="visually-hidden">Ver foco completo</span>
-                      <Icon name="expand_more" size={18} />
+                      <Icon name="expand_more" size={20} />
                     </span>
                   </summary>
                   <ul>
@@ -297,15 +358,16 @@ export function MapView({
                     ))}
                   </ul>
                 </details>
-                <div className="lp-map-criteria-head">
+
+                <div className="tmv-criteria-head">
                   <h3>
                     Conteúdos de {axisName(axis)} · Nível {level + 1}
                   </h3>
-                  <span className="lp-rec-muted">
+                  <span className="tmv-muted">
                     Leitura por conteúdo, sustentada pelo que foi observado.
                   </span>
                 </div>
-                <ul className="lp-map-criteria">
+                <ul className="tmv-criteria">
                   {l.columns[axis].map((text, i) => {
                     const k = level + "-" + axis + "-" + i;
                     const c = draft.contents[k] || { state: "Não observado" };
@@ -319,16 +381,19 @@ export function MapView({
                       });
                     const fid = uidBase + "-" + k;
                     return (
-                      <li className="lp-map-criterion" key={k}>
-                        <div className="lp-map-criterion-row">
-                          <label
-                            htmlFor={fid}
-                            className="lp-map-criterion-text"
-                          >
+                      <li
+                        className={`tmv-criterion tone-${stateTone[c.state] || "neutral"}`}
+                        key={k}
+                      >
+                        <div className="tmv-criterion-row">
+                          <span className="tmv-criterion-n" aria-hidden>
+                            {i + 1}
+                          </span>
+                          <label htmlFor={fid} className="tmv-criterion-text">
                             {text}
                           </label>
                           <span
-                            className={`lp-map-select tone-${stateTone[c.state] || "neutral"}`}
+                            className={`lp-map-select tmv-select tone-${stateTone[c.state] || "neutral"}`}
                           >
                             <select
                               id={fid}
@@ -355,7 +420,10 @@ export function MapView({
                     );
                   })}
                 </ul>
-                <label className="lp-map-check">
+
+                <label
+                  className={`tmv-check ${draft.reviewed[level + "-" + axis] ? "is-checked" : ""}`}
+                >
                   <input
                     type="checkbox"
                     checked={!!draft.reviewed[level + "-" + axis]}
@@ -369,12 +437,24 @@ export function MapView({
                       })
                     }
                   />
-                  <span>Revisei os conteúdos deste nível nesta dimensão</span>
+                  <span className="tmv-check-box" aria-hidden>
+                    <Icon name="check" size={18} />
+                  </span>
+                  <span className="tmv-check-text">
+                    <strong>
+                      Revisei os conteúdos deste nível nesta dimensão
+                    </strong>
+                    <small>
+                      Nível {level + 1} · {axisName(axis)}
+                    </small>
+                  </span>
                 </label>
-                <details className="lp-rec-more lp-map-indicators">
+
+                <details className="tmv-more">
                   <summary>
+                    <Icon name="trending_up" size={18} />
                     Indicadores de progressão do Nível {level + 1}
-                    <Icon name="expand_more" size={18} />
+                    <Icon name="expand_more" size={18} className="tmv-chev" />
                   </summary>
                   <ul>
                     {l.columns[3].map((text, i) => (
@@ -382,10 +462,11 @@ export function MapView({
                     ))}
                   </ul>
                 </details>
-                <label className="field lp-map-notes">
+                <label className="field tmv-notes">
                   <span>Evidências e próximos passos desta dimensão</span>
                   <textarea
                     rows={3}
+                    placeholder="O que foi observado e o que vem a seguir nesta dimensão."
                     value={draft.notes[axis] || ""}
                     onChange={(e) =>
                       onDraft({
@@ -409,36 +490,36 @@ export function MapView({
         <Icon name="task_alt" size={20} />
         Revisar mapa completo
       </button>
-      <p className="lp-rec-footnote">
-        <Icon name="info" size={16} />
+      <p className="tmv-footnote">
+        <Icon name="info" size={18} />
         Para salvar, revise os cinco níveis nas duas dimensões. Itens sem
         evidência podem permanecer Não observado. Cada revisão gera nova versão;
         a anterior fica no histórico.
       </p>
 
-      <details className="lp-rec-card lp-map-history" id="map-history">
+      <details className="tmv-history" id="map-history">
         <summary>
-          <h2>
+          <span className="tmv-dim-icon" aria-hidden>
             <Icon name="timeline" size={22} />
-            Histórico de leituras
-          </h2>
-          <span className="lp-rec-muted">
+          </span>
+          <h2>Histórico de leituras</h2>
+          <span className="tmv-muted">
             {saved
               ? versions(saved).length === 1
                 ? "1 versão"
                 : versions(saved).length + " versões"
               : "Nenhuma versão"}
           </span>
-          <Icon name="expand_more" size={20} className="lp-ctx-caret" />
+          <Icon name="expand_more" size={22} className="tmv-chev" />
         </summary>
         {saved ? (
-          <ol className="lp-map-timeline">
+          <ol className="tmv-versions">
             {versions(saved).map((m, i) => (
-              <li key={i}>
+              <li key={i} className={i === 0 ? "is-current" : ""}>
                 <details>
                   <summary>
-                    <span className="lp-dot" aria-hidden />
-                    <span className="lp-map-timeline-text">
+                    <span className="tmv-version-dot" aria-hidden />
+                    <span className="tmv-version-text">
                       <strong>
                         Versão {str(m.version)}
                         {i === 0 ? " · vigente" : ""}
@@ -447,15 +528,19 @@ export function MapView({
                         {dateLabel(str(m.date))} · {str(m.author)}
                       </small>
                     </span>
-                    <Icon name="expand_more" size={18} />
+                    <Icon name="expand_more" size={18} className="tmv-chev" />
                   </summary>
-                  <div className="lp-rec-topics">{archive(m)}</div>
+                  <div className="lp-rec-topics tmv-version-body">
+                    {archive(m)}
+                  </div>
                 </details>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="lp-rec-muted">Nenhuma leitura salva ainda.</p>
+          <p className="tmv-muted tmv-history-empty">
+            Nenhuma leitura salva ainda.
+          </p>
         )}
       </details>
     </div>

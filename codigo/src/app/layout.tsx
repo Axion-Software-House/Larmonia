@@ -26,6 +26,7 @@ import "@/styles/p04-p06.css";
 import "@/styles/tr-record.css";
 import "@/styles/trn-lesson.css";
 import "@/styles/tlh-history.css";
+import "@/styles/tmv-map.css";
 import "@/styles/tsp-support.css";
 import "@/styles/p07-p09.css";
 import "@/styles/p10-p12.css";

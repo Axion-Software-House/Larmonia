@@ -1,0 +1,761 @@
+/*
+ * P-08 · Mapa de nivelamento no padrão novo (07/12/2026). Só apresentação:
+ * dimensões em cores da marca (Musical azul, Técnico coral), níveis como
+ * trilha 1→5, conteúdos com a cor do estado escolhido e legenda dos
+ * estados. Sem nível geral, média, nota ou percentual. Somente tokens.
+ */
+.tmv {
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+.tmv .trw-facts {
+  margin-top: var(--space-3);
+}
+.tmv .axis-1 {
+  --ax: var(--brand-logo-blue);
+  --ax-ink: var(--on-primary);
+}
+.tmv .axis-2 {
+  --ax: var(--brand-logo-coral);
+  --ax-ink: var(--on-primary);
+}
+/* Estados (mesmas cores na etiqueta, na legenda e na linha do conteúdo) */
+.tmv .tone-neutral {
+  --st: color-mix(in srgb, var(--outline) 55%, var(--surface-lowest));
+  --st-soft: var(--surface-high);
+  --st-ink: var(--on-surface);
+}
+.tmv .tone-amber {
+  --st: var(--brand-orange);
+  --st-soft: color-mix(in srgb, var(--brand-orange) 20%, var(--surface-lowest));
+  --st-ink: var(--on-secondary-fixed-variant);
+}
+.tmv .tone-blue {
+  --st: var(--brand-logo-blue);
+  --st-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 18%,
+    var(--surface-lowest)
+  );
+  --st-ink: var(--primary);
+}
+.tmv .tone-strong {
+  --st: var(--success);
+  --st-soft: var(--success-container);
+  --st-ink: var(--on-surface);
+}
+.tmv .tone-outline {
+  --st: var(--outline);
+  --st-soft: var(--surface-lowest);
+  --st-ink: var(--on-surface-variant);
+}
+.tmv .lp-state-tag {
+  border: 1px solid var(--st);
+  border-radius: var(--radius-full);
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tmv .lp-state-tag.tone-outline {
+  border-style: dashed;
+}
+.tmv-muted {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tmv-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tmv-label {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Leitura atual: cartões por dimensão */
+.tmv-summary {
+  display: grid;
+  gap: var(--space-3);
+}
+.tmv-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tmv-dim-card {
+  --ax: var(--outline);
+  --ax-ink: var(--on-primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--ax) 40%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ax) 10%, var(--surface-lowest));
+  color: var(--on-surface);
+  font: inherit;
+  text-align: left;
+  box-shadow: var(--elevation-card);
+  cursor: pointer;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.tmv-dim-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--elevation-raised);
+}
+.tmv-dim-card.is-active {
+  border: 2px solid var(--ax);
+}
+.tmv-dim-card:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.tmv-dim-card.is-static {
+  --ax: var(--brand-logo-yellow);
+  --ax-ink: var(--on-tertiary-fixed-variant);
+  cursor: default;
+}
+.tmv-dim-card.is-static:hover {
+  transform: none;
+  box-shadow: var(--elevation-card);
+}
+.tmv-dim-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--ax, var(--primary));
+  color: var(--ax-ink, var(--on-primary));
+}
+.tmv-dim-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tmv-dim-kicker {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tmv-dim-text > strong {
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tmv-dim-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+.tmv-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.tmv-count > strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.tmv-dim-go {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+
+/* Barra: rascunho, legenda dos estados e ações */
+.tmv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.tmv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tmv-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.tmv-legend-dot {
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--st);
+  border-radius: var(--radius-full);
+  background: var(--st-soft);
+}
+.tmv-legend .tone-outline .tmv-legend-dot {
+  border-style: dashed;
+}
+.tmv-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* Painel da dimensão */
+.tmv-dim {
+  border: 1px solid color-mix(in srgb, var(--ax) 35%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.tmv-dim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ax) 12%, var(--surface-lowest));
+  color: var(--on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tmv-dim:not(.is-open) .tmv-dim-head {
+  border-radius: var(--radius-lg);
+}
+.tmv-dim.is-open .tmv-dim-head {
+  border-bottom: 1px solid color-mix(in srgb, var(--ax) 30%, var(--line));
+}
+.tmv-dim-head:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.tmv-dim-title {
+  display: grid;
+  flex: 1;
+  min-width: 10rem;
+}
+.tmv-dim-title small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tmv-dim-title strong {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tmv-dim-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tmv-dim-progress.is-done {
+  background: var(--success-container);
+}
+.tmv-dim-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+/* Níveis: trilha 1 → 5 */
+.tmv-levels {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tmv-levels::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  right: 10%;
+  left: 10%;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ax) 30%, var(--line));
+}
+.tmv-levels li {
+  position: relative;
+  z-index: 1;
+}
+.tmv-levels button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0 var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.tmv-levels button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.tmv-level-num {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--ax) 45%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+  transition: transform var(--duration-normal) var(--ease);
+}
+.tmv-levels li.is-done .tmv-level-num {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--on-primary);
+}
+.tmv-levels li.is-current .tmv-level-num {
+  border-color: var(--ax);
+  background: var(--ax);
+  color: var(--ax-ink);
+  outline: 4px solid color-mix(in srgb, var(--ax) 25%, transparent);
+  transform: scale(1.08);
+}
+.tmv-level-text {
+  display: grid;
+  gap: 0.125rem;
+}
+.tmv-level-n {
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.tmv-level-t {
+  font: var(--type-body-sm);
+}
+.tmv-levels li.is-current .tmv-level-t {
+  color: var(--on-surface);
+  font-weight: 700;
+}
+
+/* Foco pedagógico */
+.tmv-focus {
+  border: 1px solid
+    color-mix(in srgb, var(--brand-logo-yellow) 55%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 14%,
+    var(--surface-lowest)
+  );
+}
+.tmv-focus > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+.tmv-focus > summary::-webkit-details-marker,
+.tmv-more > summary::-webkit-details-marker,
+.tmv-history > summary::-webkit-details-marker,
+.tmv-versions summary::-webkit-details-marker {
+  display: none;
+}
+.tmv-focus-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-yellow);
+  color: var(--on-tertiary-fixed-variant);
+}
+.tmv-focus-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.125rem;
+}
+.tmv-focus-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tmv-focus-text span {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tmv-chev {
+  margin-left: auto;
+  color: var(--primary);
+  transition: transform var(--duration-normal) var(--ease);
+}
+details[open] > summary .tmv-chev {
+  transform: rotate(180deg);
+}
+.tmv-focus ul,
+.tmv-more ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4) calc(var(--space-6) + var(--space-5));
+  color: var(--on-surface);
+  font: var(--type-body-md);
+}
+
+/* Conteúdos */
+.tmv-criteria-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.tmv-criteria-head h3 {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tmv-criteria {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tmv-criterion {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--st) 35%, var(--line));
+  border-left: 5px solid var(--st);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--st-soft) 45%, var(--surface-lowest));
+  transition:
+    border-color var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.tmv-criterion.tone-outline {
+  border-left-style: dashed;
+}
+.tmv-criterion-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.tmv-criterion-n {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tmv-criterion-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 600;
+}
+.tmv .tmv-select {
+  position: relative;
+  flex-shrink: 0;
+}
+.tmv .lp-map-select.tmv-select select {
+  min-width: 12.5rem;
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
+  border: 1px solid var(--st);
+  border-radius: var(--radius-full);
+  background: var(--st-soft);
+  color: var(--st-ink);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  appearance: none;
+  cursor: pointer;
+}
+.tmv .lp-map-select.tmv-select.tone-outline select {
+  border-style: dashed;
+}
+.tmv .lp-map-select.tmv-select .ds-icon {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  color: var(--st-ink);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.tmv .tmv-select select:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Revisão do nível: cartão que fica verde ao marcar */
+.tmv-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px dashed color-mix(in srgb, var(--success) 50%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  cursor: pointer;
+}
+.tmv-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tmv-check-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--surface-lowest);
+  color: transparent;
+}
+.tmv-check-text {
+  display: grid;
+}
+.tmv-check-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tmv-check-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tmv-check.is-checked {
+  border-style: solid;
+  border-color: var(--success);
+  background: var(--success-container);
+}
+.tmv-check.is-checked .tmv-check-box {
+  background: var(--success);
+  color: var(--on-primary);
+}
+.tmv-check:has(input:focus-visible) {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Indicadores e evidências */
+.tmv-more {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tmv-more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.tmv-notes textarea {
+  min-height: 6rem;
+}
+
+.tmv-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 8%,
+    var(--surface-lowest)
+  );
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* Histórico de leituras */
+.tmv-history {
+  --ax: var(--brand-logo-blue);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.tmv-history > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  list-style: none;
+}
+.tmv-history > summary h2 {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tmv-history-empty {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4);
+}
+.tmv-versions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-5);
+  list-style: none;
+}
+.tmv-versions > li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.tmv-versions > li.is-current {
+  border-color: var(--brand-logo-blue);
+}
+.tmv-versions summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+.tmv-version-dot {
+  width: 0.875rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--outline);
+}
+.tmv-versions > li.is-current .tmv-version-dot {
+  background: var(--brand-logo-blue);
+  outline: 3px solid color-mix(in srgb, var(--brand-logo-blue) 25%, transparent);
+}
+.tmv-version-text {
+  display: grid;
+}
+.tmv-version-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tmv-version-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tmv-version-body {
+  margin: 0 var(--space-4) var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .tmv-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tmv-dim-card.is-static {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .tmv-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tmv-toolbar-actions,
+  .tmv-toolbar-actions > * {
+    width: 100%;
+    margin-left: 0;
+    justify-content: center;
+  }
+  .tmv-dim-head,
+  .tmv-dim-body {
+    padding: var(--space-4);
+  }
+  .tmv-levels {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .tmv-level-t {
+    display: none;
+  }
+  .tmv-levels::before {
+    top: 1.125rem;
+  }
+  .tmv-level-num {
+    width: 2.25rem;
+  }
+  .tmv-criterion-row {
+    flex-wrap: wrap;
+  }
+  .tmv-criterion-text {
+    flex-basis: calc(100% - 2.75rem);
+  }
+  .tmv .tmv-select,
+  .tmv .tmv-select select {
+    width: 100%;
+  }
+  .tmv-focus ul,
+  .tmv-more ul {
+    padding-left: var(--space-6);
+    text-align: justify;
+  }
+}

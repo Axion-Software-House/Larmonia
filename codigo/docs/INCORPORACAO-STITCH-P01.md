@@ -485,3 +485,18 @@ Pedido do responsável: melhorar também os conjuntos de informações dentro do
 - A citação do Momento Atual ganha bloco com filete. O marco consolidado mostra cada conteúdo com "antes → depois", e o nível novo fica em pílula verde.
 - O contêiner dos detalhes perdeu a borda lateral, para não duplicar o filete dos blocos.
 
+## P-08 · Mapa de nivelamento no padrão novo (07/12/2026)
+
+Pedido do responsável: a tela estava "com a cara antiga". Só apresentação (`map-view.tsx` + `tmv-map.css`). Matriz, estados, revisão obrigatória dos cinco níveis nas duas dimensões, exceções "Não aplicável", rascunho e versões não mudaram. Continua sem nível geral, média, nota ou percentual.
+
+- **Cabeçalho:** fatos ("Leitura por dimensão · sem nível geral", versão vigente, níveis revisados nesta leitura).
+- **Leitura curricular atual:** dois cartões coloridos, um por dimensão (Musical azul, Técnico coral), com a contagem por estado. O cartão amarelo mostra o registro da leitura.
+- **Barra:** rascunho, legenda dos 5 estados, Histórico de leituras e Revisar mapa completo.
+- **Painel da dimensão:** cabeçalho tingido com ícone e progresso ("X de 5 níveis revisados", verde quando completo).
+  - Os níveis viram trilha 1→5 com bolinhas: atual na cor da dimensão, revisado em verde com ✓.
+  - O foco pedagógico fica em faixa amarela.
+- **Conteúdos:** cada linha ganha a cor do estado escolhido (Não observado cinza, Em desenvolvimento laranja, Alcançado azul, Consolidado verde, Não aplicável tracejado). O seletor vira pílula na mesma cor, e a etiqueta de estado usa as mesmas cores.
+- **"Revisei os conteúdos deste nível":** cartão que fica verde ao marcar.
+- **Indicadores, evidências, observação final e histórico de leituras:** no padrão novo. A versão vigente é destacada.
+- Saiu a classe `tpx-rec` desta tela.
+
