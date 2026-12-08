@@ -1,0 +1,1249 @@
+"use client";
+/**
+ * Formação MIL do professor (F-01 a F-09) em formato de turma, no estilo de
+ * sala de aula virtual (08/12/2026, pedido da Direção): turmas em cartões,
+ * Mural com avisos e anexos, Trilha por tópicos, atividade com "Seu trabalho"
+ * e devolutiva. Cores e marca da Larmonia; somente tokens.
+ *
+ * Mesmas regras da versão anterior: os registros (interesse, reflexão,
+ * aplicação, formação externa) continuam nas mesmas chaves e no SavedForm;
+ * estudar um material não gera presença nem conclusão; a formação externa não
+ * é reconhecida automaticamente. Materiais e avisos são de demonstração
+ * (src/data/demo-formacao.ts). F-10 a F-12 (Coordenação e Ministrante) não
+ * mudam.
+ */
+import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { usePortal } from "@/infrastructure/portal-provider";
+import { Icon } from "@/components/atoms/icon";
+import { PortalLink } from "@/components/atoms/portal-link";
+import { Avatar } from "@/components/molecules/ds";
+import { Modal } from "@/components/organisms/modal";
+import { obj, str } from "@/domain/records";
+import { dateLabel } from "@/domain/selectors";
+import {
+  classFor,
+  topicsFor,
+  type FormationClass,
+  type FormationMaterial,
+} from "@/data/demo-formacao";
+import { baseOffers } from "@/features/institutional/formation";
+import { Evidence } from "@/features/institutional/evidence";
+import {
+  SavedForm,
+  History,
+  data,
+  field,
+  choice,
+} from "@/features/institutional/shared";
+
+type Offer = { id: string; name: string; type: string; goal: string };
+type Records = Record<string, unknown>;
+
+const TYPES = ["Todas", "Formação", "LPM", "Protocolo"];
+const AUTHOR = "Prof(a) Marina Alves";
+const TEACHER = "Marina Alves";
+
+function useOffers(): { offers: Offer[]; records: Records } {
+  const { state } = usePortal();
+  const records = data(state) as Records;
+  const offers = [
+    ...baseOffers,
+    ...Object.entries(records)
+      .filter(([k]) => k.startsWith("offer:"))
+      .map(([k, v]) => ({
+        id: k.slice(6),
+        name: str(obj(v).Título),
+        type: str(obj(v).Tipo),
+        goal: str(obj(v).Objetivo),
+      })),
+  ];
+  return { offers, records };
+}
+
+/** Situação das atividades de uma oferta (só leitura dos registros). */
+function progressOf(records: Records, id: string) {
+  const reflection = obj(records["reflection:" + id]);
+  const application = obj(records["application:" + id]);
+  const feedback = str(obj(records["feedback:" + id]).Devolutiva);
+  const observed = !!str(application["O que aconteceu"]);
+  return {
+    reflection: !!reflection.version,
+    reflectionLabel: reflection.version ? "Reflexão registrada" : "A realizar",
+    planned: !!application.version,
+    observed,
+    applicationLabel: observed
+      ? "Observação registrada"
+      : application.version
+        ? "Plano registrado"
+        : "A planejar",
+    feedback,
+  };
+}
+
+const kindIcon: Record<FormationMaterial["kind"], string> = {
+  video: "play_circle",
+  text: "article",
+  file: "picture_as_pdf",
+};
+const kindLabel: Record<FormationMaterial["kind"], string> = {
+  video: "Vídeo",
+  text: "Texto",
+  file: "Documento",
+};
+
+/* ------------------------------------------------------------------ */
+/* Peças comuns                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Assinatura da Larmonia: as três cores da marca, como na logo. */
+function Signature() {
+  return (
+    <span className="fm-sign" aria-hidden>
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** Abas da área de Formação (fora de uma turma). */
+function AreaTabs({ screen }: { screen: string }) {
+  const tabs: [string, string, string][] = [
+    ["F-01", "Minhas turmas", "school"],
+    ["F-04", "Catálogo", "local_library"],
+    ["F-03", "Histórico", "history"],
+    ["F-02", "Perfil acadêmico", "badge"],
+    ["F-08", "Encaminhamentos", "near_me"],
+  ];
+  return (
+    <nav className="fm-area-tabs" aria-label="Seções da Formação MIL">
+      {tabs.map(([id, label, icon]) => (
+        <PortalLink
+          key={id}
+          screen={id}
+          className={`fm-area-tab ${screen === id ? "is-current" : ""}`}
+          current={screen === id}
+        >
+          <Icon name={icon} size={18} />
+          {label}
+        </PortalLink>
+      ))}
+    </nav>
+  );
+}
+
+function AreaHead({
+  screen,
+  title,
+  lead,
+  icon,
+}: {
+  screen: string;
+  title: string;
+  lead: string;
+  icon: string;
+}) {
+  return (
+    <header className="fm-area-head">
+      <BannerArt />
+      <div className="fm-area-title">
+        <span className="fm-area-icon" aria-hidden>
+          <Icon name={icon} size={26} />
+        </span>
+        <div>
+          <p className="fm-kicker">
+            <Signature />
+            Formação MIL
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="fm-lead">{lead}</p>
+        </div>
+      </div>
+      <AreaTabs screen={screen} />
+    </header>
+  );
+}
+
+/** Arte da marca no banner (símbolo, pontos e estrela). */
+function BannerArt() {
+  return (
+    <span className="fm-banner-art" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="fm-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="fm-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="fm-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+    </span>
+  );
+}
+
+/** Cartão de material anexado (miniatura + título), abre o visualizador. */
+function MaterialCard({
+  m,
+  onOpen,
+  compact = false,
+}: {
+  m: FormationMaterial;
+  onOpen: (m: FormationMaterial) => void;
+  compact?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={`fm-material kind-${m.kind} ${compact ? "is-compact" : ""}`}
+      aria-haspopup="dialog"
+      onClick={() => onOpen(m)}
+    >
+      <span className="fm-material-thumb" aria-hidden>
+        <Icon name={kindIcon[m.kind]} size={compact ? 22 : 30} />
+      </span>
+      <span className="fm-material-text">
+        <strong>{m.title}</strong>
+        <small>{m.meta}</small>
+      </span>
+    </button>
+  );
+}
+
+/** Visualizador de vídeo, texto ou documento, em modal. */
+function MaterialViewer({
+  m,
+  offer,
+  tone,
+  onClose,
+}: {
+  m: FormationMaterial;
+  offer: Offer;
+  tone: FormationClass["tone"];
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      className="fm-viewer"
+      icon={kindIcon[m.kind]}
+      tone={tone}
+      eyebrow={kindLabel[m.kind] + " · " + offer.name}
+      title={m.title}
+      lead={m.summary}
+      closeLabel="Fechar o material"
+      onClose={onClose}
+    >
+      {m.kind === "video" &&
+        (m.src ? (
+          <video className="fm-player" src={m.src} controls preload="metadata" />
+        ) : (
+          <div className="fm-player is-demo" role="img" aria-label="Vídeo de demonstração">
+            <BannerArt />
+            <span className="fm-player-play" aria-hidden>
+              <Icon name="play_arrow" size={40} />
+            </span>
+            <span className="fm-player-time">{m.meta.replace("Vídeo · ", "")}</span>
+          </div>
+        ))}
+      {m.kind === "text" && (
+        <article className="fm-reading">
+          {(m.body || []).map((p, i) => (
+            <p key={i} className={i === 0 ? "fm-demo-note" : ""}>
+              {p}
+            </p>
+          ))}
+        </article>
+      )}
+      {m.kind === "file" && (
+        <div className="fm-file">
+          <span className="fm-file-icon" aria-hidden>
+            <Icon name="picture_as_pdf" size={36} />
+          </span>
+          <div>
+            <strong>{m.title}</strong>
+            <p className="fm-muted">{m.meta}</p>
+          </div>
+        </div>
+      )}
+      {!m.src && m.kind !== "text" && (
+        <p className="fm-demo-note">
+          <Icon name="info" size={16} />
+          Material de demonstração: o arquivo oficial é anexado pela equipe
+          formadora.
+        </p>
+      )}
+      <p className="fm-muted fm-viewer-foot">
+        <Icon name="info" size={16} />
+        Estudar um material não registra presença nem conclusão.
+      </p>
+    </Modal>
+  );
+}
+
+function useViewer(offer: Offer | undefined, tone: FormationClass["tone"]) {
+  const [open, setOpen] = useState<FormationMaterial | null>(null);
+  return {
+    open: setOpen,
+    node:
+      open && offer ? (
+        <MaterialViewer m={open} offer={offer} tone={tone} onClose={() => setOpen(null)} />
+      ) : null,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* F-01 · Minhas turmas                                                */
+/* ------------------------------------------------------------------ */
+
+function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass; records: Records }) {
+  const p = progressOf(records, offer.id);
+  const next = !p.reflection
+    ? (["F-07", "Reflexão sobre a prática"] as const)
+    : !p.planned
+      ? (["F-09", "Planejar aplicação"] as const)
+      : !p.observed
+        ? (["F-09", "Compartilhar o que foi observado"] as const)
+        : null;
+  return (
+    <article className={`fm-card tone-${cls.tone}`}>
+      <div className="fm-card-banner">
+        <BannerArt />
+        <PortalLink screen="F-05" params={{ f: offer.id }} className="fm-card-title">
+          {offer.name}
+        </PortalLink>
+        <span className="fm-card-sub">{offer.type} · Equipe formadora</span>
+      </div>
+      <span className="fm-card-badge" aria-hidden>
+        <Icon name={cls.icon} size={28} />
+      </span>
+      <div className="fm-card-body">
+        {next ? (
+          <>
+            <span className="fm-card-label">Próxima atividade</span>
+            <PortalLink screen={next[0]} params={{ f: offer.id }} className="fm-card-next">
+              <Icon name="assignment" size={18} />
+              {next[1]}
+            </PortalLink>
+          </>
+        ) : (
+          <>
+            <span className="fm-card-label">Atividades</span>
+            <span className="fm-card-done">
+              <Icon name="task_alt" size={18} />
+              Reflexão e aplicação registradas
+            </span>
+          </>
+        )}
+        <span className="fm-card-meta">
+          {cls.materials.length}{" "}
+          {cls.materials.length === 1 ? "material" : "materiais"}
+          {p.feedback ? " · devolutiva recebida" : ""}
+        </span>
+      </div>
+      <footer className="fm-card-foot">
+        <PortalLink screen="F-05" params={{ f: offer.id }} className="fm-icon-link" title="Mural">
+          <Icon name="forum" size={20} />
+          <span className="fm-sr">Mural de {offer.name}</span>
+        </PortalLink>
+        <PortalLink screen="F-06" params={{ f: offer.id }} className="fm-icon-link" title="Trilha">
+          <Icon name="account_tree" size={20} />
+          <span className="fm-sr">Trilha de {offer.name}</span>
+        </PortalLink>
+        <PortalLink screen="F-07" params={{ f: offer.id }} className="fm-icon-link" title="Reflexão">
+          <Icon name="edit_note" size={20} />
+          <span className="fm-sr">Reflexão de {offer.name}</span>
+        </PortalLink>
+        <PortalLink screen="F-09" params={{ f: offer.id }} className="fm-icon-link" title="Aplicação">
+          <Icon name="music_note" size={20} />
+          <span className="fm-sr">Aplicação de {offer.name}</span>
+        </PortalLink>
+      </footer>
+    </article>
+  );
+}
+
+function Home() {
+  const { offers, records } = useOffers();
+  const todo = offers.flatMap((o) => {
+    const p = progressOf(records, o.id);
+    const items: { screen: string; label: string; offer: Offer }[] = [];
+    if (!p.reflection) items.push({ screen: "F-07", label: "Reflexão sobre a prática", offer: o });
+    if (!p.planned) items.push({ screen: "F-09", label: "Planejar aplicação", offer: o });
+    else if (!p.observed)
+      items.push({ screen: "F-09", label: "Compartilhar o que foi observado", offer: o });
+    return items;
+  });
+  const feedbacks = offers.filter((o) => progressOf(records, o.id).feedback);
+  return (
+    <div className="fm fm-home">
+      <AreaHead
+        screen="F-01"
+        icon="school"
+        title="Minhas turmas"
+        lead="Materiais, avisos e atividades das formações em que você participa."
+      />
+      <div className="fm-home-grid">
+        <aside className="fm-todo" aria-labelledby="fm-todo-title">
+          <h2 id="fm-todo-title">
+            <Icon name="checklist" size={20} />
+            Para fazer
+          </h2>
+          {todo.length ? (
+            <ul>
+              {todo.slice(0, 6).map((t) => (
+                <li key={t.offer.id + t.label}>
+                  <PortalLink screen={t.screen} params={{ f: t.offer.id }} className="fm-todo-item">
+                    <span className="fm-todo-icon" aria-hidden>
+                      <Icon name="assignment" size={18} />
+                    </span>
+                    <span>
+                      <strong>{t.label}</strong>
+                      <small>{t.offer.name}</small>
+                    </span>
+                  </PortalLink>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fm-muted">Nenhuma atividade aberta.</p>
+          )}
+          {todo.length > 6 && <p className="fm-muted">E mais {todo.length - 6}.</p>}
+          {feedbacks.length > 0 && (
+            <>
+              <h3>Devolutivas recebidas</h3>
+              <ul>
+                {feedbacks.map((o) => (
+                  <li key={o.id}>
+                    <PortalLink screen="F-07" params={{ f: o.id }} className="fm-todo-item">
+                      <span className="fm-todo-icon is-feedback" aria-hidden>
+                        <Icon name="rate_review" size={18} />
+                      </span>
+                      <span>
+                        <strong>Ler devolutiva</strong>
+                        <small>{o.name}</small>
+                      </span>
+                    </PortalLink>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
+        <section className="fm-cards" aria-label="Turmas">
+          {offers.map((o, i) => (
+            <ClassCard key={o.id} offer={o} cls={classFor(o.id, o.name, i)} records={records} />
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Turma: banner + abas (F-05, F-06, F-07, F-09)                       */
+/* ------------------------------------------------------------------ */
+
+function useClass() {
+  const q = useSearchParams();
+  const { offers, records } = useOffers();
+  const id = q.get("f") || "mil01";
+  const index = offers.findIndex((o) => o.id === id);
+  const offer = offers[index];
+  const cls = offer ? classFor(offer.id, offer.name, index) : undefined;
+  return { offer, cls, records, offers };
+}
+
+function ClassShell({
+  screen,
+  offer,
+  cls,
+  children,
+}: {
+  screen: string;
+  offer: Offer;
+  cls: FormationClass;
+  children: ReactNode;
+}) {
+  const tabs: [string, string, string][] = [
+    ["F-05", "Mural", "forum"],
+    ["F-06", "Trilha", "account_tree"],
+    ["F-07", "Reflexão", "edit_note"],
+    ["F-09", "Aplicação", "music_note"],
+  ];
+  return (
+    <div className={`fm fm-class tone-${cls.tone}`}>
+      <div className="fm-classbar">
+      <nav className="fm-crumbs" aria-label="Caminho">
+        <Signature />
+        <PortalLink screen="F-01" className="fm-crumb">
+          Minhas turmas
+        </PortalLink>
+        <Icon name="chevron_right" size={16} />
+        <span aria-current="page">{offer.name}</span>
+      </nav>
+      <nav className="fm-tabs" aria-label="Seções da turma">
+        {tabs.map(([id, label, icon]) => (
+          <PortalLink
+            key={id}
+            screen={id}
+            params={{ f: offer.id }}
+            className={`fm-tab ${screen === id ? "is-current" : ""}`}
+            current={screen === id}
+          >
+            <Icon name={icon} size={18} />
+            {label}
+          </PortalLink>
+        ))}
+      </nav>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ClassBanner({ offer, records }: { offer: Offer; records: Records }) {
+  const meta = obj(records["offer:" + offer.id]);
+  return (
+    <header className="fm-banner">
+      <BannerArt />
+      <span className="fm-banner-type">{offer.type}</span>
+      <h1 id="page-title" tabIndex={-1}>
+        {offer.name}
+      </h1>
+      <p>{offer.goal}</p>
+      <span className="fm-banner-meta">
+        <Icon name="groups" size={18} />
+        {str(meta.Ministrante) || "Equipe formadora"}
+        <span aria-hidden>·</span>
+        {str(meta["Datas e carga horária"]) || "Conforme edição institucional"}
+      </span>
+    </header>
+  );
+}
+
+function MissingClass() {
+  return (
+    <div className="fm">
+      <div className="fm-empty">
+        <Icon name="search_off" size={32} />
+        <h1 id="page-title" tabIndex={-1}>
+          Turma não encontrada
+        </h1>
+        <p className="fm-muted">Volte às suas turmas e escolha uma formação.</p>
+        <PortalLink screen="F-01" className="fm-btn is-primary">
+          Minhas turmas
+        </PortalLink>
+      </div>
+    </div>
+  );
+}
+
+/* F-05 · Mural */
+function Stream() {
+  const { offer, cls, records } = useClass();
+  const viewer = useViewer(offer, cls?.tone || "blue");
+  if (!offer || !cls) return <MissingClass />;
+  const p = progressOf(records, offer.id);
+  const meta = obj(records["offer:" + offer.id]);
+  const material = obj(records["material:" + offer.id]);
+  const byId = (id: string) => cls.materials.find((m) => m.id === id);
+  const interest = str(obj(records["interest:" + offer.id]).Interesse);
+  const upcoming = [
+    !p.reflection && { screen: "F-07", label: "Reflexão sobre a prática" },
+    !p.planned && { screen: "F-09", label: "Planejar aplicação" },
+    p.planned && !p.observed && { screen: "F-09", label: "Compartilhar o que foi observado" },
+  ].filter(Boolean) as { screen: string; label: string }[];
+  return (
+    <ClassShell screen="F-05" offer={offer} cls={cls}>
+      <ClassBanner offer={offer} records={records} />
+      <div className="fm-stream">
+        <aside className="fm-stream-side">
+          <section className="fm-side-card">
+            <h2>Próximas atividades</h2>
+            {upcoming.length ? (
+              <ul className="fm-side-list">
+                {upcoming.map((u) => (
+                  <li key={u.label}>
+                    <PortalLink screen={u.screen} params={{ f: offer.id }}>
+                      {u.label}
+                    </PortalLink>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="fm-muted">Nenhuma atividade aberta.</p>
+            )}
+            <PortalLink screen="F-06" params={{ f: offer.id }} className="fm-side-more">
+              Ver trilha
+            </PortalLink>
+          </section>
+          <section className="fm-side-card">
+            <h2>Sobre a formação</h2>
+            <dl className="fm-about">
+              <div>
+                <dt>Público</dt>
+                <dd>{str(meta.Público) || "Corpo docente da Larmonia"}</dd>
+              </div>
+              <div>
+                <dt>Datas e carga horária</dt>
+                <dd>{str(meta["Datas e carga horária"]) || "Conforme edição institucional"}</dd>
+              </div>
+              <div>
+                <dt>Critérios</dt>
+                <dd>
+                  {str(meta["Critérios de conclusão"]) ||
+                    "Percurso, atividade e aplicação conforme edição"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+        <div className="fm-feed">
+          <details className="fm-participation">
+            <summary>
+              <Avatar name={TEACHER} tone="strong" size="sm" />
+              <span>
+                <strong>Sua participação nesta edição</strong>
+                <small>{interest || "Informe seu interesse na oferta"}</small>
+              </span>
+              <Icon name="expand_more" size={20} className="fm-chev" />
+            </summary>
+            <div className="fm-work">
+              <SavedForm
+                recordKey={"interest:" + offer.id}
+                title="Interesse na oferta"
+                author={AUTHOR}
+                fields={[
+                  choice("Interesse", [
+                    "Tenho interesse",
+                    "Preciso de informações",
+                    "Não participarei nesta edição",
+                  ]),
+                  field("Observação", "textarea", false),
+                ]}
+                initial={{ Interesse: "Tenho interesse" }}
+              />
+            </div>
+          </details>
+          {!!str(material.Orientação) && (
+            <article className="fm-post is-pinned">
+              <header className="fm-post-head">
+                <Avatar icon="campaign" tone="strong" size="md" />
+                <span>
+                  <strong>Coordenação</strong>
+                  <small>Orientação sobre os materiais</small>
+                </span>
+              </header>
+              {!!str(material["Título do material"]) && (
+                <h3 className="fm-post-title">{str(material["Título do material"])}</h3>
+              )}
+              <p>{str(material.Orientação)}</p>
+              {!!str(material["Referência no Classroom"]) && (
+                <p className="fm-muted">Referência: {str(material["Referência no Classroom"])}</p>
+              )}
+            </article>
+          )}
+          {cls.posts.length === 0 && !str(material.Orientação) && (
+            <div className="fm-empty">
+              <Icon name="forum" size={32} />
+              <p>Os avisos da equipe formadora aparecerão aqui.</p>
+            </div>
+          )}
+          {[...cls.posts].reverse().map((post) => (
+            <article className="fm-post" key={post.id}>
+              <header className="fm-post-head">
+                <Avatar icon="school" tone="strong" size="md" />
+                <span>
+                  <strong>Equipe formadora</strong>
+                  <small>{dateLabel(post.at)}</small>
+                </span>
+              </header>
+              <p>{post.text}</p>
+              {post.materials.length > 0 && (
+                <div className="fm-attachments">
+                  {post.materials.map((id) => {
+                    const m = byId(id);
+                    return m ? <MaterialCard key={id} m={m} onOpen={viewer.open} /> : null;
+                  })}
+                </div>
+              )}
+              {post.activity && (
+                <PortalLink screen={post.activity} params={{ f: offer.id }} className="fm-post-activity">
+                  <span className="fm-item-icon" aria-hidden>
+                    <Icon name="assignment" size={18} />
+                  </span>
+                  {post.activity === "F-07" ? "Reflexão sobre a prática" : "Aplicação na prática"}
+                  <Icon name="arrow_forward" size={18} />
+                </PortalLink>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+      {viewer.node}
+    </ClassShell>
+  );
+}
+
+/* F-06 · Trilha */
+function Trail() {
+  const { offer, cls, records } = useClass();
+  const viewer = useViewer(offer, cls?.tone || "blue");
+  const [topic, setTopic] = useState("Todos");
+  if (!offer || !cls) return <MissingClass />;
+  const p = progressOf(records, offer.id);
+  const topics = topicsFor(cls);
+  const byId = (id: string) => cls.materials.find((m) => m.id === id);
+  const statusOf = (i: number) =>
+    i === 2
+      ? p.reflectionLabel
+      : i === 3
+        ? p.planned
+          ? "Plano registrado"
+          : "A planejar"
+        : i === 4
+          ? p.observed
+            ? "Observação registrada"
+            : "Após aplicação"
+          : "Consultar material";
+  return (
+    <ClassShell screen="F-06" offer={offer} cls={cls}>
+      <header className="fm-section-head">
+        <div>
+          <h1 id="page-title" tabIndex={-1}>
+            Trilha formativa
+          </h1>
+          <p className="fm-muted">
+            Materiais e atividades por tópico, na ordem sugerida. As etapas de
+            estudo não geram presença nem conclusão automática.
+          </p>
+        </div>
+        <label className="fm-select">
+          <span className="fm-sr">Mostrar tópico</span>
+          <Icon name="filter_list" size={18} />
+          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="Todos">Todos os tópicos</option>
+            {topics.map((t) => (
+              <option key={t.title} value={t.title}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+      <div className="fm-topics">
+        {topics.map((t, i) =>
+          topic !== "Todos" && topic !== t.title ? null : (
+            <section className="fm-topic" key={t.title} aria-labelledby={"fm-topic-" + i}>
+              <h2 id={"fm-topic-" + i}>
+                <span className="fm-topic-n">{i + 1}</span>
+                {t.title}
+              </h2>
+              <ul className="fm-items">
+                {t.materials.map((id) => {
+                  const m = byId(id);
+                  if (!m) return null;
+                  return (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        className={`fm-item kind-${m.kind}`}
+                        aria-haspopup="dialog"
+                        onClick={() => viewer.open(m)}
+                      >
+                        <span className="fm-item-icon" aria-hidden>
+                          <Icon name={kindIcon[m.kind]} size={20} />
+                        </span>
+                        <span className="fm-item-text">
+                          <strong>{m.title}</strong>
+                          <small>{m.summary}</small>
+                        </span>
+                        <span className="fm-item-meta">{m.meta}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {t.screen !== "F-05" && (
+                  <li>
+                    <PortalLink screen={t.screen} params={{ f: offer.id }} className="fm-item kind-activity">
+                      <span className="fm-item-icon" aria-hidden>
+                        <Icon name={t.screen === "F-07" ? "edit_note" : "music_note"} size={20} />
+                      </span>
+                      <span className="fm-item-text">
+                        <strong>{t.title}</strong>
+                        <small>{t.description}</small>
+                      </span>
+                      <span className={`fm-status ${/registrad/.test(statusOf(i)) ? "is-done" : ""}`}>
+                        {statusOf(i)}
+                      </span>
+                    </PortalLink>
+                  </li>
+                )}
+                {t.screen === "F-05" && t.materials.length === 0 && (
+                  <li className="fm-muted fm-items-empty">Sem materiais neste tópico ainda.</li>
+                )}
+              </ul>
+            </section>
+          ),
+        )}
+      </div>
+      {viewer.node}
+    </ClassShell>
+  );
+}
+
+/** Página de atividade (F-07 e F-09): instruções, materiais, seu trabalho e situação. */
+function Assignment({
+  screen,
+  offer,
+  cls,
+  icon,
+  title,
+  prompt,
+  materials,
+  status,
+  done,
+  work,
+  aside,
+}: {
+  screen: string;
+  offer: Offer;
+  cls: FormationClass;
+  icon: string;
+  title: string;
+  prompt: ReactNode;
+  materials: FormationMaterial[];
+  status: string;
+  done: boolean;
+  work: ReactNode;
+  aside: ReactNode;
+}) {
+  const viewer = useViewer(offer, cls.tone);
+  return (
+    <ClassShell screen={screen} offer={offer} cls={cls}>
+      <div className="fm-assignment">
+        <div className="fm-assignment-main">
+          <header className="fm-assignment-head">
+            <span className="fm-assignment-icon" aria-hidden>
+              <Icon name={icon} size={26} />
+            </span>
+            <div>
+              <h1 id="page-title" tabIndex={-1}>
+                {title}
+              </h1>
+              <p className="fm-muted">Equipe formadora · {offer.name}</p>
+            </div>
+            <span className={`fm-status ${done ? "is-done" : ""}`}>{status}</span>
+          </header>
+          <div className="fm-prompt">{prompt}</div>
+          {materials.length > 0 && (
+            <div className="fm-attachments">
+              {materials.map((m) => (
+                <MaterialCard key={m.id} m={m} onOpen={viewer.open} />
+              ))}
+            </div>
+          )}
+          <section className="fm-work-card" aria-labelledby={"fm-work-" + screen}>
+            <h2 id={"fm-work-" + screen}>
+              <Icon name="person_edit" size={20} />
+              Seu trabalho
+            </h2>
+            <div className="fm-work">{work}</div>
+          </section>
+        </div>
+        <aside className="fm-assignment-side">{aside}</aside>
+      </div>
+      {viewer.node}
+    </ClassShell>
+  );
+}
+
+/* F-07 · Atividade e devolutiva */
+function Reflection() {
+  const { offer, cls, records } = useClass();
+  if (!offer || !cls) return <MissingClass />;
+  const p = progressOf(records, offer.id);
+  const reflection = obj(records["reflection:" + offer.id]);
+  const feedbackRecord = records["feedback:" + offer.id];
+  const study = cls.materials.filter((m) => m.kind !== "file" && m.id !== "guia" && m.id !== "boas-vindas");
+  return (
+    <Assignment
+      screen="F-07"
+      offer={offer}
+      cls={cls}
+      icon="edit_note"
+      title="Reflexão sobre a prática"
+      prompt={
+        <p>
+          Escolha uma situação em que precisou adaptar a proposta. O que
+          observou, como decidiu e o que mudou na resposta musical?
+        </p>
+      }
+      materials={study}
+      status={p.reflectionLabel}
+      done={p.reflection}
+      work={
+        <>
+          <SavedForm
+            recordKey={"reflection:" + offer.id}
+            title="Minha reflexão"
+            author={AUTHOR}
+            fields={[field("Minha reflexão"), field("Referência da evidência", "text", false)]}
+          />
+          <Evidence recordKey={"reflection:" + offer.id} />
+        </>
+      }
+      aside={
+        <>
+          <section className="fm-side-card">
+            <h2>Situação</h2>
+            <p className={`fm-state ${p.reflection ? "is-done" : ""}`}>
+              <Icon name={p.reflection ? "task_alt" : "radio_button_unchecked"} size={20} />
+              {p.reflectionLabel}
+            </p>
+            {p.reflection && (
+              <p className="fm-muted">
+                Versão {str(reflection.version)} · {str(reflection.at)}
+              </p>
+            )}
+          </section>
+          <section className="fm-side-card">
+            <h2>Devolutiva</h2>
+            {p.feedback ? (
+              <div className="fm-comment">
+                <Avatar icon="school" tone="strong" size="sm" />
+                <div>
+                  <strong>Equipe formadora</strong>
+                  <p>{p.feedback}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="fm-muted">Aguardando devolutiva da equipe formadora.</p>
+            )}
+            {!!feedbackRecord && <History record={feedbackRecord} />}
+          </section>
+          <PortalLink screen="F-09" params={{ f: offer.id }} className="fm-btn is-primary fm-wide">
+            <Icon name="music_note" size={18} />
+            Planejar aplicação
+          </PortalLink>
+        </>
+      }
+    />
+  );
+}
+
+/* F-09 · Aplicação na prática */
+function Application() {
+  const { offer, cls, records } = useClass();
+  if (!offer || !cls) return <MissingClass />;
+  const p = progressOf(records, offer.id);
+  const meta = obj(records["offer:" + offer.id]);
+  const support = cls.materials.filter((m) => m.kind === "file");
+  return (
+    <Assignment
+      screen="F-09"
+      offer={offer}
+      cls={cls}
+      icon="music_note"
+      title="Aplicação na prática"
+      prompt={
+        <>
+          <p>O estudo encontra a aula e retorna como observação.</p>
+          <ol className="fm-steps">
+            <li>
+              <strong>Antes da aula:</strong> o que vai experimentar, em que
+              contexto e quando revisar.
+            </li>
+            <li>
+              <strong>Depois da aula:</strong> o que aconteceu e o que manter ou
+              ajustar.
+            </li>
+          </ol>
+          {!!str(meta["Aplicação esperada"]) && (
+            <p className="fm-muted">Aplicação esperada: {str(meta["Aplicação esperada"])}</p>
+          )}
+        </>
+      }
+      materials={support}
+      status={p.applicationLabel}
+      done={p.observed}
+      work={
+        <>
+          <SavedForm
+            recordKey={"application:" + offer.id}
+            title="Plano e observação da aplicação"
+            author={AUTHOR}
+            fields={[
+              field("O que vou experimentar"),
+              field("Contexto de aplicação"),
+              field("Quando revisar", "date"),
+              field("O que aconteceu", "textarea", false),
+              field("O que manter ou ajustar", "textarea", false),
+              field("Referência da evidência", "text", false),
+            ]}
+          />
+          <Evidence recordKey={"application:" + offer.id} />
+        </>
+      }
+      aside={
+        <>
+          <section className="fm-side-card">
+            <h2>Situação</h2>
+            <ol className="fm-progress">
+              <li className={p.planned ? "is-done" : ""}>
+                <Icon name={p.planned ? "task_alt" : "radio_button_unchecked"} size={20} />
+                Plano registrado
+              </li>
+              <li className={p.observed ? "is-done" : ""}>
+                <Icon name={p.observed ? "task_alt" : "radio_button_unchecked"} size={20} />
+                Observação registrada
+              </li>
+            </ol>
+          </section>
+          <section className="fm-side-card">
+            <h2>Para aplicar</h2>
+            <p className="fm-muted">Escolha a aula nas suas jornadas e na agenda.</p>
+            <PortalLink screen="P-02" className="fm-side-more">
+              Consultar minhas jornadas
+            </PortalLink>
+          </section>
+        </>
+      }
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* F-02, F-03, F-04, F-08                                              */
+/* ------------------------------------------------------------------ */
+
+function TypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="fm-chips" role="group" aria-label="Tipo de oferta">
+      {TYPES.map((t) => (
+        <button
+          key={t}
+          type="button"
+          className={`fm-chip ${value === t ? "is-on" : ""}`}
+          aria-pressed={value === t}
+          onClick={() => onChange(t)}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Catalog() {
+  const { offers } = useOffers();
+  const [filter, setFilter] = useState("Todas");
+  return (
+    <div className="fm">
+      <AreaHead
+        screen="F-04"
+        icon="local_library"
+        title="Catálogo de formações"
+        lead="Formações, laboratórios e protocolos oferecidos ao corpo docente."
+      />
+      <TypeChips value={filter} onChange={setFilter} />
+      <div className="fm-catalog">
+        {offers
+          .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+          .filter(({ o }) => filter === "Todas" || o.type === filter)
+          .map(({ o, cls }) => (
+            <article key={o.id} className={`fm-offer tone-${cls.tone}`}>
+              <div className="fm-offer-banner">
+                <BannerArt />
+                <span className="fm-card-badge is-inline" aria-hidden>
+                  <Icon name={cls.icon} size={24} />
+                </span>
+              </div>
+              <div className="fm-offer-body">
+                <span className="fm-banner-type">{o.type}</span>
+                <h2>{o.name}</h2>
+                <p>{o.goal}</p>
+                <span className="fm-card-meta">
+                  <Icon name="perm_media" size={16} />
+                  {cls.materials.length}{" "}
+                  {cls.materials.length === 1 ? "material" : "materiais"}
+                </span>
+              </div>
+              <PortalLink screen="F-05" params={{ f: o.id }} className="fm-btn is-primary">
+                Conhecer oferta
+                <Icon name="arrow_forward" size={18} />
+              </PortalLink>
+            </article>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function FormationHistory() {
+  const { offers, records } = useOffers();
+  const [filter, setFilter] = useState("Todas");
+  return (
+    <div className="fm">
+      <AreaHead
+        screen="F-03"
+        icon="history"
+        title="Histórico formativo"
+        lead="Participação, aprendizagem e aplicação em cada formação."
+      />
+      <TypeChips value={filter} onChange={setFilter} />
+      <ul className="fm-history">
+        {offers
+          .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+          .filter(({ o }) => filter === "Todas" || o.type === filter)
+          .map(({ o, cls }) => {
+            const p = progressOf(records, o.id);
+            const presence = str(obj(records["presence:" + o.id]).Marina);
+            return (
+              <li key={o.id} className={`fm-history-row tone-${cls.tone}`}>
+                <span className="fm-history-icon" aria-hidden>
+                  <Icon name={cls.icon} size={24} />
+                </span>
+                <div className="fm-history-main">
+                  <span className="fm-banner-type">{o.type}</span>
+                  <h2>{o.name}</h2>
+                  <dl className="fm-history-facts">
+                    <div className={presence ? "is-done" : ""}>
+                      <dt>Participação</dt>
+                      <dd>{presence || "Não registrada"}</dd>
+                    </div>
+                    <div className={p.reflection ? "is-done" : ""}>
+                      <dt>Aprendizagem</dt>
+                      <dd>{p.reflection ? "Reflexão registrada" : "Não registrada"}</dd>
+                    </div>
+                    <div className={p.observed ? "is-done" : ""}>
+                      <dt>Aplicação</dt>
+                      <dd>{p.observed ? "Observação registrada" : "A acompanhar"}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <PortalLink screen="F-06" params={{ f: o.id }} className="fm-btn">
+                  Ver percurso
+                </PortalLink>
+              </li>
+            );
+          })}
+      </ul>
+    </div>
+  );
+}
+
+function AcademicProfile() {
+  const { records } = useOffers();
+  return (
+    <div className="fm">
+      <AreaHead
+        screen="F-02"
+        icon="badge"
+        title="Perfil acadêmico"
+        lead="Sua atuação e as formações externas que você envia para conferência."
+      />
+      <div className="fm-profile">
+        <section className="fm-profile-card">
+          <div className="fm-profile-banner">
+            <BannerArt />
+          </div>
+          <Avatar name={TEACHER} tone="strong" size="lg" />
+          <h2>{TEACHER}</h2>
+          <p className="fm-muted">Professora · Violino · Formação Musical</p>
+        </section>
+        <div className="fm-profile-main">
+          <section className="fm-work-card">
+            <h2>
+              <Icon name="workspace_premium" size={20} />
+              Formação externa para validação
+            </h2>
+            <p className="fm-note">
+              <Icon name="info" size={16} />
+              O comprovante deve ser conferido pela Coordenação. Este registro
+              não reconhece automaticamente a formação.
+            </p>
+            <div className="fm-work">
+              <SavedForm
+                recordKey="external:marina"
+                title="Formação externa"
+                author={AUTHOR}
+                fields={[
+                  field("Atividade e instituição", "text"),
+                  field("Carga horária", "number"),
+                  field("Relação com a prática pedagógica"),
+                  field("Referência do comprovante", "text"),
+                ]}
+                effect={(s, v) => {
+                  if (Number(v["Carga horária"]) <= 0)
+                    throw Error("Informe uma carga horária positiva.");
+                  return s;
+                }}
+              />
+              <Evidence recordKey="external:marina" />
+            </div>
+            {records["external-review:marina"] ? (
+              <History record={records["external-review:marina"]} />
+            ) : null}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Referrals() {
+  const { offers, records } = useOffers();
+  return (
+    <div className="fm">
+      <AreaHead
+        screen="F-08"
+        icon="near_me"
+        title="Encaminhamentos formativos"
+        lead="Necessidades reais da sua prática ligadas a um percurso de formação."
+      />
+      <ul className="fm-history">
+        {offers.map((o, i) => {
+          const cls = classFor(o.id, o.name, i);
+          const r = records["referral:" + o.id];
+          const need = str(obj(r).Necessidade);
+          return (
+            <li key={o.id} className={`fm-history-row tone-${cls.tone}`}>
+              <span className="fm-history-icon" aria-hidden>
+                <Icon name={cls.icon} size={24} />
+              </span>
+              <div className="fm-history-main">
+                <span className="fm-banner-type">{o.type}</span>
+                <h2>{o.name}</h2>
+                <p className={need ? "" : "fm-muted"}>
+                  {need ||
+                    "Sem encaminhamento registrado. Consulte com a Coordenação a necessidade de formação e a aplicação esperada."}
+                </p>
+                {!!r && <History record={r} />}
+              </div>
+              <div className="fm-row-actions">
+                <PortalLink screen="F-05" params={{ f: o.id }} className="fm-btn">
+                  Conhecer oferta
+                </PortalLink>
+                <PortalLink screen="F-09" params={{ f: o.id }} className="fm-btn is-primary">
+                  Planejar aplicação
+                </PortalLink>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function FormationClassroom({ screen }: { screen: string }) {
+  if (screen === "F-01") return <Home />;
+  if (screen === "F-02") return <AcademicProfile />;
+  if (screen === "F-03") return <FormationHistory />;
+  if (screen === "F-04") return <Catalog />;
+  if (screen === "F-05") return <Stream />;
+  if (screen === "F-06") return <Trail />;
+  if (screen === "F-07") return <Reflection />;
+  if (screen === "F-08") return <Referrals />;
+  return <Application />;
+}

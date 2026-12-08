@@ -24,6 +24,7 @@ import "@/styles/trn-lesson.css";
 import "@/styles/tlh-history.css";
 import "@/styles/tmv-map.css";
 import "@/styles/pz-pauta.css";
+import "@/styles/fm-classroom.css";
 import "@/styles/tsp-support.css";
 import "@/styles/ds-modal.css";
 import "@/styles/p07-p09.css";

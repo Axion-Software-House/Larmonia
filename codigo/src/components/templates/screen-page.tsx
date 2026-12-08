@@ -190,6 +190,16 @@ export function ScreenPage({ screen }: { screen: string }) {
           "T-03",
           "T-04",
           "S-11",
+          // Formação MIL do professor em formato de turma (08/12/2026).
+          "F-01",
+          "F-02",
+          "F-03",
+          "F-04",
+          "F-05",
+          "F-06",
+          "F-07",
+          "F-08",
+          "F-09",
         ].includes(screen) ||
         systemState ||
         // C-05: lista e Jornada completa (VT-14) desenham o próprio
