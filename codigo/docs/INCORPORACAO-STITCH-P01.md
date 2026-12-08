@@ -407,3 +407,14 @@ O responsável achou a jornada pesada e pediu uma linha do tempo "de verdade", c
   - Os demais candidatos da LT-1 ampliada (início e encerramento, troca de professor, substituições relevantes, recital realizado, Encontros e Sessões, marcos pedagógicos) **não** entraram: a lista final depende da avaliação pedagógica da Coordenação, que não consta na v1.6.
   - Conferido simulando no navegador o cenário do teste `marco-consolidado.test.cjs` (estado restaurado depois).
 
+## P-10 · Aula de substituição em passo a passo (07/12/2026)
+
+Os cartões do registro estavam no formato antigo. A P-10 passou para o mesmo padrão aprovado na P-04, só na apresentação: campos, regras, validações, versões, autoria e privacidade do planejamento do titular não mudaram.
+
+- **Cabeçalho:** sem os quatro blocos de números. Os dados da aula ficam numa linha (data e horário, modalidade, situação do registro, "Registro próprio, com a sua autoria"). As etiquetas de substituição e acesso temporário, a linha do titular/substituto/sala e a orientação de continuidade da Coordenação continuam.
+- **Em destaque, acima das etapas:** "Continuidade registrada pelo titular", em faixa amarela, porque é o que o substituto mais precisa.
+- **Contexto recolhido:** em "Para consultar, se precisar" ficam "Continuidade pedagógica" (foco do Momento Atual, última aula, o que foi trabalhado, estratégias que funcionam e o aviso de que o planejamento do titular é privado) e "Versões deste registro". No celular vão para depois do formulário.
+- **Uma etapa por vez:** Frequência e participação → Aula realizada → Continuidade, só as presentes, na ordem do formulário. Usa os mesmos `useRecordWizard`/`RecordSteps`/`StepNav` da P-04. A trilha agora se ajusta ao número de etapas.
+- Saiu a classe `tpx-rec` desta tela, que aplicava o estilo antigo dos cartões.
+- **`StudentPills` (record-hero.tsx):** instrumento, núcleo e etapa interna em pílulas separadas. É usado pelo `RecordHero`, então vale para todas as telas de registro do professor que mostram o aluno, e também pela P-04.
+

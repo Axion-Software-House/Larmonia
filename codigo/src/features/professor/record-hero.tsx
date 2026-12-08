@@ -44,7 +44,11 @@ export function RecordHero({
       lead={lead}
       tools={
         <>
-          <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={back.go}>
+          <button
+            type="button"
+            className="tv-btn tv-btn-ghost tj-tool"
+            onClick={back.go}
+          >
             <Icon name="arrow_back" size={18} />
             <span className="d-only">{back.desktop}</span>
             <span className="m-only">{back.mobile}</span>
@@ -58,10 +62,7 @@ export function RecordHero({
           <Avatar name={person.name} tone="strong" size="md" />
           <div className="tj-name-text">
             <strong className="tpx-student-name">{person.name}</strong>
-            <span className="tj-tag">
-              <Icon name="music_note" size={16} />
-              {person.instrument} · {person.nucleus}
-            </span>
+            <StudentPills person={person} />
           </div>
         </div>
       )}
@@ -69,5 +70,34 @@ export function RecordHero({
       {meta && <p className="tj-meta">{meta}</p>}
       {children}
     </ScreenHero>
+  );
+}
+
+/**
+ * Instrumento, núcleo e etapa interna (IM1–IM3) em pílulas separadas, no
+ * lugar de "Violino · Formação Musical" numa etiqueta só (07/12/2026).
+ * A documentação chama IM1, IM2 e IM3 de etapas internas da Iniciação
+ * Musical. Estilos `.trw-pill*` em trn-lesson.css.
+ */
+export function StudentPills({ person }: { person: Person }) {
+  const [nucleus, stage] = person.nucleus.split(" · ");
+  return (
+    <ul className="trw-pills" aria-label="Instrumento e núcleo">
+      <li className="trw-pill is-instrument">
+        <Icon name="music_note" size={16} />
+        {person.instrument}
+      </li>
+      <li className="trw-pill is-nucleus">
+        <Icon name="school" size={16} />
+        <span className="trw-pill-label">Núcleo</span>
+        {nucleus}
+      </li>
+      {stage && (
+        <li className="trw-pill is-stage">
+          <span className="trw-pill-label">Etapa</span>
+          {stage}
+        </li>
+      )}
+    </ul>
   );
 }

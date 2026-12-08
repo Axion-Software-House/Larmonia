@@ -38,7 +38,7 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
-import { RecordHero } from "./record-hero";
+import { RecordHero, StudentPills } from "./record-hero";
 import {
   RecordSteps,
   StepNav,
@@ -252,7 +252,6 @@ export function LessonRecordView({
     [collective],
   );
   const wizard = useRecordWizard(steps);
-  const [nucleusName, nucleusStage] = p.nucleus.split(" · ");
   const backTo = useRecordBack(journeyParams);
   const hoje = useHojeServidor();
   const hojeRotulo =
@@ -291,23 +290,7 @@ export function LessonRecordView({
             <Avatar name={p.name} tone="strong" size="md" />
             <div className="trw-id-text">
               <strong className="trw-id-name">{p.name}</strong>
-              <ul className="trw-pills" aria-label="Instrumento e núcleo">
-                <li className="trw-pill is-instrument">
-                  <Icon name="music_note" size={16} />
-                  {p.instrument}
-                </li>
-                <li className="trw-pill is-nucleus">
-                  <Icon name="school" size={16} />
-                  <span className="trw-pill-label">Núcleo</span>
-                  {nucleusName}
-                </li>
-                {nucleusStage && (
-                  <li className="trw-pill is-stage">
-                    <span className="trw-pill-label">Etapa</span>
-                    {nucleusStage}
-                  </li>
-                )}
-              </ul>
+              <StudentPills person={p} />
             </div>
           </div>
           <ul className="trw-facts" aria-label="Sobre a aula">
