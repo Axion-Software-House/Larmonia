@@ -7,11 +7,11 @@
  * Rascunho, revisão obrigatória, exceções "Não aplicável" e versões seguem
  * as regras de learning.tsx (esta tela só organiza a apresentação).
  */
-import { RecordHero } from "./record-hero";
+import { SideCard, TeacherHead } from "./teacher-head";
 import { useId, useState, type ReactNode } from "react";
 import { exceptionStatus } from "@/domain/closure";
 import type { Person } from "@/domain/models";
-import { author, obj, str, versions } from "@/domain/records";
+import { obj, str, versions } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
 import { Icon } from "@/components/atoms/icon";
 
@@ -95,262 +95,144 @@ export function MapView({
     (c) => obj(c).state === "Não aplicável",
   ).length;
   const totalReviewed = reviewedCount(1) + reviewedCount(2);
+  const axis = openAxis === 2 ? 2 : 1;
+  const level = levels[axis] ?? 0;
+  const l = data[level];
+  const levelKey = level + "-" + axis;
+  const history = saved ? versions(saved) : [];
   return (
-    <div className="lp-rec lp-rec-map tmv ds-scope">
-      <RecordHero
+    <div className="pz pz-map lp-rec-map ds-scope">
+      <TeacherHead
+        kicker="Nivelamento MIL"
+        icon="bar_chart"
+        tone="blue"
         title="Mapa de Nivelamento"
         lead="Matriz formativa oficial do instrumento. Cada conteúdo tem sua própria leitura; não existe nível geral do aluno."
         journey={{ j: p.id }}
         person={p}
-        meta={
-          <span>
-            <Icon name="person" size={16} />
-            {author}
-          </span>
-        }
-      >
-        <ul className="trw-facts" aria-label="Sobre a leitura">
-          <li>
-            <Icon name="hub" size={18} />
-            <span>
-              <strong>Leitura por dimensão</strong> · sem nível geral
-            </span>
-          </li>
-          <li>
-            <Icon name="history_edu" size={18} />
-            <span>
-              {saved ? (
-                <>
-                  <strong>Versão {str(saved.version)}</strong> vigente ·{" "}
-                  {dateLabel(str(saved.date))}
-                </>
-              ) : (
-                "Sem leitura salva"
-              )}
-            </span>
-          </li>
-          <li>
-            <Icon name="task_alt" size={18} />
-            <span>
-              <strong>
-                {totalReviewed} de {data.length * 2}
-              </strong>{" "}
-              níveis revisados nesta leitura
-            </span>
-          </li>
-        </ul>
-      </RecordHero>
-
-      <section className="tmv-summary" aria-labelledby="map-summary-title">
-        <h2 id="map-summary-title" className="tmv-section-title">
-          <Icon name="hub" size={22} />
-          Leitura curricular atual
-        </h2>
-        <div className="tmv-summary-grid">
-          {[1, 2].map((axis) => {
-            const counts = stateCounts(savedContents, axis);
-            return (
-              <button
-                type="button"
-                key={axis}
-                className={`tmv-dim-card axis-${axis} ${openAxis === axis ? "is-active" : ""}`}
-                // A4: só aponta para o painel quando ele existe no DOM.
-                aria-controls={
-                  openAxis === axis ? uidBase + "-axis-" + axis : undefined
-                }
-                onClick={() => setOpenAxis(axis)}
-              >
-                <span className="tmv-dim-icon" aria-hidden>
-                  <Icon name={axisIcon(axis)} size={22} />
-                </span>
-                <span className="tmv-dim-text">
-                  <span className="tmv-dim-kicker">Dimensão {axis}</span>
-                  <strong>{axisName(axis)}</strong>
-                  <span className="tmv-dim-states">
-                    {counts.length ? (
-                      counts.map(([s, n]) => (
-                        <span key={s} className="tmv-count">
-                          <StateTag state={s} />
-                          <strong>{n}</strong>
-                        </span>
-                      ))
-                    ) : (
-                      <span className="tmv-muted">
-                        Nenhum conteúdo observado na leitura salva
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <span className="tmv-dim-go" aria-hidden>
-                  {openAxis === axis ? "Aberta abaixo" : "Abrir"}
-                  <Icon name="arrow_downward" size={16} />
-                </span>
-              </button>
-            );
-          })}
-          <div className="tmv-dim-card is-static">
-            <span className="tmv-dim-icon" aria-hidden>
-              <Icon name="history_edu" size={22} />
-            </span>
-            <span className="tmv-dim-text">
-              <span className="tmv-dim-kicker">Registro da leitura</span>
-              <strong>
-                {saved ? "Versão " + str(saved.version) : "Sem leitura salva"}
-              </strong>
-              <span className="tmv-muted">
-                {saved
-                  ? dateLabel(str(saved.date)) + " · " + str(saved.author)
-                  : "A primeira revisão completa cria a versão 1."}
-              </span>
-              {exceptions > 0 && (
-                <span className="tmv-muted">
-                  {exceptions === 1
-                    ? "1 conteúdo não aplicável"
-                    : exceptions + " conteúdos não aplicáveis"}
-                </span>
-              )}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <div className="tmv-toolbar">
-        <span className={`lp-map-draft ${draftError ? "is-error" : ""}`}>
-          <Icon name={draftError ? "cloud_off" : "cloud_done"} size={18} />
-          {draftError ? "Rascunho não salvo" : "Rascunho salvo"}
-        </span>
-        <ul className="tmv-legend" aria-label="Estados de cada conteúdo">
-          {mapStates.map((s) => (
-            <li key={s} className={`tone-${stateTone[s]}`}>
-              <span className="tmv-legend-dot" aria-hidden />
-              {s}
-            </li>
-          ))}
-        </ul>
-        <span className="tmv-toolbar-actions">
-          <a className="lp-rec-soft-button" href="#map-history">
-            <Icon name="history" size={18} />
-            Histórico de leituras
-          </a>
-          <button
-            type="button"
-            className="lp-rec-primary d-only"
-            onClick={onReview}
-          >
+        facts={[
+          {
+            icon: "history_edu",
+            label: "Leitura vigente",
+            value: saved
+              ? "Versão " + str(saved.version) + " · " + dateLabel(str(saved.date))
+              : "Ainda não salva",
+          },
+          {
+            icon: "task_alt",
+            label: "Revisados agora",
+            value: totalReviewed + " de " + data.length * 2 + " níveis",
+          },
+          {
+            icon: draftError ? "cloud_off" : "cloud_done",
+            label: "Rascunho",
+            value: draftError ? "Não salvo" : "Salvo neste aparelho",
+          },
+        ]}
+        actions={
+          <button type="button" className="pz-btn is-primary d-only" onClick={onReview}>
             <Icon name="task_alt" size={20} />
             Revisar mapa completo
           </button>
-        </span>
-      </div>
+        }
+      />
       {draftError && (
         <p role="alert" className="error">
           {draftError}
         </p>
       )}
 
-      {[1, 2].map((axis) => {
-        const open = openAxis === axis;
-        const level = levels[axis] ?? 0;
-        const l = data[level];
-        const panelId = uidBase + "-axis-" + axis;
-        const done = reviewedCount(axis);
-        return (
+      <div className="pz-grid">
+        <div className="pz-main">
           <section
-            key={axis}
-            className={`tmv-dim axis-${axis} ${open ? "is-open" : ""}`}
-            aria-labelledby={panelId + "-title"}
+            className={`pz-panel pz-matrix axis-${axis}`}
+            aria-labelledby={uidBase + "-matrix"}
           >
-            <button
-              type="button"
-              className="tmv-dim-head"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={() => setOpenAxis(open ? 0 : axis)}
-            >
-              <span className="tmv-dim-icon" aria-hidden>
-                <Icon name={axisIcon(axis)} size={22} />
-              </span>
-              <span className="tmv-dim-title">
-                <small>Dimensão {axis}</small>
-                <strong id={panelId + "-title"}>{axisName(axis)}</strong>
-              </span>
-              <span
-                className={`tmv-dim-progress ${done === data.length ? "is-done" : ""}`}
-              >
-                <Icon
-                  name={done === data.length ? "check_circle" : "pending"}
-                  size={16}
-                />
-                {done} de {data.length} níveis revisados nesta leitura
-              </span>
-              <Icon name={open ? "expand_less" : "expand_more"} size={24} />
-            </button>
-            {open && (
-              <div className="tmv-dim-body" id={panelId}>
-                <p className="tmv-label">
-                  Níveis da matriz · escolha o nível para consultar e registrar
-                </p>
-                <ol
-                  className="tmv-levels"
-                  role="group"
-                  aria-label={"Níveis da matriz · " + axisName(axis)}
+            <h2 id={uidBase + "-matrix"} className="visually-hidden">
+              Matriz do instrumento
+            </h2>
+            <div className="pz-switch" role="group" aria-label="Dimensão">
+              {[1, 2].map((a) => (
+                <button
+                  type="button"
+                  key={a}
+                  className={`pz-switch-item axis-${a}`}
+                  aria-pressed={axis === a}
+                  onClick={() => setOpenAxis(a)}
                 >
-                  {data.map((lv, n) => {
-                    const reviewed = !!draft.reviewed[n + "-" + axis];
-                    return (
-                      <li
-                        key={n}
-                        className={`${level === n ? "is-current" : ""} ${reviewed ? "is-done" : ""}`}
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={level === n}
-                          onClick={() => setLevels({ ...levels, [axis]: n })}
-                        >
-                          <span className="tmv-level-num" aria-hidden>
-                            {reviewed && level !== n ? (
-                              <Icon name="check" size={18} />
-                            ) : (
-                              n + 1
-                            )}
-                          </span>
-                          <span className="tmv-level-text">
-                            <span className="tmv-level-n">
-                              Nível {n + 1}
-                              <span className="visually-hidden">
-                                {" · " + lv.title}
-                                {reviewed ? " (revisado)" : ""}
-                              </span>
-                            </span>
-                            <span className="tmv-level-t" aria-hidden>
-                              {lv.title}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
+                  <span className="pz-switch-icon" aria-hidden>
+                    <Icon name={axisIcon(a)} size={20} />
+                  </span>
+                  <span className="pz-switch-text">
+                    <small>Dimensão {a}</small>
+                    <strong>{axisName(a)}</strong>
+                  </span>
+                  <span className="pz-switch-count">
+                    {reviewedCount(a)}/{data.length}
+                    <span className="visually-hidden"> níveis revisados</span>
+                  </span>
+                </button>
+              ))}
+            </div>
 
-                <details className="tmv-focus" key={"focus-" + level}>
+            <div className="pz-matrix-body">
+              <ol
+                className="pz-ladder"
+                role="group"
+                aria-label={"Níveis da matriz · " + axisName(axis)}
+              >
+                {data.map((lv, n) => {
+                  const reviewed = !!draft.reviewed[n + "-" + axis];
+                  return (
+                    <li key={n}>
+                      <button
+                        type="button"
+                        className={`${level === n ? "is-current" : ""} ${reviewed ? "is-done" : ""}`}
+                        aria-pressed={level === n}
+                        onClick={() => setLevels({ ...levels, [axis]: n })}
+                      >
+                        <span className="pz-ladder-num" aria-hidden>
+                          {reviewed ? <Icon name="check" size={18} /> : n + 1}
+                        </span>
+                        <span className="pz-ladder-text">
+                          <strong>
+                            Nível {n + 1}
+                            <span className="visually-hidden">
+                              {" · " + lv.title}
+                              {reviewed ? " (revisado)" : ""}
+                            </span>
+                          </strong>
+                          <small aria-hidden>{lv.title}</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="pz-level" key={levelKey}>
+                <header className="pz-level-head">
+                  <p className="pz-kicker">
+                    Nível {level + 1} de {data.length} · {axisName(axis)}
+                  </p>
+                  <h3>{l.title}</h3>
+                  <span className={`pz-level-state ${draft.reviewed[levelKey] ? "is-done" : ""}`}>
+                    <Icon name={draft.reviewed[levelKey] ? "check_circle" : "pending"} size={16} />
+                    {draft.reviewed[levelKey] ? "Revisado nesta leitura" : "A revisar nesta leitura"}
+                  </span>
+                </header>
+
+                <details className="pz-focus">
                   <summary>
-                    <span className="tmv-focus-icon" aria-hidden>
-                      <Icon name="menu_book" size={20} />
-                    </span>
-                    <span className="tmv-focus-text">
-                      <strong>
-                        Foco pedagógico · Nível {level + 1} · {l.title}
-                      </strong>
-                      <span>
+                    <Icon name="menu_book" size={18} />
+                    <span>
+                      <strong>Foco pedagógico</strong>
+                      <span className="pz-focus-sum">
                         {l.columns[0][0]}
-                        {l.columns[0].length > 1 &&
-                          ` e mais ${l.columns[0].length - 1}`}
+                        {l.columns[0].length > 1 && ` e mais ${l.columns[0].length - 1}`}
                       </span>
                     </span>
-                    <span className="tmv-chev">
-                      <span className="visually-hidden">Ver foco completo</span>
-                      <Icon name="expand_more" size={20} />
-                    </span>
+                    <Icon name="expand_more" size={18} className="pz-chev" />
                   </summary>
                   <ul>
                     {l.columns[0].map((text, i) => (
@@ -359,102 +241,88 @@ export function MapView({
                   </ul>
                 </details>
 
-                <div className="tmv-criteria-head">
-                  <h3>
-                    Conteúdos de {axisName(axis)} · Nível {level + 1}
-                  </h3>
-                  <span className="tmv-muted">
-                    Leitura por conteúdo, sustentada pelo que foi observado.
-                  </span>
-                </div>
-                <ul className="tmv-criteria">
+                <ol className="pz-criteria">
                   {l.columns[axis].map((text, i) => {
                     const k = level + "-" + axis + "-" + i;
                     const c = draft.contents[k] || { state: "Não observado" };
                     const save = (patch: Partial<MapContent>) =>
                       onDraft({
                         ...draft,
-                        contents: {
-                          ...draft.contents,
-                          [k]: { ...c, ...patch },
-                        },
+                        contents: { ...draft.contents, [k]: { ...c, ...patch } },
                       });
                     const fid = uidBase + "-" + k;
                     return (
                       <li
-                        className={`tmv-criterion tone-${stateTone[c.state] || "neutral"}`}
                         key={k}
+                        className={`pz-criterion tone-${stateTone[c.state] || "neutral"}`}
                       >
-                        <div className="tmv-criterion-row">
-                          <span className="tmv-criterion-n" aria-hidden>
-                            {i + 1}
-                          </span>
-                          <label htmlFor={fid} className="tmv-criterion-text">
+                        <fieldset>
+                          <legend className="pz-criterion-text">
+                            <span className="pz-criterion-n" aria-hidden>
+                              {i + 1}
+                            </span>
                             {text}
-                          </label>
-                          <span
-                            className={`lp-map-select tmv-select tone-${stateTone[c.state] || "neutral"}`}
-                          >
-                            <select
-                              id={fid}
-                              value={c.state}
-                              onChange={(e) => save({ state: e.target.value })}
-                            >
-                              {mapStates.map((s) => (
-                                <option key={s}>{s}</option>
-                              ))}
-                            </select>
-                            <Icon name="expand_more" size={18} />
-                          </span>
-                        </div>
+                          </legend>
+                          <div className="pz-states">
+                            {mapStates.map((s) => (
+                              <label
+                                key={s}
+                                className={`pz-state tone-${stateTone[s]} ${c.state === s ? "is-on" : ""}`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={fid}
+                                  value={s}
+                                  checked={c.state === s}
+                                  onChange={() => save({ state: s })}
+                                />
+                                <span className="pz-state-dot" aria-hidden />
+                                {s}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
                         {c.state === "Não aplicável" && (
                           <MapException
                             content={c}
-                            savedNote={str(
-                              obj(obj(savedContents[k]).validation).note,
-                            )}
+                            savedNote={str(obj(obj(savedContents[k]).validation).note)}
                             onChange={save}
                           />
                         )}
                       </li>
                     );
                   })}
-                </ul>
+                </ol>
 
-                <label
-                  className={`tmv-check ${draft.reviewed[level + "-" + axis] ? "is-checked" : ""}`}
-                >
+                <label className={`pz-confirm ${draft.reviewed[levelKey] ? "is-checked" : ""}`}>
                   <input
                     type="checkbox"
-                    checked={!!draft.reviewed[level + "-" + axis]}
+                    checked={!!draft.reviewed[levelKey]}
                     onChange={(e) =>
                       onDraft({
                         ...draft,
-                        reviewed: {
-                          ...draft.reviewed,
-                          [level + "-" + axis]: e.target.checked,
-                        },
+                        reviewed: { ...draft.reviewed, [levelKey]: e.target.checked },
                       })
                     }
                   />
-                  <span className="tmv-check-box" aria-hidden>
+                  <span className="pz-confirm-box" aria-hidden>
                     <Icon name="check" size={18} />
                   </span>
-                  <span className="tmv-check-text">
-                    <strong>
-                      Revisei os conteúdos deste nível nesta dimensão
-                    </strong>
+                  <span>
+                    <strong>Revisei os conteúdos deste nível nesta dimensão</strong>
                     <small>
                       Nível {level + 1} · {axisName(axis)}
                     </small>
                   </span>
                 </label>
 
-                <details className="tmv-more">
+                <details className="pz-focus is-plain">
                   <summary>
                     <Icon name="trending_up" size={18} />
-                    Indicadores de progressão do Nível {level + 1}
-                    <Icon name="expand_more" size={18} className="tmv-chev" />
+                    <span>
+                      <strong>Indicadores de progressão do Nível {level + 1}</strong>
+                    </span>
+                    <Icon name="expand_more" size={18} className="pz-chev" />
                   </summary>
                   <ul>
                     {l.columns[3].map((text, i) => (
@@ -462,87 +330,122 @@ export function MapView({
                     ))}
                   </ul>
                 </details>
-                <label className="field tmv-notes">
-                  <span>Evidências e próximos passos desta dimensão</span>
-                  <textarea
-                    rows={3}
-                    placeholder="O que foi observado e o que vem a seguir nesta dimensão."
-                    value={draft.notes[axis] || ""}
-                    onChange={(e) =>
-                      onDraft({
-                        ...draft,
-                        notes: { ...draft.notes, [axis]: e.target.value },
-                      })
-                    }
-                  />
-                </label>
               </div>
-            )}
+            </div>
+
+            <label className="field pz-notes">
+              <span>Evidências e próximos passos · {axisName(axis)}</span>
+              <textarea
+                rows={3}
+                placeholder="O que foi observado e o que vem a seguir nesta dimensão."
+                value={draft.notes[axis] || ""}
+                onChange={(e) =>
+                  onDraft({ ...draft, notes: { ...draft.notes, [axis]: e.target.value } })
+                }
+              />
+            </label>
           </section>
-        );
-      })}
 
-      <button
-        type="button"
-        className="lp-rec-primary m-only lp-map-mobile-save"
-        onClick={onReview}
-      >
-        <Icon name="task_alt" size={20} />
-        Revisar mapa completo
-      </button>
-      <p className="tmv-footnote">
-        <Icon name="info" size={18} />
-        Para salvar, revise os cinco níveis nas duas dimensões. Itens sem
-        evidência podem permanecer Não observado. Cada revisão gera nova versão;
-        a anterior fica no histórico.
-      </p>
+          <button type="button" className="pz-btn is-primary m-only pz-wide" onClick={onReview}>
+            <Icon name="task_alt" size={20} />
+            Revisar mapa completo
+          </button>
+        </div>
 
-      <details className="tmv-history" id="map-history">
-        <summary>
-          <span className="tmv-dim-icon" aria-hidden>
-            <Icon name="timeline" size={22} />
-          </span>
-          <h2>Histórico de leituras</h2>
-          <span className="tmv-muted">
-            {saved
-              ? versions(saved).length === 1
+        <aside className="pz-aside" aria-label="Leitura salva e histórico">
+          <SideCard icon="hub" title="Leitura salva" tone="blue">
+            {[1, 2].map((a) => {
+              const counts = stateCounts(savedContents, a);
+              return (
+                <div key={a} className={`pz-saved axis-${a}`}>
+                  <p className="pz-saved-name">
+                    <Icon name={axisIcon(a)} size={16} />
+                    {axisName(a)}
+                  </p>
+                  {counts.length ? (
+                    <ul className="pz-saved-counts">
+                      {counts.map(([s, n]) => (
+                        <li key={s}>
+                          <StateTag state={s} />
+                          <strong>{n}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="pz-muted">Nenhum conteúdo observado.</p>
+                  )}
+                </div>
+              );
+            })}
+            {exceptions > 0 && (
+              <p className="pz-muted">
+                {exceptions === 1
+                  ? "1 conteúdo não aplicável"
+                  : exceptions + " conteúdos não aplicáveis"}
+              </p>
+            )}
+          </SideCard>
+
+          <SideCard icon="palette" title="Estados de cada conteúdo">
+            <ul className="pz-legend">
+              {mapStates.map((s) => (
+                <li key={s} className={`tone-${stateTone[s]}`}>
+                  <span className="pz-state-dot" aria-hidden />
+                  {s}
+                </li>
+              ))}
+            </ul>
+            <p className="pz-note">
+              <Icon name="info" size={16} />
+              Para salvar, revise os cinco níveis nas duas dimensões. Itens sem
+              evidência podem ficar Não observado. Cada revisão gera nova
+              versão; a anterior fica no histórico.
+            </p>
+          </SideCard>
+
+          <SideCard
+            icon="timeline"
+            title="Histórico de leituras"
+            id="map-history"
+            meta={
+              history.length === 1
                 ? "1 versão"
-                : versions(saved).length + " versões"
-              : "Nenhuma versão"}
-          </span>
-          <Icon name="expand_more" size={22} className="tmv-chev" />
-        </summary>
-        {saved ? (
-          <ol className="tmv-versions">
-            {versions(saved).map((m, i) => (
-              <li key={i} className={i === 0 ? "is-current" : ""}>
-                <details>
-                  <summary>
-                    <span className="tmv-version-dot" aria-hidden />
-                    <span className="tmv-version-text">
-                      <strong>
-                        Versão {str(m.version)}
-                        {i === 0 ? " · vigente" : ""}
-                      </strong>
-                      <small>
-                        {dateLabel(str(m.date))} · {str(m.author)}
-                      </small>
-                    </span>
-                    <Icon name="expand_more" size={18} className="tmv-chev" />
-                  </summary>
-                  <div className="lp-rec-topics tmv-version-body">
-                    {archive(m)}
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="tmv-muted tmv-history-empty">
-            Nenhuma leitura salva ainda.
-          </p>
-        )}
-      </details>
+                : history.length
+                  ? history.length + " versões"
+                  : "Nenhuma"
+            }
+          >
+            {history.length ? (
+              <ol className="pz-versions">
+                {history.map((m, i) => (
+                  <li key={i} className={i === 0 ? "is-current" : ""}>
+                    <details>
+                      <summary>
+                        <span className="pz-version-dot" aria-hidden />
+                        <span className="pz-version-text">
+                          <strong>
+                            Versão {str(m.version)}
+                            {i === 0 ? " · vigente" : ""}
+                          </strong>
+                          <small>
+                            {dateLabel(str(m.date))} · {str(m.author)}
+                          </small>
+                        </span>
+                        <Icon name="expand_more" size={18} className="pz-chev" />
+                      </summary>
+                      <div className="lp-rec-topics pz-version-body">{archive(m)}</div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="pz-muted">
+                A primeira revisão completa cria a versão 1.
+              </p>
+            )}
+          </SideCard>
+        </aside>
+      </div>
     </div>
   );
 }

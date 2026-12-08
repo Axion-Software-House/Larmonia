@@ -17,6 +17,7 @@
  *   sem nível geral do aluno.
  * - Demais pontos: data, tipo, título, autoria e "Ver detalhes".
  */
+import { usePlanModal } from "./lesson-modal";
 import { useState } from "react";
 import type { Lesson } from "@/domain/models";
 import { str } from "@/domain/records";
@@ -73,6 +74,7 @@ export function JourneyTimeline({
   latest?: Lesson;
 }) {
   const { state } = usePortal();
+  const planModal = usePlanModal();
   const records = useJourneyRecords(personId);
   const person = personById(personId);
   // CT-12: marcos consolidados, como na P-13.
@@ -227,14 +229,15 @@ export function JourneyTimeline({
                   </>
                 )}
               </p>
-              <PortalLink
-                screen="P-19"
-                params={{ j: personId, o: next.id, g: next.group }}
+              <button
+                type="button"
                 className="tjt-link"
+                aria-haspopup="dialog"
+                onClick={() => planModal.open({ j: personId, o: next.id, g: next.group })}
               >
                 {plan ? "Consultar planejamento" : "Planejar esta aula"}
                 <Icon name="arrow_forward" size={16} />
-              </PortalLink>
+              </button>
             </article>
           </li>
         )}
@@ -346,6 +349,7 @@ export function JourneyTimeline({
           Mostrar registros mais antigos ({rows.length - limit})
         </button>
       )}
+      {planModal.modal}
     </section>
   );
 }

@@ -28,7 +28,9 @@ import {
   useRecordWizard,
   type RecordStep,
 } from "./record-steps";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { Modal } from "@/components/organisms/modal";
+import { LessonStrip } from "./teacher-head";
 import { LessonVersionTopics } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -52,6 +54,7 @@ export function SubstitutionView({
   onSave,
   journeyParams,
   grouped,
+  onClose,
 }: {
   person: Person;
   occurrence: Occurrence;
@@ -62,8 +65,10 @@ export function SubstitutionView({
   onSave: (s: PortalState, v: Values) => PortalState;
   journeyParams: RouteParams;
   grouped: boolean;
+  /** Abre o registro em modal (Agenda, Jornada); fechar volta à tela de origem. */
+  onClose?: () => void;
 }) {
-  const { state } = usePortal();
+  const { state, notice } = usePortal();
   const collective = o.members.length > 1;
   const transition = list(obj(state.coordination).transitions)
     .filter((t) => (t.occurrences as string[] | undefined)?.includes(o.id))
@@ -168,6 +173,177 @@ export function SubstitutionView({
     : o.state === "Realizada"
       ? "Aguardando registro"
       : "Aula agendada";
+  const contextList = (
+    <>
+            <ContextPanel
+              collapsed
+              icon="auto_stories"
+              title="Continuidade pedagógica"
+              className="tr-tone-blue"
+              meta={
+                prior
+                  ? "Última aula em " + dateLabel(prior.date)
+                  : "Sem aula anterior registrada"
+              }
+            >
+              {!collective && moment?.values[1] && (
+                <div className="lp-rec-field">
+                  <span className="ds-label">Momento Atual · foco</span>
+                  <p>{moment.values[1]}</p>
+                </div>
+              )}
+              <div className="lp-rec-field">
+                <span className="ds-label">
+                  Última aula{prior ? " · " + dateLabel(prior.date) : ""}
+                </span>
+                <p>
+                  {prior
+                    ? str(prior.focus) || prior.work
+                    : "Sem aula anterior registrada."}
+                </p>
+              </div>
+              {prior && str(prior.focus) && prior.work && (
+                <details className="lp-rec-more">
+                  <summary>
+                    Ver o que foi trabalhado
+                    <Icon name="expand_more" size={18} />
+                  </summary>
+                  <p>{prior.work}</p>
+                </details>
+              )}
+              {!collective && moment?.values[3] && (
+                <div className="lp-rec-field">
+                  <span className="ds-label">Estratégias que funcionam</span>
+                  <p>{moment.values[3]}</p>
+                </div>
+              )}
+              <p className="lp-sub-private">
+                <Icon name="lock" size={14} />O planejamento do titular é
+                privado e não é compartilhado na substituição.
+              </p>
+            </ContextPanel>
+            {old && (
+              <ContextPanel
+                collapsed
+                icon="history"
+                title="Versões deste registro"
+                className="tr-tone-soft"
+                meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
+              >
+                <div className="lp-rec-topics">
+                  {versions(old).map((v, n) => (
+                    <div className="topic" key={n}>
+                      <h3>Versão {str(v.version)}</h3>
+                      <LessonVersionTopics record={v} />
+                    </div>
+                  ))}
+                </div>
+              </ContextPanel>
+            )}
+    </>
+  );
+  const main = (first: ReactNode, onSaved?: () => void) => (
+        <div
+          ref={wizard.ref}
+          className={`trw-main ${wizard.isLast ? "is-last" : ""}`}
+          data-step={wizard.step.key}
+        >
+          <section className="tsw-handoff" aria-labelledby="sub-continuity">
+            <span className="tsw-handoff-icon" aria-hidden>
+              <Icon name="flag" size={22} />
+            </span>
+            <div>
+              <h2 id="sub-continuity">Continuidade registrada pelo titular</h2>
+              <p>{continuity || "Sem continuidade registrada."}</p>
+            </div>
+          </section>
+          <RecordSteps
+            steps={steps}
+            current={wizard.current}
+            root={wizard.ref}
+            onGo={wizard.go}
+          />
+          <RecordForm
+            key={o.id + "-" + (old?.version || 0)}
+            id={"lesson:" + o.id}
+            initial={initial}
+            fields={shown}
+            onSave={onSave}
+            onSaved={onSaved}
+            variant="stitch"
+            sections={sections}
+            draftLabel="Rascunho salvo"
+            submit="Conferir e salvar registro"
+            reviewTitle="Conferir registro da substituição"
+            actions={
+              <StepNav
+                isFirst={wizard.current === 0}
+                isLast={wizard.isLast}
+                onPrev={wizard.prev}
+                onNext={wizard.next}
+                first={first}
+              />
+            }
+          />
+          <p className="lp-rec-footnote">
+            <Icon name="info" size={16} />O registro fica na Jornada com a sua
+            autoria, visível ao titular e à Coordenação. O registro do titular
+            não é alterado.
+          </p>
+        </div>
+  );
+  if (onClose)
+    return (
+      <Modal
+        className="pz-lesson-modal"
+        icon="swap_horiz"
+        tone="coral"
+        eyebrow={"Substituição · " + (collective ? o.name : p.name)}
+        title="Aula de substituição"
+        lead="Substituição pontual autorizada pela Coordenação. Você vê só o necessário para conduzir esta aula e registra com a sua autoria."
+        closeLabel="Fechar a aula de substituição"
+        onClose={onClose}
+      >
+        <div className="pz-lm tr-record trn-lesson trw tsw">
+          <LessonStrip
+            person={collective ? undefined : p}
+            group={collective ? o.name + " · " + o.kind : undefined}
+            facts={[
+              { icon: "event", text: dateLabel(o.date) + " · " + o.time + (o.end ? "–" + o.end : "") },
+              { icon: "person", text: "Titular: " + titular },
+              { icon: "schedule", text: transition && str(transition.end) ? "Acesso até " + dateLabel(str(transition.end)) : "Acesso só a esta aula" },
+              { icon: old ? "history" : "edit_note", text: stateLabel },
+            ]}
+          />
+          {transition && str(transition.note) && (
+            <p className="pz-note">
+              <Icon name="info" size={16} />
+              <span>
+                <strong>Orientação da Coordenação:</strong> {str(transition.note)}
+              </span>
+            </p>
+          )}
+          <details className="pz-lm-context">
+            <summary>
+              <Icon name="menu_book" size={18} />
+              Para consultar, se precisar
+              <small>Continuidade pedagógica e versões</small>
+              <Icon name="expand_more" size={18} className="pz-chev" />
+            </summary>
+            <div className="pz-lm-context-list">{contextList}</div>
+          </details>
+          {main(
+            <button type="button" className="lp-form-secondary" onClick={onClose}>
+              Cancelar
+            </button>,
+            () => {
+              onClose();
+              notice("Registro da substituição salvo com a sua autoria.");
+            },
+          )}
+        </div>
+      </Modal>
+    );
   return (
     <div className="lp-rec lp-rec-sub tr-record trn-lesson trw tsw ds-scope">
       <RecordHero
@@ -263,111 +439,10 @@ export function SubstitutionView({
             Para consultar, se precisar
           </p>
           <div className="trw-context-list">
-            <ContextPanel
-              collapsed
-              icon="auto_stories"
-              title="Continuidade pedagógica"
-              className="tr-tone-blue"
-              meta={
-                prior
-                  ? "Última aula em " + dateLabel(prior.date)
-                  : "Sem aula anterior registrada"
-              }
-            >
-              {!collective && moment?.values[1] && (
-                <div className="lp-rec-field">
-                  <span className="ds-label">Momento Atual · foco</span>
-                  <p>{moment.values[1]}</p>
-                </div>
-              )}
-              <div className="lp-rec-field">
-                <span className="ds-label">
-                  Última aula{prior ? " · " + dateLabel(prior.date) : ""}
-                </span>
-                <p>
-                  {prior
-                    ? str(prior.focus) || prior.work
-                    : "Sem aula anterior registrada."}
-                </p>
-              </div>
-              {prior && str(prior.focus) && prior.work && (
-                <details className="lp-rec-more">
-                  <summary>
-                    Ver o que foi trabalhado
-                    <Icon name="expand_more" size={18} />
-                  </summary>
-                  <p>{prior.work}</p>
-                </details>
-              )}
-              {!collective && moment?.values[3] && (
-                <div className="lp-rec-field">
-                  <span className="ds-label">Estratégias que funcionam</span>
-                  <p>{moment.values[3]}</p>
-                </div>
-              )}
-              <p className="lp-sub-private">
-                <Icon name="lock" size={14} />O planejamento do titular é
-                privado e não é compartilhado na substituição.
-              </p>
-            </ContextPanel>
-            {old && (
-              <ContextPanel
-                collapsed
-                icon="history"
-                title="Versões deste registro"
-                className="tr-tone-soft"
-                meta={`Versão ${old.version} · ${dateLabel(old.date)} · ${old.author}`}
-              >
-                <div className="lp-rec-topics">
-                  {versions(old).map((v, n) => (
-                    <div className="topic" key={n}>
-                      <h3>Versão {str(v.version)}</h3>
-                      <LessonVersionTopics record={v} />
-                    </div>
-                  ))}
-                </div>
-              </ContextPanel>
-            )}
+            {contextList}
           </div>
         </aside>
-        <div
-          ref={wizard.ref}
-          className={`trw-main ${wizard.isLast ? "is-last" : ""}`}
-          data-step={wizard.step.key}
-        >
-          <section className="tsw-handoff" aria-labelledby="sub-continuity">
-            <span className="tsw-handoff-icon" aria-hidden>
-              <Icon name="flag" size={22} />
-            </span>
-            <div>
-              <h2 id="sub-continuity">Continuidade registrada pelo titular</h2>
-              <p>{continuity || "Sem continuidade registrada."}</p>
-            </div>
-          </section>
-          <RecordSteps
-            steps={steps}
-            current={wizard.current}
-            root={wizard.ref}
-            onGo={wizard.go}
-          />
-          <RecordForm
-            key={o.id + "-" + (old?.version || 0)}
-            id={"lesson:" + o.id}
-            initial={initial}
-            fields={shown}
-            onSave={onSave}
-            variant="stitch"
-            sections={sections}
-            draftLabel="Rascunho salvo"
-            submit="Conferir e salvar registro"
-            reviewTitle="Conferir registro da substituição"
-            actions={
-              <StepNav
-                isFirst={wizard.current === 0}
-                isLast={wizard.isLast}
-                onPrev={wizard.prev}
-                onNext={wizard.next}
-                first={
+        {main(
                   <PortalLink
                     screen="P-03"
                     params={journeyParams}
@@ -375,16 +450,7 @@ export function SubstitutionView({
                   >
                     {grouped ? "Voltar à jornada do grupo" : "Voltar à jornada"}
                   </PortalLink>
-                }
-              />
-            }
-          />
-          <p className="lp-rec-footnote">
-            <Icon name="info" size={16} />O registro fica na Jornada com a sua
-            autoria, visível ao titular e à Coordenação. O registro do titular
-            não é alterado.
-          </p>
-        </div>
+        )}
       </div>
     </div>
   );

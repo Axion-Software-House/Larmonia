@@ -1,4 +1,5 @@
 "use client";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { currentTeacher, registeredMoment } from "@/domain/people";
 import { ownsJourney } from "@/domain/responsibility";
 import { ROLE_CONDUCTOR, singularTeacherRole } from "@/domain/journey-view";
@@ -326,6 +327,8 @@ export function Journey({
   groupId?: string;
 }) {
   const { state } = usePortal();
+  const lessonModal = useLessonModal();
+  const planModal = usePlanModal();
   const [choosing, setChoosing] = useState(false);
   // Data do cabeçalho lida do servidor (mesma regra das telas renovadas).
   const hoje = useHojeServidor();
@@ -527,17 +530,18 @@ export function Journey({
                 className="tj-act-go"
               />
             </button>
-            <PortalLink
-              screen="P-19"
-              params={{ j: p.id }}
+            <button
+              type="button"
               className="tj-act tone-green"
+              aria-haspopup="dialog"
+              onClick={() => planModal.open({ j: p.id })}
             >
               <span className="tj-act-icon" aria-hidden>
                 <Icon name="event_note" size={22} />
               </span>
               <span className="tj-act-text">Planejar aula</span>
               <Icon name="arrow_forward" size={18} className="tj-act-go" />
-            </PortalLink>
+            </button>
             <PortalLink
               screen="P-06"
               params={{ j: p.id }}
@@ -619,14 +623,17 @@ export function Journey({
                       {o.name} · {o.state}
                     </small>
                   </span>
-                  <PortalLink
-                    screen={o.substitute ? "P-10" : "P-04"}
-                    params={{ j: p.id, o: o.id }}
+                  <button
+                    type="button"
                     className="tv-btn tv-btn-ghost"
+                    aria-haspopup="dialog"
+                    onClick={() =>
+                      lessonModal.open({ j: p.id, o: o.id, substitution: !!o.substitute })
+                    }
                   >
                     Abrir registro
                     <Icon name="arrow_forward" size={16} />
-                  </PortalLink>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -698,10 +705,11 @@ export function Journey({
           <span className="tv-kpi-note">Vivência musical</span>
         </PortalLink>
         {next ? (
-          <PortalLink
-            screen="P-19"
-            params={{ j: p.id, o: next.id, g: next.group }}
+          <button
+            type="button"
             className="tv-kpi tone-soft"
+            aria-haspopup="dialog"
+            onClick={() => planModal.open({ j: p.id, o: next.id, g: next.group })}
           >
             <span className="tv-kpi-icon" aria-hidden>
               <Icon name="event_note" size={22} />
@@ -714,7 +722,7 @@ export function Journey({
               {next.time} ·{" "}
               {planFor(state, next.id) ? "Planejada" : "Sem planejamento"}
             </span>
-          </PortalLink>
+          </button>
         ) : (
           <div className="tv-kpi tone-soft">
             <span className="tv-kpi-icon" aria-hidden>
@@ -958,6 +966,8 @@ export function Journey({
           )}
         </aside>
       </div>
+      {lessonModal.modal}
+      {planModal.modal}
     </div>
   );
 }

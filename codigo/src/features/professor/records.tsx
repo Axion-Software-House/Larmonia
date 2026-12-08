@@ -66,11 +66,14 @@ export function LessonRecord({
   occurrenceId,
   groupId,
   substitution = false,
+  onClose,
 }: {
   personId: string;
   occurrenceId?: string;
   groupId?: string;
   substitution?: boolean;
+  /** Abre em modal sobre a tela de origem (Agenda, Jornada). */
+  onClose?: () => void;
 }) {
   const { state } = usePortal();
   const p = personById(personId);
@@ -345,6 +348,7 @@ export function LessonRecord({
         onSave={onSave}
         journeyParams={journeyParams}
         grouped={!!groupId}
+        onClose={onClose}
       />
     );
   return (
@@ -358,6 +362,7 @@ export function LessonRecord({
       onSave={onSave}
       journeyParams={journeyParams}
       grouped={!!groupId}
+      onClose={onClose}
     />
   );
 }

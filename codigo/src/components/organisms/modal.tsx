@@ -11,12 +11,23 @@ import { Icon } from "@/components/atoms/icon";
 export function Modal({
   title,
   eyebrow,
+  icon,
+  tone = "blue",
+  lead,
+  className = "",
   onClose,
   closeLabel = "Fechar",
   children,
 }: {
   title: ReactNode;
   eyebrow?: ReactNode;
+  /** Ícone Material Symbols do cabeçalho (layout novo, 08/12/2026). */
+  icon?: string;
+  /** Cor do ícone e do topo: azul, coral, amarelo, laranja ou verde. */
+  tone?: "blue" | "coral" | "yellow" | "orange" | "green";
+  /** Texto de apoio curto, logo abaixo do título. */
+  lead?: ReactNode;
+  className?: string;
   onClose: () => void;
   closeLabel?: string;
   children: ReactNode;
@@ -37,7 +48,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className="ds-modal"
+      className={`ds-modal tone-${tone} ${className}`}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
@@ -49,9 +60,15 @@ export function Modal({
     >
       <div className="ds-modal-panel">
         <header className="ds-modal-head">
+          {icon && (
+            <span className="ds-modal-icon" aria-hidden>
+              <Icon name={icon} size={24} />
+            </span>
+          )}
           <div className="ds-modal-titles">
             {eyebrow && <span className="ds-modal-eyebrow">{eyebrow}</span>}
             <h2 id={titleId}>{title}</h2>
+            {lead && <p className="ds-modal-lead">{lead}</p>}
           </div>
           <button
             type="button"

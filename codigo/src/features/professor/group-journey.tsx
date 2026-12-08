@@ -15,6 +15,7 @@
  *   registrada do grupo e acesso à Jornada individual.
  * Sem nota, nível ou escore; sem observações individuais do registro.
  */
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import type { Lesson, Occurrence } from "@/domain/models";
 import { str, today } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
@@ -148,6 +149,8 @@ export function GroupTimeline({
   const { lessons, records, next, recorded } = useGroupLessons(group, rows);
   const latest = recorded[0];
   const params = (o: Occurrence) => ({ j: personId, o: o.id, g: group.id });
+  const lessonModal = useLessonModal();
+  const planModal = usePlanModal();
   const tones = new Set(lessons.map((o) => toneOf(o, records.has(o.id))));
   return (
     <section
@@ -328,18 +331,22 @@ export function GroupTimeline({
                 {!cancelled && (
                   <span className="tjg-actions">
                     {future && (
-                      <PortalLink
-                        screen="P-19"
-                        params={params(o)}
+                      <button
+                        type="button"
                         className="tjt-link"
+                        aria-haspopup="dialog"
+                        onClick={() => planModal.open(params(o))}
                       >
                         {plan ? "Consultar planejamento" : "Planejar esta aula"}
                         <Icon name="arrow_forward" size={16} />
-                      </PortalLink>
+                      </button>
                     )}
-                    <PortalLink
-                      screen={o.substitute ? "P-10" : "P-04"}
-                      params={params(o)}
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() =>
+                        lessonModal.open({ ...params(o), substitution: !!o.substitute })
+                      }
                       className={
                         waiting
                           ? "tv-btn tv-btn-primary tjg-register"
@@ -352,7 +359,7 @@ export function GroupTimeline({
                           ? "Registrar aula"
                           : "Consultar / registrar aula"}
                       <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
+                    </button>
                   </span>
                 )}
               </article>
@@ -370,6 +377,8 @@ export function GroupTimeline({
           </li>
         )}
       </ol>
+      {lessonModal.modal}
+      {planModal.modal}
     </section>
   );
 }

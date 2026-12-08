@@ -26,6 +26,7 @@ import { DatePicker } from "@/components/molecules/date-picker";
 import { SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { Icon } from "@/components/atoms/icon";
 
 const kinds = [
@@ -58,6 +59,8 @@ const monthName = (d: string) =>
 
 function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number }) {
   const { state } = usePortal();
+  const lessonModal = useLessonModal();
+  const planModal = usePlanModal();
   const p = personById(o.members[0]);
   const individual = o.kind === "Individual";
   const title = individual ? p?.name : o.name;
@@ -217,20 +220,51 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
             <Icon name="auto_stories" size={18} />
             {individual ? "Abrir jornada" : "Jornada do grupo"}
           </PortalLink>
-          {primary && (
-            <PortalLink screen={primary.screen} params={primary.params} className="tv-btn tv-btn-primary">
-              <Icon name={primary.icon} size={18} />
-              {primary.label}
-            </PortalLink>
-          )}
+          {primary &&
+            (primary.screen === "P-19" ? (
+              <button
+                type="button"
+                className="tv-btn tv-btn-primary"
+                aria-haspopup="dialog"
+                onClick={() => planModal.open(journey)}
+              >
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </button>
+            ) : primary.screen === "P-04" || primary.screen === "P-10" ? (
+              <button
+                type="button"
+                className="tv-btn tv-btn-primary"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  lessonModal.open({
+                    j: o.members[0],
+                    o: o.id,
+                    g: individual ? undefined : o.id,
+                    substitution: primary.screen === "P-10",
+                  })
+                }
+              >
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </button>
+            ) : (
+              <PortalLink screen={primary.screen} params={primary.params} className="tv-btn tv-btn-primary">
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </PortalLink>
+            ))}
         </footer>
       </article>
+      {lessonModal.modal}
+      {planModal.modal}
     </li>
   );
 }
 
 export function AgendaView() {
   const { state, update } = usePortal();
+  const lessonModal = useLessonModal();
   const date = state.professor.date || demoDate;
   const view = useDraft("agenda-view", { kind: "Todas" });
   const setDate = (next: string) => {
@@ -529,15 +563,21 @@ export function AgendaView() {
                 <p className="tv-card-sub">
                   A continuidade autorizada fica na P-10; o planejamento do titular é privado.
                 </p>
-                <PortalLink screen="P-10" params={{ j: o.members[0], o: o.id }} className="tv-btn tv-btn-primary">
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-primary"
+                  aria-haspopup="dialog"
+                  onClick={() => lessonModal.open({ j: o.members[0], o: o.id, substitution: true })}
+                >
                   <Icon name="swap_horiz" size={18} />
                   Consultar substituição
-                </PortalLink>
+                </button>
               </section>
             );
           })}
         </aside>
       </div>
+      {lessonModal.modal}
     </div>
   );
 }

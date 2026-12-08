@@ -25,10 +25,17 @@ import {
 } from "@/domain/records";
 import { hrefFor } from "@/domain/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
-import { RecordForm, type FormField } from "@/components/organisms/record-form";
-import { SoftChip } from "@/components/molecules/record-layout";
+import {
+  RecordForm,
+  type FormField,
+  type FormSection,
+  type Values,
+} from "@/components/organisms/record-form";
 import { Dropdown } from "@/components/molecules/dropdown";
-import { RecordHero } from "./record-hero";
+import { LessonStrip, SideCard, TeacherHead } from "./teacher-head";
+import { Modal } from "@/components/organisms/modal";
+import { useLessonModal } from "./lesson-modal";
+import type { PortalState } from "@/domain/models";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -38,14 +45,21 @@ export function PlanView({
   personId,
   occurrenceId,
   groupId,
+  onClose,
+  onSelect,
 }: {
   personId: string;
   occurrenceId?: string;
   groupId?: string;
+  /** Abre em modal sobre a tela de origem (Agenda, Jornada). */
+  onClose?: () => void;
+  /** No modal, trocar de aula troca o conteúdo sem sair da tela. */
+  onSelect?: (occurrenceId: string) => void;
 }) {
-  const { state } = usePortal();
+  const { state, notice } = usePortal();
   const router = useRouter();
   const refsBox = useRef<HTMLDetailsElement>(null);
+  const lessonModal = useLessonModal();
   // Referências consultivas: abertas no computador, recolhidas no celular/tablet.
   useEffect(() => {
     try {
@@ -76,24 +90,61 @@ export function PlanView({
     j: p.id,
     ...(groupId ? { g: groupId, o: occurrenceId } : {}),
   };
+  if (!o && onClose)
+    return (
+      <Modal
+        icon="edit_calendar"
+        tone="green"
+        eyebrow={p.name}
+        title="Planejar aula"
+        closeLabel="Fechar o planejamento"
+        onClose={onClose}
+      >
+        <div className="pz-empty">
+          <span className="pz-empty-icon" aria-hidden>
+            <Icon name="event_busy" size={28} />
+          </span>
+          <strong>
+            {occurrenceId ? "Esta aula não pode mais ser planejada" : "Nenhuma aula futura para planejar"}
+          </strong>
+          <p className="pz-muted">
+            {occurrenceId
+              ? "Ela foi cancelada, já foi realizada ou não pertence a este aluno."
+              : "Quando houver aulas futuras na agenda, você poderá planejá-las aqui."}
+          </p>
+        </div>
+      </Modal>
+    );
   if (!o)
     return (
-      <div className="lp-rec lp-rec-plan tpx-rec ds-scope">
-        <RecordHero
+      <div className="pz pz-plan ds-scope">
+        <TeacherHead
+          kicker="Agenda · Planejamento"
+          icon="edit_calendar"
+          tone="green"
           title="Planejar aula"
-          lead={
-            occurrenceId
-              ? "Esta aula não pode mais ser planejada: ela foi cancelada, já foi realizada ou não pertence a este aluno."
-              : "Não há aulas futuras na agenda para planejar."
-          }
           journey={journey}
           person={p}
-        >
-          <PortalLink screen="P-18" className="tv-btn tv-btn-primary tpx-open">
-            Abrir agenda
-            <Icon name="chevron_right" size={16} />
-          </PortalLink>
-        </RecordHero>
+        />
+        <div className="pz-panel">
+          <div className="pz-empty tone-green">
+            <span className="pz-empty-icon" aria-hidden>
+              <Icon name="event_busy" size={28} />
+            </span>
+            <strong>
+              {occurrenceId ? "Esta aula não pode mais ser planejada" : "Nenhuma aula futura para planejar"}
+            </strong>
+            <p className="pz-muted">
+              {occurrenceId
+                ? "Ela foi cancelada, já foi realizada ou não pertence a este aluno."
+                : "Quando houver aulas futuras na agenda, você poderá planejá-las aqui."}
+            </p>
+            <PortalLink screen="P-18" className="pz-btn is-primary">
+              <Icon name="calendar_month" size={18} />
+              Abrir agenda
+            </PortalLink>
+          </div>
+        </div>
       </div>
     );
   const old = planFor(state, o.id);
@@ -129,7 +180,8 @@ export function PlanView({
   const fields: FormField[] = [
     {
       name: "objective",
-      label: "1. Objetivo da aula",
+      label: "Objetivo da aula",
+      group: "intencao",
       placeholder: "O que você quer que o aluno desenvolva nesta aula?",
       type: "text",
       required: true,
@@ -137,24 +189,39 @@ export function PlanView({
     },
     {
       name: "activities",
-      label: "2. Atividades e sequência",
+      label: "Atividades e sequência",
+      group: "intencao",
       placeholder: "Liste as atividades na ordem em que pretende conduzir.",
       required: true,
       help: "Propostas, ordem e estratégias (não é um roteiro engessado).",
     },
     {
       name: "repertoire",
-      label: "3. Repertório e materiais · opcional",
+      label: "Repertório e materiais",
+      group: "recursos",
       placeholder: "Músicas, exercícios, partituras ou materiais de apoio.",
       help: "Músicas, métodos, partituras ou recursos de apoio.",
     },
     {
       name: "notes",
-      label: "4. Observações do plano · opcional",
+      label: "Observações do plano",
+      group: "recursos",
       placeholder: "Algo a lembrar antes ou durante a aula.",
       help: "Somente deste plano de aula; não é nota da Jornada.",
     },
   ];
+  const sections: Record<string, FormSection> = {
+    intencao: {
+      number: 1,
+      title: "Intenção e condução",
+      badge: <span className="pz-pill">Obrigatório ao salvar</span>,
+    },
+    recursos: {
+      number: 2,
+      title: "Recursos e lembretes",
+      badge: <span className="pz-pill">Opcional</span>,
+    },
+  };
   const initial = old
     ? {
         objective: str(old.objective),
@@ -166,77 +233,62 @@ export function PlanView({
   const all = old ? versions(old) : [];
   const refs = (
     <>
-      <article className="lp-rec-card lp-plan-ref">
-        <div className="lp-plan-ref-head">
+      <article className="pz-ref tone-orange">
+        <header className="pz-ref-head">
+          <span className="pz-ref-icon" aria-hidden>
+            <Icon name="auto_awesome" size={18} />
+          </span>
           <h3>
-            <span className="lp-dot tone-blue" aria-hidden />
             Momento Atual{collective ? " · " + p.name : ""}
+            <small>{moment ? "Revisado em " + dateLabel(str(moment.date)) : "Ainda não registrado"}</small>
           </h3>
-          {moment && (
-            <SoftChip tone="blue">
-              P-05 · {dateLabel(str(moment.date))}
-            </SoftChip>
-          )}
-        </div>
+        </header>
         {moment ? (
-          <dl className="lp-plan-dl">
-            <div>
-              <dt>Foco atual</dt>
-              <dd>{moment.values[1] || "Não registrado"}</dd>
-            </div>
-            <div>
-              <dt>Conteúdos e repertório</dt>
-              <dd>{moment.values[2] || "Não registrado"}</dd>
-            </div>
-            <div>
-              <dt>Estratégias</dt>
-              <dd>{moment.values[3] || "Não registrado"}</dd>
-            </div>
-            <div>
-              <dt>Cuidados pedagógicos</dt>
-              <dd>{moment.values[4] || "Não registrado"}</dd>
-            </div>
+          <dl className="pz-ref-dl">
+            <div><dt>Foco atual</dt><dd>{moment.values[1] || "Não registrado"}</dd></div>
+            <div><dt>Conteúdos e repertório</dt><dd>{moment.values[2] || "Não registrado"}</dd></div>
+            <div><dt>Estratégias</dt><dd>{moment.values[3] || "Não registrado"}</dd></div>
+            <div><dt>Cuidados pedagógicos</dt><dd>{moment.values[4] || "Não registrado"}</dd></div>
           </dl>
         ) : (
-          <p className="lp-rec-muted">Momento Atual ainda não registrado.</p>
+          <p className="pz-muted">Registre o Momento Atual para ter a síntese aqui.</p>
         )}
-        <PortalLink screen="P-05" params={{ j: p.id }} className="lp-link">
+        <PortalLink screen="P-05" params={{ j: p.id }} className="pz-ref-link">
           Consultar Momento Atual
           <Icon name="north_east" size={16} />
         </PortalLink>
       </article>
-      <article className="lp-rec-card lp-plan-ref">
-        <div className="lp-plan-ref-head">
+      <article className="pz-ref tone-blue">
+        <header className="pz-ref-head">
+          <span className="pz-ref-icon" aria-hidden>
+            <Icon name={o.orientation ? "lightbulb" : "redo"} size={18} />
+          </span>
           <h3>
-            <span className="lp-dot tone-orange" aria-hidden />
-            {o.orientation
-              ? "Orientação desta aula"
-              : "Continuidade da aula anterior"}
+            {o.orientation ? "Orientação desta aula" : "Continuidade da aula anterior"}
+            {prior && !o.orientation && <small>Aula de {dateLabel(prior.date)}</small>}
           </h3>
-          {prior && !o.orientation && (
-            <SoftChip tone="amber">P-04 · {dateLabel(prior.date)}</SoftChip>
-          )}
-        </div>
-        <p className="lp-plan-quote">
-          {str(o.orientation) ||
-            prior?.next ||
-            "Sem continuidade anterior registrada."}
-        </p>
+        </header>
+        <blockquote className="pz-ref-quote">
+          {str(o.orientation) || prior?.next || "Sem continuidade anterior registrada."}
+        </blockquote>
       </article>
       {singular?.active && (
-        <article className="lp-rec-card lp-plan-ref">
-          <div className="lp-plan-ref-head">
-            <h3>
-              <span className="lp-dot tone-yellow" aria-hidden />
-              Orientações do Singular
-            </h3>
-          </div>
-          <ul className="lp-plan-list">
+        <article className="pz-ref tone-yellow">
+          <header className="pz-ref-head">
+            <span className="pz-ref-icon" aria-hidden>
+              <Icon name="psychology" size={18} />
+            </span>
+            <h3>Orientações do Singular</h3>
+          </header>
+          <ul className="pz-ref-list">
             {(Array.isArray(singular.plan)
               ? singular.plan
               : String(singular.plan).split("\n")
             ).map((line, i) => (
-              <li key={i}>{line}</li>
+              <li key={i}>
+                <Icon name="check" size={16} />
+                {line}
+              </li>
             ))}
           </ul>
         </article>
@@ -246,26 +298,23 @@ export function PlanView({
         .map((id) => {
           const m = state.moments[id];
           return (
-            <details className="lp-rec-card lp-plan-ref is-member" key={id}>
-              <summary>
-                Referências individuais · {personById(id)?.name || id}
-                <Icon name="expand_more" size={18} />
+            <details className="pz-ref tone-neutral is-member" key={id}>
+              <summary className="pz-ref-head">
+                <span className="pz-ref-icon" aria-hidden>
+                  <Icon name="person" size={18} />
+                </span>
+                <h3>
+                  {personById(id)?.name || id}
+                  <small>Referências individuais</small>
+                </h3>
+                <Icon name="expand_more" size={18} className="pz-chev" />
               </summary>
-              <dl className="lp-plan-dl">
-                <div>
-                  <dt>Foco atual</dt>
-                  <dd>{m?.values[1] || "Não registrado"}</dd>
-                </div>
-                <div>
-                  <dt>Estratégias</dt>
-                  <dd>{m?.values[3] || "Não registrado"}</dd>
-                </div>
-                <div>
-                  <dt>Cuidados</dt>
-                  <dd>{m?.values[4] || "Não registrado"}</dd>
-                </div>
+              <dl className="pz-ref-dl">
+                <div><dt>Foco atual</dt><dd>{m?.values[1] || "Não registrado"}</dd></div>
+                <div><dt>Estratégias</dt><dd>{m?.values[3] || "Não registrado"}</dd></div>
+                <div><dt>Cuidados</dt><dd>{m?.values[4] || "Não registrado"}</dd></div>
               </dl>
-              <PortalLink screen="P-03" params={{ j: id }} className="lp-link">
+              <PortalLink screen="P-03" params={{ j: id }} className="pz-ref-link">
                 Consultar jornada individual
                 <Icon name="chevron_right" size={16} />
               </PortalLink>
@@ -274,109 +323,239 @@ export function PlanView({
         })}
     </>
   );
+  const when = dateLabel(o.date) + " · " + o.time + (o.end ? "–" + o.end : "");
+  const savePlan = (s: PortalState, v: Values) => {
+    const current = planFor(s, o.id);
+    if (plans(s)[o.id] && !current)
+      throw Error(
+        "Planejamento de outro autor: solicite a conferência do vínculo docente.",
+      );
+    assertVersion(current, old);
+    const actual = plannable(s, p.id).find(
+      (x) => x.id === o.id,
+    );
+    if (
+      !actual ||
+      actual.members.join("|") !== o.members.join("|") ||
+      actual.group !== o.group
+    )
+      throw Error(
+        "A situação ou os participantes da aula mudaram. Reabra o planejamento antes de salvar.",
+      );
+    const plan = {
+      id: str(old?.id) || uid(),
+      occurrence: o.id,
+      members: o.members,
+      date: o.date,
+      at: stamp(),
+      author,
+      owner: author,
+      version: Number(old?.version || 0) + 1,
+      objective: v.objective,
+      activities: v.activities,
+      repertoire: v.repertoire || "",
+      notes: v.notes || "",
+      previous: old || null,
+    };
+    return event(
+      {
+        ...s,
+        professor: {
+          ...s.professor,
+          plans: { ...plans(s), [o.id]: plan },
+        },
+      },
+      "Planejamento de aula salvo",
+      // Auditoria registra autoria e data, sem o conteúdo: o plano é só do professor.
+      "Conteúdo visível somente ao professor.",
+      o.members,
+    );
+  };
+  const switcher =
+    options.length > 1 ? (
+      <Dropdown
+        label="Aula"
+        icon="swap_horiz"
+        options={[
+          ...(editable ? [] : [{ value: "", label: "Selecione uma aula" }]),
+          ...options.slice(0, 12).map((x) => ({
+            value: x.id,
+            label:
+              `${dateLabel(x.date)} · ${x.time}` +
+              (x.kind !== "Individual" ? " · " + x.name : "") +
+              (planFor(state, x.id) ? " · planejada" : ""),
+          })),
+        ]}
+        value={editable ? o.id : ""}
+        onChange={(id) =>
+          id &&
+          (onSelect
+            ? onSelect(id)
+            : router.push(hrefFor("P-19", { j: p.id, o: id, g: groupId })))
+        }
+      />
+    ) : undefined;
+  if (onClose)
+    return (
+      <Modal
+        className="pz-plan-dialog"
+        icon="edit_calendar"
+        tone="green"
+        eyebrow={(collective ? o.name : p.name) + " · " + dateLabel(o.date).slice(0, 5) + " · " + o.time}
+        title={old ? "Planejamento da aula" : "Planejar aula"}
+        lead="Apoio intencional para conduzir a aula. O preenchimento é opcional e flexível: planejar não é meta nem avaliação."
+        closeLabel="Fechar o planejamento"
+        onClose={onClose}
+      >
+        <div className="pz pz-plan pz-plan-modal">
+          <LessonStrip
+            person={collective ? undefined : p}
+            group={collective ? o.name + " · " + members.join(", ") : undefined}
+            facts={[
+              { icon: "event", text: when },
+              { icon: "history_edu", text: old ? "Versão " + str(old.version) + " salva" : "Ainda não salvo" },
+              { icon: "lock", text: "Só você vê" },
+            ]}
+          />
+          {switcher && <div className="pz-plan-switch">{switcher}</div>}
+          <details className="pz-lm-context" open ref={refsBox}>
+            <summary>
+              <Icon name="menu_book" size={18} />
+              Referências pedagógicas
+              <small>Consultivo · nada é pré-preenchido</small>
+              <Icon name="expand_more" size={18} className="pz-chev" />
+            </summary>
+            <div className="pz-lm-context-list pz-refs-grid">{refs}</div>
+          </details>
+          {editable ? (
+            <RecordForm
+              variant="stitch"
+              key={o.id + "-" + str(old?.version || 0)}
+              id={"plan:" + o.id}
+              submit="Salvar planejamento"
+              submitIcon="check"
+              reviewTitle="Conferir planejamento"
+              initial={initial}
+              fields={fields}
+              sections={sections}
+              onSave={savePlan}
+              onSaved={() => {
+                onClose();
+                notice("Planejamento salvo.");
+              }}
+              actions={
+                <button type="button" className="lp-form-secondary" onClick={onClose}>
+                  Cancelar
+                </button>
+              }
+            />
+          ) : (
+            <>
+              <p className="pz-note">
+                <Icon name="lock_clock" size={16} />
+                Aula encerrada, passada ou cancelada: o planejamento fica
+                preservado somente para consulta.
+              </p>
+              {old && <PlanTopics plan={old} />}
+            </>
+          )}
+          {all.length > 1 && (
+            <details className="pz-lm-context">
+              <summary>
+                <Icon name="history" size={18} />
+                Histórico do planejamento
+                <small>{all.length} versões</small>
+                <Icon name="expand_more" size={18} className="pz-chev" />
+              </summary>
+              <ol className="pz-versions pz-lm-context-list">
+                {all.map((v, i) => (
+                  <li key={i} className={i === 0 ? "is-current" : ""}>
+                    <details>
+                      <summary>
+                        <span className="pz-version-dot" aria-hidden />
+                        <span className="pz-version-text">
+                          <strong>
+                            Versão {str(v.version)}
+                            {i === 0 ? " · atual" : ""}
+                          </strong>
+                          <small>{dateLabel(str(v.at))}</small>
+                        </span>
+                        <Icon name="expand_more" size={18} className="pz-chev" />
+                      </summary>
+                      <div className="pz-version-body">
+                        <PlanTopics plan={v} />
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </div>
+      </Modal>
+    );
   return (
-    <div className="lp-rec lp-rec-plan tpx-rec ds-scope">
-      <RecordHero
+    <div className="pz pz-plan ds-scope">
+      <TeacherHead
+        kicker="Agenda · Planejamento"
+        icon="edit_calendar"
+        tone="green"
         title="Planejar aula"
         lead="Apoio intencional para conduzir a aula. O preenchimento é opcional e flexível: planejar não é meta nem avaliação."
         journey={journey}
         person={collective ? undefined : p}
-        tags={
-          <>
-            {collective && (
-              <span className="tj-tag">
-                <Icon name="groups" size={16} />
-                {o.name} · {members.join(", ")}
-              </span>
-            )}
-            <span className="tj-tag">
-              <Icon name="event" size={16} />
-              {editable ? "Aula futura" : "Aula"} · {dateLabel(o.date)} · {o.time}
-              {o.end ? "–" + o.end : ""}
-            </span>
-            <span className="tj-tag">
-              <Icon name="music_note" size={16} />
-              {p.instrument} · {collective ? o.name : "Individual"}
-            </span>
-          </>
-        }
-        meta={
-          <>
-            <span>
-              <Icon name="person" size={16} />
-              {author}
-            </span>
-            <span>
-              <Icon name="lock" size={16} />
-              Planejamento privado do professor autor. Não é compartilhado com a
-              Coordenação, a Direção ou o substituto.
-              {collective && members.length
-                ? " Vale para toda a aula: " + members.join(", ") + "."
-                : ""}
-            </span>
-          </>
-        }
-      >
-        {options.length > 1 && (
-          <div className="tpx-switch">
-            <Dropdown
-              label="Trocar aula"
-              icon="swap_horiz"
-              options={[
-                ...(editable ? [] : [{ value: "", label: "Selecione uma aula" }]),
-                ...options.slice(0, 12).map((x) => ({
-                  value: x.id,
-                  label:
-                    `${dateLabel(x.date)} · ${x.time}` +
-                    (x.kind !== "Individual" ? " · " + x.name : "") +
-                    (planFor(state, x.id) ? " · planejada" : ""),
-                })),
-              ]}
-              value={editable ? o.id : ""}
-              onChange={(id) =>
-                id &&
-                router.push(hrefFor("P-19", { j: p.id, o: id, g: groupId }))
-              }
-            />
-          </div>
-        )}
-      </RecordHero>
+        facts={[
+          { icon: "event", label: editable ? "Aula futura" : "Aula", value: when },
+          {
+            icon: collective ? "groups" : "music_note",
+            label: collective ? o.name : "Formato",
+            value: collective ? members.join(", ") : p.instrument + " · Individual",
+          },
+          {
+            icon: "history_edu",
+            label: "Planejamento",
+            value: old ? "Versão " + str(old.version) + " salva" : "Ainda não salvo",
+          },
+        ]}
+        actions={switcher}
+      />
 
-      <div className="lp-plan-grid">
-        <aside className="lp-plan-refs" aria-labelledby="plan-refs-title">
-          <details className="lp-plan-refs-box" open ref={refsBox}>
-            <summary>
-              <h2 id="plan-refs-title">
-                <Icon name="menu_book" size={22} />
-                Referências pedagógicas
-              </h2>
-              <SoftChip>Consultivo</SoftChip>
-              <Icon name="expand_more" size={20} className="lp-plan-caret" />
+      <div className="pz-grid is-refs">
+        <aside className="pz-aside pz-refs" aria-labelledby="plan-refs-title">
+          <details className="pz-refs-box" open ref={refsBox}>
+            <summary className="pz-refs-summary">
+              <span className="pz-side-icon" aria-hidden>
+                <Icon name="menu_book" size={18} />
+              </span>
+              <h2 id="plan-refs-title">Referências pedagógicas</h2>
+              <span className="pz-pill">Consultivo</span>
+              <Icon name="expand_more" size={20} className="pz-chev" />
             </summary>
-            <div className="lp-plan-refs-body">{refs}</div>
+            <div className="pz-refs-body">{refs}</div>
           </details>
         </aside>
-        <section className="lp-plan-main" aria-labelledby="plan-main-title">
-          <div className="lp-plan-main-head">
-            <h2 id="plan-main-title">
-              <Icon name="edit_note" size={22} />
-              Plano da aula
-            </h2>
-            {old && (
-              <SoftChip tone="blue">Versão {str(old.version)} salva</SoftChip>
-            )}
-          </div>
-          {editable ? (
-            <>
-              <p className="lp-plan-info">
-                <Icon name="info" size={18} />
-                <span>
-                  Os campos <strong>1 e 2</strong> são obrigatórios apenas ao
-                  salvar o planejamento. O rascunho aceita preenchimento
-                  parcial.
+
+        <div className="pz-main">
+          <section className="pz-panel tone-green" aria-labelledby="plan-main-title">
+            <div className="pz-panel-head">
+              <div>
+                <h2 id="plan-main-title">Plano da aula</h2>
+                <p className="pz-lock">
+                  <Icon name="lock" size={16} />
+                  Só você vê este plano. Não é compartilhado com a Coordenação,
+                  a Direção ou o substituto
+                  {collective && members.length ? "; vale para toda a aula" : ""}.
+                </p>
+              </div>
+              {old && (
+                <span className="pz-pill is-on">
+                  <Icon name="verified" size={16} />
+                  Versão {str(old.version)} salva
                 </span>
-              </p>
-              <div className="lp-rec-card lp-plan-form">
+              )}
+            </div>
+            {editable ? (
+              <div className="pz-form">
                 <RecordForm
                   variant="stitch"
                   key={o.id + "-" + str(old?.version || 0)}
@@ -386,102 +565,75 @@ export function PlanView({
                   reviewTitle="Conferir planejamento"
                   initial={initial}
                   fields={fields}
-                  onSave={(s, v) => {
-                    const current = planFor(s, o.id);
-                    if (plans(s)[o.id] && !current)
-                      throw Error(
-                        "Planejamento de outro autor: solicite a conferência do vínculo docente.",
-                      );
-                    assertVersion(current, old);
-                    const actual = plannable(s, p.id).find(
-                      (x) => x.id === o.id,
-                    );
-                    if (
-                      !actual ||
-                      actual.members.join("|") !== o.members.join("|") ||
-                      actual.group !== o.group
-                    )
-                      throw Error(
-                        "A situação ou os participantes da aula mudaram. Reabra o planejamento antes de salvar.",
-                      );
-                    const plan = {
-                      id: str(old?.id) || uid(),
-                      occurrence: o.id,
-                      members: o.members,
-                      date: o.date,
-                      at: stamp(),
-                      author,
-                      owner: author,
-                      version: Number(old?.version || 0) + 1,
-                      objective: v.objective,
-                      activities: v.activities,
-                      repertoire: v.repertoire || "",
-                      notes: v.notes || "",
-                      previous: old || null,
-                    };
-                    return event(
-                      {
-                        ...s,
-                        professor: {
-                          ...s.professor,
-                          plans: { ...plans(s), [o.id]: plan },
-                        },
-                      },
-                      "Planejamento de aula salvo",
-                      // Auditoria registra autoria e data, sem o conteúdo: o plano é só do professor.
-                      "Conteúdo visível somente ao professor.",
-                      o.members,
-                    );
-                  }}
+                  sections={sections}
+                  onSave={savePlan}
                 />
               </div>
-            </>
-          ) : (
-            <div className="lp-rec-card lp-plan-form">
-              <p className="lp-plan-info">
-                <Icon name="lock_clock" size={18} />
-                <span>
+            ) : (
+              <>
+                <p className="pz-note">
+                  <Icon name="lock_clock" size={16} />
                   Aula encerrada, passada ou cancelada: o planejamento fica
                   preservado somente para consulta.
-                </span>
-              </p>
-              {old && <PlanTopics plan={old} />}
-            </div>
-          )}
-          {all.length > 0 && (
-            <details className="lp-rec-card lp-plan-versions">
-              <summary>
-                <Icon name="history" size={18} />
-                Histórico do planejamento ({all.length}{" "}
-                {all.length === 1 ? "versão" : "versões"})
-                <Icon name="expand_more" size={18} />
-              </summary>
-              {all.map((v, i) => (
-                <div className="topic" key={i}>
-                  <h3>
-                    Versão {str(v.version)} · {dateLabel(str(v.at))}
-                  </h3>
-                  <PlanTopics plan={v} />
-                </div>
-              ))}
-            </details>
-          )}
-          <p className="lp-plan-foot">
-            <Icon name="event_note" size={16} />
-            <span>
+                </p>
+                {old && <PlanTopics plan={old} />}
+              </>
+            )}
+          </section>
+        </div>
+
+        <aside className="pz-aside pz-plan-side" aria-label="Depois da aula e versões">
+          <SideCard icon="event_note" title="Depois do encontro" tone="blue">
+            <p className="pz-muted">
               {dayLabel(o.date)}. Planejar é intenção; o que aconteceu é
-              registrado depois do encontro.{" "}
-              <PortalLink
-                screen={o.substitute ? "P-10" : "P-04"}
-                params={{ j: p.id, o: o.id, g: groupId }}
-                className="lp-link"
-              >
-                Registrar esta aula depois do encontro
-              </PortalLink>
-            </span>
-          </p>
-        </section>
+              registrado depois do encontro.
+            </p>
+            <button
+              type="button"
+              className="pz-btn pz-wide"
+              aria-haspopup="dialog"
+              onClick={() =>
+                lessonModal.open({ j: p.id, o: o.id, g: groupId, substitution: !!o.substitute })
+              }
+            >
+              <Icon name="edit_note" size={18} />
+              Registrar esta aula
+            </button>
+          </SideCard>
+          {all.length > 0 && (
+            <SideCard
+              icon="history"
+              title="Histórico do planejamento"
+              tone="green"
+              meta={all.length === 1 ? "1 versão" : all.length + " versões"}
+            >
+              <ol className="pz-versions">
+                {all.map((v, i) => (
+                  <li key={i} className={i === 0 ? "is-current" : ""}>
+                    <details>
+                      <summary>
+                        <span className="pz-version-dot" aria-hidden />
+                        <span className="pz-version-text">
+                          <strong>
+                            Versão {str(v.version)}
+                            {i === 0 ? " · atual" : ""}
+                          </strong>
+                          <small>{dateLabel(str(v.at))}</small>
+                        </span>
+                        <Icon name="expand_more" size={18} className="pz-chev" />
+                      </summary>
+                      <div className="pz-version-body">
+                        <PlanTopics plan={v} />
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            </SideCard>
+          )}
+        </aside>
       </div>
+      {lessonModal.modal}
     </div>
   );
 }
