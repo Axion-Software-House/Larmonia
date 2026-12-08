@@ -28,6 +28,7 @@ import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { demoDate } from "@/data/catalog";
 import { dayLabel } from "@/domain/selectors";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { useLessonModal, type LessonTarget } from "./lesson-modal";
 import { Icon } from "@/components/atoms/icon";
 
 /** Categorias por fluxo de origem (derivadas da tela de destino). */
@@ -105,6 +106,48 @@ const actionLabel = (a: Attention) =>
 
 const TONE: Record<string, string> = { orange: "coral", blue: "blue", yellow: "yellow" };
 
+/** P-04/P-10 abrem em modal sobre Pendências; as demais telas seguem como link. */
+type OpenLesson = (t: LessonTarget) => void;
+function PendingAction({
+  a,
+  o,
+  openLesson,
+}: {
+  a: Attention;
+  o?: Occurrence;
+  openLesson: OpenLesson;
+}) {
+  if ((a.screen === "P-04" || a.screen === "P-10") && a.occurrence && a.person)
+    return (
+      <button
+        type="button"
+        className="tv-btn tv-btn-primary"
+        aria-haspopup="dialog"
+        onClick={() =>
+          openLesson({
+            j: a.person as string,
+            o: a.occurrence as string,
+            g: o?.group,
+            substitution: a.screen === "P-10" || !!o?.substitute,
+          })
+        }
+      >
+        {actionLabel(a)}
+        <Icon name="arrow_forward" size={18} />
+      </button>
+    );
+  return (
+    <PortalLink
+      screen={a.screen}
+      params={{ j: a.person, o: a.occurrence, s: a.support }}
+      className="tv-btn tv-btn-primary"
+    >
+      {actionLabel(a)}
+      <Icon name="arrow_forward" size={18} />
+    </PortalLink>
+  );
+}
+
 /** Informações comuns a cartão e linha. */
 function describe(a: Attention, o?: Occurrence) {
   const cat = categories[categoryOf(a)];
@@ -126,7 +169,17 @@ function describe(a: Attention, o?: Occurrence) {
   return { cat, name, meta, journey };
 }
 
-function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
+function PendingCard({
+  a,
+  o,
+  index = 0,
+  openLesson,
+}: {
+  a: Attention;
+  o?: Occurrence;
+  index?: number;
+  openLesson: OpenLesson;
+}) {
   const { cat, name, meta, journey } = describe(a, o);
   return (
     <article
@@ -156,21 +209,24 @@ function PendingCard({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?
             Abrir jornada
           </PortalLink>
         )}
-        <PortalLink
-          screen={a.screen}
-          params={{ j: a.person, o: a.occurrence, s: a.support }}
-          className="tv-btn tv-btn-primary"
-        >
-          {actionLabel(a)}
-          <Icon name="arrow_forward" size={18} />
-        </PortalLink>
+        <PendingAction a={a} o={o} openLesson={openLesson} />
       </footer>
     </article>
   );
 }
 
 /** Linha da lista: mesma informação e mesmas ações do cartão, em faixa compacta. */
-function PendingRow({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?: number }) {
+function PendingRow({
+  a,
+  o,
+  index = 0,
+  openLesson,
+}: {
+  a: Attention;
+  o?: Occurrence;
+  index?: number;
+  openLesson: OpenLesson;
+}) {
   const { cat, name, meta, journey } = describe(a, o);
   return (
     <li
@@ -197,14 +253,7 @@ function PendingRow({ a, o, index = 0 }: { a: Attention; o?: Occurrence; index?:
             <span className="tp-row-text">Abrir jornada</span>
           </PortalLink>
         )}
-        <PortalLink
-          screen={a.screen}
-          params={{ j: a.person, o: a.occurrence, s: a.support }}
-          className="tv-btn tv-btn-primary"
-        >
-          {actionLabel(a)}
-          <Icon name="arrow_forward" size={18} />
-        </PortalLink>
+        <PendingAction a={a} o={o} openLesson={openLesson} />
       </div>
     </li>
   );
@@ -215,21 +264,23 @@ function PendingItems({
   list,
   layout,
   occ,
+  openLesson,
 }: {
   list: Attention[];
   layout: "list" | "cards";
   occ: (a: Attention) => Occurrence | undefined;
+  openLesson: OpenLesson;
 }) {
   return layout === "cards" ? (
     <div className="tp-cards">
       {list.map((a, i) => (
-        <PendingCard key={a.id} a={a} o={occ(a)} index={i} />
+        <PendingCard key={a.id} a={a} o={occ(a)} index={i} openLesson={openLesson} />
       ))}
     </div>
   ) : (
     <ul className="tp-rows">
       {list.map((a, i) => (
-        <PendingRow key={a.id} a={a} o={occ(a)} index={i} />
+        <PendingRow key={a.id} a={a} o={occ(a)} index={i} openLesson={openLesson} />
       ))}
     </ul>
   );
@@ -237,6 +288,7 @@ function PendingItems({
 
 export function PendingView() {
   const { state } = usePortal();
+  const lessonModal = useLessonModal();
   const rows = schedule(state, occurrences);
   // Pendências do professor: aula pela aula, demais pela titularidade atual.
   const all = teacherAttention(state, people, rows, author);
@@ -397,7 +449,7 @@ export function PendingView() {
                 {categories[k].label}
                 <span className="tp-group-count">{list.length}</span>
               </h2>
-              <PendingItems list={cat ? list : list.slice(0, 4)} layout={layout} occ={occ} />
+              <PendingItems list={cat ? list : list.slice(0, 4)} layout={layout} occ={occ} openLesson={lessonModal.open} />
               {!cat && list.length > 4 && (
                 <details className="tp-more">
                   <summary>
@@ -405,7 +457,7 @@ export function PendingView() {
                     {categories[k].label}
                     <Icon name="expand_more" size={18} />
                   </summary>
-                  <PendingItems list={list.slice(4)} layout={layout} occ={occ} />
+                  <PendingItems list={list.slice(4)} layout={layout} occ={occ} openLesson={lessonModal.open} />
                 </details>
               )}
             </section>
@@ -481,10 +533,11 @@ export function PendingView() {
                 <p className="tv-card-sub">Retomar abre exatamente o mesmo registro.</p>
               </div>
             </div>
-            <DraftRows />
+            <DraftRows openLesson={lessonModal.open} />
           </section>
         </aside>
       </div>
+      {lessonModal.modal}
     </div>
   );
 }
@@ -499,7 +552,7 @@ const draftRoutes: Record<string, [string, string]> = {
   experience: ["P-07", "Experiência"],
 };
 /** Mesma regra da lista anterior de rascunhos (chaves da sessão). */
-function DraftRows() {
+function DraftRows({ openLesson }: { openLesson: OpenLesson }) {
   const [keys] = useState(() =>
     typeof window === "undefined"
       ? []
@@ -525,14 +578,33 @@ function DraftRows() {
               <strong>{label}</strong> ·{" "}
               {personById(o?.members[0] || parts[1])?.name}
             </span>
-            <PortalLink
-              screen={o?.substitute ? "P-10" : route}
-              params={{ j: o?.members[0] || parts[1], o: o?.id }}
-              className="tv-link"
-            >
-              Retomar rascunho
-              <Icon name="arrow_forward" size={16} />
-            </PortalLink>
+            {route === "P-04" && o ? (
+              <button
+                type="button"
+                className="tv-link"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  openLesson({
+                    j: o.members[0],
+                    o: o.id,
+                    g: o.group,
+                    substitution: !!o.substitute,
+                  })
+                }
+              >
+                Retomar rascunho
+                <Icon name="arrow_forward" size={16} />
+              </button>
+            ) : (
+              <PortalLink
+                screen={o?.substitute ? "P-10" : route}
+                params={{ j: o?.members[0] || parts[1], o: o?.id }}
+                className="tv-link"
+              >
+                Retomar rascunho
+                <Icon name="arrow_forward" size={16} />
+              </PortalLink>
+            )}
           </li>
         );
       })}
