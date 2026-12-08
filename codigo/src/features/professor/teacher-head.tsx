@@ -39,7 +39,7 @@ export function TeacherHead({
   /** Ícone Material Symbols da tela. */
   icon: string;
   /** Cor da tela: azul, coral, amarelo ou verde (cores da marca). */
-  tone?: "blue" | "coral" | "yellow" | "green";
+  tone?: "blue" | "coral" | "yellow" | "green" | "orange";
   title: ReactNode;
   lead?: ReactNode;
   journey?: RouteParams;
@@ -139,7 +139,7 @@ export function SideCard({
   icon: string;
   title: ReactNode;
   meta?: ReactNode;
-  tone?: "blue" | "coral" | "yellow" | "green";
+  tone?: "blue" | "coral" | "yellow" | "green" | "orange";
   children: ReactNode;
   id?: string;
 }) {

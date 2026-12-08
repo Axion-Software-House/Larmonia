@@ -1312,3 +1312,234 @@
     width: 100%;
   }
 }
+
+/* ---------- Tom laranja (Momento Atual) ---------- */
+.pz .tone-orange,
+.pz-head.tone-orange,
+.pz-btn.tone-orange {
+  --tone: var(--brand-orange);
+  --tone-soft: color-mix(in srgb, var(--brand-orange) 20%, var(--surface-lowest));
+  --tone-ink: var(--on-secondary-fixed-variant);
+}
+.pz-head.tone-orange .pz-head-icon,
+.pz-btn.is-tone.tone-orange {
+  color: var(--on-secondary-fixed);
+}
+.pz-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.pz-panel-head h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+
+/* ---------- P-05 · Síntese em três tópicos numerados ---------- */
+.pz-movements {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pz-movement {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+}
+.pz-movement:last-child {
+  padding-bottom: 0;
+}
+.pz-movement:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 2.75rem;
+  bottom: var(--space-2);
+  left: calc(1.25rem - 1px);
+  width: 2px;
+  background: color-mix(in srgb, var(--brand-orange) 40%, var(--surface-lowest));
+}
+.pz-movement-n {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--brand-orange);
+  color: var(--on-secondary-fixed);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.pz-movement section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.pz-movement h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.pz-movement h3 .ds-icon {
+  color: var(--on-secondary-fixed-variant);
+}
+.pz-movement dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.pz-movement dl > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-orange) 10%, var(--surface-lowest));
+}
+.pz-movement dl > div.is-empty {
+  background: var(--surface-low);
+}
+.pz-movement dt {
+  color: var(--on-secondary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-movement dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+}
+.pz-movement .is-empty dd {
+  color: var(--outline-text);
+  font-style: italic;
+}
+/* Na coluna lateral (histórico), a síntese fica compacta. */
+.pz-aside .pz-movement {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+.pz-aside .pz-movement-n {
+  width: 1.75rem;
+  height: 1.75rem;
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.pz-aside .pz-movement:not(:last-child)::before {
+  top: 2rem;
+  left: calc(0.875rem - 1px);
+}
+.pz-aside .pz-movement h3 {
+  min-height: 1.75rem;
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.pz-aside .pz-movement dl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.pz-aside .pz-movement dl > div {
+  padding: var(--space-2) var(--space-3);
+}
+.pz-aside .pz-movement dd {
+  font: var(--type-body-sm);
+}
+
+/* Estado vazio dentro de um painel */
+.pz-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border: 2px dashed var(--outline-variant);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.pz-empty > strong {
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.pz-empty .pz-muted {
+  max-width: 46ch;
+}
+.pz-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+
+.pz-item-title {
+  display: grid;
+  min-width: 0;
+}
+.pz-item-title strong {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.pz-item-title small {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.pz-item > .pz-more > summary {
+  padding-top: 0;
+}
+.pz-version-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft);
+}
+.pz-side-card > .pz-btn {
+  justify-self: stretch;
+}
+
+@media (max-width: 640px) {
+  .pz-movement {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .pz-movement-n {
+    width: 2rem;
+    height: 2rem;
+  }
+  .pz-movement:not(:last-child)::before {
+    top: 2.25rem;
+    left: calc(1rem - 1px);
+  }
+  .pz-movement h3 {
+    min-height: 2rem;
+  }
+  .pz-movement dd {
+    text-align: justify;
+    hyphens: auto;
+  }
+  .pz-empty {
+    padding: var(--space-5) var(--space-4);
+  }
+  .pz-empty .pz-btn {
+    width: 100%;
+  }
+}

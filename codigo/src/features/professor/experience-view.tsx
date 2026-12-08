@@ -569,6 +569,9 @@ export function TeacherExperiences({ personId }: { personId: string }) {
           eyebrow={`Ficha de indicação · ${p.name}`}
           title={current.key === "other" ? "Indicar outra experiência" : `Indicar ${first} · ${current.title}`}
           closeLabel="Fechar a ficha de indicação"
+          icon="person_add"
+          tone={current.key === "recital" ? "coral" : "blue"}
+          lead="A indicação é pedagógica; a Coordenação analisa e confirma a participação."
           onClose={() => setSelected(null)}
         >
           <IndicationForm person={p} item={current} onClose={() => setSelected(null)} />
@@ -579,6 +582,8 @@ export function TeacherExperiences({ personId }: { personId: string }) {
           eyebrow={`Recital · ${p.name}`}
           title="Preparar apresentação"
           closeLabel="Fechar a preparação da apresentação"
+          icon="mic"
+          tone="coral"
           onClose={() => setEditing(null)}
         >
           <div className="pz-modal-form">

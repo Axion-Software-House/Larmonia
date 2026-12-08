@@ -31,32 +31,61 @@
   max-height: inherit;
   min-height: 0;
 }
-/* Fio com as três cores da logo, como no cartão de cabeçalho. */
-.ds-modal-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 2;
-  height: var(--space-1);
-  background: linear-gradient(
-    90deg,
-    var(--brand-logo-blue) 0 55%,
-    var(--brand-logo-coral) 55% 78%,
-    var(--brand-logo-yellow) 78% 100%
-  );
+/* Layout novo (08/12/2026): topo na cor do modal, sem o fio de três cores. */
+.ds-modal {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+  --tone-on: var(--on-primary);
+}
+.ds-modal.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ds-modal.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 20%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+  --tone-on: var(--on-tertiary-fixed);
+}
+.ds-modal.tone-orange {
+  --tone: var(--brand-orange);
+  --tone-soft: color-mix(in srgb, var(--brand-orange) 18%, var(--surface-lowest));
+  --tone-ink: var(--on-secondary-fixed-variant);
+  --tone-on: var(--on-secondary-fixed);
+}
+.ds-modal.tone-green {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
 }
 .ds-modal-head {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--line);
-  background: color-mix(
-    in srgb,
-    var(--brand-logo-blue) 8%,
-    var(--surface-lowest)
-  );
+  background: var(--tone-soft);
+}
+.ds-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal-head .ds-modal-close {
+  margin-left: auto;
+}
+.ds-modal-lead {
+  max-width: 60ch;
+  margin: var(--space-1) 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
 }
 .ds-modal-titles {
   display: grid;
@@ -66,14 +95,15 @@
 .ds-modal-eyebrow {
   font: var(--type-label-md);
   font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--on-primary-fixed-variant);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--tone-ink);
 }
 .ds-modal-head h2 {
   margin: 0;
   font: var(--type-h2);
   font-weight: 800;
-  color: var(--primary);
+  color: var(--on-surface);
   overflow-wrap: anywhere;
 }
 .ds-modal-close {
@@ -102,6 +132,7 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-5) var(--space-5) var(--space-6) var(--space-6);
+  background: var(--surface-low);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -136,7 +167,12 @@ html.has-modal {
     height: 100%;
   }
   .ds-modal-head {
-    padding: var(--space-4) var(--space-4) var(--space-3);
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .ds-modal-icon {
+    width: 2.5rem;
+    height: 2.5rem;
   }
   .ds-modal-head h2 {
     font: var(--type-h3);
@@ -187,4 +223,82 @@ html.has-modal {
   font: var(--type-body-md);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+/* Formulários no modal (layout novo, 08/12/2026): seções em cartões
+   brancos, campos brancos com borda e barra de ações presa ao rodapé do
+   modal, sem flutuar sobre os campos. */
+.ds-modal .record-form.lp-form {
+  gap: var(--space-4);
+}
+.ds-modal .lp-form .record-fieldset.lp-form-section {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ds-modal .lp-form .record-fieldset legend.lp-form-legend {
+  margin-bottom: var(--space-2);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ds-modal .lp-form-num {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal .lp-form .record-fieldset :is(input, textarea, select) {
+  border-color: var(--line);
+  background-color: var(--surface-lowest);
+}
+.ds-modal .lp-form .record-fieldset textarea {
+  min-height: 5.5rem;
+}
+.ds-modal .record-form.lp-form > .form-actions.lp-form-actions {
+  bottom: calc(-1 * var(--space-6));
+  margin: var(--space-2) calc(-1 * var(--space-5)) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+  border-top: 1px solid var(--line);
+  border-radius: initial;
+  background: var(--surface-lowest);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* Momento Atual: os dois campos de cada tópico lado a lado. */
+.pz-moment-modal .lp-form .record-fieldset.lp-form-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.pz-moment-modal .lp-form .record-fieldset.lp-form-section > :is(legend, .lp-form-note) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .ds-modal .lp-form .record-fieldset.lp-form-section {
+    padding: var(--space-4);
+  }
+  .pz-moment-modal .lp-form .record-fieldset.lp-form-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-modal .record-form.lp-form > .form-actions.lp-form-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-4));
+    margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    background: var(--surface-lowest);
+  }
+}
+/* Botão principal na cor do modal (azul continua o padrão). */
+.ds-modal:is(.tone-coral, .tone-yellow, .tone-orange, .tone-green)
+  .record-form.lp-form > .form-actions .button.primary:not(:disabled) {
+  border-color: transparent;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal:is(.tone-coral, .tone-yellow, .tone-orange, .tone-green)
+  .record-form.lp-form > .form-actions .button.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tone) 85%, var(--on-surface));
 }

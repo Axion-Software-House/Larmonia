@@ -38,8 +38,8 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Modal } from "@/components/organisms/modal";
-import { Kpis } from "@/components/molecules/kpis";
-import { RecordHero, StudentPills } from "./record-hero";
+import { StudentPills } from "./record-hero";
+import { SideCard, TeacherHead } from "./teacher-head";
 import {
   RecordSteps,
   StepNav,
@@ -567,27 +567,32 @@ const momentValue = (v: string | undefined) =>
       : v
     : "Ainda não registrado";
 
-/** Síntese em leitura: seis campos oficiais em três tópicos. */
+/** Síntese em leitura: seis campos oficiais em três tópicos numerados. */
 function MomentSynthesis({ values }: { values: string[] }) {
   return (
-    <div className="lp-moment-blocks">
+    <ol className="pz-movements">
       {momentGroups.map((g, gi) => (
-        <section className="lp-moment-block" key={g.title} aria-label={g.title}>
-          <h3 className="lp-moment-block-title">
-            <Icon name={g.icon} size={16} />
-            {gi + 1}. {g.title}
-          </h3>
-          <dl>
-            {[gi * 2, gi * 2 + 1].map((i) => (
-              <div key={i}>
-                <dt>{momentLabels[i]}</dt>
-                <dd>{momentValue(values[i])}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <li className="pz-movement" key={g.title}>
+          <span className="pz-movement-n" aria-hidden>
+            {gi + 1}
+          </span>
+          <section aria-label={g.title}>
+            <h3>
+              <Icon name={g.icon} size={18} />
+              {g.title}
+            </h3>
+            <dl>
+              {[gi * 2, gi * 2 + 1].map((i) => (
+                <div key={i} className={values[i] ? "" : "is-empty"}>
+                  <dt>{momentLabels[i]}</dt>
+                  <dd>{momentValue(values[i])}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
@@ -621,15 +626,18 @@ export function MomentReviewModal({
     <Modal
       eyebrow={"Momento Atual · " + p.name}
       title={first ? "Registrar Momento Atual" : "Revisar Momento Atual"}
-      onClose={onClose}
-    >
-      <p className="lp-sup-modal-lead">
-        {first
+      icon="auto_awesome"
+      tone="orange"
+      className="pz-moment-modal"
+      lead={
+        first
           ? "Síntese qualitativa que orienta os próximos passos formativos, sem nota, nível ou escore. A primeira gravação é a versão 1."
           : "Esta síntese ainda representa a jornada? Revise os campos e confira: a conclusão gera a versão " +
             (version + 1) +
-            " e a anterior fica no histórico."}
-      </p>
+            " e a anterior fica no histórico."
+      }
+      onClose={onClose}
+    >
       <RecordForm
         key={version}
         id={"moment:" + p.id}
@@ -694,246 +702,234 @@ export function MomentRecordView({
     .map((h) => h as unknown as Moment)
     .sort((a, b) => b.version - a.version);
   const hasValues = m.values.some(Boolean);
+  const nextReview = m.values[5];
+  const action = old || hasValues ? "Revisar Momento Atual" : "Registrar Momento Atual";
   return (
-    <div className="lp-rec lp-rec-moment tpx-rec ds-scope">
-      <RecordHero
+    <div className="pz pz-moment ds-scope">
+      <TeacherHead
+        kicker="Jornada · Síntese pedagógica"
+        icon="auto_awesome"
+        tone="orange"
         title="Momento Atual da Jornada"
         lead="Síntese qualitativa que orienta os próximos passos formativos, sem nota, nível ou escore."
         journey={{ j: p.id }}
         person={p}
-        tags={
-          <span className="tj-tag">
-            <Icon name="auto_awesome" size={16} />
-            {pending ? "Revisão pendente" : "Síntese pedagógica vigente"}
-          </span>
-        }
-        meta={
-          <>
-            <span>
-              <Icon name="person" size={16} />
-              Docente responsável: {author}
-            </span>
-            {m.version > 0 && (
-              <span>
-                <Icon name="history_edu" size={16} />
-                Última revisão em {dateLabel(m.date)}
-                {m.author ? " por " + m.author : ""}
-              </span>
-            )}
-          </>
-        }
-      />
-      <Kpis
-        label="Resumo do Momento Atual"
-        items={[
+        facts={[
           {
             icon: "auto_awesome",
-            value: m.version > 0 ? "v" + m.version : "—",
-            label: "Síntese vigente",
-            note: m.version > 0 ? "Versão em uso" : "Ainda sem registro",
-          },
-          {
-            icon: "event_note",
-            value: recent.length,
-            label: "Aulas desde a revisão",
-            note: since ? "Desde " + dateLabel(since) : "Aulas registradas",
-          },
-          {
-            icon: "manage_history",
-            value: history.length,
-            label: "Versões anteriores",
-            note: "No histórico de sínteses",
+            label: "Síntese",
+            value: m.version > 0 ? "Versão " + m.version + (pending ? " · revisar" : " · vigente") : "Ainda sem registro",
           },
           {
             icon: "event",
-            value: m.date ? dateLabel(m.date).slice(0, 5) : "—",
             label: "Última revisão",
-            note: m.author || "Sem revisão registrada",
+            value: m.date ? dateLabel(m.date) : "—",
+          },
+          {
+            icon: "event_note",
+            label: "Aulas desde então",
+            value: recent.length === 1 ? "1 aula" : recent.length + " aulas",
           },
         ]}
-      />
-      <div className="lp-rec-grid">
-        <aside className="lp-rec-side" aria-label="Registros e versões">
-          <ContextPanel
-            icon="event_note"
-            title="Registros desde a última revisão"
-            meta={
-              (recent.length === 0
-                ? "Nenhuma aula registrada"
-                : recent.length === 1
-                  ? "1 aula registrada"
-                  : recent.length + " aulas registradas") +
-              (since ? " desde " + dateLabel(since) : "")
-            }
-          >
-            {recent.slice(0, 4).map((l) => (
-              <details className="lp-rec-lesson-item" key={l.id}>
-                <summary>
-                  <span className="lp-dot" aria-hidden />
-                  <strong>Aula {dateLabel(l.date)}</strong>
-                  <small>{l.author}</small>
-                  <Icon name="expand_more" size={18} />
-                </summary>
-                <dl>
-                  {str(l.focus) && (
-                    <div>
-                      <dt>Foco</dt>
-                      <dd>{str(l.focus)}</dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Trabalho</dt>
-                    <dd>{l.work}</dd>
-                  </div>
-                  {l.members.find((x) => x.id === p.id)?.note && (
-                    <div>
-                      <dt>Observação</dt>
-                      <dd>{l.members.find((x) => x.id === p.id)?.note}</dd>
-                    </div>
-                  )}
-                  {l.next && (
-                    <div>
-                      <dt>Continuidade</dt>
-                      <dd>{l.next}</dd>
-                    </div>
-                  )}
-                </dl>
-              </details>
-            ))}
-            {!recent.length && (
-              <p className="lp-rec-muted">
-                Nenhuma aula registrada desde a última revisão.
-              </p>
-            )}
-            <details className="lp-rec-more">
-              <summary>
-                Todos os registros da jornada
-                <Icon name="expand_more" size={18} />
-              </summary>
-              <div className="lp-rec-topics">
-                <JourneyHistory personId={p.id} />
-              </div>
-            </details>
-            <PortalLink screen="P-13" params={{ j: p.id }} className="lp-link">
-              Ver Linha do tempo
-              <Icon name="arrow_forward" size={16} />
-            </PortalLink>
-          </ContextPanel>
-          <ContextPanel
-            icon="manage_history"
-            title="Histórico de sínteses"
-            meta={
-              history.length ? history.length + 1 + " versões" : "Versão atual"
-            }
-          >
-            <ul className="lp-rec-versions">
-              {m.version > 0 && (
-                <li>
-                  <div className="lp-rec-version-row">
-                    <span className="lp-rec-version-text">
-                      <strong>Versão {m.version}</strong>
-                      <small>
-                        {dateLabel(m.date)}
-                        {m.author ? " · " + m.author : ""}
-                      </small>
-                    </span>
-                    <span className="lp-rec-current">Vigente</span>
-                  </div>
-                </li>
-              )}
-              {history.map((h) => (
-                <li key={h.version}>
-                  <details>
-                    <summary className="lp-rec-version-row">
-                      <span className="lp-rec-version-text">
-                        <strong>Versão {h.version}</strong>
-                        <small>
-                          {dateLabel(h.date)}
-                          {h.author ? " · " + h.author : ""}
-                        </small>
-                      </span>
-                      <Icon name="visibility" size={18} />
-                    </summary>
-                    <MomentSynthesis values={h.values || []} />
-                  </details>
-                </li>
-              ))}
-            </ul>
-          </ContextPanel>
-        </aside>
-        <div className="lp-rec-main">
-          <section
-            className="lp-rec-card lp-rec-synthesis"
-            aria-labelledby="moment-current"
-          >
-            <div className="lp-rec-card-head">
-              <span className="lp-rec-head-icon" aria-hidden>
-                <Icon name="auto_awesome" size={22} />
-              </span>
-              <div>
-                <h2 id="moment-current">Síntese vigente</h2>
-                <p>
-                  Leitura atual da jornada, versionada. Registrar uma aula não
-                  altera esta síntese.
-                </p>
-              </div>
-              {m.version > 0 && <SoftChip>Versão {m.version}</SoftChip>}
-            </div>
-            {hasValues ? (
-              <MomentSynthesis values={m.values} />
-            ) : (
-              <p className="lp-rec-muted">
-                Ainda não há Momento Atual registrado nesta jornada.
-              </p>
-            )}
-          </section>
-          <section
-            className="lp-rec-card lp-rec-decision"
-            aria-labelledby="moment-review"
-          >
-            <div className="lp-rec-card-head">
-              <span className="lp-rec-head-icon is-warm" aria-hidden>
-                <Icon name="edit_note" size={22} />
-              </span>
-              <div>
-                <h2 id="moment-review">Revisão docente</h2>
-                <p>
-                  Esta síntese ainda representa a jornada? Revise os campos e
-                  confira: cada conclusão gera uma nova versão e a anterior fica
-                  no histórico.
-                </p>
-              </div>
-            </div>
+        actions={
+          hasValues ? (
             <button
               type="button"
-              className="lp-rec-primary"
+              className="pz-btn is-tone tone-orange d-only"
               aria-haspopup="dialog"
               onClick={() => setRevising(true)}
             >
               <Icon name="edit_note" size={20} />
-              {old || hasValues
-                ? "Revisar Momento Atual"
-                : "Registrar Momento Atual"}
+              {action}
             </button>
-            <p className="lp-rec-footnote">
-              <Icon name="info" size={16} />
-              Revise quando houver marco significativo ou quando a data de
-              revisão chegar.
-            </p>
+          ) : undefined
+        }
+      />
+      <div className="pz-grid">
+        <div className="pz-main">
+          <section className="pz-panel tone-orange" aria-labelledby="moment-current">
+            <div className="pz-panel-head">
+              <div>
+                <h2 id="moment-current">Síntese vigente</h2>
+                <p className="pz-muted">
+                  Leitura atual da jornada, versionada. Registrar uma aula não
+                  altera esta síntese.
+                </p>
+              </div>
+              {m.version > 0 && (
+                <span className={`pz-pill is-on ${pending ? "tone-coral" : ""}`}>
+                  <Icon name={pending ? "schedule" : "verified"} size={16} />
+                  {pending ? "Revisão pendente" : "Versão " + m.version}
+                </span>
+              )}
+            </div>
+            {hasValues ? (
+              <MomentSynthesis values={m.values} />
+            ) : (
+              <div className="pz-empty">
+                <span className="pz-empty-icon" aria-hidden>
+                  <Icon name="auto_awesome" size={28} />
+                </span>
+                <strong>Ainda não há Momento Atual nesta jornada</strong>
+                <p className="pz-muted">
+                  Registre a direção da jornada, o trabalho em desenvolvimento e
+                  a continuidade. A primeira gravação é a versão 1.
+                </p>
+                <button
+                  type="button"
+                  className="pz-btn is-tone tone-orange"
+                  aria-haspopup="dialog"
+                  onClick={() => setRevising(true)}
+                >
+                  <Icon name="edit_note" size={20} />
+                  Registrar Momento Atual
+                </button>
+              </div>
+            )}
+            {hasValues && (
+              <p className="pz-note">
+                <Icon name="info" size={16} />
+                Revise quando houver marco significativo ou quando a data de
+                revisão chegar
+                {nextReview && /^\d{4}-\d{2}-\d{2}$/.test(nextReview)
+                  ? " (" + dateLabel(nextReview) + ")"
+                  : ""}
+                . Cada conclusão gera uma nova versão e a anterior fica no
+                histórico.
+              </p>
+            )}
           </section>
-          {revising && (
-            <MomentReviewModal
-              person={p}
-              first={!old && !hasValues}
-              version={m.version}
-              fields={fields}
-              initial={initial}
-              onSave={onSave}
-              onClose={() => setRevising(false)}
-            />
+          {hasValues && (
+            <button
+              type="button"
+              className="pz-btn is-tone tone-orange m-only pz-wide"
+              aria-haspopup="dialog"
+              onClick={() => setRevising(true)}
+            >
+              <Icon name="edit_note" size={20} />
+              {action}
+            </button>
           )}
         </div>
+
+        <aside className="pz-aside" aria-label="Registros e versões">
+          <SideCard
+            icon="event_note"
+            title="Aulas desde a última revisão"
+            tone="blue"
+            meta={recent.length === 1 ? "1 aula" : recent.length + " aulas"}
+          >
+            {recent.length ? (
+              <ol className="pz-items">
+                {recent.slice(0, 4).map((l) => {
+                  const note = l.members.find((x) => x.id === p.id)?.note;
+                  return (
+                    <li key={l.id} className="pz-item">
+                      <details className="pz-more">
+                        <summary>
+                          <span className="pz-item-title">
+                            <strong>Aula {dateLabel(l.date)}</strong>
+                            <small>{l.author}</small>
+                          </span>
+                          <Icon name="expand_more" size={18} className="pz-chev" />
+                        </summary>
+                        <dl className="pz-more-body">
+                          {str(l.focus) && (
+                            <div><dt>Foco</dt><dd>{str(l.focus)}</dd></div>
+                          )}
+                          <div><dt>Trabalho</dt><dd>{l.work}</dd></div>
+                          {note && <div><dt>Observação</dt><dd>{note}</dd></div>}
+                          {l.next && <div><dt>Continuidade</dt><dd>{l.next}</dd></div>}
+                        </dl>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="pz-muted">Nenhuma aula registrada desde a última revisão.</p>
+            )}
+            <details className="pz-more">
+              <summary>
+                Todos os registros da jornada
+                <Icon name="expand_more" size={18} className="pz-chev" />
+              </summary>
+              <div className="lp-rec-topics pz-version-body">
+                <JourneyHistory personId={p.id} />
+              </div>
+            </details>
+            <PortalLink screen="P-13" params={{ j: p.id }} className="pz-btn pz-wide">
+              <Icon name="timeline" size={18} />
+              Ver Linha do tempo
+            </PortalLink>
+          </SideCard>
+
+          <SideCard
+            icon="manage_history"
+            title="Histórico de sínteses"
+            tone="orange"
+            meta={
+              m.version > 0
+                ? history.length + 1 === 1
+                  ? "1 versão"
+                  : history.length + 1 + " versões"
+                : "Nenhuma"
+            }
+          >
+            {m.version > 0 || history.length ? (
+              <ol className="pz-versions">
+                {m.version > 0 && (
+                  <li className="is-current">
+                    <div className="pz-version-row">
+                      <span className="pz-version-dot" aria-hidden />
+                      <span className="pz-version-text">
+                        <strong>Versão {m.version} · vigente</strong>
+                        <small>
+                          {dateLabel(m.date)}
+                          {m.author ? " · " + m.author : ""}
+                        </small>
+                      </span>
+                    </div>
+                  </li>
+                )}
+                {history.map((h) => (
+                  <li key={h.version}>
+                    <details>
+                      <summary>
+                        <span className="pz-version-dot" aria-hidden />
+                        <span className="pz-version-text">
+                          <strong>Versão {h.version}</strong>
+                          <small>
+                            {dateLabel(h.date)}
+                            {h.author ? " · " + h.author : ""}
+                          </small>
+                        </span>
+                        <Icon name="expand_more" size={18} className="pz-chev" />
+                      </summary>
+                      <div className="pz-version-body">
+                        <MomentSynthesis values={h.values || []} />
+                      </div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="pz-muted">A primeira gravação cria a versão 1.</p>
+            )}
+          </SideCard>
+        </aside>
       </div>
+      {revising && (
+        <MomentReviewModal
+          person={p}
+          first={!old && !hasValues}
+          version={m.version}
+          fields={fields}
+          initial={initial}
+          onSave={onSave}
+          onClose={() => setRevising(false)}
+        />
+      )}
     </div>
   );
 }
