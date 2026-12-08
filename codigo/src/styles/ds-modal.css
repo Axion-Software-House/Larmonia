@@ -52,7 +52,11 @@
   gap: var(--space-3);
   padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 8%,
+    var(--surface-lowest)
+  );
 }
 .ds-modal-titles {
   display: grid;
@@ -142,4 +146,11 @@ html.has-modal {
     flex: 1;
     padding: var(--space-4);
   }
+}
+
+/* P-06 · pedido novo em modal (07/12/2026): texto de abertura. */
+.lp-sup-modal-lead {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
 }
