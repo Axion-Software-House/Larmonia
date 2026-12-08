@@ -418,3 +418,15 @@ Os cartões do registro estavam no formato antigo. A P-10 passou para o mesmo pa
 - Saiu a classe `tpx-rec` desta tela, que aplicava o estilo antigo dos cartões.
 - **`StudentPills` (record-hero.tsx):** instrumento, núcleo e etapa interna em pílulas separadas. É usado pelo `RecordHero`, então vale para todas as telas de registro do professor que mostram o aluno, e também pela P-04.
 
+## Toasts da Larmonia para campos obrigatórios (07/12/2026)
+
+Pedido do responsável: qualquer aviso de cadastro obrigatório deve sair como o toast personalizado da Larmonia. Só apresentação: o que é obrigatório continua definido em cada formulário (`required`, `validate` do RecordForm, regras do domínio).
+
+- **Novo tipo `warning` no `ToastStack`:** título "Falta preencher", ícone `edit_note`, laranja da marca com borda lateral. Os campos que faltam aparecem em pílulas, e tocar numa pílula leva ao campo. É anunciado de imediato (`role="alert"`).
+- **No `PortalProvider`, valendo para o portal todo:**
+  1. O evento `invalid` de qualquer formulário vira um único toast por tentativa, no lugar do balão do navegador. O primeiro campo recebe o foco, e os campos ficam destacados (`data-missing`) até serem preenchidos.
+  2. Mensagens `role="alert"` das telas (por exemplo "Informe o código" ou "Preencha os campos obrigatórios") também viram toast, sem repetir a mesma mensagem em 2,5 s. O texto continua no formulário.
+- **Passo a passo (P-04/P-10):** "Próxima etapa" avisa todos os campos que faltam na etapa. Ao salvar com campo vazio em outra etapa, abre a etapa do primeiro campo.
+- **`Select`:** em campo obrigatório, a opção literal "Selecione" conta como não escolhida, para o aviso sair já na etapa. A regra do domínio ("Confirme a realização da aula") não muda.
+- **Celular:** o aviso "Falta preencher" fica no topo, para não cobrir os botões da barra de ações.
+

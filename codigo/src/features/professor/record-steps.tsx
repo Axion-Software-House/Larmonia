@@ -54,11 +54,13 @@ export function useRecordWizard(steps: RecordStep[]) {
   );
   const next = useCallback(() => {
     const box = sectionOf(ref.current, steps[current].key);
-    const bad = [...(box?.querySelectorAll<Control>(CONTROLS) ?? [])].find(
+    const bad = [...(box?.querySelectorAll<Control>(CONTROLS) ?? [])].filter(
       (el) => !el.validity.valid,
     );
-    if (bad) {
-      bad.reportValidity();
+    if (bad.length) {
+      // Dispara `invalid` em todos: o PortalProvider junta num só toast
+      // "Falta preencher" e leva o foco ao primeiro.
+      bad.forEach((el) => el.checkValidity());
       return;
     }
     go(current + 1);
@@ -68,7 +70,12 @@ export function useRecordWizard(steps: RecordStep[]) {
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
+    // Um envio dispara `invalid` em todos os campos: vale só o primeiro.
+    let busy = false;
     const onInvalid = (e: Event) => {
+      if (busy) return;
+      busy = true;
+      setTimeout(() => (busy = false), 0);
       const box = (e.target as HTMLElement).closest?.<HTMLElement>(
         "[data-section]",
       );

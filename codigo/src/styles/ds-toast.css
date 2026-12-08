@@ -18,7 +18,11 @@
 }
 .ds-toast {
   --tone: var(--brand-logo-blue);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 16%,
+    var(--surface-lowest)
+  );
   --tone-ink: var(--primary);
   position: relative;
   display: flex;
@@ -36,18 +40,41 @@
 }
 .ds-toast.tone-success {
   --tone: var(--brand-logo-blue);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 16%,
+    var(--surface-lowest)
+  );
   --tone-ink: var(--primary);
 }
 .ds-toast.tone-info {
   --tone: var(--brand-logo-yellow);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 32%, var(--surface-lowest));
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 32%,
+    var(--surface-lowest)
+  );
   --tone-ink: var(--on-tertiary-fixed-variant);
 }
 .ds-toast.tone-error {
   --tone: var(--brand-logo-coral);
-  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 15%, var(--surface-lowest));
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 15%,
+    var(--surface-lowest)
+  );
   --tone-ink: var(--on-error-container);
+}
+/* "Falta preencher" (campo obrigatório): laranja da marca, borda lateral. */
+.ds-toast.tone-warning {
+  --tone: var(--brand-orange);
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-orange) 22%,
+    var(--surface-lowest)
+  );
+  --tone-ink: var(--on-secondary-fixed-variant);
+  border-left: 5px solid var(--tone);
 }
 .ds-toast-icon {
   position: relative;
@@ -69,7 +96,16 @@
   width: var(--space-3);
   aspect-ratio: 1;
   background: var(--brand-logo-yellow);
-  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  clip-path: polygon(
+    50% 0,
+    61% 39%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    39% 61%,
+    0 50%,
+    39% 39%
+  );
   animation: ds-toast-spark 1.2s var(--ease-cinema) 250ms both;
 }
 .ds-toast-text {
@@ -128,29 +164,59 @@
 }
 
 @keyframes ds-toast-in {
-  0% { opacity: 0; transform: translateY(16px) scale(0.96); }
-  70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
-  100% { opacity: 1; transform: none; }
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 @keyframes ds-toast-pop {
-  from { transform: scale(0.4) rotate(-20deg); }
+  from {
+    transform: scale(0.4) rotate(-20deg);
+  }
 }
 @keyframes ds-toast-spark {
-  0% { opacity: 0; transform: scale(0.2) rotate(0); }
-  45% { opacity: 1; transform: scale(1.2) rotate(45deg); }
-  100% { opacity: 0; transform: scale(0.6) rotate(90deg); }
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(90deg);
+  }
 }
 @keyframes ds-toast-timer {
-  to { transform: scaleX(0); }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 /* Celular: centralizado, acima da navegação inferior. */
 @media (max-width: 850px) {
   .ds-toasts {
     right: 50%;
-    bottom: calc(var(--ds-bottomnav) + var(--space-3) + env(safe-area-inset-bottom));
+    bottom: calc(
+      var(--ds-bottomnav) + var(--space-3) + env(safe-area-inset-bottom)
+    );
     transform: translateX(50%);
     justify-items: stretch;
+  }
+  /* "Falta preencher" no celular: no topo, para não cobrir os botões da
+     barra de ações nem o campo que recebe o foco (centralizado). */
+  .ds-toasts:has(.tone-warning) {
+    top: calc(var(--ds-topbar) + var(--space-2));
+    bottom: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -162,4 +228,51 @@
   .ds-toast-spark {
     display: none;
   }
+}
+
+/* Campos que faltam, em pílulas que levam até o campo. */
+.ds-toast-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.ds-toast-field {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background var(--duration-normal) var(--ease);
+}
+.ds-toast-field:hover {
+  background: color-mix(in srgb, var(--tone) 34%, var(--surface-lowest));
+}
+.ds-toast-field:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.ds-toast-field:disabled {
+  cursor: default;
+}
+
+/* Campo obrigatório que ficou vazio: destaque até ser preenchido. */
+[data-missing] :is(input, textarea, select),
+:is(input, textarea, select)[data-missing] {
+  border-color: var(--brand-orange) !important;
+  outline: 3px solid color-mix(in srgb, var(--brand-orange) 35%, transparent);
+  outline-offset: 0;
+}
+fieldset[data-missing] > legend {
+  color: var(--on-secondary-fixed-variant);
+}
+fieldset[data-missing] .lp-choice-option > span {
+  border-color: var(--brand-orange);
 }
