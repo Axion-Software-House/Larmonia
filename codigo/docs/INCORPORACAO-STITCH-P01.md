@@ -401,4 +401,9 @@ O responsável achou a jornada pesada e pediu uma linha do tempo "de verdade", c
   - Registrar aula: principal, azul sólido; continua abrindo a escolha da aula, com seta que vira.
   - Planejar aula: verde. Pedir apoio à coordenação: coral. Indicar experiência musical: amarelo.
   - No computador ficam em formato vertical (ícone e seta em cima, texto embaixo) e em 4 colunas, ou 2 abaixo de 1100 px. No celular, 2×2 com ícone e rótulo curto. Destinos inalterados.
+- **Marco consolidado de evolução na linha do tempo (CT-12/VT-13):** a decisão D3 da Direção ("LT-1 ampliada") preserva os tipos da P-13, e o CT-12 manda exibir o marco. Faltava esse ponto na linha resumida da P-03. Agora cada validação formal da Coordenação com mudança de nível vira um ponto "Marco consolidado":
+  - Usa a mesma fonte e os mesmos textos da P-13 (`consolidatedMilestones`): instrumento, quantidade de conteúdos, versão validada, autoria, a lista "anterior → novo" de cada conteúdo (visível no cartão) e "Consultar mapa e versões" (P-08). Nunca mostra nível geral do aluno.
+  - Ponto verde maior com anel amarelo, cartão em tom verde liso.
+  - Os demais candidatos da LT-1 ampliada (início e encerramento, troca de professor, substituições relevantes, recital realizado, Encontros e Sessões, marcos pedagógicos) **não** entraram: a lista final depende da avaliação pedagógica da Coordenação, que não consta na v1.6.
+  - Conferido simulando no navegador o cenário do teste `marco-consolidado.test.cjs` (estado restaurado depois).
 

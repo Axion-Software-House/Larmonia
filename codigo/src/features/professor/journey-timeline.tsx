@@ -11,6 +11,10 @@
  * - Ponto futuro: próxima aula (com "Planejar"/"Consultar planejamento").
  * - Ponto em destaque: última aula registrada, com o trabalho realizado e a
  *   continuidade para o próximo encontro (substitui o cartão "Última aula").
+ * - Marco consolidado de evolução (CT-12/VT-13): um ponto por validação
+ *   formal da Coordenação, com os conteúdos cujo nível mudou (anterior →
+ *   novo). Mesma fonte e mesmos textos da P-13 (consolidatedMilestones);
+ *   sem nível geral do aluno.
  * - Demais pontos: data, tipo, título, autoria e "Ver detalhes".
  */
 import { useState } from "react";
@@ -21,7 +25,12 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Dropdown } from "@/components/molecules/dropdown";
-import { useJourneyRecords } from "@/components/organisms/journey-history";
+import {
+  useJourneyRecords,
+  type JourneyRecord,
+} from "@/components/organisms/journey-history";
+import { personById } from "@/data/catalog";
+import { consolidatedMilestones } from "@/domain/milestones";
 import { planFor, plannable } from "@/features/professor/planning";
 
 type Tone = "blue" | "coral" | "yellow" | "green" | "orange" | "soft";
@@ -37,7 +46,13 @@ const TYPES: Record<string, { icon: string; tone: Tone; label: string }> = {
   Nivelamento: { icon: "hub", tone: "green", label: "Nivelamento" },
   "Evolução individual": { icon: "eco", tone: "green", label: "Evolução" },
   Relatórios: { icon: "description", tone: "soft", label: "Relatório" },
+  "Marco consolidado": {
+    icon: "military_tech",
+    tone: "green",
+    label: "Marco consolidado",
+  },
 };
+const MILESTONE = "Marco consolidado";
 const typeOf = (t: string) =>
   TYPES[t] || { icon: "description", tone: "soft" as Tone, label: t };
 const MONTHS = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
@@ -58,7 +73,50 @@ export function JourneyTimeline({
   latest?: Lesson;
 }) {
   const { state } = usePortal();
-  const all = useJourneyRecords(personId).sort((a, b) =>
+  const records = useJourneyRecords(personId);
+  const person = personById(personId);
+  // CT-12: marcos consolidados, como na P-13.
+  const milestones: JourneyRecord[] = person
+    ? consolidatedMilestones(state, person).map((m) => ({
+        id: "milestone-" + m.id,
+        type: MILESTONE,
+        date: m.date,
+        author: m.author,
+        title:
+          "Evolução validada · " +
+          m.instrument +
+          " · " +
+          (m.changes.length === 1
+            ? "1 conteúdo"
+            : m.changes.length + " conteúdos"),
+        body: (
+          <>
+            <p className="tjt-note">
+              Validação formal da Coordenação sobre a leitura do mapa (versão{" "}
+              {m.version}). Lista só os conteúdos que mudaram de nível.
+            </p>
+            <ul className="lp-tl-milestone">
+              {m.changes.map((c, n) => (
+                <li key={n}>
+                  <span className="lp-tl-milestone-content">
+                    <strong>{c.content}</strong>
+                    <small>
+                      {c.dimension} · {c.level}
+                    </small>
+                  </span>
+                  <span className="lp-tl-milestone-change">
+                    {c.before}
+                    <Icon name="arrow_forward" size={16} />
+                    <strong>{c.after}</strong>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ),
+      }))
+    : [];
+  const all = [...records, ...milestones].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
   const [filter, setFilter] = useState("Todos");
@@ -185,10 +243,11 @@ export function JourneyTimeline({
           const d = dateParts(r.date);
           const featured =
             r.type === "Aulas" && latest !== undefined && r.id === latest.id;
+          const milestone = r.type === MILESTONE;
           return (
             <li
               key={r.type + r.id}
-              className={`tjt-point tone-${t.tone} ${featured ? "is-featured" : ""}`}
+              className={`tjt-point tone-${t.tone} ${featured ? "is-featured" : ""} ${milestone ? "is-milestone" : ""}`}
             >
               <time className="tjt-date" dateTime={r.date.slice(0, 10)}>
                 <strong>{d.day}</strong>
@@ -221,13 +280,27 @@ export function JourneyTimeline({
                     </div>
                   </div>
                 )}
-                <details className="tjt-more">
-                  <summary>
-                    Ver detalhes
-                    <Icon name="expand_more" size={18} />
-                  </summary>
-                  <div className="tjt-more-body">{r.body}</div>
-                </details>
+                {milestone ? (
+                  <>
+                    <div className="tjt-milestone">{r.body}</div>
+                    <PortalLink
+                      screen="P-08"
+                      params={{ j: personId }}
+                      className="tjt-link"
+                    >
+                      Consultar mapa e versões
+                      <Icon name="arrow_forward" size={16} />
+                    </PortalLink>
+                  </>
+                ) : (
+                  <details className="tjt-more">
+                    <summary>
+                      Ver detalhes
+                      <Icon name="expand_more" size={18} />
+                    </summary>
+                    <div className="tjt-more-body">{r.body}</div>
+                  </details>
+                )}
                 {featured && latest && (
                   <PortalLink
                     screen={

@@ -865,3 +865,44 @@
     transition: none;
   }
 }
+
+/* P-03 · Marco consolidado de evolução na linha do tempo (CT-12/VT-13,
+   07/12/2026): ponto verde com anel dourado e a lista de conteúdos que
+   mudaram de nível visível no cartão. Lista reaproveita tl-marco.css. */
+.tjt-point.is-milestone .tjt-dot {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-inline: calc(var(--space-2) * -0.5);
+  outline: 3px solid var(--brand-logo-yellow);
+  outline-offset: 1px;
+}
+.tjt-point.is-milestone .tjt-card {
+  border-top-width: 6px;
+  background: color-mix(in srgb, var(--success) 12%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+}
+.tjt-point.is-milestone .tjt-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.tjt-milestone {
+  display: grid;
+  gap: var(--space-2);
+}
+.tjt-milestone .lp-tl-milestone {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+/* Conteúdo do cartão nunca alarga a coluna (sem rolagem lateral). */
+.tjt-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tjt-milestone .lp-tl-milestone li {
+  min-width: 0;
+}
+.tjt-milestone .lp-tl-milestone-change {
+  flex-wrap: wrap;
+}
