@@ -456,3 +456,7 @@ Pedido do responsável: "Novo pedido de apoio" abre um modal sobre a lista de pe
 - Formulário, etapas, campos, validação, conferência e texto institucional não mudaram. "Ver pedidos da jornada" virou "Cancelar", com o mesmo efeito.
 - **Toasts acima de modais:** a pilha de toasts é um `popover` manual. Com um `<dialog>` modal aberto, ela vai por portal para dentro dele, porque fora do modal o navegador a deixaria inerte. Assim o "Falta preencher" aparece e pode ser clicado também dentro de modais.
 
+## P-06 · Lateral sem link repetido (07/12/2026)
+
+Pedido do responsável: deixar a tela mais limpa. Os cartões "Histórico de apoios" e "Momento Atual" tinham, cada um, um link para a mesma Linha do tempo (P-13). Saiu "Consultar registros de aula" do Momento Atual. A P-13 continua acessível por "Ver Linha do tempo da jornada", no Histórico de apoios.
+
