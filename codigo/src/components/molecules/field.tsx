@@ -1,5 +1,6 @@
 "use client";
 import {
+  useEffect,
   useId,
   useState,
   useRef,
@@ -77,6 +78,17 @@ export function Select({
     placeholder?: string;
   }) {
   const id = useId();
+  const ref = useRef<HTMLSelectElement>(null);
+  // Listas com a opção literal "Selecione": em campo obrigatório ela conta
+  // como "ainda não escolhido", para o aviso de preenchimento (toast) sair
+  // já na etapa, e não só ao salvar. A regra do domínio não muda.
+  useEffect(() => {
+    ref.current?.setCustomValidity(
+      props.required && props.value === "Selecione"
+        ? "Selecione uma opção."
+        : "",
+    );
+  }, [props.required, props.value]);
   if (options.length > 15)
     return (
       <SearchSelect label={label} help={help} options={options} {...props} />
@@ -84,7 +96,7 @@ export function Select({
   return (
     <label className="field" htmlFor={id}>
       <span>{label}</span>
-      <select id={id} {...props}>
+      <select id={id} ref={ref} {...props}>
         {/* Vazio = ainda não escolhido: mostra o texto de apoio. */}
         {!options.includes("") && (
           <option value="" disabled hidden>
