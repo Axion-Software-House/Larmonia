@@ -9,6 +9,7 @@
   --tone: var(--brand-logo-blue);
   --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
   --tone-ink: var(--primary);
+  --tone-on: var(--on-primary);
   display: grid;
   gap: var(--space-5);
   padding-top: var(--space-4);
@@ -1542,4 +1543,273 @@
   .pz-empty .pz-btn {
     width: 100%;
   }
+}
+
+/* ---------- Tom neutro e cor do texto sobre o tom ---------- */
+.pz .tone-neutral {
+  --tone: var(--outline-variant);
+  --tone-soft: var(--surface-high);
+  --tone-ink: var(--on-surface-variant);
+}
+.pz .tone-yellow {
+  --tone-on: var(--on-tertiary-fixed);
+}
+.pz .tone-orange {
+  --tone-on: var(--on-secondary-fixed);
+}
+.pz-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.pz-lock .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+/* ---------- Formulário em página (mesma linguagem do modal) ---------- */
+.pz-form .record-form.lp-form {
+  gap: var(--space-4);
+}
+.pz-form .lp-form .record-fieldset.lp-form-section {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-low);
+  box-shadow: none;
+}
+.pz-form .lp-form .record-fieldset legend.lp-form-legend {
+  margin-bottom: var(--space-2);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.pz-form .lp-form-num {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.pz-form .lp-form .record-fieldset :is(input, textarea, select) {
+  border-color: var(--line);
+  background-color: var(--surface-lowest);
+}
+.pz-form .lp-form .record-fieldset textarea {
+  min-height: 6rem;
+}
+.pz-form .record-form.lp-form > .form-actions.lp-form-actions {
+  bottom: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  backdrop-filter: none;
+  box-shadow: var(--elevation-raised);
+}
+.pz-form .record-form.lp-form > .form-actions .button.primary:not(:disabled) {
+  border-color: transparent;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.pz-form .record-form.lp-form > .form-actions .button.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tone) 85%, var(--on-surface));
+}
+
+/* ---------- P-19 · Planejar aula ---------- */
+.pz-grid.is-refs {
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "main refs"
+    "main side";
+}
+.pz-grid.is-refs > .pz-main {
+  grid-area: main;
+}
+.pz-grid.is-refs > .pz-refs {
+  grid-area: refs;
+  position: static;
+}
+.pz-grid.is-refs > .pz-plan-side {
+  grid-area: side;
+  position: static;
+  align-self: start;
+}
+.pz-plan .lp-form-section[data-section="recursos"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.pz-plan .lp-form-section[data-section="recursos"] > legend {
+  grid-column: 1 / -1;
+}
+.pz-refs-box {
+  display: grid;
+}
+.pz-refs-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pz-refs-summary h2 {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.pz-refs-body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.pz-ref {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-block-start: 4px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-ref-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.pz-ref-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.pz-ref-head h3 {
+  display: grid;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.pz-ref-head h3 small {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.pz-ref-dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.pz-ref-dl > div {
+  display: grid;
+  gap: 0.125rem;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.pz-ref-dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.pz-ref-dl dt {
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-ref-dl dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.pz-ref-quote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--tone);
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-style: italic;
+}
+.pz-ref-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+}
+.pz-ref-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.pz-ref-list .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--tone-ink);
+}
+.pz-ref-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+.pz-ref-link:hover {
+  text-decoration: underline;
+}
+details.pz-ref:not([open]) {
+  gap: 0;
+}
+
+@media (max-width: 1100px) {
+  .pz-grid.is-refs {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "refs"
+      "main"
+      "side";
+  }
+  .pz-refs-box {
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-lowest);
+  }
+}
+@media (max-width: 640px) {
+  .pz-form .lp-form .record-fieldset.lp-form-section {
+    padding: var(--space-4);
+  }
+  .pz-plan .lp-form-section[data-section="recursos"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pz-ref-quote {
+    text-align: justify;
+  }
+}
+/* Barra sem aluno (aula em dupla ou turma): fatos alinhados à esquerda. */
+.pz-who:not(:has(.pz-who-person)) .pz-facts {
+  margin-left: 0;
+}
+.pz-who:not(:has(.pz-who-person)) .pz-fact:first-child {
+  padding-left: 0;
+  border-inline-start: 0;
+}
+.pz-refs-summary h2 {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-body-md);
+  font-weight: 800;
 }
