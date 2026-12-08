@@ -49,7 +49,7 @@ import {
   WITHDRAWN_LABEL,
 } from "@/domain/orientation";
 import { Dropdown } from "@/components/molecules/dropdown";
-import { Kpis } from "@/components/molecules/kpis";
+import { Avatar } from "@/components/molecules/ds";
 import { RecordHero } from "./record-hero";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -692,74 +692,122 @@ function useTimeline(p: Person): TimelineEvent[] {
 
 const SCROLL_KEY = "larmonia-next-timeline-scroll:";
 
-function EventCard({ e }: { e: TimelineEvent }) {
+/**
+ * Linha do tempo visual (07/12/2026, pedido do responsável: "uma linha do
+ * tempo boa mesmo e bonita"). Só apresentação: mesmos eventos, textos,
+ * detalhes e links de antes. As cores seguem o tipo, como na P-03.
+ */
+const TYPE_LOOK: Record<string, { tone: string; label: string }> = {
+  Aulas: { tone: "blue", label: "Aulas e registros" },
+  "Momento Atual": { tone: "orange", label: "Momento Atual" },
+  Apoios: { tone: "coral", label: "Apoios e orientações" },
+  Nivelamento: { tone: "green", label: "Nivelamento" },
+  Experiências: { tone: "yellow", label: "Experiências" },
+  Relatórios: { tone: "soft", label: "Relatórios" },
+  "Evolução individual": { tone: "green", label: "Evolução individual" },
+};
+const toneFor = (type: string) => TYPE_LOOK[type]?.tone || "soft";
+const MONTH_SHORT = "jan fev mar abr mai jun jul ago set out nov dez".split(
+  " ",
+);
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function EventCard({ e, latest }: { e: TimelineEvent; latest: boolean }) {
+  const milestone = e.tag === "Marco consolidado";
+  const day = e.date.slice(8, 10);
+  const month = MONTH_SHORT[Number(e.date.slice(5, 7)) - 1];
   return (
-    <li className={`lp-tl-event tone-${e.tone}`} data-type={e.type}>
-      <span className="lp-tl-dot" aria-hidden />
-      <article className="lp-rec-card lp-tl-card">
-        <header className="lp-tl-card-head">
-          <span className={`lp-tl-tag tone-${e.tone}`}>{e.tag}</span>
-          <time dateTime={e.date.slice(0, 10)} className="lp-tl-date">
-            {e.date ? dateLabel(e.date) : "Data não informada"}
-          </time>
-          {e.author && (
-            <span className="lp-tl-author">
-              <Icon name="person" size={16} />
-              <span>
-                {e.author}
-                {e.role && !e.author.includes(e.role) && (
-                  <small> · {e.role}</small>
-                )}
-              </span>
+    <li
+      className={`tlh-event tone-${toneFor(e.type)} ${latest ? "is-latest" : ""} ${milestone ? "is-milestone" : ""}`}
+      data-type={e.type}
+    >
+      <time className="tlh-when" dateTime={e.date.slice(0, 10)}>
+        {e.date ? (
+          <>
+            <strong>{day}</strong>
+            <span>
+              {month} {e.date.slice(0, 4)}
+            </span>
+            <small>{capital(e.when || weekday(e.date))}</small>
+          </>
+        ) : (
+          <span>Data não informada</span>
+        )}
+      </time>
+      <span className="tlh-dot" aria-hidden>
+        <Icon name={e.icon} size={20} />
+      </span>
+      <article className="tlh-card">
+        <header className="tlh-card-head">
+          <span className="tlh-tag">
+            <Icon name={e.icon} size={16} />
+            {e.tag}
+          </span>
+          {latest && <span className="tlh-new">Mais recente</span>}
+          {e.state && (
+            <span className="tlh-state">
+              <Icon name="info" size={14} />
+              {e.state}
             </span>
           )}
-          {e.when && <span className="lp-tl-when d-only">{e.when}</span>}
         </header>
-        <h3 className="lp-tl-title">{e.title}</h3>
-        {e.state && (
-          <span className="lp-tl-state">
-            <Icon name="info" size={14} />
-            {e.state}
-          </span>
-        )}
-        {e.summary && <p className="lp-tl-summary">{e.summary}</p>}
-        {e.highlight && (
-          <div className="lp-tl-highlight">
-            <Icon name={e.highlight.icon} size={18} />
-            <p>
-              <strong>{e.highlight.label}</strong>
-              <span>{e.highlight.text}</span>
-            </p>
-          </div>
-        )}
-        <div className="lp-tl-foot-row">
-          {e.details && (
-            <details className="lp-tl-details">
-              <summary>
-                <span className="d-only">
-                  {e.detailsLabel || "Ver detalhes"}
-                </span>
-                <span className="m-only">Ver detalhes</span>
-                <Icon name="expand_more" size={18} />
-              </summary>
-              <div className="lp-tl-details-body">{e.details}</div>
-            </details>
+        <div className="tlh-card-body">
+          <h3 className="tlh-title">{e.title}</h3>
+          {e.summary && <p className="tlh-summary">{e.summary}</p>}
+          {e.highlight && (
+            <div className="tlh-highlight">
+              <span className="tlh-highlight-icon" aria-hidden>
+                <Icon name={e.highlight.icon} size={18} />
+              </span>
+              <p>
+                <strong>{e.highlight.label}</strong>
+                <span>{e.highlight.text}</span>
+              </p>
+            </div>
           )}
-          <div className="lp-tl-links">
-            {e.links.map((l) => (
-              <PortalLink
-                key={l.screen + l.label}
-                screen={l.screen}
-                params={l.params}
-                className="lp-link"
-              >
-                <span className="d-only">{l.label}</span>
-                <span className="m-only">{l.short}</span>
-                <Icon name="chevron_right" size={16} />
-              </PortalLink>
-            ))}
-          </div>
         </div>
+        {e.details && (
+          <details className="tlh-details" open={milestone || undefined}>
+            <summary>
+              <Icon name="unfold_more" size={18} />
+              <span className="d-only">{e.detailsLabel || "Ver detalhes"}</span>
+              <span className="m-only">Ver detalhes</span>
+              <Icon name="expand_more" size={18} className="tlh-details-chev" />
+            </summary>
+            <div className="tlh-details-body">{e.details}</div>
+          </details>
+        )}
+        {(e.author || e.links.length > 0) && (
+          <footer className="tlh-card-foot">
+            {e.author && (
+              <p className="tlh-author">
+                <Avatar name={e.author} size="sm" tone="blue" />
+                <span>
+                  <strong>{e.author}</strong>
+                  {e.role && !e.author.includes(e.role) && (
+                    <small>{e.role}</small>
+                  )}
+                </span>
+              </p>
+            )}
+            {e.links.length > 0 && (
+              <div className="tlh-links">
+                {e.links.map((l) => (
+                  <PortalLink
+                    key={l.screen + l.label}
+                    screen={l.screen}
+                    params={l.params}
+                    className="tlh-link"
+                  >
+                    <span className="d-only">{l.label}</span>
+                    <span className="m-only">{l.short}</span>
+                    <Icon name="arrow_forward" size={16} />
+                  </PortalLink>
+                ))}
+              </div>
+            )}
+          </footer>
+        )}
       </article>
     </li>
   );
@@ -845,7 +893,7 @@ export function TimelineView({ personId }: { personId: string }) {
     } catch {}
   };
   return (
-    <div className="lp-rec lp-rec-tl tpx-rec ds-scope">
+    <div className="lp-rec lp-rec-tl tlh ds-scope">
       <RecordHero
         title="Linha do tempo"
         lead="Memória pedagógica e trajetória contínua da Jornada."
@@ -867,6 +915,36 @@ export function TimelineView({ personId }: { personId: string }) {
           </>
         }
       >
+        <ul className="trw-facts" aria-label="Sobre a linha do tempo">
+          <li>
+            <Icon name="history_edu" size={18} />
+            <span>
+              <strong>
+                {events.length === 1 ? "1 evento" : `${events.length} eventos`}
+              </strong>
+              {since
+                ? ` desde ${months[Number(since.slice(5, 7)) - 1]?.toLowerCase()} de ${since.slice(0, 4)}`
+                : " · a jornada começa com o primeiro registro"}
+            </span>
+          </li>
+          <li>
+            <Icon name="category" size={18} />
+            <span>
+              {counts.length === 1
+                ? "1 tipo de registro"
+                : `${counts.length} tipos de registro`}
+            </span>
+          </li>
+          {substitutes.length > 0 && (
+            <li>
+              <Icon name="swap_horiz" size={18} />
+              <span>
+                {events.filter((e) => e.tag === "Aula de substituição").length}{" "}
+                em substituição
+              </span>
+            </li>
+          )}
+        </ul>
         {siblings.length > 0 && (
           <div className="tpx-switch">
             <label className="lp-tl-switch">
@@ -888,96 +966,111 @@ export function TimelineView({ personId }: { personId: string }) {
         )}
       </RecordHero>
 
-      <Kpis
-        label="Resumo da linha do tempo"
-        items={[
-          {
-            icon: "history_edu",
-            value: events.length,
-            label: "Eventos na Jornada",
-            note: since
-              ? "Desde " + months[Number(since.slice(5, 7)) - 1]?.toLowerCase() + " de " + since.slice(0, 4)
-              : "Sem eventos ainda",
-          },
-          {
-            icon: "filter_list",
-            value: filtered.length,
-            label: "Eventos exibidos",
-            note: "Conforme os filtros",
-          },
-          {
-            icon: "category",
-            value: counts.length,
-            label: "Tipos de evento",
-            note: "Presentes no período",
-          },
-          {
-            icon: "swap_horiz",
-            value: events.filter((e) => e.tag === "Aula de substituição").length,
-            label: "Aulas de substituição",
-            note: "Registradas na Jornada",
-          },
-        ]}
-      />
-
-      <div className="lp-tl-bar tpx-bar">
-        <Dropdown
-          label="Tipo de evento"
-          icon="filter_list"
-          options={[
-            { value: "Todos", label: "Todos", count: inPeriod.length },
-            ...counts.map(([t, n]) => ({
-              value: t as string,
-              label: typeLabels[t] || t,
-              count: n,
-            })),
-          ]}
-          value={type}
-          allValue="Todos"
-          onChange={(t) => set({ type: t })}
-        />
-        {periods.length > 1 && (
+      <div className="tlh-bar">
+        <div className="tlh-bar-filters">
           <Dropdown
-            label="Período"
-            icon="calendar_month"
+            label="Tipo de evento"
+            icon="filter_list"
             options={[
-              { value: "", label: "Todos os períodos" },
-              ...periods.map((x) => ({ value: x, label: semesterLabel(x) })),
+              { value: "Todos", label: "Todos", count: inPeriod.length },
+              ...counts.map(([t, n]) => ({
+                value: t as string,
+                label: typeLabels[t] || t,
+                count: n,
+              })),
             ]}
-            value={period}
-            allValue=""
-            onChange={(x) => set({ period: x })}
+            value={type}
+            allValue="Todos"
+            onChange={(t) => set({ type: t })}
           />
+          {periods.length > 1 && (
+            <Dropdown
+              label="Período"
+              icon="calendar_month"
+              options={[
+                { value: "", label: "Todos os períodos" },
+                ...periods.map((x) => ({ value: x, label: semesterLabel(x) })),
+              ]}
+              value={period}
+              allValue=""
+              onChange={(x) => set({ period: x })}
+            />
+          )}
+        </div>
+        {counts.length > 0 && (
+          <ul className="tlh-legend" aria-label="Cores por tipo de evento">
+            {counts.map(([t, n]) => (
+              <li key={t} className={`tone-${toneFor(t)}`}>
+                <span className="tlh-legend-dot" aria-hidden />
+                {TYPE_LOOK[t]?.label || t}
+                <strong>{n}</strong>
+              </li>
+            ))}
+          </ul>
         )}
-        <span className="lp-tl-order d-only">
-          <Icon name="sort" size={16} />
-          Mais recentes primeiro
-        </span>
       </div>
 
-      {groups.map(([k, items]) => (
-        <section className="lp-tl-month" key={k} aria-labelledby={"tl-" + k}>
-          <h2 id={"tl-" + k} className="lp-tl-month-title">
-            <span className="lp-tl-month-badge" aria-hidden>
-              {months[Number(k.slice(5, 7)) - 1]?.slice(0, 3).toUpperCase()}
+      {filtered.length > 0 && (
+        <div
+          className="tlh-line"
+          onClickCapture={(ev) => {
+            if ((ev.target as Element).closest("a")) leave();
+          }}
+        >
+          <p className="tlh-cap is-now">
+            <span className="tlh-cap-dot" aria-hidden>
+              <Icon name="schedule" size={18} />
             </span>
-            {months[Number(k.slice(5, 7)) - 1]} de {k.slice(0, 4)}
-            <small>
-              {items.length === 1 ? "1 registro" : items.length + " registros"}
-            </small>
-          </h2>
-          <ol
-            className="lp-tl-list"
-            onClickCapture={(ev) => {
-              if ((ev.target as Element).closest("a")) leave();
-            }}
-          >
-            {items.map((e) => (
-              <EventCard key={e.id} e={e} />
-            ))}
-          </ol>
-        </section>
-      ))}
+            Agora · mais recentes primeiro
+          </p>
+          {groups.map(([k, items]) => (
+            <section className="tlh-month" key={k} aria-labelledby={"tl-" + k}>
+              <h2 id={"tl-" + k} className="tlh-month-title">
+                <span className="tlh-month-pill">
+                  <Icon name="calendar_month" size={16} />
+                  {months[Number(k.slice(5, 7)) - 1]} de {k.slice(0, 4)}
+                </span>
+                <small>
+                  {items.length === 1
+                    ? "1 registro"
+                    : items.length + " registros"}
+                </small>
+              </h2>
+              <ol className="tlh-list">
+                {items.map((e) => (
+                  <EventCard
+                    key={e.id}
+                    e={e}
+                    latest={e === visible[0] && type === "Todos" && !period}
+                  />
+                ))}
+              </ol>
+            </section>
+          ))}
+          {filtered.length > visible.length ? (
+            <button
+              type="button"
+              className="tlh-more"
+              onClick={() => view.save({ ...view.value, shown: shown + PAGE })}
+            >
+              <Icon name="history" size={18} />
+              Carregar eventos anteriores ({filtered.length - visible.length})
+            </button>
+          ) : (
+            since &&
+            type === "Todos" &&
+            !period && (
+              <p className="tlh-cap is-start">
+                <span className="tlh-cap-dot" aria-hidden>
+                  <Icon name="flag" size={18} />
+                </span>
+                Início da Jornada · {months[Number(since.slice(5, 7)) - 1]} de{" "}
+                {since.slice(0, 4)}
+              </p>
+            )
+          )}
+        </div>
+      )}
       {!filtered.length && (
         <div className="lp-rec-card lp-pend-empty">
           <Icon name="history" size={28} />
@@ -996,16 +1089,6 @@ export function TimelineView({ personId }: { personId: string }) {
             </button>
           )}
         </div>
-      )}
-      {filtered.length > visible.length && (
-        <button
-          type="button"
-          className="lp-rec-soft-button lp-tl-more"
-          onClick={() => view.save({ ...view.value, shown: shown + PAGE })}
-        >
-          <Icon name="history" size={18} />
-          Carregar eventos anteriores ({filtered.length - visible.length})
-        </button>
       )}
       {since && (
         <p className="lp-tl-foot">

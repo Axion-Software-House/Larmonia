@@ -460,3 +460,18 @@ Pedido do responsável: "Novo pedido de apoio" abre um modal sobre a lista de pe
 
 Pedido do responsável: deixar a tela mais limpa. Os cartões "Histórico de apoios" e "Momento Atual" tinham, cada um, um link para a mesma Linha do tempo (P-13). Saiu "Consultar registros de aula" do Momento Atual. A P-13 continua acessível por "Ver Linha do tempo da jornada", no Histórico de apoios.
 
+## P-13 · Linha do tempo visual (07/12/2026)
+
+Pedido do responsável: "uma linha do tempo boa mesmo e bonita", com o cartão de informações melhorado. Só apresentação: mesmos eventos (`useTimeline`), textos, detalhes, links, filtros (tipo e período), paginação, seletor de outra Jornada (`lp-tl-switch`) e retorno à posição. CSS em `tlh-history.css`.
+
+- **Cabeçalho:** saíram os 4 blocos de números. Fica uma linha de fatos: eventos desde quando, tipos de registro e aulas em substituição.
+- **Barra:** os mesmos dropdowns, mais uma legenda colorida com a contagem por tipo. As cores por tipo são as mesmas da P-03: aulas azul, Momento Atual laranja, apoios coral, experiências amarelo, nivelamento e evolução verde, relatórios cinza.
+- **Linha:** central, nas cores da logo, de "Agora" até "Início da Jornada" (a data do primeiro evento). Os meses são marcos sobre a linha.
+  - Os eventos alternam de lado, com bolinha e ícone do tipo; a data fica do lado oposto (dia grande, mês, dia da semana e horário).
+  - O evento mais recente pulsa. O marco consolidado (CT-12) tem contorno amarelo e borda verde, com os conteúdos já abertos.
+  - Em coluna estreita ou no celular, a linha vai para a esquerda.
+- **Cartão:** três partes.
+  - **Faixa do topo na cor do tipo:** etiqueta com ícone, "Mais recente" e a situação.
+  - **Corpo branco:** título, resumo e o destaque em amarelo (por exemplo a continuidade).
+  - **Abaixo:** "Ver detalhes" numa linha própria e o rodapé com a autoria (avatar, nome e papel) e os acessos como botões. No celular, os botões ocupam a largura toda.
+
