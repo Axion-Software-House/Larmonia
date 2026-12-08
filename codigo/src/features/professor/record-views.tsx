@@ -37,6 +37,7 @@ import {
 } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Modal } from "@/components/organisms/modal";
 import { Kpis } from "@/components/molecules/kpis";
 import { RecordHero, StudentPills } from "./record-hero";
 import {
@@ -590,6 +591,69 @@ function MomentSynthesis({ values }: { values: string[] }) {
   );
 }
 
+/**
+ * Revisão do Momento Atual em modal (07/12/2026): os seis campos oficiais em
+ * três tópicos, conferência antes de gravar e nova versão a cada conclusão.
+ * Usado pela P-05 e pela Jornada (P-03); a regra de gravação vem de quem abre.
+ */
+export function MomentReviewModal({
+  person: p,
+  first,
+  version,
+  fields,
+  initial,
+  onSave,
+  onClose,
+}: {
+  person: Person;
+  first: boolean;
+  version: number;
+  fields: FormField[];
+  initial: Values;
+  onSave: (s: PortalState, v: Values) => PortalState;
+  onClose: () => void;
+}) {
+  const { notice } = usePortal();
+  const sections: Record<string, FormSection> = Object.fromEntries(
+    momentGroups.map((g, i) => [g.title, { number: i + 1, title: g.title }]),
+  );
+  return (
+    <Modal
+      eyebrow={"Momento Atual · " + p.name}
+      title={first ? "Registrar Momento Atual" : "Revisar Momento Atual"}
+      onClose={onClose}
+    >
+      <p className="lp-sup-modal-lead">
+        {first
+          ? "Síntese qualitativa que orienta os próximos passos formativos, sem nota, nível ou escore. A primeira gravação é a versão 1."
+          : "Esta síntese ainda representa a jornada? Revise os campos e confira: a conclusão gera a versão " +
+            (version + 1) +
+            " e a anterior fica no histórico."}
+      </p>
+      <RecordForm
+        key={version}
+        id={"moment:" + p.id}
+        initial={initial}
+        fields={fields}
+        onSave={onSave}
+        onSaved={() => {
+          onClose();
+          notice("Momento Atual salvo como nova versão.");
+        }}
+        variant="stitch"
+        sections={sections}
+        submit="Conferir e salvar nova versão"
+        reviewTitle="Conferir Momento Atual"
+        actions={
+          <button type="button" className="lp-form-secondary" onClick={onClose}>
+            Cancelar
+          </button>
+        }
+      />
+    </Modal>
+  );
+}
+
 export function MomentRecordView({
   person: p,
   old,
@@ -607,7 +671,7 @@ export function MomentRecordView({
   initial: Values;
   onSave: (s: PortalState, v: Values) => PortalState;
 }) {
-  const { state, notice } = usePortal();
+  const { state } = usePortal();
   const draftKey = "larmonia-next-draft:moment:" + p.id;
   const [revising, setRevising] = useState(false);
   useEffect(() => {
@@ -630,9 +694,6 @@ export function MomentRecordView({
     .map((h) => h as unknown as Moment)
     .sort((a, b) => b.version - a.version);
   const hasValues = m.values.some(Boolean);
-  const sections: Record<string, FormSection> = Object.fromEntries(
-    momentGroups.map((g, i) => [g.title, { number: i + 1, title: g.title }]),
-  );
   return (
     <div className="lp-rec lp-rec-moment tpx-rec ds-scope">
       <RecordHero
@@ -843,20 +904,17 @@ export function MomentRecordView({
                 </p>
               </div>
             </div>
-            {!revising && (
-              <button
-                type="button"
-                className="lp-rec-primary"
-                aria-expanded={false}
-                aria-controls="moment-form"
-                onClick={() => setRevising(true)}
-              >
-                <Icon name="edit_note" size={20} />
-                {old || hasValues
-                  ? "Revisar Momento Atual"
-                  : "Registrar Momento Atual"}
-              </button>
-            )}
+            <button
+              type="button"
+              className="lp-rec-primary"
+              aria-haspopup="dialog"
+              onClick={() => setRevising(true)}
+            >
+              <Icon name="edit_note" size={20} />
+              {old || hasValues
+                ? "Revisar Momento Atual"
+                : "Registrar Momento Atual"}
+            </button>
             <p className="lp-rec-footnote">
               <Icon name="info" size={16} />
               Revise quando houver marco significativo ou quando a data de
@@ -864,32 +922,15 @@ export function MomentRecordView({
             </p>
           </section>
           {revising && (
-            <div id="moment-form" className="lp-rec-moment-form">
-              <RecordForm
-                key={m.version}
-                id={"moment:" + p.id}
-                initial={initial}
-                fields={fields}
-                onSave={onSave}
-                onSaved={() => {
-                  setRevising(false);
-                  notice("Momento Atual salvo como nova versão.");
-                }}
-                variant="stitch"
-                sections={sections}
-                submit="Conferir e salvar nova versão"
-                reviewTitle="Conferir Momento Atual"
-                actions={
-                  <button
-                    type="button"
-                    className="lp-form-secondary"
-                    onClick={() => setRevising(false)}
-                  >
-                    Recolher revisão
-                  </button>
-                }
-              />
-            </div>
+            <MomentReviewModal
+              person={p}
+              first={!old && !hasValues}
+              version={m.version}
+              fields={fields}
+              initial={initial}
+              onSave={onSave}
+              onClose={() => setRevising(false)}
+            />
           )}
         </div>
       </div>

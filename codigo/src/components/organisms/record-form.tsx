@@ -432,7 +432,12 @@ export function RecordForm({
           {visible.map((f) => (
             <div className="topic" key={f.name}>
               <h3>{f.label}</h3>
-              <p>{d.value[f.name] || "Não informado"}</p>
+              <p>
+                {f.type === "date" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(d.value[f.name] || "")
+                  ? d.value[f.name].split("-").reverse().join("/")
+                  : d.value[f.name] || "Não informado"}
+              </p>
             </div>
           ))}
           {reviewExtra?.(d.value)}

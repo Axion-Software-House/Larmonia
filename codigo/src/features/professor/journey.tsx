@@ -31,6 +31,7 @@ import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
 import { Avatar } from "@/components/molecules/ds";
 import { JourneyTimeline } from "./journey-timeline";
+import { MomentReview } from "./records";
 import { GroupFacts, GroupMembers, GroupTimeline } from "./group-journey";
 /** Referência institucional da orientação pedagógica (P-03 e C-05). */
 export function institutionalReference(person: Person) {
@@ -823,6 +824,7 @@ export function Journey({
             date={moment?.date}
             author={moment?.author}
             blocks={momentBlocks}
+            canReview={mine}
           />
           <section className="lp-journey-card lp-side-card lp-map-card">
             <span className="lp-side-eyebrow is-blue">
@@ -966,12 +968,15 @@ function MomentCard({
   date,
   author,
   blocks,
+  canReview,
 }: {
   personId: string;
   version?: number;
   date?: string;
   author?: string;
   blocks: { label: string; values: string[] }[];
+  /** Titular da jornada: revisa aqui mesmo, em modal (a P-05 segue aberta). */
+  canReview: boolean;
 }) {
   // Aberto no computador; recolhido no celular (referência mobile).
   const [open, setOpen] = useState(true);
@@ -980,7 +985,31 @@ function MomentCard({
       if (window.matchMedia("(max-width: 850px)").matches) setOpen(false);
     } catch {}
   }, []);
+  const [reviewing, setReviewing] = useState(false);
   const [first, ...rest] = blocks;
+  const actions = (
+    <div className="tj-moment-actions">
+      {canReview && (
+        <button
+          type="button"
+          className="tv-btn tj-moment-review"
+          aria-haspopup="dialog"
+          onClick={() => setReviewing(true)}
+        >
+          <Icon name="edit_note" size={18} />
+          {first ? "Revisar Momento Atual" : "Registrar Momento Atual"}
+        </button>
+      )}
+      <PortalLink
+        screen="P-05"
+        params={{ j: personId }}
+        className="tv-btn tv-btn-ghost"
+      >
+        <Icon name="manage_history" size={18} />
+        Versões e registros
+      </PortalLink>
+    </div>
+  );
   return (
     <section
       className="lp-journey-card lp-moment"
@@ -1038,14 +1067,7 @@ function MomentCard({
               </div>
               <div className="lp-moment-foot">
                 {author && <small>{author}</small>}
-                <PortalLink
-                  screen="P-05"
-                  params={{ j: personId }}
-                  className="lp-link"
-                >
-                  Consultar / revisar Momento Atual
-                  <Icon name="arrow_forward" size={16} />
-                </PortalLink>
+                {actions}
               </div>
             </>
           )}
@@ -1055,15 +1077,11 @@ function MomentCard({
           <p className="lp-muted">
             Momento Atual ainda não registrado nesta Jornada.
           </p>
-          <PortalLink
-            screen="P-05"
-            params={{ j: personId }}
-            className="lp-link"
-          >
-            Consultar / revisar Momento Atual
-            <Icon name="arrow_forward" size={16} />
-          </PortalLink>
+          {actions}
         </div>
+      )}
+      {reviewing && (
+        <MomentReview personId={personId} onClose={() => setReviewing(false)} />
       )}
     </section>
   );

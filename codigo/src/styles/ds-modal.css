@@ -154,3 +154,37 @@ html.has-modal {
   color: var(--on-surface-variant);
   font: var(--type-body-md);
 }
+
+/* Conferência dos registros (07/12/2026): cada campo vira um bloco com
+   rótulo pequeno e valor abaixo, a mesma linguagem dos detalhes da linha do
+   tempo. Vale para toda conferência do RecordForm. */
+.dialog-body:has(> .topic) {
+  display: grid;
+  gap: var(--space-2);
+}
+.dialog-body > .topic {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-logo-blue);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.dialog-body > .topic h3 {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dialog-body > .topic p {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
