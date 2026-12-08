@@ -475,3 +475,13 @@ Pedido do responsável: "uma linha do tempo boa mesmo e bonita", com o cartão d
   - **Corpo branco:** título, resumo e o destaque em amarelo (por exemplo a continuidade).
   - **Abaixo:** "Ver detalhes" numa linha própria e o rodapé com a autoria (avatar, nome e papel) e os acessos como botões. No celular, os botões ocupam a largura toda.
 
+## Conteúdo de "Ver detalhes" com a mesma linguagem do cartão (07/12/2026)
+
+Pedido do responsável: melhorar também os conjuntos de informações dentro do cartão, com integridade conceitual. Só CSS (`tlh-history.css`). Vale para a P-13 (`.tlh-details-body`) e para os detalhes da P-03 individual e de grupo (`.tjt-more-body`, `.tjt-milestone`).
+
+- Listas rótulo/valor (`lp-tl-dl`) e tópicos (`.topic`) viram blocos brancos lado a lado, com rótulo em caixa alta e filete na cor do tipo.
+- Sub-seções (versões e correções, orientações preservadas, Momento Atual anterior) viram linhas recolhíveis com borda.
+- O histórico do acompanhamento (`SupportTimeline`) vira uma mini linha do tempo: bolinha na cor do tipo, autoria, data em pílula e mensagem em balão.
+- A citação do Momento Atual ganha bloco com filete. O marco consolidado mostra cada conteúdo com "antes → depois", e o nível novo fica em pílula verde.
+- O contêiner dos detalhes perdeu a borda lateral, para não duplicar o filete dos blocos.
+
