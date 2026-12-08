@@ -4,6 +4,7 @@ import { TechnicalSupport } from "./technical-support";
 import { Direction } from "./direction";
 import { Operations } from "./operations";
 import { Formation } from "./formation";
+import { FormationClassroom } from "@/features/formacao/classroom";
 import { SystemScreen } from "./system-screens";
 import { ScreenHero } from "./screen-hero";
 import catalog from "@/data/screen-catalog.json";
@@ -40,6 +41,8 @@ export function ExtendedScreen({ screen }: { screen: string }) {
         <Operations screen={screen} />
       </WithHero>
     );
+  // F-01 a F-09: Formação MIL do professor em formato de turma (08/12/2026).
+  if (/^F-0[1-9]$/.test(screen)) return <FormationClassroom screen={screen} />;
   if (screen.startsWith("F-")) return <Formation screen={screen} />;
   // S-01 e S-04 abrem fora do shell (ScreenPage); as demais telas S, aqui.
   return <SystemScreen screen={screen} />;
