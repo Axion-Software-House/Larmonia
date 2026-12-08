@@ -131,7 +131,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-5) var(--space-6) var(--space-6);
+  padding: var(--space-5);
   background: var(--surface-low);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -256,15 +256,18 @@ html.has-modal {
 .ds-modal .lp-form .record-fieldset textarea {
   min-height: 5.5rem;
 }
-.ds-modal .record-form.lp-form > .form-actions.lp-form-actions {
-  bottom: calc(-1 * var(--space-6));
-  margin: var(--space-2) calc(-1 * var(--space-5)) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
-  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
-  border-top: 1px solid var(--line);
-  border-radius: initial;
+/* Barra de ações: cartão solto, com espaço em volta (não encosta nas bordas
+   do modal), preso perto do rodapé enquanto o conteúdo rola. */
+.ds-modal .ds-modal-body .record-form.lp-form > .form-actions.lp-form-actions {
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   background: var(--surface-lowest);
   backdrop-filter: none;
-  box-shadow: none;
+  box-shadow: var(--elevation-raised);
 }
 /* Momento Atual: os dois campos de cada tópico lado a lado. */
 .pz-moment-modal .lp-form .record-fieldset.lp-form-section {
@@ -283,12 +286,10 @@ html.has-modal {
   .pz-moment-modal .lp-form .record-fieldset.lp-form-section {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ds-modal .record-form.lp-form > .form-actions.lp-form-actions {
-    position: sticky;
-    bottom: calc(-1 * var(--space-4));
-    margin: var(--space-2) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    background: var(--surface-lowest);
+  .ds-modal .ds-modal-body .record-form.lp-form > .form-actions.lp-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
   }
 }
 /* Botão principal na cor do modal (azul continua o padrão). */
@@ -436,7 +437,7 @@ html.has-modal {
 /* Celular: Cancelar/Etapa anterior e Próxima lado a lado, rascunho em cima,
    para a barra ocupar menos da tela. */
 @media (max-width: 640px) {
-  .ds-modal .pz-lm .record-form.lp-form > .form-actions.lp-form-actions {
+  .ds-modal .ds-modal-body .pz-lm .record-form.lp-form > .form-actions.lp-form-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
