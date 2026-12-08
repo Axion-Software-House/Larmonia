@@ -231,7 +231,7 @@ function SupportFrame({
   );
 }
 
-/** Contexto lateral: Momento Atual e registros, só para consulta. */
+/** Contexto lateral: Momento Atual, só para consulta (a Linha do tempo fica no Histórico de apoios). */
 function JourneyContext({ person }: { person: Person }) {
   const { state } = usePortal();
   const moment = registeredMoment(state, person.id);
@@ -261,10 +261,6 @@ function JourneyContext({ person }: { person: Person }) {
       )}
       <PortalLink screen="P-05" params={{ j: person.id }} className="lp-link">
         Abrir Momento Atual
-        <Icon name="arrow_forward" size={16} />
-      </PortalLink>
-      <PortalLink screen="P-13" params={{ j: person.id }} className="lp-link">
-        Consultar registros de aula
         <Icon name="arrow_forward" size={16} />
       </PortalLink>
     </ContextPanel>
