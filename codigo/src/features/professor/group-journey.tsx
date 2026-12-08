@@ -15,7 +15,7 @@
  *   registrada do grupo e acesso à Jornada individual.
  * Sem nota, nível ou escore; sem observações individuais do registro.
  */
-import { useLessonModal } from "./lesson-modal";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import type { Lesson, Occurrence } from "@/domain/models";
 import { str, today } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
@@ -150,6 +150,7 @@ export function GroupTimeline({
   const latest = recorded[0];
   const params = (o: Occurrence) => ({ j: personId, o: o.id, g: group.id });
   const lessonModal = useLessonModal();
+  const planModal = usePlanModal();
   const tones = new Set(lessons.map((o) => toneOf(o, records.has(o.id))));
   return (
     <section
@@ -330,14 +331,15 @@ export function GroupTimeline({
                 {!cancelled && (
                   <span className="tjg-actions">
                     {future && (
-                      <PortalLink
-                        screen="P-19"
-                        params={params(o)}
+                      <button
+                        type="button"
                         className="tjt-link"
+                        aria-haspopup="dialog"
+                        onClick={() => planModal.open(params(o))}
                       >
                         {plan ? "Consultar planejamento" : "Planejar esta aula"}
                         <Icon name="arrow_forward" size={16} />
-                      </PortalLink>
+                      </button>
                     )}
                     <button
                       type="button"
@@ -376,6 +378,7 @@ export function GroupTimeline({
         )}
       </ol>
       {lessonModal.modal}
+      {planModal.modal}
     </section>
   );
 }

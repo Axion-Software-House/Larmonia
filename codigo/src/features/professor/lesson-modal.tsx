@@ -7,6 +7,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { LessonRecord } from "./records";
+import { PlanView } from "./plan-view";
 
 export type LessonTarget = {
   /** Jornada (aluno) da aula. */
@@ -33,6 +34,27 @@ export function useLessonModal(): {
         groupId={target.g}
         substitution={!!target.substitution}
         onClose={() => setTarget(null)}
+      />
+    ) : null,
+  };
+}
+
+/** Planejar aula (P-19) em modal; trocar de aula troca o conteúdo no lugar. */
+export function usePlanModal(): {
+  open: (target: { j: string; o?: string; g?: string }) => void;
+  modal: ReactNode;
+} {
+  const [target, setTarget] = useState<{ j: string; o?: string; g?: string } | null>(null);
+  return {
+    open: setTarget,
+    modal: target ? (
+      <PlanView
+        key={target.j + ":" + (target.o || "")}
+        personId={target.j}
+        occurrenceId={target.o}
+        groupId={target.g}
+        onClose={() => setTarget(null)}
+        onSelect={(o) => setTarget({ ...target, o })}
       />
     ) : null,
   };

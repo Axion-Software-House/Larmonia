@@ -26,7 +26,7 @@ import { DatePicker } from "@/components/molecules/date-picker";
 import { SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
-import { useLessonModal } from "./lesson-modal";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { Icon } from "@/components/atoms/icon";
 
 const kinds = [
@@ -60,6 +60,7 @@ const monthName = (d: string) =>
 function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number }) {
   const { state } = usePortal();
   const lessonModal = useLessonModal();
+  const planModal = usePlanModal();
   const p = personById(o.members[0]);
   const individual = o.kind === "Individual";
   const title = individual ? p?.name : o.name;
@@ -220,7 +221,17 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
             {individual ? "Abrir jornada" : "Jornada do grupo"}
           </PortalLink>
           {primary &&
-            (primary.screen === "P-04" || primary.screen === "P-10" ? (
+            (primary.screen === "P-19" ? (
+              <button
+                type="button"
+                className="tv-btn tv-btn-primary"
+                aria-haspopup="dialog"
+                onClick={() => planModal.open(journey)}
+              >
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </button>
+            ) : primary.screen === "P-04" || primary.screen === "P-10" ? (
               <button
                 type="button"
                 className="tv-btn tv-btn-primary"
@@ -246,6 +257,7 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
         </footer>
       </article>
       {lessonModal.modal}
+      {planModal.modal}
     </li>
   );
 }

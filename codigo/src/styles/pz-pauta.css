@@ -1813,3 +1813,34 @@ details.pz-ref:not([open]) {
   font: var(--type-body-md);
   font-weight: 800;
 }
+
+/* ---------- P-19 em modal ---------- */
+.pz.pz-plan-modal {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+  --tone-on: var(--on-primary);
+  gap: var(--space-4);
+  padding-top: 0;
+}
+.pz-plan-switch {
+  display: flex;
+  justify-content: flex-end;
+}
+.pz-plan-modal .pz-refs-grid {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+.pz-plan-modal .pz-ref {
+  border-color: var(--line);
+}
+.pz-plan-modal .pz-versions {
+  display: grid;
+}
+@media (max-width: 640px) {
+  .pz-plan-switch {
+    justify-content: stretch;
+  }
+  .pz-plan-switch > * {
+    width: 100%;
+  }
+}
