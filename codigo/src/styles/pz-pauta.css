@@ -986,3 +986,329 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Peças comuns (barra, pílulas, itens da lateral) ---------- */
+.pz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.pz-bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.pz-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.pz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.pz-pill.is-on {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.pz-btn.is-tone {
+  border-color: transparent;
+  background: var(--tone);
+  color: var(--on-primary);
+}
+.pz .tone-yellow .pz-btn.is-tone,
+.pz-btn.is-tone.tone-yellow {
+  color: var(--on-tertiary-fixed);
+}
+.pz-btn.is-tone:hover {
+  background: color-mix(in srgb, var(--tone) 85%, var(--on-surface));
+}
+.pz-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pz-done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--success);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+}
+.pz-side-sub {
+  margin: 0;
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-items {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pz-item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-low);
+}
+.pz-item > strong,
+.pz-item-head strong {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.pz-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pz-item-line {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.pz-item .pz-btn {
+  margin-top: var(--space-2);
+}
+.pz-more summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.pz-more-body {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-lowest);
+}
+.pz-more-body dt {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-more-body dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.pz-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+}
+.pz-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  cursor: pointer;
+}
+.pz-toggle button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.pz-toggle button:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 1px;
+}
+
+/* ---------- P-07 · Experiências: cartões em forma de ingresso ---------- */
+.pz-tickets {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pz-ticket {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-ticket-stub {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  border-inline-end: 2px dashed color-mix(in srgb, var(--tone) 45%, var(--surface-lowest));
+}
+.pz-ticket-stub > .ds-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--on-primary);
+}
+.pz-ticket.tone-yellow .pz-ticket-stub > .ds-icon {
+  color: var(--on-tertiary-fixed);
+}
+.pz-ticket-type {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-ticket-when {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.pz-ticket-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+}
+.pz-ticket-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.pz-ticket-head h3 {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.pz-ticket-where {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.pz-ticket-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.pz-ticket-details > div {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line);
+}
+.pz-ticket-details dt {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.pz-ticket-details dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.pz-ticket-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* Formulários dentro do modal */
+.pz-modal-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .pz-bar {
+    display: grid;
+  }
+  .pz-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pz-ticket-stub {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border-inline-end: 0;
+    border-bottom: 2px dashed color-mix(in srgb, var(--tone) 45%, var(--surface-lowest));
+  }
+  .pz-ticket-stub > .ds-icon {
+    grid-row: span 2;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .pz-ticket-body {
+    padding: var(--space-4);
+  }
+  .pz-ticket-foot {
+    display: grid;
+  }
+  .pz-ticket-foot .pz-btn {
+    width: 100%;
+  }
+}
