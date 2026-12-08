@@ -446,3 +446,13 @@ Pedido do responsável: a jornada do grupo estava feia, sem linha do tempo e com
 - **Participantes (coluna lateral):** cartões coloridos com instrumento, presença nas aulas registradas do grupo ("Presente em X de Y"), presença na última aula e "Abrir jornada".
 - **Fonte dos dados:** a versão vigente dos registros da P-04/P-10 e a agenda. Não mostra observações individuais do registro, nota, nível nem escore.
 
+## P-06 · Novo pedido de apoio em modal (07/12/2026)
+
+Pedido do responsável: "Novo pedido de apoio" abre um modal sobre a lista de pedidos, em vez de uma página à parte. O padrão é o mesmo do acompanhamento (`Modal`, `<dialog>` nativo).
+
+- O endereço continua com `novo=1`, então links diretos e o voltar do navegador seguem funcionando.
+- Fechar (X, Esc, clique fora ou "Cancelar") volta à lista. O rascunho continua guardado na sessão.
+- Ao confirmar, o modal do pedido novo dá lugar ao modal de acompanhamento do pedido criado (`router.replace`, sem empilhar histórico).
+- Formulário, etapas, campos, validação, conferência e texto institucional não mudaram. "Ver pedidos da jornada" virou "Cancelar", com o mesmo efeito.
+- **Toasts acima de modais:** a pilha de toasts é um `popover` manual. Com um `<dialog>` modal aberto, ela vai por portal para dentro dele, porque fora do modal o navegador a deixaria inerte. Assim o "Falta preencher" aparece e pode ser clicado também dentro de modais.
+

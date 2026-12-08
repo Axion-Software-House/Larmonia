@@ -119,7 +119,9 @@ function SupportNumbers({ person }: { person: Person }) {
           <Icon name="task_alt" size={22} />
         </span>
         <span className="tv-kpi-value">{past}</span>
-        <span className="tv-kpi-label">{past === 1 ? "Encerrado" : "Encerrados"}</span>
+        <span className="tv-kpi-label">
+          {past === 1 ? "Encerrado" : "Encerrados"}
+        </span>
         <span className="tv-kpi-note">Diálogo preservado</span>
       </div>
     </section>
@@ -130,7 +132,11 @@ function SupportNumbers({ person }: { person: Person }) {
 function SupportBack({ person }: { person: Person }) {
   const backTo = useRecordBack({ j: person.id });
   return (
-    <button type="button" className="tv-btn tv-btn-ghost tj-tool" onClick={backTo.go}>
+    <button
+      type="button"
+      className="tv-btn tv-btn-ghost tj-tool"
+      onClick={backTo.go}
+    >
       <Icon name="arrow_back" size={18} />
       <span className="d-only">{backTo.desktop}</span>
       <span className="m-only">{backTo.mobile}</span>
@@ -165,7 +171,9 @@ function SupportFrame({
           )}
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabelOf(demoDate))}
+            {hoje === undefined
+              ? "\u00a0"
+              : (hoje?.rotulo ?? dayLabelOf(demoDate))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             {title}
@@ -194,9 +202,27 @@ function SupportFrame({
         </div>
         <div className="tv-welcome-art" aria-hidden>
           <span className="tv-welcome-halo" />
-          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
-          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
-          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+          <img
+            className="tv-art-s"
+            src="/marca/marca-s.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-dots"
+            src="/marca/marca-pontos.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-star"
+            src="/marca/marca-estrela.png"
+            alt=""
+            width="640"
+            height="640"
+          />
         </div>
       </header>
       {person && numbers && <SupportNumbers person={person} />}
@@ -276,17 +302,6 @@ export function TeacherSupport({
         <Empty>Aluno não encontrado.</Empty>
       </SupportFrame>
     );
-  if (isNew)
-    return (
-      <SupportFrame
-        person={p}
-        title="Novo pedido de apoio"
-        numbers={false}
-        lead="Descreva o que precisa de apoio. A coordenação analisa o pedido e responde no acompanhamento desta jornada."
-      >
-        <NewRequest key={p.id} personId={p.id} />
-      </SupportFrame>
-    );
   if (supportId && !request)
     return (
       <SupportFrame person={p}>
@@ -338,8 +353,7 @@ export function TeacherSupport({
             <p className="lp-sup-owner">
               {request.responsible || "Coordenação Pedagógica"}
               {request.deadline
-                ? " · Até " +
-                  request.deadline.split("-").reverse().join("/")
+                ? " · Até " + request.deadline.split("-").reverse().join("/")
                 : ""}
             </p>
             <PendingNext request={request} />
@@ -361,151 +375,166 @@ export function TeacherSupport({
             </details>
           </div>
         </section>
-        {!closed(request) && (
-          <TeacherReply key={request.id} id={request.id} />
-        )}
+        {!closed(request) && <TeacherReply key={request.id} id={request.id} />}
         <JourneyContext person={p} />
       </>
     );
   };
   const listView = (
-      <div className="lp-rec-grid">
-        <aside className="lp-rec-side" aria-label="Histórico e contexto">
-          <ContextPanel
-            icon="history"
-            title="Histórico de apoios"
-            className="tr-tone-soft"
-            meta={
-              past.length === 1
-                ? "1 pedido encerrado"
-                : past.length
-                  ? past.length + " pedidos encerrados"
-                  : "Nenhum pedido encerrado"
-            }
-          >
-            <p className="lp-rec-muted">
-              Pedidos concluídos ou cancelados desta jornada, com o diálogo
-              preservado.
-            </p>
-            {past.length > 0 && (
-              <ul className="lp-sup-history">
-                {past.map((r) => (
-                  <li key={r.id}>
-                    <strong>{r.kind}</strong>
-                    <small>
-                      {r.state} · {startedAt(r)}
-                    </small>
-                    <PortalLink
-                      screen="P-06"
-                      params={{ j: p.id, s: r.id }}
-                      className="lp-link"
-                    >
-                      Ver registro
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <PortalLink screen="P-13" params={{ j: p.id }} className="lp-link">
-              Ver Linha do tempo da jornada
-              <Icon name="arrow_forward" size={16} />
-            </PortalLink>
-          </ContextPanel>
-          <JourneyContext person={p} />
-        </aside>
-        <div className="lp-rec-main">
-          <h2 className="visually-hidden">Pedidos por assunto</h2>
-          {open.map((r) => {
-            const last = publicLog(r).at(-1);
-            return (
-              <section
-                className={`lp-rec-card lp-sup-card ${toneOf(r)}`}
-                key={r.id}
-                aria-labelledby={"kind-" + r.id}
-              >
-                <div className="lp-sup-band">
-                  <span className="lp-sup-band-title">
-                    <Icon name="lightbulb" size={20} />
-                    Pedido em acompanhamento
-                  </span>
-                  <span className="lp-sup-state">{r.state}</span>
-                </div>
-                <div className="lp-sup-body">
-                  <div className="lp-sup-head">
-                    <div>
-                      <span className="ds-label">Assunto em diálogo</span>
-                      <h3 id={"kind-" + r.id}>{r.kind}</h3>
-                    </div>
-                    <span className="lp-sup-meta">
-                      <Icon name="schedule" size={16} />
-                      Iniciado em {startedAt(r)}
-                    </span>
-                  </div>
-                  {last && (
-                    <blockquote className="lp-sup-last">
-                      <span className="lp-sup-last-head">
-                        <strong>{shownAuthor(last)}</strong>
-                        <small>
-                          {last.kind === "orientation" &&
-                            (originName(last)
-                              ? "Orientação da " + originName(last)
-                              : "Orientação") + " · "}
-                          Última mensagem em {when(last.at)}
-                        </small>
-                      </span>
-                      <p>{last.text}</p>
-                    </blockquote>
-                  )}
-                  <div className="lp-sup-actions">
-                    <span className="lp-sup-next">{nextStep(r)}</span>
-                    <PortalLink
-                      screen="P-06"
-                      params={{ j: p.id, s: r.id }}
-                      className="lp-rec-primary"
-                    >
-                      <Icon name="forum" size={20} />
-                      Abrir acompanhamento
-                    </PortalLink>
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-          <section
-            className={`lp-rec-card lp-sup-new ${open.length ? "" : "is-first"}`}
-            aria-labelledby="support-new"
-          >
-            <span className="lp-rec-head-icon" aria-hidden>
-              <Icon name="help" size={22} />
-            </span>
-            <div>
-              <h3 id="support-new">
-                {open.length
-                  ? "Precisa de apoio sobre outro tema?"
-                  : "Precisa de apoio pedagógico?"}
-              </h3>
-              <p>
-                {related.length
-                  ? "Para um assunto já em acompanhamento, complemente o pedido existente. Para um tema novo, abra outro pedido."
-                  : "Nenhum pedido nesta jornada. Registre uma solicitação quando precisar de apoio."}
-              </p>
-            </div>
-            <PortalLink
-              screen="P-06"
-              params={{ j: p.id, novo: "1" }}
-              className="lp-rec-soft-button"
+    <div className="lp-rec-grid">
+      <aside className="lp-rec-side" aria-label="Histórico e contexto">
+        <ContextPanel
+          icon="history"
+          title="Histórico de apoios"
+          className="tr-tone-soft"
+          meta={
+            past.length === 1
+              ? "1 pedido encerrado"
+              : past.length
+                ? past.length + " pedidos encerrados"
+                : "Nenhum pedido encerrado"
+          }
+        >
+          <p className="lp-rec-muted">
+            Pedidos concluídos ou cancelados desta jornada, com o diálogo
+            preservado.
+          </p>
+          {past.length > 0 && (
+            <ul className="lp-sup-history">
+              {past.map((r) => (
+                <li key={r.id}>
+                  <strong>{r.kind}</strong>
+                  <small>
+                    {r.state} · {startedAt(r)}
+                  </small>
+                  <PortalLink
+                    screen="P-06"
+                    params={{ j: p.id, s: r.id }}
+                    className="lp-link"
+                  >
+                    Ver registro
+                    <Icon name="arrow_forward" size={16} />
+                  </PortalLink>
+                </li>
+              ))}
+            </ul>
+          )}
+          <PortalLink screen="P-13" params={{ j: p.id }} className="lp-link">
+            Ver Linha do tempo da jornada
+            <Icon name="arrow_forward" size={16} />
+          </PortalLink>
+        </ContextPanel>
+        <JourneyContext person={p} />
+      </aside>
+      <div className="lp-rec-main">
+        <h2 className="visually-hidden">Pedidos por assunto</h2>
+        {open.map((r) => {
+          const last = publicLog(r).at(-1);
+          return (
+            <section
+              className={`lp-rec-card lp-sup-card ${toneOf(r)}`}
+              key={r.id}
+              aria-labelledby={"kind-" + r.id}
             >
-              <Icon name="add_circle" size={20} />
-              Novo pedido de apoio
-            </PortalLink>
-          </section>
-        </div>
+              <div className="lp-sup-band">
+                <span className="lp-sup-band-title">
+                  <Icon name="lightbulb" size={20} />
+                  Pedido em acompanhamento
+                </span>
+                <span className="lp-sup-state">{r.state}</span>
+              </div>
+              <div className="lp-sup-body">
+                <div className="lp-sup-head">
+                  <div>
+                    <span className="ds-label">Assunto em diálogo</span>
+                    <h3 id={"kind-" + r.id}>{r.kind}</h3>
+                  </div>
+                  <span className="lp-sup-meta">
+                    <Icon name="schedule" size={16} />
+                    Iniciado em {startedAt(r)}
+                  </span>
+                </div>
+                {last && (
+                  <blockquote className="lp-sup-last">
+                    <span className="lp-sup-last-head">
+                      <strong>{shownAuthor(last)}</strong>
+                      <small>
+                        {last.kind === "orientation" &&
+                          (originName(last)
+                            ? "Orientação da " + originName(last)
+                            : "Orientação") + " · "}
+                        Última mensagem em {when(last.at)}
+                      </small>
+                    </span>
+                    <p>{last.text}</p>
+                  </blockquote>
+                )}
+                <div className="lp-sup-actions">
+                  <span className="lp-sup-next">{nextStep(r)}</span>
+                  <PortalLink
+                    screen="P-06"
+                    params={{ j: p.id, s: r.id }}
+                    className="lp-rec-primary"
+                  >
+                    <Icon name="forum" size={20} />
+                    Abrir acompanhamento
+                  </PortalLink>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+        <section
+          className={`lp-rec-card lp-sup-new ${open.length ? "" : "is-first"}`}
+          aria-labelledby="support-new"
+        >
+          <span className="lp-rec-head-icon" aria-hidden>
+            <Icon name="help" size={22} />
+          </span>
+          <div>
+            <h3 id="support-new">
+              {open.length
+                ? "Precisa de apoio sobre outro tema?"
+                : "Precisa de apoio pedagógico?"}
+            </h3>
+            <p>
+              {related.length
+                ? "Para um assunto já em acompanhamento, complemente o pedido existente. Para um tema novo, abra outro pedido."
+                : "Nenhum pedido nesta jornada. Registre uma solicitação quando precisar de apoio."}
+            </p>
+          </div>
+          <PortalLink
+            screen="P-06"
+            params={{ j: p.id, novo: "1" }}
+            className="lp-rec-soft-button"
+          >
+            <Icon name="add_circle" size={20} />
+            Novo pedido de apoio
+          </PortalLink>
+        </section>
       </div>
+    </div>
   );
   return (
     <SupportFrame person={p}>
       {listView}
+      {/* Pedido novo (07/12/2026, pedido do responsável): em modal sobre a
+          lista, como o acompanhamento. O endereço continua com `novo=1`,
+          então links diretos e o voltar do navegador seguem funcionando. */}
+      {isNew && !request && (
+        <Modal
+          eyebrow={`Pedido de apoio · ${p.name}`}
+          title="Novo pedido de apoio"
+          closeLabel="Fechar e voltar aos pedidos"
+          onClose={closeRequest}
+        >
+          <p className="lp-sup-modal-lead">
+            Descreva o que precisa de apoio. A coordenação analisa o pedido e
+            responde no acompanhamento desta jornada.
+          </p>
+          <NewRequest key={p.id} personId={p.id} onClose={closeRequest} />
+        </Modal>
+      )}
       {request && (
         <Modal
           eyebrow={`Acompanhamento · ${p.name}`}
@@ -594,12 +623,12 @@ export function TeacherReply({ id }: { id: string }) {
                 ? "Complemento enviado. As outras solicitações continuam aguardando sua resposta."
                 : "Complemento enviado. O acompanhamento continua aberto."
               : pending.length > 1
-              ? "Resposta registrada. As outras orientações continuam aguardando sua resposta."
-              : pending.length
-                ? "Resposta registrada. O acompanhamento continua aberto."
-                : mode === "update"
-                  ? "Atualização registrada no pedido. O acompanhamento continua aberto."
-                  : "Retorno registrado. O acompanhamento continua aberto.",
+                ? "Resposta registrada. As outras orientações continuam aguardando sua resposta."
+                : pending.length
+                  ? "Resposta registrada. O acompanhamento continua aberto."
+                  : mode === "update"
+                    ? "Atualização registrada no pedido. O acompanhamento continua aberto."
+                    : "Retorno registrado. O acompanhamento continua aberto.",
           );
         } catch (e) {
           setError(
@@ -619,8 +648,8 @@ export function TeacherReply({ id }: { id: string }) {
               : complement
                 ? "Complemento solicitado"
                 : oriented
-                ? "Seu retorno"
-                : "Complementar informações"}
+                  ? "Seu retorno"
+                  : "Complementar informações"}
           </span>
         </legend>
         {/* B2.4 · DEC-02: a resposta fica vinculada a uma orientação. */}
@@ -669,8 +698,8 @@ export function TeacherReply({ id }: { id: string }) {
             complement
               ? "Complemento para a Coordenação"
               : oriented
-              ? "Conte o que aconteceu"
-              : "Acrescente as informações para a coordenação"
+                ? "Conte o que aconteceu"
+                : "Acrescente as informações para a coordenação"
           }
           placeholder={
             oriented && !complement
@@ -700,14 +729,21 @@ export function TeacherReply({ id }: { id: string }) {
             : complement
               ? "Enviar complemento"
               : oriented
-              ? "Enviar retorno"
-              : "Enviar complemento"}
+                ? "Enviar retorno"
+                : "Enviar complemento"}
         </Button>
       </div>
     </form>
   );
 }
-function NewRequest({ personId }: { personId: string }) {
+function NewRequest({
+  personId,
+  onClose,
+}: {
+  personId: string;
+  /** Fecha o modal e volta à lista (o rascunho continua guardado). */
+  onClose: () => void;
+}) {
   const { update, notice } = usePortal();
   const router = useRouter();
   const [review, setReview] = useState(false);
@@ -925,13 +961,13 @@ function NewRequest({ personId }: { personId: string }) {
               Voltar
             </button>
           ) : (
-            <PortalLink
-              screen="P-06"
-              params={{ j: personId }}
+            <button
+              type="button"
               className="lp-form-secondary"
+              onClick={onClose}
             >
-              Ver pedidos da jornada
-            </PortalLink>
+              Cancelar
+            </button>
           )}
           <Button type="submit" variant="primary" disabled={!draft.ready}>
             {v.step === 1 ? "Continuar" : "Revisar pedido"}
@@ -950,7 +986,8 @@ function NewRequest({ personId }: { personId: string }) {
             );
             draft.clear();
             notice("Pedido registrado para análise da coordenação.");
-            router.push(hrefFor("P-06", { j: personId, s: id }));
+            // Troca o modal do pedido novo pelo acompanhamento do pedido.
+            router.replace(hrefFor("P-06", { j: personId, s: id }));
           }}
         >
           <h3>{input.kind}</h3>

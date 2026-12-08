@@ -9,6 +9,8 @@
  * "warning" (07/12/2026): aviso de campo obrigatório ("Falta preencher"),
  * em laranja, com os campos em pílulas; tocar numa pílula leva ao campo.
  */
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/atoms/icon";
 
 export type ToastTone = "success" | "info" | "error" | "warning";
@@ -63,8 +65,45 @@ export function ToastStack({
   onPause: (id: number) => void;
   onResume: (id: number) => void;
 }) {
-  return (
-    <div className="ds-toasts" aria-label="Avisos do Portal">
+  // Popover manual: entra na camada superior do navegador. Com um <dialog>
+  // modal aberto (ex.: pedido de apoio), a pilha vai para dentro dele (por
+  // portal): fora do modal o navegador a deixaria inerte, sem clique.
+  const ref = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => {
+    const pick = () => {
+      const open = [...document.querySelectorAll("dialog[open]")].filter((d) =>
+        d.matches(":modal"),
+      );
+      setHost(open[open.length - 1] ?? null);
+    };
+    pick();
+    const observer = new MutationObserver(pick);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  const count = toasts.length;
+  const lastId = toasts[count - 1]?.id;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.showPopover !== "function") return;
+    try {
+      if (el.matches(":popover-open")) el.hidePopover();
+      if (count) el.showPopover();
+    } catch {}
+  }, [count, lastId, host]);
+  const stack = (
+    <div
+      ref={ref}
+      popover="manual"
+      className="ds-toasts"
+      aria-label="Avisos do Portal"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -113,4 +152,5 @@ export function ToastStack({
       ))}
     </div>
   );
+  return host ? createPortal(stack, host) : stack;
 }

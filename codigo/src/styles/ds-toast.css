@@ -5,6 +5,20 @@
  * três cores da marca, entrada com mola suave e pausa ao passar o mouse.
  * Somente tokens.
  */
+/* É um popover (camada superior): zera os estilos padrão do navegador. */
+.ds-toasts[popover] {
+  top: auto;
+  left: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.ds-toasts[popover]:not(:popover-open) {
+  display: none;
+}
 .ds-toasts {
   position: fixed;
   right: var(--space-5);
