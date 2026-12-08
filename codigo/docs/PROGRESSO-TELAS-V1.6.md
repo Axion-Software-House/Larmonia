@@ -102,3 +102,31 @@ Renovação pedida pelo responsável pelo projeto, com cada etapa aprovada pela 
 - chips de situação com contagem da D-02 a D-04 ainda não viraram menu suspenso;
 - `npm run test:visual` não roda neste ambiente (Playwright não instalado);
 - verificar o alerta do Dependabot (1 alto) no branch principal.
+
+## Rodada de 07/12/2026 (tarde e noite)
+
+Tudo mesclado em `develop` local; **sem push** (`origin/develop` em `00b8ff1`). Detalhes de cada entrega em `docs/INCORPORACAO-STITCH-P01.md`.
+
+| Entrega | Telas | Branch | Arquivos principais |
+|---|---|---|---|
+| Mural: estado vazio no padrão novo | P-01 | `feature/mural-empty-state` | `overview.tsx` |
+| Registrar aula em passo a passo (uma etapa por vez) | P-04 | `feature/lesson-record-*` | `record-steps.tsx`, `record-views.tsx`, `trn-lesson.css` |
+| Avatares sempre redondos | todas | `feature/round-avatars` | `ds-avatar.css` |
+| Jornada com linha do tempo alternada, marco consolidado (CT-12) e ações em cartões | P-03 | `feature/journey-*` | `journey-timeline.tsx`, `journey.tsx`, `tj-journey.css` |
+| Substituição em passo a passo e pílulas instrumento/núcleo/etapa em todo cabeçalho de registro | P-10 e telas com `RecordHero` | `feature/substitution-wizard` | `substitution-view.tsx`, `record-hero.tsx` |
+| Toasts "Falta preencher" para campos obrigatórios (todo o portal) | todas | `feature/larmonia-toasts` | `toast-stack.tsx`, `portal-provider.tsx`, `ds-toast.css`, `field.tsx` |
+| Jornada da dupla/turma com linha do tempo das aulas e cartões de participantes | P-03 (grupo) | `feature/group-journey` | `group-journey.tsx`, `tj-journey.css` |
+| Novo pedido de apoio em modal; toasts acima de modais | P-06 | `feature/support-request-modal` | `support.tsx`, `toast-stack.tsx` |
+| Lateral do pedido de apoio sem link repetido | P-06 | `feature/support-clean-links` | `support.tsx` |
+| Linha do tempo visual do aluno e cartão em 3 partes | P-13 | `feature/history-timeline` | `timeline-view.tsx`, `tlh-history.css` |
+| Blocos de "Ver detalhes" com a mesma linguagem | P-13, P-03 | `feature/timeline-cards-everywhere` | `tlh-history.css` |
+| Mapa de nivelamento no padrão novo | P-08 | `feature/leveling-map-visual` | `map-view.tsx`, `tmv-map.css` |
+
+**Decisões pendentes com o responsável pelo projeto:**
+- **P-04 no celular:** os painéis de contexto devem vir antes dos botões? Isso exige mexer no `RecordForm` comum.
+- **Linha do tempo da P-03:** levar o cartão em 3 partes da P-13 também para ela?
+- **Sair do menu:** avisar sobre rascunhos não enviados? Afeta todos os perfis.
+- **LT-1 ampliada:** os candidatos na linha do tempo dependem da avaliação pedagógica da Coordenação.
+
+**Próximas candidatas:** P-07, P-09, P-16, P-19, P-05 e P-14 ainda têm cabeçalho novo e cartões internos antigos. Depois vêm Coordenação e Direção.
+
