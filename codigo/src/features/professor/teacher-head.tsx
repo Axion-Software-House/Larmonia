@@ -156,3 +156,45 @@ export function SideCard({
     </section>
   );
 }
+
+/** Faixa do aluno (ou do grupo) com fatos curtos, usada dentro dos modais. */
+export function LessonStrip({
+  person,
+  group,
+  facts,
+}: {
+  person?: Person;
+  group?: string;
+  facts: { icon: string; text: ReactNode }[];
+}) {
+  return (
+    <div className="pz-strip">
+      {person ? (
+        <div className="pz-who-person">
+          <Avatar name={person.name} tone="strong" size="md" />
+          <div className="pz-who-name">
+            <strong>{person.name}</strong>
+            <StudentPills person={person} />
+          </div>
+        </div>
+      ) : (
+        group && (
+          <div className="pz-who-person">
+            <Avatar icon="groups" tone="strong" size="md" />
+            <div className="pz-who-name">
+              <strong>{group}</strong>
+            </div>
+          </div>
+        )
+      )}
+      <ul className="pz-strip-facts">
+        {facts.map((f, i) => (
+          <li key={i}>
+            <Icon name={f.icon} size={16} />
+            {f.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

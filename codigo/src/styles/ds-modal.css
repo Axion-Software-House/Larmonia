@@ -302,3 +302,156 @@ html.has-modal {
   .record-form.lp-form > .form-actions .button.primary:not(:disabled):hover {
   background: color-mix(in srgb, var(--tone) 85%, var(--on-surface));
 }
+
+/* Registrar aula e Aula de substituição em modal (08/12/2026). */
+.ds-modal.pz-lesson-modal {
+  width: min(60rem, calc(100vw - 2 * var(--space-5)));
+}
+.pz-lm {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pz-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-strip .trw-pills {
+  margin: 0;
+}
+.pz-strip-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pz-strip-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.pz-strip-facts .ds-icon {
+  color: var(--tone-ink);
+}
+.ds-modal .pz-chev {
+  margin-left: auto;
+  flex: none;
+  transition: transform var(--duration-fast) var(--ease);
+}
+.ds-modal details[open] > summary .pz-chev {
+  transform: rotate(180deg);
+}
+.pz-lm-context {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-lm-context > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+.pz-lm-context > summary::-webkit-details-marker {
+  display: none;
+}
+.pz-lm-context > summary small {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.pz-lm-context-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.pz-lm .trw-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pz-lm .pz-note {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+@media (max-width: 640px) {
+  .pz-strip {
+    display: grid;
+  }
+  .pz-lm-context-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* No modal, o título da etapa já está no cartão: o contador "Etapa 1 de 3"
+   fica só para leitores de tela (continua anunciado ao trocar de etapa). */
+.pz-lm .trw-steps-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pz-lm .trw-steps {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+}
+@media (max-width: 640px) {
+  .ds-modal.pz-lesson-modal {
+    width: 100vw;
+  }
+  .pz-lm .tsw-handoff p {
+    text-align: left;
+  }
+}
+/* Celular: Cancelar/Etapa anterior e Próxima lado a lado, rascunho em cima,
+   para a barra ocupar menos da tela. */
+@media (max-width: 640px) {
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions.lp-form-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions .draft-status {
+    grid-column: 1 / -1;
+    order: -1;
+    justify-content: center;
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions > :is(button, a) {
+    order: 0;
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions > :only-of-type {
+    grid-column: 1 / -1;
+  }
+}

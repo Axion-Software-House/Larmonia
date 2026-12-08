@@ -1,4 +1,5 @@
 "use client";
+import { useLessonModal } from "./lesson-modal";
 import { currentTeacher, registeredMoment } from "@/domain/people";
 import { ownsJourney } from "@/domain/responsibility";
 import { ROLE_CONDUCTOR, singularTeacherRole } from "@/domain/journey-view";
@@ -326,6 +327,7 @@ export function Journey({
   groupId?: string;
 }) {
   const { state } = usePortal();
+  const lessonModal = useLessonModal();
   const [choosing, setChoosing] = useState(false);
   // Data do cabeçalho lida do servidor (mesma regra das telas renovadas).
   const hoje = useHojeServidor();
@@ -619,14 +621,17 @@ export function Journey({
                       {o.name} · {o.state}
                     </small>
                   </span>
-                  <PortalLink
-                    screen={o.substitute ? "P-10" : "P-04"}
-                    params={{ j: p.id, o: o.id }}
+                  <button
+                    type="button"
                     className="tv-btn tv-btn-ghost"
+                    aria-haspopup="dialog"
+                    onClick={() =>
+                      lessonModal.open({ j: p.id, o: o.id, substitution: !!o.substitute })
+                    }
                   >
                     Abrir registro
                     <Icon name="arrow_forward" size={16} />
-                  </PortalLink>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -958,6 +963,7 @@ export function Journey({
           )}
         </aside>
       </div>
+      {lessonModal.modal}
     </div>
   );
 }

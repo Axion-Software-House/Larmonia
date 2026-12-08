@@ -39,7 +39,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Modal } from "@/components/organisms/modal";
 import { StudentPills } from "./record-hero";
-import { SideCard, TeacherHead } from "./teacher-head";
+import { LessonStrip, SideCard, TeacherHead } from "./teacher-head";
 import {
   RecordSteps,
   StepNav,
@@ -77,6 +77,7 @@ export function LessonRecordView({
   onSave,
   journeyParams,
   grouped,
+  onClose,
 }: {
   person: Person;
   occurrence: Occurrence;
@@ -87,8 +88,10 @@ export function LessonRecordView({
   onSave: (s: PortalState, v: Values) => PortalState;
   journeyParams: RouteParams;
   grouped: boolean;
+  /** Abre o registro em modal (Agenda, Jornada); fechar volta à tela de origem. */
+  onClose?: () => void;
 }) {
-  const { state } = usePortal();
+  const { state, notice } = usePortal();
   const plan = planFor(state, o.id);
   const collective = o.members.length > 1;
   const supports = state.supports.filter(
@@ -261,116 +264,8 @@ export function LessonRecordView({
     str(o.orientation) ||
     prior?.next ||
     "Sem continuidade anterior registrada.";
-  return (
-    <div className="lp-rec lp-rec-lesson tr-record trn-lesson trw ds-scope">
-      <header className="tv-welcome tr-head trw-head">
-        <div className="tv-welcome-text">
-          <div className="tj-head-tools">
-            <button
-              type="button"
-              className="tv-btn tv-btn-ghost tj-tool"
-              onClick={backTo.go}
-            >
-              <Icon name="arrow_back" size={18} />
-              <span className="d-only">{backTo.desktop}</span>
-              <span className="m-only">{backTo.mobile}</span>
-            </button>
-            <span className="tj-tool tr-draft">
-              <span className="tr-draft-dot" aria-hidden />
-              Rascunho preservado nesta sessão
-            </span>
-          </div>
-          <p className="tv-eyebrow">
-            <span className="tv-eyebrow-dot" aria-hidden />
-            {hojeRotulo}
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
-            Registrar aula
-          </h1>
-          <div className="trw-id">
-            <Avatar name={p.name} tone="strong" size="md" />
-            <div className="trw-id-text">
-              <strong className="trw-id-name">{p.name}</strong>
-              <StudentPills person={p} />
-            </div>
-          </div>
-          <ul className="trw-facts" aria-label="Sobre a aula">
-            <li>
-              <Icon name="event" size={18} />
-              <span>
-                Aula de <strong>{dateLabel(o.date).slice(0, 5)}</strong>
-                {o.time && (
-                  <>
-                    {" "}
-                    · {o.time}
-                    {o.end ? "–" + o.end : ""}
-                  </>
-                )}
-              </span>
-            </li>
-            <li>
-              <Icon
-                name={o.kind === "Individual" ? "person" : "groups"}
-                size={18}
-              />
-              <span>
-                <strong>{o.kind}</strong>
-                {o.kind !== "Individual" &&
-                  ` · ${o.members.length} participantes`}
-              </span>
-            </li>
-            <li>
-              <Icon name={old ? "history" : "edit_note"} size={18} />
-              <span>
-                {old ? (
-                  <>
-                    <strong>Correção · v{old.version + 1}</strong> · a versão{" "}
-                    {old.version} fica no histórico
-                  </>
-                ) : (
-                  <strong>Novo registro</strong>
-                )}
-              </span>
-            </li>
-            <li>
-              <Icon name="person" size={18} />
-              <span>Docente responsável: {author}</span>
-            </li>
-          </ul>
-        </div>
-        <div className="tv-welcome-art" aria-hidden>
-          <span className="tv-welcome-halo" />
-          <img
-            className="tv-art-s"
-            src="/marca/marca-s.png"
-            alt=""
-            width="640"
-            height="640"
-          />
-          <img
-            className="tv-art-dots"
-            src="/marca/marca-pontos.png"
-            alt=""
-            width="640"
-            height="640"
-          />
-          <img
-            className="tv-art-star"
-            src="/marca/marca-estrela.png"
-            alt=""
-            width="640"
-            height="640"
-          />
-        </div>
-      </header>
-
-      <div className="trw-body">
-        <aside className="trw-context" aria-label="Contexto da aula">
-          <p className="trw-context-title">
-            <Icon name="menu_book" size={18} />
-            Para consultar, se precisar
-          </p>
-          <div className="trw-context-list">
+  const contextList = (
+    <>
             <ContextPanel
               collapsed
               icon="history_edu"
@@ -506,8 +401,9 @@ export function LessonRecordView({
                 </details>
               </ContextPanel>
             )}
-          </div>
-        </aside>
+    </>
+  );
+  const main = (first: ReactNode, onSaved?: () => void) => (
         <div
           ref={wizard.ref}
           className={`trw-main ${wizard.isLast ? "is-last" : ""}`}
@@ -525,6 +421,7 @@ export function LessonRecordView({
             initial={initial}
             fields={shown}
             onSave={onSave}
+            onSaved={onSaved}
             variant="stitch"
             sections={sections}
             submit="Conferir e concluir registro"
@@ -535,7 +432,169 @@ export function LessonRecordView({
                 isLast={wizard.isLast}
                 onPrev={wizard.prev}
                 onNext={wizard.next}
-                first={
+                first={first}
+              />
+            }
+          />
+        </div>
+  );
+  if (onClose)
+    return (
+      <Modal
+        className="pz-lesson-modal"
+        icon="edit_note"
+        tone="blue"
+        eyebrow={(collective ? o.name : p.name) + " · " + dateLabel(o.date).slice(0, 5) + (o.time ? " · " + o.time : "")}
+        title={old ? "Corrigir registro de aula" : "Registrar aula"}
+        lead="Registre o que aconteceu no encontro, uma etapa por vez. O rascunho fica salvo enquanto você preenche."
+        closeLabel="Fechar o registro de aula"
+        onClose={onClose}
+      >
+        <div className="pz-lm tr-record trn-lesson trw">
+          <LessonStrip
+            person={collective ? undefined : p}
+            group={collective ? o.name + " · " + o.members.length + " participantes" : undefined}
+            facts={[
+              { icon: "event", text: dateLabel(o.date) + (o.time ? " · " + o.time + (o.end ? "–" + o.end : "") : "") },
+              { icon: o.kind === "Individual" ? "person" : "groups", text: o.kind },
+              { icon: old ? "history" : "edit_note", text: old ? "Correção · versão " + (old.version + 1) : "Novo registro" },
+            ]}
+          />
+          <details className="pz-lm-context">
+            <summary>
+              <Icon name="menu_book" size={18} />
+              Para consultar, se precisar
+              <small>Continuidade, planejamento e apoio</small>
+              <Icon name="expand_more" size={18} className="pz-chev" />
+            </summary>
+            <div className="pz-lm-context-list">{contextList}</div>
+          </details>
+          {main(
+            <button type="button" className="lp-form-secondary" onClick={onClose}>
+              Cancelar
+            </button>,
+            () => {
+              onClose();
+              notice(old ? "Correção do registro salva." : "Registro de aula salvo.");
+            },
+          )}
+        </div>
+      </Modal>
+    );
+  return (
+    <div className="lp-rec lp-rec-lesson tr-record trn-lesson trw ds-scope">
+      <header className="tv-welcome tr-head trw-head">
+        <div className="tv-welcome-text">
+          <div className="tj-head-tools">
+            <button
+              type="button"
+              className="tv-btn tv-btn-ghost tj-tool"
+              onClick={backTo.go}
+            >
+              <Icon name="arrow_back" size={18} />
+              <span className="d-only">{backTo.desktop}</span>
+              <span className="m-only">{backTo.mobile}</span>
+            </button>
+            <span className="tj-tool tr-draft">
+              <span className="tr-draft-dot" aria-hidden />
+              Rascunho preservado nesta sessão
+            </span>
+          </div>
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hojeRotulo}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            Registrar aula
+          </h1>
+          <div className="trw-id">
+            <Avatar name={p.name} tone="strong" size="md" />
+            <div className="trw-id-text">
+              <strong className="trw-id-name">{p.name}</strong>
+              <StudentPills person={p} />
+            </div>
+          </div>
+          <ul className="trw-facts" aria-label="Sobre a aula">
+            <li>
+              <Icon name="event" size={18} />
+              <span>
+                Aula de <strong>{dateLabel(o.date).slice(0, 5)}</strong>
+                {o.time && (
+                  <>
+                    {" "}
+                    · {o.time}
+                    {o.end ? "–" + o.end : ""}
+                  </>
+                )}
+              </span>
+            </li>
+            <li>
+              <Icon
+                name={o.kind === "Individual" ? "person" : "groups"}
+                size={18}
+              />
+              <span>
+                <strong>{o.kind}</strong>
+                {o.kind !== "Individual" &&
+                  ` · ${o.members.length} participantes`}
+              </span>
+            </li>
+            <li>
+              <Icon name={old ? "history" : "edit_note"} size={18} />
+              <span>
+                {old ? (
+                  <>
+                    <strong>Correção · v{old.version + 1}</strong> · a versão{" "}
+                    {old.version} fica no histórico
+                  </>
+                ) : (
+                  <strong>Novo registro</strong>
+                )}
+              </span>
+            </li>
+            <li>
+              <Icon name="person" size={18} />
+              <span>Docente responsável: {author}</span>
+            </li>
+          </ul>
+        </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img
+            className="tv-art-s"
+            src="/marca/marca-s.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-dots"
+            src="/marca/marca-pontos.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-star"
+            src="/marca/marca-estrela.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+        </div>
+      </header>
+
+      <div className="trw-body">
+        <aside className="trw-context" aria-label="Contexto da aula">
+          <p className="trw-context-title">
+            <Icon name="menu_book" size={18} />
+            Para consultar, se precisar
+          </p>
+          <div className="trw-context-list">
+            {contextList}
+          </div>
+        </aside>
+        {main(
                   <PortalLink
                     screen="P-03"
                     params={journeyParams}
@@ -543,11 +602,7 @@ export function LessonRecordView({
                   >
                     {grouped ? "Voltar à jornada do grupo" : "Voltar à jornada"}
                   </PortalLink>
-                }
-              />
-            }
-          />
-        </div>
+        )}
       </div>
     </div>
   );
