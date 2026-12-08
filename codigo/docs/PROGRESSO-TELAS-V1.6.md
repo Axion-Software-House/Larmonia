@@ -121,6 +121,7 @@ Tudo mesclado em `develop` local; **sem push** (`origin/develop` em `00b8ff1`). 
 | Linha do tempo visual do aluno e cartão em 3 partes | P-13 | `feature/history-timeline` | `timeline-view.tsx`, `tlh-history.css` |
 | Blocos de "Ver detalhes" com a mesma linguagem | P-13, P-03 | `feature/timeline-cards-everywhere` | `tlh-history.css` |
 | Mapa de nivelamento no padrão novo | P-08 | `feature/leveling-map-visual` | `map-view.tsx`, `tmv-map.css` |
+| Momento Atual em modal (P-05 e direto da Jornada, só para o titular); conferência dos registros em blocos | P-05, P-03, todas as conferências | `feature/moment-modal` | `records.tsx` (`momentReview`, `MomentReview`), `record-views.tsx` (`MomentReviewModal`), `record-form.tsx`, `ds-modal.css`, `tj-journey.css` |
 
 **Decisões pendentes com o responsável pelo projeto:**
 - **P-04 no celular:** os painéis de contexto devem vir antes dos botões? Isso exige mexer no `RecordForm` comum.
