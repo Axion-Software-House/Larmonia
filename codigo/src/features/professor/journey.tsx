@@ -23,7 +23,6 @@ import {
   versions,
   str,
   strings,
-  today,
   list,
   approved,
   author,
@@ -32,6 +31,7 @@ import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
 import { Avatar } from "@/components/molecules/ds";
 import { JourneyTimeline } from "./journey-timeline";
+import { GroupFacts, GroupMembers, GroupTimeline } from "./group-journey";
 /** Referência institucional da orientação pedagógica (P-03 e C-05). */
 export function institutionalReference(person: Person) {
   const im = /IM[123]/.test(person.nucleus);
@@ -361,18 +361,29 @@ export function Journey({
                 <h1 id="page-title" tabIndex={-1}>
                   {group.name}
                 </h1>
-                <span className="tj-tag">
-                  <Icon name="music_note" size={16} />
-                  {group.kind} · {p.nucleus}
-                </span>
+                <ul className="trw-pills" aria-label="Grupo e núcleo">
+                  <li className="trw-pill is-instrument">
+                    <Icon
+                      name={group.kind === "Turma" ? "groups" : "group"}
+                      size={16}
+                    />
+                    {group.kind}
+                  </li>
+                  <li className="trw-pill is-nucleus">
+                    <Icon name="school" size={16} />
+                    <span className="trw-pill-label">Núcleo</span>
+                    {p.nucleus.split(" · ")[0]}
+                  </li>
+                  {p.nucleus.split(" · ")[1] && (
+                    <li className="trw-pill is-stage">
+                      <span className="trw-pill-label">Etapa</span>
+                      {p.nucleus.split(" · ")[1]}
+                    </li>
+                  )}
+                </ul>
               </div>
             </div>
-            <p className="tj-meta">
-              <span>
-                <Icon name="groups" size={16} />
-                {group.members.length} participantes · jornadas individuais
-              </span>
-            </p>
+            <GroupFacts group={group} rows={rows} />
           </div>
           <div className="tv-welcome-art" aria-hidden>
             <span className="tv-welcome-halo" />
@@ -401,82 +412,10 @@ export function Journey({
         </header>
         <div className="lp-journey-grid">
           <div className="lp-journey-main">
-            <section
-              className="lp-journey-card lp-journey-block"
-              aria-labelledby="group-lessons"
-            >
-              <h2 id="group-lessons" className="lp-block-heading">
-                <Icon name="calendar_month" size={20} />
-                Aulas do grupo
-              </h2>
-              <ul className="lp-journey-list">
-                {rows
-                  .filter((o) => o.group === group.group)
-                  .map((o) => (
-                    <li key={o.id}>
-                      <span className="lp-journey-list-text">
-                        <strong>
-                          {dateLabel(o.date)} · {o.time}
-                        </strong>
-                        <small>{o.state}</small>
-                      </span>
-                      {o.state !== "Cancelada" && (
-                        <span className="lp-journey-list-actions">
-                          {o.state !== "Realizada" && o.date >= today && (
-                            <PortalLink
-                              screen="P-19"
-                              params={{ j: p.id, o: o.id, g: group.id }}
-                              className="lp-link"
-                            >
-                              Planejar
-                            </PortalLink>
-                          )}
-                          <PortalLink
-                            screen={o.substitute ? "P-10" : "P-04"}
-                            params={{ j: p.id, o: o.id, g: group.id }}
-                            className="lp-btn lp-btn-tonal"
-                          >
-                            Consultar / registrar aula
-                          </PortalLink>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-              </ul>
-            </section>
-            <section
-              className="lp-journey-card lp-journey-block"
-              aria-labelledby="group-members"
-            >
-              <h2 id="group-members" className="lp-block-heading">
-                <Icon name="group" size={20} />
-                Participantes
-              </h2>
-              <ul className="lp-journey-list">
-                {group.members.map((id) => (
-                  <li key={id}>
-                    <span className="lp-journey-list-person">
-                      <Avatar
-                        name={personById(id)?.name}
-                        size="sm"
-                        tone="blue"
-                      />
-                      <strong>{personById(id)?.name}</strong>
-                    </span>
-                    <PortalLink
-                      screen="P-03"
-                      params={{ j: id }}
-                      className="lp-link"
-                    >
-                      Abrir jornada individual
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <GroupTimeline group={group} rows={rows} personId={p.id} />
           </div>
           <aside className="lp-journey-side" aria-label="Contexto do grupo">
+            <GroupMembers group={group} rows={rows} />
             <Guidance person={p} variant="card" />
           </aside>
         </div>
