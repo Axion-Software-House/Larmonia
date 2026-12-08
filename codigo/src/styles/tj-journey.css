@@ -906,3 +906,152 @@
 .tjt-milestone .lp-tl-milestone-change {
   flex-wrap: wrap;
 }
+
+/* ---------------------------------------------------------------------
+ * P-03 · Jornada da dupla/turma (07/12/2026): linha do tempo do grupo
+ * (mesma .tjt da jornada individual), presença por participante e
+ * cartões de participantes. Somente tokens.
+ * ------------------------------------------------------------------- */
+.tj-journey.is-group .trw-facts {
+  margin-top: var(--space-4);
+}
+.tjg-presence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tjg-presence li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tjg-presence li.is-present {
+  background: var(--success-container);
+  color: var(--on-surface);
+}
+.tjg-presence li.is-absent {
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 18%,
+    var(--surface-lowest)
+  );
+  color: var(--on-error-container);
+}
+.tjg-count {
+  font-weight: 700;
+}
+.tjg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.tjg-register {
+  min-height: auto;
+  padding: var(--space-2) var(--space-4);
+  border-color: var(--brand-orange);
+  background: var(--brand-orange);
+  color: var(--on-secondary-fixed-variant);
+}
+
+/* Participantes */
+.tjg-members {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.tjg-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.tjg-members ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tjg-member {
+  --tm: var(--brand-logo-blue);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tm) 28%, var(--line));
+  border-left: 4px solid var(--tm);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tm) 6%, var(--surface-lowest));
+}
+.tjg-member.tone-coral {
+  --tm: var(--brand-logo-coral);
+}
+.tjg-member.tone-yellow {
+  --tm: var(--brand-logo-yellow);
+}
+.tjg-member.tone-green {
+  --tm: var(--success);
+}
+.tjg-member-text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.tjg-member-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tjg-member-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.tjg-member-last {
+  justify-self: start;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.tjg-member-last.is-present {
+  background: var(--success-container);
+}
+.tjg-member-last.is-absent {
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 18%,
+    var(--surface-lowest)
+  );
+}
+.tjg-member-link {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+.tj-journey.is-group .lp-journey-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}

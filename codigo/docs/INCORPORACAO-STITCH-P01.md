@@ -430,3 +430,19 @@ Pedido do responsável: qualquer aviso de cadastro obrigatório deve sair como o
 - **`Select`:** em campo obrigatório, a opção literal "Selecione" conta como não escolhida, para o aviso sair já na etapa. A regra do domínio ("Confirme a realização da aula") não muda.
 - **Celular:** o aviso "Falta preencher" fica no topo, para não cobrir os botões da barra de ações.
 
+## P-03 · Jornada da dupla/turma no padrão novo (07/12/2026)
+
+Pedido do responsável: a jornada do grupo estava feia, sem linha do tempo e com pouca ajuda ao professor. A estrutura funcional continua a mesma (INCORPORACAO-STITCH-P02-P03): aulas do grupo com Planejar e Consultar/registrar, participantes com a Jornada individual, orientações e inconsistência. Componentes em `features/professor/group-journey.tsx`.
+
+- **Cabeçalho:** pílulas (Dupla/Turma, núcleo, etapa) e fatos: participantes, próxima aula (e se já está planejada), aulas registradas e quantas aguardam registro, sala.
+- **Linha do tempo do grupo:** usa a mesma `.tjt` da jornada individual. Os pontos são:
+  - **Próximas aulas (tracejado):** Planejar ou Consultar planejamento.
+  - **Aula registrada (azul):** foco, autoria e presença de cada participante em pílulas (verde presente, coral ausente).
+    - A última aula registrada mostra o trabalho realizado e a continuidade.
+    - As demais trazem "Ver trabalho e continuidade".
+  - **Aguardando registro (laranja):** a data já passou e não há registro, com o botão "Registrar aula".
+  - **Cancelada (cinza).**
+  - A legenda mostra só as cores presentes.
+- **Participantes (coluna lateral):** cartões coloridos com instrumento, presença nas aulas registradas do grupo ("Presente em X de Y"), presença na última aula e "Abrir jornada".
+- **Fonte dos dados:** a versão vigente dos registros da P-04/P-10 e a agenda. Não mostra observações individuais do registro, nota, nível nem escore.
+
