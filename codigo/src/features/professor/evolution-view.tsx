@@ -27,12 +27,11 @@ import { dateLabel } from "@/domain/selectors";
 import { saveMisaObservation } from "@/domain/shared-rules";
 import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
-import {
-  SoftChip,
-} from "@/components/molecules/record-layout";
+import { SoftChip } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { RecordHero } from "./record-hero";
 
 const im = pedagogy.im as Record<
@@ -490,7 +489,8 @@ export function EvolutionView({
                       {
                         name: "text",
                         label: "Resposta observada · como se manifestou?",
-                        placeholder: "Descreva o que você observou, sem interpretar.",
+                        placeholder:
+                          "Descreva o que você observou, sem interpretar.",
                         required: true,
                       },
                       {
@@ -501,7 +501,8 @@ export function EvolutionView({
                       {
                         name: "next",
                         label: "Próximo convite · opcional",
-                        placeholder: "Que proposta você pretende fazer em seguida?",
+                        placeholder:
+                          "Que proposta você pretende fazer em seguida?",
                       },
                     ]}
                     actions={
@@ -548,29 +549,25 @@ export function EvolutionView({
                   : current.length + " registros"}
               </SoftChip>
             </div>
-            <div
-              className="lp-pend-filters lp-evo-filters"
-              role="group"
-              aria-label="Filtrar por dimensão MISA"
-            >
-              <button
-                type="button"
-                aria-pressed={dim === "Todas"}
-                onClick={() => view.save({ dim: "Todas" })}
-              >
-                Todas ({current.length})
-              </button>
-              {misa.map((m) => (
-                <button
-                  type="button"
-                  key={m.key}
-                  aria-pressed={dim === m.key}
-                  onClick={() => view.save({ dim: m.key })}
-                >
-                  {m.key} (
-                  {current.filter((r) => dimsOf(r).includes(m.key)).length})
-                </button>
-              ))}
+            {/* Filtro por dimensão MISA em menu suspenso (09/12/2026, no
+                lugar dos botões lado a lado). */}
+            <div className="lp-evo-filters">
+              <Dropdown
+                label="Dimensão MISA"
+                icon="filter_list"
+                options={[
+                  { value: "Todas", label: "Todas", count: current.length },
+                  ...misa.map((m) => ({
+                    value: m.key,
+                    label: m.key,
+                    count: current.filter((r) => dimsOf(r).includes(m.key))
+                      .length,
+                  })),
+                ]}
+                value={dim}
+                allValue="Todas"
+                onChange={(k) => view.save({ dim: k })}
+              />
             </div>
             {history.length ? (
               <ol className="lp-evo-list">

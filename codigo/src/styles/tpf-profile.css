@@ -210,11 +210,23 @@
       "support";
   }
 }
-/* Celular: identidade compacta e botões de largura total. */
+/* Cabeçalho afastado da barra de cima, como no Início e nas telas da
+   Direção (09/12/2026: estava colado nela). */
+.tpf-profile {
+  padding-top: var(--space-4);
+}
+/* Celular: identidade compacta e botões de largura total. A câmera fica
+   menor e para fora da bolinha, sem cobrir as iniciais (09/12/2026). */
 @media (max-width: 640px) {
   .tpf-photo {
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 4rem;
+    height: 4rem;
+  }
+  .tpf-photo-edit {
+    right: calc(var(--space-2) * -1);
+    bottom: calc(var(--space-1) * -1);
+    width: 1.75rem;
+    height: 1.75rem;
   }
   .tpf-profile .tv-btn {
     width: 100%;
