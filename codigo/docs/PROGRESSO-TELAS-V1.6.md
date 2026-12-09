@@ -147,3 +147,20 @@ Contas de teste (`direcao@`, `coordenacao@`, `professor@larmonia.test`) entram s
 - **Manifestação formal da Direção** sobre o segundo fator: anexar em `documentacao/` quando existir por escrito.
 
 **Próximas:** D-02 a D-05 no mesmo padrão da D-01 (todas ainda com largura máxima de 1200px). Conferir a D-01 no celular.
+
+
+## Rodada de 09/12/2026 · Direção, Atendimento e Área Técnica no padrão leve
+
+| O que | Telas | Branch | Arquivos principais |
+| :--- | :--- | :--- | :--- |
+| Login aparece antes de abrir os registros da sessão | S-01 | `feature/direction-overview-colorful` | `access.tsx`, `portal-provider.tsx` |
+| Padrão leve e colorido: indicadores, linha do tempo com cor por tipo, detalhe em mini-cartões, formulários em cartões numerados | D-01 a D-05 | `feature/direction-overview-colorful` | `direction-light.tsx`, `direction-*.tsx`, `direction-settings.tsx`, `dv-direcao-visao.css` |
+| Menu lateral da Direção com os grupos "Acesso à Coordenação" e "Técnico e administrativo" (sub-links abertos no próprio menu, também no modo compacto) | D-01 a D-05, A-01, T-01 a T-04 | `feature/direction-overview-colorful` | `portal-shell.tsx`, `screen-page.tsx`, `ds-shell.css` |
+| Fila do Atendimento no padrão leve, sem o aviso "Você está na Conferência administrativa" | A-01 | `feature/direction-overview-colorful` | `attendance-queue.tsx` |
+| Área Técnica no padrão leve; `operations.tsx` removido | T-01 a T-04 | `feature/direction-overview-colorful` | `technical-area.tsx`, `screens.tsx` |
+
+Testes ajustados com autorização do responsável: título dos eventos da D-04 no VT-19 (nomes das páginas) e retirada da exigência do aviso "não tem autenticação" em `verify_direction_home.cjs` e `verify_direction_sensitive.cjs`.
+
+Os indicadores do Emusys na T-01 aparecem como "Ainda não disponível" até a ligação com o serviço real; nada é inventado.
+
+**Próximas:** as telas do Professor que ainda usam o `RecordHero`, a Coordenação (C-01 a C-14, F-10, F-11) e as telas de sistema (S-02 a S-11), no mesmo padrão leve.
