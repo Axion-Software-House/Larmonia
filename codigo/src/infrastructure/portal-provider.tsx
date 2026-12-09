@@ -16,6 +16,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import type { PortalState } from "@/domain/models";
 import { initialState } from "@/data/catalog";
 import { SessionRepository } from "./session-repository";
@@ -88,7 +89,14 @@ function markMissing(el: Control) {
   holder.addEventListener("change", clear);
 }
 const Context = createContext<PortalContext | null>(null);
+/**
+ * Telas de acesso (login): não usam os registros do navegador. Não esperam a
+ * abertura deles, para o formulário aparecer já na primeira pintura.
+ */
+const ACCESS_ROUTES = ["/login"];
 export function PortalProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname() ?? "";
+  const access = ACCESS_ROUTES.some((r) => pathname.startsWith(r));
   const [state, setState] = useState<PortalState | null>(null);
   const [error, setError] = useState("");
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -269,7 +277,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     const mapa = timers.current;
     return () => mapa.forEach((t) => t.timer && clearTimeout(t.timer));
   }, []);
-  if (error)
+  if (error && !access)
     return (
       <main className="startup startup-error">
         <span className="startup-icon" aria-hidden>
@@ -282,7 +290,7 @@ export function PortalProvider({ children }: { children: ReactNode }) {
         </a>
       </main>
     );
-  if (!state)
+  if (!state && !access)
     return (
       <main className="startup" aria-busy="true">
         <PageLoading label="Abrindo sua jornada…" />
@@ -303,7 +311,9 @@ export function PortalProvider({ children }: { children: ReactNode }) {
     }
   };
   return (
-    <Context.Provider value={{ state, update, notice }}>
+    // Sem registros abertos (só nas rotas de acesso), o contexto fica nulo:
+    // essas telas não leem nem gravam registros do navegador.
+    <Context.Provider value={state ? { state, update, notice } : null}>
       {children}
       <ToastStack
         toasts={toasts}
