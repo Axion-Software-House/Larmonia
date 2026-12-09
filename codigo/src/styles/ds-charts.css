@@ -200,3 +200,418 @@
     animation: none;
   }
 }
+
+/* ================= Gráficos de várias cores (09/12/2026) =================
+   Rosca, anel de andamento, fluxo em etapas e faixa de dias. A cor vem de
+   `data-tone` (paleta da marca). Somente tokens. */
+:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li) {
+  --c: var(--brand-logo-blue);
+  --c-soft: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  --c-ink: var(--primary);
+}
+:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="coral"] {
+  --c: var(--brand-logo-coral);
+  --c-soft: color-mix(in srgb, var(--brand-logo-coral) 13%, var(--surface-lowest));
+  --c-ink: var(--on-error-container);
+}
+:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="yellow"] {
+  --c: var(--brand-logo-yellow);
+  --c-soft: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  --c-ink: var(--on-tertiary-fixed-variant);
+}
+:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="green"] {
+  --c: var(--success);
+  --c-soft: var(--success-container);
+  --c-ink: var(--success);
+}
+:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="neutral"] {
+  --c: var(--outline);
+  --c-soft: var(--surface-low);
+  --c-ink: var(--on-surface-variant);
+}
+
+/* ---------- Rosca ---------- */
+.ds-donut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  margin: 0;
+}
+.ds-donut-plot {
+  position: relative;
+  width: 10rem;
+  aspect-ratio: 1;
+}
+.ds-donut-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+}
+.ds-donut-track,
+.ds-ring-track {
+  stroke: var(--surface-low);
+}
+.ds-donut-seg {
+  stroke: var(--c);
+  animation: ds-fade 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 120ms + 150ms);
+  transition: stroke-width var(--duration-fast) var(--ease);
+}
+.ds-donut-seg:hover {
+  stroke-width: 14;
+}
+.ds-donut-center,
+.ds-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  text-align: center;
+}
+.ds-donut-center strong {
+  color: var(--on-surface);
+  font: var(--type-display);
+  line-height: 1;
+}
+.ds-donut-center span:not(.ds-icon) {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ds-donut-legend {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-donut-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--c-soft);
+  font: var(--type-body-sm);
+}
+.ds-donut-legend strong {
+  color: var(--c-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ds-donut-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--c);
+}
+
+/* ---------- Anel de andamento ---------- */
+.ds-ring {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  text-align: center;
+}
+.ds-ring-plot {
+  position: relative;
+  width: 6.5rem;
+  aspect-ratio: 1;
+}
+.ds-ring-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+}
+.ds-ring-bar {
+  stroke: var(--c);
+  stroke-linecap: round;
+  animation: ds-fade 800ms var(--ease-cinema) both;
+  animation-delay: 200ms;
+}
+.ds-ring-center strong {
+  color: var(--c-ink);
+  font: var(--type-h3);
+  line-height: 1;
+}
+.ds-ring-center span:not(.ds-icon) {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ds-ring-detail {
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--c-soft);
+  color: var(--c-ink);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.ds-ring[data-empty] .ds-ring-center strong {
+  color: var(--outline);
+}
+.ds-ring figcaption {
+  display: grid;
+  gap: var(--space-1);
+}
+.ds-ring figcaption strong {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ds-ring figcaption span:not(.ds-icon) {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+
+/* ---------- Fluxo em etapas ---------- */
+.ds-flow {
+  margin: 0;
+}
+.ds-flow-steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.ds-flow-steps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--c-soft), var(--surface-lowest) 80%);
+  animation: ds-fade 600ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 150ms);
+}
+/* Seta entre as etapas. */
+.ds-flow-steps li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--space-5) * -0.5 - 0.3125rem);
+  width: 0.625rem;
+  height: 0.625rem;
+  border-top: 2px solid var(--outline);
+  border-right: 2px solid var(--outline);
+  transform: translateY(-50%) rotate(45deg);
+}
+.ds-flow-steps li[data-empty] {
+  opacity: 0.6;
+}
+.ds-flow-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--c);
+  color: var(--on-primary);
+}
+.ds-flow-steps li[data-tone="yellow"] .ds-flow-icon {
+  color: var(--on-tertiary-fixed);
+}
+.ds-flow-value {
+  color: var(--c-ink);
+  font: var(--type-h2);
+  line-height: 1;
+}
+.ds-flow-label {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.ds-flow-track {
+  display: block;
+  height: 0.375rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--c) 14%, var(--surface-lowest));
+  overflow: hidden;
+}
+.ds-flow-bar {
+  display: block;
+  width: calc(var(--f, 0) * 100%);
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--c);
+  transform-origin: left;
+  animation: ds-grow-x 900ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 300ms);
+}
+
+/* ---------- Calendário do mês ---------- */
+.ds-cal-dot {
+  --c: var(--brand-logo-blue);
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--radius-full);
+  background: var(--c);
+}
+.ds-cal-dot[data-tone="coral"] {
+  --c: var(--brand-logo-coral);
+}
+.ds-cal-dot[data-tone="yellow"] {
+  --c: var(--brand-logo-yellow);
+}
+.ds-cal-dot[data-tone="green"] {
+  --c: var(--success);
+}
+.ds-cal-dot[data-tone="neutral"] {
+  --c: var(--outline);
+}
+.ds-cal {
+  display: grid;
+  gap: var(--space-3);
+}
+.ds-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ds-cal-title {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+}
+.ds-cal-nav {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font: var(--type-h3);
+  line-height: 1;
+  cursor: pointer;
+}
+.ds-cal-nav:hover {
+  background: var(--surface-low);
+}
+.ds-cal-grid {
+  display: grid;
+  gap: var(--space-1);
+}
+.ds-cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.ds-cal-wd span {
+  padding-bottom: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+.ds-cal-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+.ds-cal-day:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+}
+.ds-cal-day[data-past] {
+  background: transparent;
+  color: var(--outline);
+}
+.ds-cal-day[data-busy] {
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+}
+.ds-cal-day[data-today] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ds-cal-day[aria-pressed="true"] {
+  border-color: var(--brand-logo-yellow);
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 0;
+}
+.ds-cal-day:focus-visible,
+.ds-cal-nav:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.ds-cal-n {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ds-cal-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 0.5rem;
+}
+.ds-cal-day[data-today] .ds-cal-dot {
+  outline: 1.5px solid var(--on-primary);
+}
+.ds-cal-more {
+  font: var(--type-label-md);
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .ds-donut {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .ds-donut-legend {
+    width: 100%;
+  }
+  .ds-flow-steps {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .ds-flow-steps li + li::before {
+    display: none;
+  }
+  .ds-cal-day {
+    min-height: 2.625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-donut-seg,
+  .ds-ring-bar,
+  .ds-flow-steps li,
+  .ds-flow-bar {
+    animation: none;
+  }
+}
