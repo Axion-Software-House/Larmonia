@@ -719,45 +719,6 @@
 }
 
 /* ---------- F-06 · Trilha ---------- */
-.fm-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-.fm-section-head h1 {
-  font: var(--type-h1);
-  color: var(--tone-ink);
-}
-.fm-section-head .fm-muted {
-  max-width: 48rem;
-  margin-top: var(--space-1);
-}
-.fm-select {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface-variant);
-}
-.fm-select select {
-  min-height: 2.5rem;
-  border: 0;
-  background: transparent;
-  color: var(--on-surface);
-  font: var(--type-body-sm);
-  font-weight: 700;
-}
-.fm-select select:focus-visible {
-  outline: none;
-}
-.fm-select:focus-within {
-  box-shadow: var(--ring-focus);
-}
 .fm-topics {
   display: grid;
   gap: var(--space-6);
@@ -1334,7 +1295,6 @@
     display: none;
   }
   .fm-area-head h1,
-  .fm-section-head h1,
   .fm-assignment-head h1 {
     font: var(--type-h1-mobile);
   }
@@ -2161,4 +2121,199 @@
 .fm-feed .fm-post,
 .fm-feed .fm-participation {
   box-shadow: var(--elevation-card);
+}
+
+/* ---------- F-06, F-07, F-09 · Trilha e atividades (09/12/2026) ----------
+ * Cabeçalho em cartão branco com borda na cor da turma; trilha com uma
+ * linha que liga os tópicos numerados; proposta destacada; "Seu trabalho"
+ * em cartão branco; situação com ícones. */
+.fm-page-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.fm-page-hero.is-stacked {
+  display: grid;
+}
+.fm-page-hero-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 16rem;
+}
+.fm-page-hero h1,
+.fm-assignment-head h1 {
+  color: var(--on-surface);
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.fm-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-hero-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-body-sm);
+}
+.fm-hero-facts strong {
+  font-weight: 800;
+}
+
+/* Trilha: tópicos ligados por uma linha, número na cor da turma. */
+.fm-topics.is-path {
+  position: relative;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-7);
+}
+.fm-topics.is-path::before {
+  content: "";
+  position: absolute;
+  top: var(--space-5);
+  bottom: var(--space-5);
+  left: calc(var(--space-7) / 2 - 1px);
+  width: 2px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.fm-topics.is-path .fm-topic {
+  position: relative;
+  border: 1px solid var(--line);
+  box-shadow: var(--elevation-card);
+}
+.fm-topics.is-path .fm-topic-n {
+  position: absolute;
+  top: var(--space-4);
+  /* Centro do círculo (2rem + bordas de 3px) sobre a linha. */
+  left: calc(var(--space-7) * -0.5 - 1rem - 4px);
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--surface-page);
+  background: var(--tone);
+  color: var(--tone-on);
+  box-sizing: content-box;
+}
+.fm-topic h2 {
+  color: var(--on-surface);
+}
+.fm-topic-title {
+  flex: 1;
+  min-width: 0;
+}
+.fm-topic-count {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.fm-item {
+  border-radius: var(--radius-md);
+}
+.fm-item:hover {
+  background: var(--tone-soft);
+}
+.fm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-weight: 700;
+}
+
+/* Atividade: proposta com rótulo, materiais com título. */
+.fm-page-hero .fm-assignment-head {
+  align-items: center;
+}
+.fm-page-hero .fm-prompt {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 0;
+  border-inline-start: 4px solid var(--brand-logo-yellow);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 12%, var(--surface-lowest));
+}
+.fm-prompt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fm-support {
+  display: grid;
+  gap: var(--space-3);
+}
+.fm-support h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.fm-work-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.fm-work-card > h2 {
+  gap: var(--space-3);
+}
+.fm-work .topic,
+.fm-work :is(input, textarea, select) {
+  background: var(--surface-lowest);
+}
+
+/* Situação: passos em pílulas, verdes quando feitos. */
+.fm-state,
+.fm-progress li {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.fm-state.is-done,
+.fm-progress li.is-done {
+  background: var(--success-container);
+  color: var(--success);
+}
+.fm-comment {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+}
+@media (max-width: 640px) {
+  .fm-topics.is-path {
+    padding-inline-start: 0;
+  }
+  .fm-topics.is-path::before {
+    display: none;
+  }
+  .fm-topics.is-path .fm-topic-n {
+    position: static;
+    border: 0;
+  }
 }
