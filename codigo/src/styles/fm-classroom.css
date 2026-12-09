@@ -2049,3 +2049,116 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Lateral das turmas (Mural, Reflexão, Aplicação) · 09/12/2026 ----------
+ * Antes: fundo tingido claro sobre a página tingida, tudo parecia apagado.
+ * Agora: cartão branco com borda superior na cor da turma e título com
+ * ícone; no Mural, as atividades viram itens clicáveis. */
+.fm-stream {
+  grid-template-columns: 18rem minmax(0, 1fr);
+}
+.fm-side-card {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.fm-side-card h2 {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.fm-side-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.fm-side-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--tone-on);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.fm-next-list {
+  gap: var(--space-2);
+}
+.fm-next-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  transition: background var(--duration-normal) var(--ease);
+}
+.fm-next-list a:hover {
+  background: var(--tone-soft);
+  color: var(--on-surface);
+  text-decoration: none;
+}
+.fm-next-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.fm-next-label {
+  flex: 1;
+  min-width: 0;
+}
+.fm-side-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.fm-about {
+  gap: var(--space-2);
+}
+.fm-about > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.fm-about dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--on-surface-variant);
+}
+.fm-about-icon {
+  color: var(--tone-ink);
+}
+.fm-about dd {
+  padding-inline-start: calc(18px + var(--space-2));
+  color: var(--on-surface);
+  font-weight: 600;
+}
+/* Publicações e participação com a mesma sombra leve dos cartões. */
+.fm-feed .fm-post,
+.fm-feed .fm-participation {
+  box-shadow: var(--elevation-card);
+}
