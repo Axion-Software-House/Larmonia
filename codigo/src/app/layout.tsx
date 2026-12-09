@@ -66,6 +66,7 @@ import "@/styles/ds-tiles.css";
 import "@/styles/ds-avatar.css";
 import "@/styles/pz-pauta.css";
 import "@/styles/dv-direcao-visao.css";
+import "@/styles/ch-coordenacao-inicio.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";
 import "@/styles/ds-responsive.css";
