@@ -7,6 +7,11 @@ export default async function Page({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { modo } = await searchParams;
-  return <LoginScreen modo={typeof modo === "string" ? modo : undefined} />;
+  const { modo, voltar } = await searchParams;
+  return (
+    <LoginScreen
+      modo={typeof modo === "string" ? modo : undefined}
+      voltar={typeof voltar === "string" ? voltar : undefined}
+    />
+  );
 }

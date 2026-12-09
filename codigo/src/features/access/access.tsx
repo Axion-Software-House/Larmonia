@@ -40,7 +40,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/atoms/button";
 import { hrefFor } from "@/domain/navigation";
-import { chaveLegivel, regrasSenha, telaInicial } from "@/domain/acesso";
+import {
+  chaveLegivel,
+  destinoAposEntrada,
+  regrasSenha,
+  telaInicial,
+} from "@/domain/acesso";
 import {
   ErroAcesso,
   confirmarSegundoFator,
@@ -123,11 +128,10 @@ function AccessLayout({
           {children}
         </section>
         {below}
+        {/* O suporte técnico fica no "Perfil e suporte", depois da entrada
+            (09/12/2026). Antes de entrar, a ajuda é pela Coordenação. */}
         <p className="access-help">
-          Precisa de ajuda?{" "}
-          <Link href={hrefFor("S-11", { requester: "compartilhado" })}>
-            Fale com o suporte
-          </Link>
+          Precisa de ajuda para entrar? Fale com a Coordenação.
         </p>
       </main>
     </div>
@@ -306,19 +310,25 @@ function useFocoNoTitulo(chave: unknown) {
  * aqui, o formulário de entrada já sai pronto do servidor, sem tela de
  * carregamento. O primeiro acesso lê o endereço e fica no próprio Suspense.
  */
-export function LoginScreen({ modo }: { modo?: string }) {
+export function LoginScreen({
+  modo,
+  voltar,
+}: {
+  modo?: string;
+  voltar?: string;
+}) {
   if (modo === "primeiro-acesso")
     return (
       <Suspense fallback={<PageLoading />}>
         <FirstAccess />
       </Suspense>
     );
-  return <Login />;
+  return <Login voltar={voltar} />;
 }
 
 type EtapaEntrada = "senha" | "codigo" | "reserva" | "chave" | "codigos";
 
-function Login() {
+function Login({ voltar }: { voltar?: string }) {
   const router = useRouter();
   const [etapa, setEtapa] = useState<EtapaEntrada>("senha");
   const [email, setEmail] = useState("");
@@ -332,7 +342,9 @@ function Login() {
   const irParaArea = async () => {
     const s = await situacaoSessao();
     if (!s.autenticado) throw new ErroAcesso("Entre novamente para continuar.");
-    router.push(hrefFor(telaInicial(s.competencias ?? [])));
+    router.push(
+      destinoAposEntrada(voltar) ?? hrefFor(telaInicial(s.competencias ?? [])),
+    );
   };
   const executar = async (fn: () => Promise<void>) => {
     setError("");
