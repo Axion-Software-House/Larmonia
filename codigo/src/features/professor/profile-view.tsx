@@ -440,7 +440,7 @@ export function SupportTile({
           {stats.map((st) => (
             <li key={st.label} className={"is-" + st.tone}>
               <span className="tpf-support-stat-icon" aria-hidden>
-                <Icon name={st.icon} size={18} />
+                <Icon name={st.icon} size={22} />
               </span>
               <strong>{st.value}</strong>
               <span>{st.label}</span>
