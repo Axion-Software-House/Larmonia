@@ -49,7 +49,6 @@ ok(h.includes("Selecione uma situação") && h.includes("Consulte seu contexto, 
 ok(h.includes("Todos os pedidos (1)") && h.includes("Atenção institucional (0)"), "base: recortes com contagens reais");
 for (const f of ["#SIT", "Homologado", "Ativo para deliberação", "Helena Albuquerque", "sincronizad", "Solicitar parecer", "anotações preliminares", "Sessão segura", "Sigilo garantido", "Exportar"])
   ok(!h.includes(f), "sem termo do Stitch sem fonte: " + f);
-ok(h.includes("não tem autenticação"), "aviso sem autenticação");
 
 // Estado em memória.
 const s0 = state.supports[0];

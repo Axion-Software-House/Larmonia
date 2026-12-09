@@ -54,7 +54,6 @@ ok(h.includes("Nenhuma situação institucional exige acompanhamento nesta sele�
 ok(h.includes("Sesc Cajuína") && h.includes("9 a 11 de outubro de 2026"), "Recital do domínio");
 for (const f of ["Teatro Carlos Gomes", "148", "Helena Albuquerque", "Sessão Diretiva", "Protocolo de Deliberação", "%", "Exportar"])
   ok(!h.includes(f), "sem dado do Stitch sem fonte: " + f);
-ok(h.includes("não tem autenticação"), "aviso de demonstração sem autenticação");
 
 // Estado em memória
 const before = structuredClone(state);

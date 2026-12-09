@@ -37,7 +37,7 @@ test("VT-19 · D-04 lista eventos do Singular e da C-03 só como referência, se
     assert.ok(!json.includes(content), "sem conteúdo C1/C3: " + content.slice(0, 20));
   assert.ok(events.every((e, i) => !i || events[i - 1].at >= e.at), "mais recente primeiro");
   const html = h.render("D-04");
-  assert.ok(html.includes("Eventos do Singular e da C-03") && html.includes("auditoria central"));
+  assert.ok(html.includes("Eventos do Núcleo Singular e do Detalhe da situação") && html.includes("auditoria central"));
   assert.ok(html.includes("Consultar na tela de origem (C-11)") && html.includes("Consultar na tela de origem (C-03)"));
   assert.ok(!html.includes("NOTA INTERNA QA") && !html.includes("Favorecer a participação"));
   assert.ok(html.includes("Restrito à Coordenação: só a referência aparece aqui."));
