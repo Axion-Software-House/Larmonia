@@ -1,6 +1,10 @@
 "use client";
 /**
- * C-04 · Professores (composição Stitch final, desktop e mobile).
+ * C-04 · Professores no padrão leve (09/12/2026), irmã da C-01 a C-03:
+ * painel com a logo, números da equipe, Jornadas por núcleo e modalidade
+ * (somas da equipe, nunca comparação entre professores), lista com busca num
+ * cartão e o detalhe do professor em cartões coloridos. Estilos em
+ * `ct-coordenacao-professores.css`.
  *
  * Fonte funcional: as Jornadas da base (`people`, fora das de outra carteira)
  * e o professor responsável de cada uma (`journeyTeacher`, a mesma regra de
@@ -35,6 +39,12 @@ import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
+import {
+  ChartCard,
+  SectionHead,
+  type Tone,
+} from "@/features/institutional/direction-light";
+import { DonutChart, type ToneDatum } from "@/components/organisms/charts";
 import { Fold, Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -55,6 +65,27 @@ const links = (journeys: Person[]) => {
   return [...map.entries()];
 };
 const uniq = (xs: string[]) => [...new Set(xs)];
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+const SHARE_TONES: ToneDatum["tone"][] = ["blue", "coral", "yellow", "green"];
+/** Contagem por categoria, quatro maiores e "Outros" (sem ranking docente). */
+const shares = (values: string[], other: string): ToneDatum[] => {
+  const counts = new Map<string, number>();
+  for (const x of values) counts.set(x, (counts.get(x) || 0) + 1);
+  const sorted = [...counts.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"),
+  );
+  const top = sorted.slice(0, 4).map(([label, value], i) => ({
+    key: label,
+    label,
+    value,
+    tone: SHARE_TONES[i],
+  }));
+  const rest = sorted.slice(4).reduce((n, [, v]) => n + v, 0);
+  return rest
+    ? [...top, { key: "outros", label: other, value: rest, tone: "neutral" }]
+    : top;
+};
 
 export function TeachersView() {
   const { state } = usePortal();
@@ -96,63 +127,164 @@ export function TeachersView() {
         : a.localeCompare(b, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
+  // Números da equipe inteira (somas, sem comparar professores).
+  const allFollow = active.flatMap((p) => followUps(state, p)).length;
+  const allGuidance = active.flatMap((p) => openGuidance(state, p)).length;
+  const team: {
+    label: string;
+    value: number;
+    note: string;
+    icon: string;
+    tone: Tone;
+  }[] = [
+    {
+      label: "Professores",
+      value: teachers.length,
+      note: "Com Jornadas sob responsabilidade",
+      icon: "groups",
+      tone: "blue",
+    },
+    {
+      label: "Jornadas",
+      value: active.length,
+      note: plural(uniq(active.map(nucleusOf)).length, "núcleo", "núcleos"),
+      icon: "school",
+      tone: "green",
+    },
+    {
+      label: "Acompanhamentos",
+      value: allFollow,
+      note: "Em aberto nas carteiras",
+      icon: "assignment_late",
+      tone: "coral",
+    },
+    {
+      label: "Orientações",
+      value: allGuidance,
+      note: "Aguardando retorno",
+      icon: "lightbulb",
+      tone: "yellow",
+    },
+  ];
   const chosen = q.get("prof");
   const selected =
     (chosen && teachers.includes(chosen) ? chosen : "") || slice.rows[0] || "";
   return (
-    <div className="lr-page lr-page--teachers">
+    <div className="lr-page lr-page--teachers ct-page dv ch">
       <ScreenHero
-        className="cx-head"
+        className="dv-hero ch-hero"
         title="Professores"
-        lead={
-          "Consulte vínculos, carteiras e acompanhamentos pedagógicos da equipe docente."
-        }
+        lead="Vínculos, carteiras e acompanhamentos pedagógicos da equipe docente."
       >
-        <p className="cx-tags">
-          <span className="tj-tag">
-            <Icon name="groups" size={16} />
-            {teachers.length} professores com Jornadas
+        <p className="dv-hero-period">
+          <Icon name="groups" size={16} />
+          <span>
+            {plural(teachers.length, "professor", "professores")} com Jornadas
           </span>
         </p>
       </ScreenHero>
 
-      <section className="lr-filters" aria-label="Filtros de professores">
-        <label className="lq-search lr-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar professor"
-            placeholder="Buscar professor por nome..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div className="lr-pills">
-          <Pill
-            label="Modalidade"
-            shown="Modalidade"
-            value={f.instrument || "Todas"}
-            options={["Todas", ...uniq(active.map((p) => p.instrument)).sort()]}
-            onChange={(x) => setFilter("instrument", x)}
-          />
-          <Pill
-            label="Núcleo"
-            value={f.nucleus || "Todos"}
-            options={["Todos", ...uniq(active.map(nucleusOf)).sort()]}
-            onChange={(x) => setFilter("nucleus", x)}
-          />
-          <Pill
-            label="Ordenar por"
-            shown="Ordenar"
-            value={v.sort}
-            options={["Nome (A–Z)", "Nome (Z–A)"]}
-            onChange={(x) => set({ sort: x })}
-          />
+      <section
+        className="dv-kpis ch-kpis ct-kpis"
+        aria-label="Resumo da equipe"
+      >
+        {team.map((k) => (
+          <div key={k.label} className={`dv-kpi tone-${k.tone}`}>
+            <span className="dv-kpi-icon" aria-hidden>
+              <Icon name={k.icon} size={22} />
+            </span>
+            <span className="dv-kpi-value">{k.value}</span>
+            <span className="dv-kpi-label">{k.label}</span>
+            <span className="dv-kpi-note">{k.note}</span>
+          </div>
+        ))}
+      </section>
+
+      <section className="dv-section" aria-labelledby="ct-charts">
+        <SectionHead
+          id="ct-charts"
+          icon="insights"
+          tone="blue"
+          title="Como estão as Jornadas da equipe"
+        />
+        <div className="ch-panels ct-panels">
+          <ChartCard
+            id="ct-ch-nucleus"
+            tone="blue"
+            title="Jornadas por núcleo"
+            sub={plural(active.length, "Jornada", "Jornadas")}
+          >
+            <DonutChart
+              caption="Jornadas por núcleo"
+              data={shares(active.map(nucleusOf), "Outros núcleos")}
+              centerLabel="Jornadas"
+            />
+          </ChartCard>
+          <ChartCard
+            id="ct-ch-mod"
+            tone="coral"
+            title="Jornadas por modalidade"
+            sub={plural(
+              uniq(active.map((p) => p.instrument)).length,
+              "modalidade",
+              "modalidades",
+            )}
+          >
+            <DonutChart
+              caption="Jornadas por modalidade"
+              data={shares(
+                active.map((p) => p.instrument),
+                "Outras modalidades",
+              )}
+              centerLabel="Jornadas"
+            />
+          </ChartCard>
         </div>
       </section>
 
       <div className="lr-layout">
-        <section className="lr-list" aria-labelledby="lr-list-title">
+        <section className="lr-list ct-board" aria-labelledby="lr-list-title">
+          <div
+            className="lr-filters ct-filters"
+            role="group"
+            aria-label="Filtros de professores"
+          >
+            <label className="lq-search lr-search ct-search">
+              <Icon name="search" size={20} />
+              <input
+                type="search"
+                aria-label="Buscar professor"
+                placeholder="Buscar professor por nome..."
+                value={v.query}
+                onChange={(e) => set({ query: e.target.value })}
+              />
+            </label>
+            <div className="lr-pills">
+              <Pill
+                label="Modalidade"
+                shown="Modalidade"
+                value={f.instrument || "Todas"}
+                options={[
+                  "Todas",
+                  ...uniq(active.map((p) => p.instrument)).sort(),
+                ]}
+                onChange={(x) => setFilter("instrument", x)}
+              />
+              <Pill
+                label="Núcleo"
+                value={f.nucleus || "Todos"}
+                options={["Todos", ...uniq(active.map(nucleusOf)).sort()]}
+                onChange={(x) => setFilter("nucleus", x)}
+              />
+              <Pill
+                label="Ordenar por"
+                shown="Ordenar"
+                value={v.sort}
+                options={["Nome (A–Z)", "Nome (Z–A)"]}
+                onChange={(x) => set({ sort: x })}
+              />
+            </div>
+          </div>
           <p className="lr-list-head">
             <span id="lr-list-title" className="d-only">
               Professores
@@ -424,6 +556,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
         id="lr-carteira"
         title={`Carteira de Jornadas (${journeys.length})`}
         icon="school"
+        tone="green"
         meta="Consulta institucional sob visão da Coordenação"
       >
         <label className="lq-search lr-search lr-search--sm">
@@ -497,6 +630,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           id="lr-transitions"
           title="Transições registradas"
           icon="swap_horiz"
+          tone="primary"
           count={transitions.length}
         >
           <ul className="lr-items">
@@ -538,7 +672,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
       )}
 
       <section className="lr-dev">
-        <span className="lr-fold-icon tone-neutral" aria-hidden>
+        <span className="lr-fold-icon tone-tertiary" aria-hidden>
           <Icon name="menu_book" size={20} />
         </span>
         <div>
