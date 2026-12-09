@@ -2317,3 +2317,142 @@
     border: 0;
   }
 }
+
+/* ---------- "Seu trabalho" na Reflexão e na Aplicação (09/12/2026) ----------
+ * Só o visual, dentro do cartão: rótulos na cor da turma, campos maiores e
+ * arredondados com foco na cor da turma, rodapé de ações separado e anexo
+ * como área de soltar. Na Aplicação, os campos em duas colunas. */
+.fm-work-card .record-form {
+  display: grid;
+  gap: var(--space-5);
+}
+.fm-work-card .record-fieldset {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fm-work-card.is-f-09 .record-fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+/* Antes da aula (campos 1 a 3) e depois da aula (4 a 6): o segundo grupo
+   começa numa linha nova, separado por um fio. */
+.fm-work-card.is-f-09 .record-fieldset > .field:nth-child(4) {
+  grid-column: 1;
+}
+.fm-work-card.is-f-09 .record-fieldset > .field:is(:nth-child(4), :nth-child(5)) {
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--line);
+}
+.fm-work-card .field {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.fm-work-card .field > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tone-ink);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.fm-work-card .field > span::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+}
+.fm-work-card .field :is(input, textarea, select) {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  transition:
+    border-color var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.fm-work-card .field textarea {
+  min-height: 9rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.fm-work-card.is-f-07 .field textarea {
+  min-height: 12rem;
+}
+.fm-work-card .field :is(input, textarea, select):hover {
+  border-color: var(--tone);
+}
+.fm-work-card .field :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--tone);
+  box-shadow: var(--ring-focus);
+}
+.fm-work-card .field ::placeholder {
+  color: var(--outline-text);
+}
+.fm-work-card .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.fm-work-card .form-actions .button.primary {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--tone-deep);
+  color: var(--tone-on);
+}
+.fm-work-card .form-actions .button.primary:hover:not(:disabled) {
+  background: var(--tone);
+}
+.fm-work-card .draft-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--success-container);
+  color: var(--success);
+  font: var(--type-label-md);
+}
+.fm-work-card .draft-status.is-error {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+/* Anexo como área de soltar, na cor da turma. */
+.fm-work-card .fm-work > .topic {
+  justify-items: center;
+  padding: var(--space-5);
+  border: 2px dashed color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--tone-soft);
+  text-align: center;
+}
+.fm-work-card .fm-work > .topic .field {
+  justify-items: center;
+  color: var(--tone-ink);
+  font: var(--type-body-md);
+  font-weight: 700;
+}
+.fm-work-card .fm-work > .topic input[type="file"] {
+  width: auto;
+  max-width: 100%;
+  border-style: dashed;
+}
+@media (max-width: 760px) {
+  .fm-work-card.is-f-09 .record-fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
