@@ -3,6 +3,9 @@
  * D-01 · Visão Institucional (composição Stitch final, desktop e mobile).
  *
  * Só lê o estado real do protótipo (`domain/institutional-overview.ts`).
+ * Layout leve de 08/12/2026 (largura total, cartões com propriedades,
+ * quadro de atenção em lista e galeria com capa), no mesmo espírito das
+ * telas do professor.
  * Desktop e mobile leem os mesmos objetos; muda só a composição. Nada aqui
  * grava, delibera ou troca de perfil: decisões ficam na D-02 e o trabalho
  * pedagógico na Coordenação (C-01 a C-14), aberta com `acting=direcao` para
@@ -45,36 +48,111 @@ const kindIcon = {
   // VC-17 (CT-18): demanda devolvida sem coordenador vigente no núcleo.
   attribution: "assignment_late",
 } as const;
-const kindTone = {
-  support: "primary",
-  transition: "secondary",
-  singular: "tertiary",
-  attribution: "primary",
-} as const;
+type Tone = "blue" | "coral" | "yellow" | "green" | "neutral";
+const kindTone: Record<AttentionItem["kind"], Tone> = {
+  support: "coral",
+  transition: "blue",
+  singular: "yellow",
+  attribution: "coral",
+};
+/** Frase completa por tipo (singular e plural), lida por leitores de tela. */
+const kindPhrase: Record<AttentionItem["kind"], readonly [string, string]> = {
+  support: ["pedido de apoio", "pedidos de apoio"],
+  transition: ["troca ou substituição", "trocas ou substituições"],
+  singular: ["revisão Singular", "revisões Singular"],
+  attribution: [
+    "demanda pendente de atribuição institucional",
+    "demandas pendentes de atribuição institucional",
+  ],
+};
+const kindLabel: Record<AttentionItem["kind"], string> = {
+  support: "Pedidos de apoio",
+  transition: "Trocas e substituições",
+  singular: "Revisões Singular",
+  attribution: "Atribuição institucional",
+};
+
+/** Cabeçalho de seção no padrão leve (ícone em tom suave, título e apoio). */
+function SectionHead({
+  id,
+  icon,
+  tone,
+  title,
+  count,
+  lead,
+  aside,
+}: {
+  id: string;
+  icon: string;
+  tone: Tone;
+  title: string;
+  count?: number;
+  lead?: string;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className={`di-head tone-${tone}`}>
+      <span className="di-head-icon" aria-hidden>
+        <Icon name={icon} size={20} />
+      </span>
+      <div className="di-head-text">
+        <h2 id={id}>
+          {title}
+          {count !== undefined && (
+            <span className="di-count" aria-label={`${count} situações`}>
+              {count}
+            </span>
+          )}
+        </h2>
+        {lead && <p className="d-only">{lead}</p>}
+      </div>
+      {aside && <span className="di-head-aside">{aside}</span>}
+    </div>
+  );
+}
+
+type Prop = readonly [label: string, value: ReactNode, strong?: boolean];
+
+/** Lista de propriedades "rótulo · valor", no estilo de página do Notion. */
+function Props({ items }: { items: readonly Prop[] }) {
+  return (
+    <dl className="di-props">
+      {items.map(([label, value, strong]) => (
+        <div key={label} className={strong ? "is-strong" : undefined}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function Card({
   label,
   icon,
-  tone = "neutral",
+  tone,
   value,
+  props,
   children,
 }: {
   label: string;
   icon: string;
-  tone?: "neutral" | "primary" | "attention";
+  tone: Tone;
   value: ReactNode;
+  props: readonly Prop[];
   children?: ReactNode;
 }) {
   return (
-    <article className={`di-card di-card--${tone}`}>
-      <div className="di-card-head">
-        <h3>{label}</h3>
-        <span className="di-card-icon" aria-hidden>
-          <Icon name={icon} size={20} />
+    <article className={`di-stat tone-${tone}`}>
+      <div className="di-stat-head">
+        <span className="di-stat-icon" aria-hidden>
+          <Icon name={icon} size={18} />
         </span>
+        <h3>{label}</h3>
       </div>
-      <p className="di-card-value">{value}</p>
-      {children && <div className="di-card-foot">{children}</div>}
+      <p className="di-stat-value">{value}</p>
+      <Props items={props} />
+      {children}
     </article>
   );
 }
@@ -116,20 +194,18 @@ function Meta({ item }: { item: AttentionItem }) {
 }
 
 function AttentionCard({ item }: { item: AttentionItem }) {
+  const tone = kindTone[item.kind];
   return (
-    <article className="di-att" data-kind={item.kind}>
-      <span
-        className={`di-att-icon di-tone--${kindTone[item.kind]}`}
-        aria-hidden
-      >
-        <Icon name={kindIcon[item.kind]} size={20} />
+    <article className="di-att" data-kind={item.kind} data-tone={tone}>
+      <span className="di-att-icon" aria-hidden>
+        <Icon name={kindIcon[item.kind]} size={18} />
       </span>
       <div className="di-att-body">
         <p className="di-att-origin m-only">{item.origin}</p>
-        <h3>{item.title}</h3>
-        <span className={`di-status di-tone--${kindTone[item.kind]}`}>
-          {item.status}
-        </span>
+        <div className="di-att-title">
+          <h3>{item.title}</h3>
+          <span className="di-status">{item.status}</span>
+        </div>
         <div className="d-only">
           <Meta item={item} />
         </div>
@@ -137,7 +213,7 @@ function AttentionCard({ item }: { item: AttentionItem }) {
       <div className="di-att-side">
         {item.milestone && (
           <p className="di-att-milestone">
-            <Icon name="event_upcoming" size={18} />
+            <Icon name="event_upcoming" size={16} />
             <span>{item.milestone}</span>
           </p>
         )}
@@ -181,16 +257,12 @@ export function DirectionHome() {
   const period = periodOf();
   const byKind = (k: AttentionItem["kind"]) =>
     attention.filter((a) => a.kind === k).length;
-  const attentionParts = [
-    [byKind("support"), "pedido de apoio", "pedidos de apoio"],
-    [byKind("transition"), "troca ou substituição", "trocas ou substituições"],
-    [byKind("singular"), "revisão Singular", "revisões Singular"],
-    [
-      byKind("attribution"),
-      "demanda pendente de atribuição institucional",
-      "demandas pendentes de atribuição institucional",
-    ],
-  ] as const;
+  const attentionParts = (
+    ["support", "transition", "singular", "attribution"] as const
+  ).map((k) => [k, byKind(k)] as const);
+  const overdueCycles = cycles.filter(
+    (c) => c.deadlineState === "vencido",
+  ).length;
   const offersUpcoming = offers.reduce((n, o) => n + o.upcoming, 0);
   const recitalIndications = recital.reduce((n, r) => n + r.indications, 0);
   const nextCycle = cycles.find((c) => c.deadlineState !== "vencido");
@@ -223,149 +295,126 @@ export function DirectionHome() {
       </ScreenHero>
 
       <section className="di-section" aria-labelledby="di-panorama">
-        <div className="di-section-head di-section-head--compact">
-          <h2 id="di-panorama">Panorama vigente</h2>
-          <span className="di-section-aside">{period}</span>
-        </div>
-        <div className="di-cards">
+        <SectionHead
+          id="di-panorama"
+          icon="dashboard"
+          tone="blue"
+          title="Panorama vigente"
+          lead="O que está em andamento na escola neste período, lido dos registros vigentes."
+          aside={period}
+        />
+        <div className="di-stats">
           <Card
             label="Jornadas em acompanhamento"
             icon="auto_stories"
-            tone="primary"
+            tone="blue"
             value={plural(pano.journeys, "Jornada", "Jornadas")}
+            props={[
+              ["Pessoas", pano.persons],
+              ["Com titular registrado", `${pano.withTeacher} de ${pano.journeys}`, true],
+              ...(pano.testRecords > 0
+                ? ([["Registros de teste", pano.testRecords]] as const)
+                : []),
+            ]}
           >
-            <p>
-              {plural(pano.persons, "pessoa", "pessoas")} ·{" "}
-              {plural(pano.modalities.length, "modalidade", "modalidades")}
-            </p>
-            <p className="d-only">{pano.modalities.join(", ")}</p>
-            <p className="di-foot-strong">
-              {pano.withTeacher} de {pano.journeys} com titular registrado
-            </p>
-            {pano.testRecords > 0 && (
-              <p className="d-only">
-                Inclui {plural(pano.testRecords, "registro", "registros")} de
-                teste da demonstração
-              </p>
-            )}
+            <ul
+              className="di-tags d-only"
+              aria-label={plural(pano.modalities.length, "modalidade", "modalidades")}
+            >
+              {pano.modalities.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
           </Card>
           <Card
             label="Ciclos pedagógicos"
             icon="event_repeat"
+            tone="coral"
             value={plural(cycles.length, "ciclo aberto", "ciclos abertos")}
-          >
-            {nextCycle ? (
-              <p>
-                Próximo prazo: {nextCycle.name} em{" "}
-                {dateLabel(nextCycle.deadline)}
-              </p>
-            ) : (
-              <p>Nenhum prazo futuro de ciclo registrado</p>
-            )}
-            {cycles.some((c) => c.deadlineState === "vencido") && (
-              <p className="di-foot-strong">
-                {plural(
-                  cycles.filter((c) => c.deadlineState === "vencido").length,
-                  "ciclo aberto com prazo vencido",
-                  "ciclos abertos com prazo vencido",
-                )}
-              </p>
-            )}
-          </Card>
+            props={[
+              [
+                "Próximo prazo",
+                nextCycle
+                  ? `${nextCycle.name} · ${dateLabel(nextCycle.deadline)}`
+                  : "Nenhum prazo futuro",
+              ],
+              ...(overdueCycles
+                ? ([["Com prazo vencido", overdueCycles, true]] as const)
+                : []),
+            ]}
+          />
           <Card
             label="Atenção e decisões"
             icon="verified_user"
-            tone={attention.length ? "attention" : "neutral"}
+            tone="yellow"
             value={plural(attention.length, "situação", "situações")}
-          >
-            <p className="d-only">
-              {attentionParts
-                .filter(([n]) => n > 0)
-                .map(([n, one, many]) => plural(n, one, many))
-                .join(", ") || "Nenhuma situação registrada"}
-            </p>
-            <p className="di-foot-strong">
-              {plural(
-                decisions,
-                "decisão institucional registrada",
-                "decisões institucionais registradas",
-              )}
-            </p>
-            {forwardingsOpen > 0 && (
-              <p className="di-foot-strong">
-                {plural(
-                  forwardingsOpen,
-                  "encaminhamento à Coordenação em acompanhamento",
-                  "encaminhamentos à Coordenação em acompanhamento",
-                )}
-                {forwardingsBack > 0 &&
-                  " · " +
-                    plural(
-                      forwardingsBack,
-                      "devolvido à Direção",
-                      "devolvidos à Direção",
-                    )}
-              </p>
-            )}
-          </Card>
+            props={[
+              ...attentionParts
+                .filter(([, n]) => n > 0)
+                .map(([k, n]) => [kindLabel[k], n] as const),
+              ["Decisões registradas", decisions, true],
+              ...(forwardingsOpen > 0
+                ? ([
+                    [
+                      "Encaminhamentos à Coordenação",
+                      forwardingsBack > 0
+                        ? `${forwardingsOpen} · ${forwardingsBack} ${forwardingsBack === 1 ? "devolvido" : "devolvidos"} à Direção`
+                        : forwardingsOpen,
+                    ],
+                  ] as const)
+                : []),
+            ]}
+          />
           <Card
             label="Experiências coletivas"
             icon="groups"
+            tone="green"
             value="Recital e Encontros"
-          >
-            <p>
-              {plural(
-                recitalIndications,
-                "indicação ao Recital",
-                "indicações ao Recital",
-              )}
-            </p>
-            <p className="di-foot-strong">
-              {plural(
-                offersUpcoming,
-                "oferta futura de Encontros e Sessões",
-                "ofertas futuras de Encontros e Sessões",
-              )}
-            </p>
-          </Card>
+            props={[
+              ["Indicações ao Recital", recitalIndications],
+              ["Ofertas futuras de Encontros e Sessões", offersUpcoming, true],
+            ]}
+          />
         </div>
       </section>
 
       <section className="di-section" aria-labelledby="di-attention">
-        <div className="di-section-head">
-          <div>
-            <h2 id="di-attention">
-              Atenção institucional
-              <span
-                className="di-count"
-                aria-label={`${attention.length} situações`}
-              >
-                {attention.length}
-              </span>
-            </h2>
-            <p className="d-only">
-              Pedidos de apoio com prioridade alta, urgente ou prazo vencido,
-              trocas e substituições programadas ou em vigor, revisões do
-              Núcleo Singular já alcançadas e demandas pendentes de atribuição
-              institucional.
-            </p>
-          </div>
-        </div>
-        {attention.length ? (
-          <div className="di-att-list">
-            {attention.map((item) => (
-              <AttentionCard key={item.id} item={item} />
+        <SectionHead
+          id="di-attention"
+          icon="notifications_active"
+          tone="yellow"
+          title="Atenção institucional"
+          count={attention.length}
+          lead="Pedidos de apoio com prioridade alta, urgente ou prazo vencido, trocas e substituições programadas ou em vigor, revisões do Núcleo Singular já alcançadas e demandas pendentes de atribuição institucional."
+        />
+        <div className="di-board">
+          <ul className="di-legend" aria-label="Situações por tipo">
+            {attentionParts.map(([k, n]) => (
+              <li key={k} className={`tone-${kindTone[k]}`} data-empty={n === 0 || undefined}>
+                <Icon name={kindIcon[k]} size={16} />
+                <span aria-hidden>{kindLabel[k]}</span>
+                <strong aria-hidden>{n}</strong>
+                <span className="visually-hidden">
+                  {plural(n, ...kindPhrase[k])}
+                </span>
+              </li>
             ))}
-          </div>
-        ) : (
-          <p className="di-empty">
-            Nenhuma situação institucional exige acompanhamento nesta seleção.
-          </p>
-        )}
-        <p className="di-note">
-          A deliberação continua na D-02 e o acompanhamento pedagógico na
-          Coordenação. Esta visão não registra decisões.
-        </p>
+          </ul>
+          {attention.length ? (
+            <div className="di-att-list">
+              {attention.map((item) => (
+                <AttentionCard key={item.id} item={item} />
+              ))}
+            </div>
+          ) : (
+            <p className="di-empty">
+              <Icon name="task_alt" size={22} />
+              <span>
+                Nenhuma situação institucional exige acompanhamento nesta seleção.
+              </span>
+            </p>
+          )}
+        </div>
       </section>
 
       <div className="di-pair">
@@ -490,36 +539,32 @@ export function DirectionHome() {
       </div>
 
       <section className="di-section" aria-labelledby="di-expansion">
-        <div className="di-section-head">
-          <div>
-            <h2 id="di-expansion">Expansão da Jornada</h2>
-            <p className="d-only">
-              Experiências coletivas que consolidam a prática musical em
-              ambiente seguro, expressivo e não competitivo.
-            </p>
-          </div>
-        </div>
+        <SectionHead
+          id="di-expansion"
+          icon="celebration"
+          tone="green"
+          title="Expansão da Jornada"
+          lead="Experiências coletivas que consolidam a prática musical em ambiente seguro, expressivo e não competitivo."
+        />
         <div className="di-exp-list">
           {recital.map((r) => (
-            <article className="di-exp" key={r.edition}>
-              <span className="di-exp-icon di-tone--tertiary" aria-hidden>
-                <Icon name="theater_comedy" size={24} />
-              </span>
+            <article className="di-exp tone-yellow" key={r.edition}>
+              <div className="di-exp-cover" aria-hidden>
+                <span className="di-exp-icon">
+                  <Icon name="theater_comedy" size={24} />
+                </span>
+              </div>
               <div className="di-exp-body">
-                <p className="di-exp-kicker">
-                  <span>Recital</span>
-                  <span>{r.period}</span>
-                </p>
+                <p className="di-exp-kicker">Recital</p>
                 <h3>{r.edition}</h3>
-                <p>
-                  {r.place} · {plural(r.indications, "indicação", "indicações")}{" "}
-                  ·{" "}
-                  {plural(
-                    r.confirmed,
-                    "participação confirmada",
-                    "participações confirmadas",
-                  )}
-                </p>
+                <Props
+                  items={[
+                    ["Período", r.period],
+                    ["Local", r.place],
+                    ["Indicações", r.indications],
+                    ["Participações confirmadas", r.confirmed, true],
+                  ]}
+                />
               </div>
               <PortalLink screen="C-12" className="di-action">
                 <span>Consultar na Coordenação</span>
@@ -528,64 +573,42 @@ export function DirectionHome() {
               </PortalLink>
             </article>
           ))}
-          {offers.map((o) => (
-            <article className="di-exp" key={o.kind}>
-              <span
-                className={`di-exp-icon di-tone--${o.kind === "Encontro Musical" ? "primary" : "secondary"}`}
-                aria-hidden
+          {offers.map((o) => {
+            const encounter = o.kind === "Encontro Musical";
+            const name = encounter ? "Encontros Musicais" : "Sessões Musicais";
+            return (
+              <article
+                className={`di-exp tone-${encounter ? "blue" : "coral"}`}
+                key={o.kind}
               >
-                <Icon
-                  name={o.kind === "Encontro Musical" ? "groups" : "music_note"}
-                  size={24}
-                />
-              </span>
-              <div className="di-exp-body">
-                <p className="di-exp-kicker">
-                  <span>
-                    {o.kind === "Encontro Musical"
-                      ? "Encontros Musicais"
-                      : "Sessões Musicais"}
+                <div className="di-exp-cover" aria-hidden>
+                  <span className="di-exp-icon">
+                    <Icon name={encounter ? "groups" : "music_note"} size={24} />
                   </span>
-                  <span>
-                    {o.next ? dateLabel(str(o.next.date)) : "Sem data futura"}
-                  </span>
-                </p>
-                <h3>{o.next ? str(o.next.title) : "Nenhuma oferta futura"}</h3>
-                <p>
-                  {plural(o.upcoming, "oferta futura", "ofertas futuras")} ·{" "}
-                  {plural(o.past, "já ocorrida", "já ocorridas")}
-                </p>
-              </div>
-              <PortalLink screen="C-13" className="di-action">
-                <span>Consultar na Coordenação</span>
-                <span className="visually-hidden">
-                  {" · " +
-                    (o.kind === "Encontro Musical"
-                      ? "Encontros Musicais"
-                      : "Sessões Musicais")}
-                </span>
-                <Icon name="chevron_right" size={18} />
-              </PortalLink>
-            </article>
-          ))}
+                </div>
+                <div className="di-exp-body">
+                  <p className="di-exp-kicker">{name}</p>
+                  <h3>{o.next ? str(o.next.title) : "Nenhuma oferta futura"}</h3>
+                  <Props
+                    items={[
+                      [
+                        "Próxima data",
+                        o.next ? dateLabel(str(o.next.date)) : "Sem data futura",
+                      ],
+                      ["Ofertas futuras", o.upcoming],
+                      ["Já ocorridas", o.past],
+                    ]}
+                  />
+                </div>
+                <PortalLink screen="C-13" className="di-action">
+                  <span>Consultar na Coordenação</span>
+                  <span className="visually-hidden">{" · " + name}</span>
+                  <Icon name="chevron_right" size={18} />
+                </PortalLink>
+              </article>
+            );
+          })}
         </div>
-      </section>
-
-      <section className="di-section di-transition" aria-labelledby="di-env">
-        <h2 id="di-env" className="visually-hidden">
-          Transição de ambiente
-        </h2>
-        <PortalLink screen="C-01" className="di-env-link">
-          <Icon name="swap_horiz" size={22} />
-          <span>
-            <strong>Acessar Coordenação</strong>
-            <small>
-              C-01 a C-14 mantendo a autoria da Direção. Não troca a pessoa nem
-              a titularidade.
-            </small>
-          </span>
-          <Icon name="arrow_forward" size={20} />
-        </PortalLink>
       </section>
     </div>
   );
