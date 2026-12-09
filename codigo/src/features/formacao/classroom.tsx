@@ -9,7 +9,7 @@
  * aplicação, formação externa) continuam nas mesmas chaves e no SavedForm;
  * estudar um material não gera presença nem conclusão; a formação externa não
  * é reconhecida automaticamente. Materiais e avisos são de demonstração
- * (src/data/demo-formacao.ts). F-10 a F-12 (Coordenação e Ministrante) não
+ * (src/data/demo-formacao.ts). F-10 e F-11 (Coordenação) não
  * mudam.
  */
 import { useState, type ReactNode } from "react";

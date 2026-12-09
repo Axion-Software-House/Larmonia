@@ -285,7 +285,6 @@ export type Profile =
   | "atendimento"
   | "tecnico"
   | "formacao"
-  | "ministrante"
   | "compartilhado";
 export type Actor =
   | "Ação da coordenação"

@@ -44,7 +44,6 @@ import {
   Route,
   PenLine,
   Share2,
-  Presentation,
   UserRoundCheck,
   Lock,
   type LucideIcon,
@@ -150,7 +149,6 @@ const screenIcons: Record<string, LucideIcon> = {
   "F-09": Music2,
   "F-10": ChartColumn,
   "F-11": GraduationCap,
-  "F-12": Presentation,
 };
 /** Ícone e cor do cabeçalho de cada tela (padrão Stitch). Só aparência. */
 const extraIcons: Record<string, LucideIcon> = {
