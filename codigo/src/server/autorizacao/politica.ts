@@ -32,7 +32,7 @@ export interface AlvoLeitura {
 
 const MSG_NEGADA = "Acesso não autorizado.";
 
-/** Garante sessão ativa e segundo fator para Direção e Coordenação (D5). */
+/** Garante sessão ativa e o segundo fator das competências que o exigem. */
 export function garantirSessaoApta(sessao: SessaoPortal | null | undefined): asserts sessao is SessaoPortal {
   if (!sessao || !sessao.contaId || !sessao.profissionalId) {
     throw erro("E-AUT", "Entre no Portal para continuar.");

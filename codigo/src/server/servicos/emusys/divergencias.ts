@@ -10,7 +10,8 @@
  *   classificação curricular (D-PD-25, adendo de 03/12/2026) ainda não tem
  *   Jornada nem núcleo: aparece para toda a Coordenação, para análise;
  * - demais perfis: E-PERM, sem revelar se há divergências (RQ-30).
- * A sessão já passou por `exigirSessao` (conta ativa e segundo fator, D5).
+ * A sessão já passou por `exigirSessao` (conta ativa e, quando exigido,
+ * segundo fator).
  */
 import type pg from "pg";
 import { erro } from "../../erros.ts";
