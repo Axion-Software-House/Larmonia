@@ -197,19 +197,10 @@
   opacity: 0.3;
 }
 .fm-art-s {
-  right: -1rem;
-  bottom: -40%;
-  width: 11rem;
-}
-.fm-art-dots {
-  right: 9rem;
-  top: -1.5rem;
-  width: 6rem;
-}
-.fm-art-star {
-  right: 6.5rem;
-  bottom: 0.5rem;
-  width: 3rem;
+  top: 50%;
+  right: var(--space-3);
+  width: 5.5rem;
+  transform: translateY(-50%);
 }
 
 /* ---------- F-01 · Minhas turmas ---------- */
@@ -490,25 +481,20 @@
 .fm-banner .fm-banner-art img {
   opacity: 0.4;
 }
-/* Símbolo inteiro e centrado na altura do banner, em branco translúcido
-   para aparecer sobre qualquer cor de turma (09/12/2026: antes saía pela
-   borda de baixo e sumia no banner azul). */
+/* Símbolo completo num círculo claro, como o logo dos outros cabeçalhos
+   do Portal, inteiro e centrado na altura do banner (09/12/2026). */
 .fm-banner .fm-banner-art .fm-art-s {
   top: 50%;
   right: var(--space-6);
   bottom: auto;
-  width: 9rem;
-  opacity: 0.35;
-  filter: brightness(0) invert(1);
-  transform: translateY(-50%);
-}
-.fm-banner .fm-art-dots {
-  right: 14rem;
   width: 8rem;
-}
-.fm-banner .fm-art-star {
-  right: 12rem;
-  width: 3.5rem;
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  outline: var(--space-2) solid color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent);
+  opacity: 1;
+  transform: translateY(-50%);
 }
 .fm-banner-type {
   display: inline-flex;
@@ -1433,7 +1419,9 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) auto;
+  /* Começa no conteúdo, não por trás da barra superior translúcida (antes
+     aparecia como uma segunda faixa branca no topo, 09/12/2026). */
+  inset: 0 calc(-1 * var(--space-5)) auto;
   height: 26rem;
   background:
     radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 16%, transparent), transparent 70%),
@@ -1678,24 +1666,20 @@
 .fm-area-head .fm-banner-art img {
   opacity: 0.5;
 }
-/* Símbolo inteiro, centrado na altura do painel (09/12/2026: antes saía
-   pela borda de baixo e aparecia pela metade). */
+/* Símbolo completo num círculo claro, inteiro e centrado na altura do
+   painel (09/12/2026: antes saía pela borda e sem a estrela). */
 .fm-area-head .fm-banner-art .fm-art-s {
   top: 50%;
   right: var(--space-6);
   bottom: auto;
   width: 6.5rem;
-  opacity: 0.85;
+  padding: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  outline: var(--space-2) solid color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent);
+  opacity: 1;
   transform: translateY(-50%);
-}
-.fm-area-head .fm-art-dots {
-  right: 12rem;
-  top: -1rem;
-}
-.fm-area-head .fm-art-star {
-  right: 10rem;
-  bottom: auto;
-  top: var(--space-4);
 }
 .fm-area-head .fm-area-tabs {
   border-bottom: 0;
@@ -1764,4 +1748,126 @@
 }
 .fm-home .fm-todo h3 {
   color: var(--on-surface-variant);
+}
+
+/* ---------- F-03 · Histórico formativo em cartões (09/12/2026) ----------
+ * No estilo dos cartões de "Minhas turmas": topo na cor da turma, barra de
+ * progresso das três etapas e uma linha por etapa, com ícone de situação. */
+.fm-history-grid {
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: var(--space-4);
+}
+.fm-history-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+}
+.fm-history-head {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 6.5rem;
+  padding: var(--space-4) 4.5rem var(--space-4) var(--space-4);
+  background: linear-gradient(135deg, var(--tone-deep), var(--tone));
+  color: var(--tone-on);
+}
+.fm-history-head .fm-banner-type {
+  background: color-mix(in srgb, var(--surface-lowest) 24%, transparent);
+  color: inherit;
+}
+.fm-history-head h2 {
+  margin: 0;
+  color: inherit;
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.fm-history-card .fm-history-icon {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--space-5) * -1);
+  width: 3rem;
+  height: 3rem;
+  border: 3px solid var(--surface-lowest);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.fm-history-body {
+  display: grid;
+  flex: 1;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+}
+.fm-history-progress {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.fm-history-progress strong {
+  color: var(--on-surface);
+}
+.fm-history-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.fm-history-bar i {
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+}
+.fm-history-bar i.is-done {
+  background: var(--tone);
+}
+.fm-history-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.fm-history-steps > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.fm-history-step-icon {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.fm-history-steps > div.is-done .fm-history-step-icon {
+  background: var(--success-container);
+  color: var(--success);
+}
+.fm-history-steps dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.fm-history-steps dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.fm-history-foot {
+  padding: 0 var(--space-4) var(--space-4);
+}
+.fm-history-link {
+  justify-content: center;
+  width: 100%;
 }
