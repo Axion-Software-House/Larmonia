@@ -2456,3 +2456,199 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==================================================================
+ * Responsividade das telas refeitas em 09/12/2026. Fica no fim do arquivo
+ * porque as regras novas acima vinham depois das antigas de tablet e
+ * celular e as anulavam (Mural em duas colunas no celular, cabeçalhos
+ * mais largos que a tela).
+ * ================================================================== */
+@media (max-width: 1100px) {
+  .fm-stream,
+  .fm-assignment,
+  .fm-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fm-stream-side {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 640px) {
+  /* Nada mais largo que a tela: a coluna da página encolhe com ela, e o
+     brilho decorativo do topo não gera rolagem para o lado. */
+  .fm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-main:has(> .fm) {
+    overflow-x: clip;
+  }
+  .fm > *,
+  .fm-assignment-main > * {
+    min-width: 0;
+  }
+  .fm-classbar {
+    padding: var(--space-3);
+  }
+
+  /* Cabeçalhos em cartão (Trilha, Reflexão, Aplicação). */
+  .fm-page-hero {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .fm-page-hero-text {
+    flex-basis: calc(100% - 4rem);
+    min-width: 0;
+  }
+  .fm-page-hero .ds-dropdown,
+  .fm-page-hero .ds-dropdown-button {
+    width: 100%;
+  }
+  .fm-page-hero h1,
+  .fm-assignment-head h1 {
+    font: var(--type-h3);
+    font-weight: 800;
+  }
+  .fm-page-hero .fm-assignment-head {
+    align-items: flex-start;
+  }
+  .fm-page-hero .fm-assignment-head > div {
+    flex-basis: calc(100% - 4rem);
+  }
+  .fm-page-hero .fm-prompt {
+    padding: var(--space-3);
+  }
+
+  /* Trilha: tópicos com cabeçalho que quebra linha. */
+  .fm-topic {
+    padding: var(--space-3) var(--space-4);
+  }
+  .fm-topic h2 {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .fm-topics.is-path .fm-topic-n {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .fm-item {
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
+  }
+  .fm-item .fm-status {
+    display: none;
+  }
+
+  /* Seu trabalho. */
+  .fm-work-card {
+    padding: var(--space-4);
+  }
+  .fm-work-card .form-actions .button.primary {
+    width: 100%;
+  }
+  .fm-work-card .fm-work > .topic {
+    padding: var(--space-4);
+  }
+  .fm-work-card .fm-work > .topic .field,
+  .fm-work-card .fm-work > .topic input[type="file"] {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Mural: lateral em uma coluna; participação sem vazar. */
+  .fm-stream-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fm-participation summary {
+    min-width: 0;
+  }
+  .fm-participation summary > span {
+    min-width: 0;
+  }
+
+  /* Filtros: contagem em cima, menu na largura toda. */
+  .fm-type-filter .ds-dropdown,
+  .fm-type-filter .ds-dropdown-button {
+    width: 100%;
+  }
+  .fm-type-filter .ds-dropdown-list {
+    right: 0;
+    left: 0;
+  }
+
+  /* Histórico. */
+  .fm-history-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Perfil acadêmico. */
+  .fm-profile-tile {
+    padding: var(--space-4);
+  }
+  .fm-external-status .fm-btn {
+    justify-content: center;
+    width: 100%;
+  }
+  .fm-path li {
+    flex-wrap: wrap;
+  }
+  .fm-path-main {
+    flex-basis: calc(100% - 3.5rem);
+  }
+  .fm-path-count {
+    margin-inline-start: calc(2.5rem + var(--space-3));
+  }
+}
+
+/* Abas sem rolagem lateral (09/12/2026): no tablet quebram linha; no
+   celular, as seções da turma viram o menu suspenso "Seção". */
+.fm-section-menu {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .fm-area-tabs,
+  .fm-classbar .fm-tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  .fm-classbar .fm-tabs {
+    display: none;
+  }
+  .fm-section-menu {
+    display: block;
+  }
+  .fm-section-menu .ds-dropdown,
+  .fm-section-menu .ds-dropdown-button {
+    width: 100%;
+  }
+  .fm-section-menu .ds-dropdown-list {
+    right: 0;
+    left: 0;
+  }
+}
+/* O brilho decorativo do topo nunca gera rolagem para o lado. */
+.ds-main:has(> .fm) {
+  overflow-x: clip;
+}
+@media (max-width: 1100px) {
+  .fm-area-head .fm-banner-art .fm-art-s {
+    top: var(--space-4);
+    width: 4.5rem;
+    transform: none;
+  }
+  /* Símbolo pequeno no canto do banner, sem cobrir o texto. */
+  .fm-banner .fm-banner-art .fm-art-s {
+    top: var(--space-4);
+    right: var(--space-4);
+    width: 3.5rem;
+    padding: var(--space-2);
+    outline-width: var(--space-1);
+    transform: none;
+  }
+  .fm-banner {
+    padding-top: var(--space-7);
+  }
+}
