@@ -352,8 +352,10 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+/* Filtro por dimensão MISA: menu suspenso (09/12/2026). */
 .lp-evo-filters {
-  flex-wrap: wrap;
+  display: flex;
+  justify-content: flex-end;
 }
 .lp-evo-list {
   display: flex;
@@ -515,9 +517,10 @@
   .lp-evo-ref-body {
     padding: 0 1rem 1rem;
   }
-  .lp-evo-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+  .lp-evo-filters,
+  .lp-evo-filters .ds-dropdown,
+  .lp-evo-filters .ds-dropdown-button {
+    width: 100%;
   }
 }
 
