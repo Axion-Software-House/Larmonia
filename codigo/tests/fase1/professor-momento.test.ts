@@ -119,10 +119,11 @@ test("ESC-03 · só o titular vigente escreve; Coordenação e Direção leem", 
   assert.equal((await listarMinhasJornadas(db.app, outro())).jornadas.find((x) => x.id === J.id)?.papel, "substituicao");
   await assert.rejects(registrarMomentoAtual(db.app, outro(), { ...base, chaveOperacao: chave() }), { codigo: "E-PERM" });
   assert.equal((await lerMomentoAtual(db.app, sessao(P.direcao, ["direcao"]), J.id)).vigente?.versao, 2);
-  // Sem sessão apta (Coordenação sem segundo fator): E-AUT.
+  // D5 revogada: sem segundo fator a sessão é apta (não há E-AUT); o que
+  // decide é o escopo — esta Coordenação não tem o núcleo da Jornada.
   await assert.rejects(
     lerMomentoAtual(db.app, { ...sessao(P.coordenacao, ["coordenacao"]), segundoFatorAtivo: false }, J.id),
-    { codigo: "E-AUT" },
+    { codigo: "E-PERM" },
   );
 });
 

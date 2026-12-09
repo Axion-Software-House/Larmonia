@@ -1,8 +1,8 @@
 /**
  * Utilidades das rotas autenticadas (Route Handlers).
  *
- * - Sessão obrigatória (`exigirSessao`): conta ativa e, para Direção e
- *   Coordenação, segundo fator. Identidade e competências vêm só da sessão.
+ * - Sessão obrigatória (`exigirSessao`): conta ativa e, quando exigido,
+ *   segundo fator. Identidade e competências vêm só da sessão.
  * - Erros de serviço viram HTTP sem detalhe técnico: E-AUT 401, E-PERM 403,
  *   E-VAL 422, E-VER e E-DUP 409, E-TMP 503. Corpo inválido: 400.
  * - Identificador fora do formato devolve E-PERM, como registro inexistente

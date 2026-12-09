@@ -166,15 +166,13 @@ after(async () => {
   await db?.encerrar();
 });
 
-test("RQ-29 MFA · Direção e Coordenação sem segundo fator recebem E-AUT", async () => {
+test("RQ-29 MFA · D5 revogada: Direção e Coordenação operam sem segundo fator; sessão ausente segue E-AUT", async () => {
   const sSemMfa = sessao(diretora1Id, ["direcao"], false);
-  await assert.rejects(
-    autorizarLeituraCategoria(db.app, sSemMfa, { categoria: "A" }),
-    err("E-AUT"),
-  );
+  await autorizarLeituraCategoria(db.app, sSemMfa, { categoria: "A" });
   const sCoordSemMfa = sessao(coordBaseId, ["coordenacao"], false);
+  await autorizarEscritaJornada(db.app, sCoordSemMfa, jornadaBaseId, "gestao");
   await assert.rejects(
-    autorizarEscritaJornada(db.app, sCoordSemMfa, jornadaBaseId, "gestao"),
+    autorizarLeituraCategoria(db.app, null as unknown as SessaoPortal, { categoria: "A" }),
     err("E-AUT"),
   );
 });

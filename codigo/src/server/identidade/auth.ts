@@ -9,8 +9,10 @@
  *   sem cache de sessão em cookie, então a revogação vale na hora;
  * - limite de tentativas por endereço e rota, gravado no banco
  *   (bloqueio temporário com HTTP 429); o TOTP tem bloqueio próprio;
- * - segundo fator TOTP com códigos de reserva (D5). Direção e Coordenação não
- *   podem desativá-lo; a exigência para operar fica em `sessao.ts`;
+ * - segundo fator TOTP com códigos de reserva, opcional desde 08/12/2026
+ *   (revogação da D5); quem tem competência listada em
+ *   `EXIGEM_SEGUNDO_FATOR` não o desativa, e a exigência para operar fica
+ *   em `sessao.ts`;
  * - recuperação de acesso com resposta genérica, sem registro institucional
  *   (D1, ESC-51); a redefinição revoga as sessões abertas;
  * - conta bloqueada ou encerrada não abre sessão;
@@ -220,8 +222,8 @@ export function criarAutenticacao(op: OpcoesAutenticacao) {
           throw new APIError("BAD_REQUEST", {
             message: "A senha precisa ter pelo menos 8 caracteres, com letras e números.",
           });
-        // D5: quem tem competência de Direção ou Coordenação não desativa o
-        // segundo fator. Troca de aparelho: redefinição por LF-01B.
+        // Quem tem competência que exige segundo fator não o desativa.
+        // Troca de aparelho: redefinição por LF-01B.
         if (ctx.path === "/two-factor/disable") {
           const s = await getSessionFromCtx(ctx);
           if (

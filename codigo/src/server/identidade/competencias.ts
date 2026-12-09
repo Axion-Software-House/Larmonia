@@ -1,6 +1,5 @@
 /**
- * F1.3 · Competências vigentes da conta (EN-07) e exigência de segundo fator
- * (D5). A data de referência é sempre a do servidor do banco (`current_date`),
+ * F1.3 · Competências vigentes da conta (EN-07) e exigência de segundo fator. A data de referência é sempre a do servidor do banco (`current_date`),
  * nunca a do processo nem a do navegador.
  */
 import type { Executor } from "../db/conexao.ts";
@@ -8,11 +7,13 @@ import type { Executor } from "../db/conexao.ts";
 export const COMPETENCIAS = ["direcao", "coordenacao", "professor"] as const;
 export type Competencia = (typeof COMPETENCIAS)[number];
 
-/** D5: segundo fator obrigatório para Direção e Coordenação. */
-export const EXIGEM_SEGUNDO_FATOR: readonly Competencia[] = Object.freeze([
-  "direcao",
-  "coordenacao",
-]);
+/**
+ * Competências que só operam com segundo fator ativo. A D5 exigia Direção e
+ * Coordenação; a Direção revogou a obrigatoriedade em 08/12/2026
+ * (docs/DECISAO-SEGUNDO-FATOR-OPCIONAL.md). O TOTP segue disponível e
+ * opcional para qualquer conta.
+ */
+export const EXIGEM_SEGUNDO_FATOR: readonly Competencia[] = Object.freeze([]);
 
 export const exigeSegundoFator = (cs: readonly Competencia[]) =>
   cs.some((c) => EXIGEM_SEGUNDO_FATOR.includes(c));

@@ -65,7 +65,7 @@ export interface ResultadoDecisaoCurricular {
 }
 
 /**
- * Porta autenticada: sessão apta (segundo fator) e Coordenação com o núcleo
+ * Porta autenticada: sessão apta e Coordenação com o núcleo
  * da Jornada atribuído. O ator vem só da sessão.
  */
 export async function registrarDecisaoCurricularAutorizada(
