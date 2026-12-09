@@ -1117,9 +1117,64 @@ html,
     transition: none;
   }
 }
+/* Sub-links fechados continuam no HTML, ocultos (o display:flex acima
+   venceria o atributo hidden). */
+.ds-nav-sub[hidden] {
+  display: none;
+}
+/* Nomes longos das telas (ex.: Recuperação e funcionamento) quebram a
+   linha em vez de ser cortados. */
+.portal-shell.ds-shell .ds-nav-subitem > span:not(.ds-icon) {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.25;
+}
+/* Item que só abre e fecha a lista das telas (Direção: Área Técnica e
+   Conferência administrativa, 09/12/2026). */
+.ds-nav-group-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+}
+.ds-nav-group-toggle > span:not(.ds-icon) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ds-nav-group-toggle .ds-nav-group-chev {
+  margin-inline-start: auto;
+  transition: transform var(--duration-normal) var(--ease);
+}
+.ds-nav-group-toggle[aria-expanded="true"] .ds-nav-group-chev {
+  transform: rotate(180deg);
+}
+.ds-nav-group-toggle:focus-visible {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-nav-group-toggle .ds-nav-group-chev {
+    transition: none;
+  }
+}
 @media (min-width: 851px) {
-  .portal-shell.ds-shell.is-compact .ds-nav-toggle {
+  .portal-shell.ds-shell.is-compact .ds-nav-toggle,
+  .portal-shell.ds-shell.is-compact .ds-nav-group-chev {
     display: none;
+  }
+  /* Menu recolhido: sem os títulos dos grupos e sem a dica, os ícones ficam
+     próximos; um traço fino separa os grupos (09/12/2026). */
+  .portal-shell.ds-shell.is-compact .ds-nav {
+    gap: var(--space-2);
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group > p,
+  .portal-shell.ds-shell.is-compact .ds-nav-hint {
+    display: none;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group + .ds-nav-group {
+    padding-top: var(--space-2);
+    border-top: 1px solid color-mix(in srgb, var(--on-primary) 16%, transparent);
   }
   .portal-shell.ds-shell.is-compact .ds-nav-sub {
     margin-left: 0;

@@ -15,7 +15,15 @@
  * competências da conta (catálogo S-01). Direção e Coordenação ativam o
  * segundo fator na primeira entrada (D5).
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { PageLoading } from "@/components/molecules/page-loading";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -30,7 +38,6 @@ import {
   Circle,
   ShieldCheck,
 } from "lucide-react";
-import { PortalLink } from "@/components/atoms/portal-link";
 import { Button } from "@/components/atoms/button";
 import { hrefFor } from "@/domain/navigation";
 import { chaveLegivel, regrasSenha, telaInicial } from "@/domain/acesso";
@@ -118,9 +125,9 @@ function AccessLayout({
         {below}
         <p className="access-help">
           Precisa de ajuda?{" "}
-          <PortalLink screen="S-11" params={{ requester: "compartilhado" }}>
+          <Link href={hrefFor("S-11", { requester: "compartilhado" })}>
             Fale com o suporte
-          </PortalLink>
+          </Link>
         </p>
       </main>
     </div>
@@ -294,9 +301,18 @@ function useFocoNoTitulo(chave: unknown) {
 }
 
 /* ---------------- S-01 · Acesso ao Portal ---------------- */
-export function LoginScreen() {
-  const q = useSearchParams();
-  if (q.get("modo") === "primeiro-acesso") return <FirstAccess />;
+/**
+ * S-01. O `modo` vem da página (lido no servidor): sem `useSearchParams`
+ * aqui, o formulário de entrada já sai pronto do servidor, sem tela de
+ * carregamento. O primeiro acesso lê o endereço e fica no próprio Suspense.
+ */
+export function LoginScreen({ modo }: { modo?: string }) {
+  if (modo === "primeiro-acesso")
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <FirstAccess />
+      </Suspense>
+    );
   return <Login />;
 }
 
@@ -335,24 +351,38 @@ function Login() {
     setEtapa(e);
   };
 
-  const submitSenha = (e: FormEvent) => {
+  const submitSenha = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!emailOk(email))
+    // Preenchimento automático do navegador: o valor está no campo, mas nem
+    // sempre chegou ao estado (sem evento de digitação). Lê o campo.
+    const campo = (id: string) =>
+      e.currentTarget.querySelector<HTMLInputElement>("#" + id)?.value ?? "";
+    const emailLido = campo("login-email") || email;
+    const senha = campo("login-password") || password;
+    if (emailLido !== email) setEmail(emailLido);
+    if (!emailOk(emailLido))
       return setError("Informe o e-mail institucional completo, por exemplo nome@exemplo.com.");
-    if (!password) return setError("Informe sua senha.");
-    const senha = password;
+    if (!senha) return setError("Informe sua senha.");
     void executar(async () => {
       try {
-        if ((await entrar(email.trim(), senha)) === "codigo") return mudar("codigo");
+        if ((await entrar(emailLido.trim(), senha)) === "codigo") {
+          setPassword("");
+          return mudar("codigo");
+        }
         const s = await situacaoSessao();
         // D5: Direção e Coordenação ativam o segundo fator antes de operar.
         if (s.autenticado && s.segundoFatorExigido && !s.segundoFatorAtivo) {
           setNovo(await iniciarSegundoFator(senha));
+          setPassword("");
           return mudar("chave");
         }
+        // Senha certa: o campo fica como está até a área abrir. Limpar aqui
+        // deixava o campo obrigatório vazio e vermelho (:user-invalid)
+        // durante a navegação.
         await irParaArea();
-      } finally {
+      } catch (e) {
         setPassword("");
+        throw e;
       }
     });
   };
@@ -415,10 +445,10 @@ function Login() {
             {reserva ? "Usar o código do aplicativo" : "Estou sem o aplicativo"}
           </Button>
         </div>
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       </AccessLayout>
     );
   }
@@ -526,9 +556,9 @@ function Login() {
           onChange={setPassword}
           autoComplete="current-password"
           aside={
-            <PortalLink screen="S-04" className="access-link">
+            <Link href={hrefFor("S-04")} className="access-link">
               Esqueceu a senha?
-            </PortalLink>
+            </Link>
           }
         />
         <ErrorText text={error} />
@@ -592,10 +622,10 @@ function FirstAccess() {
             O link expirou ou já foi usado. Peça um novo convite à escola.
           </p>
         )}
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       </AccessLayout>
     );
   return (
@@ -651,17 +681,17 @@ function FirstAccess() {
             Agora entre com seu e-mail e a nova senha. Sua área abre conforme o
             seu vínculo com a escola.
           </p>
-          <PortalLink screen="S-01" className="button primary access-submit">
+          <Link href={hrefFor("S-01")} className="button primary access-submit">
             Ir para o acesso
             <ArrowRight size={20} aria-hidden />
-          </PortalLink>
+          </Link>
         </>
       )}
       {step === 1 && (
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       )}
     </AccessLayout>
   );
@@ -812,17 +842,17 @@ export function RecoveryScreen() {
             Já pode entrar com a nova senha. Por segurança, os acessos que
             estavam abertos foram encerrados.
           </p>
-          <PortalLink screen="S-01" className="button primary access-submit">
+          <Link href={hrefFor("S-01")} className="button primary access-submit">
             Ir para o acesso
             <ArrowRight size={20} aria-hidden />
-          </PortalLink>
+          </Link>
         </>
       )}
       {step !== "done" && (
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       )}
     </AccessLayout>
   );

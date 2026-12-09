@@ -106,7 +106,8 @@
 }
 .ds-ranked-bar {
   flex: 0 0 auto;
-  width: calc(max(var(--w, 0%), var(--space-1)) * 0.82);
+  /* --f: fração do maior valor (0 a 1), sem "%" no HTML. */
+  width: calc(max(var(--f, 0) * 100%, var(--space-1)) * 0.82);
   height: 0.875rem;
   border-top-right-radius: var(--space-1);
   border-bottom-right-radius: var(--space-1);

@@ -41,6 +41,8 @@ import {
 import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
+import { ChartCard, kindColor, Kpi, SectionHead } from "./direction-light";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm, type FormField } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -50,6 +52,7 @@ import { currentTeacher } from "@/domain/people";
 import { dateLabel } from "@/domain/selectors";
 import {
   CLOSED_REPLY,
+  actor,
   closed,
   orientFromDirection,
   publicLog,
@@ -109,6 +112,8 @@ const CUTS: [Cut, string][] = [
   ["todos", "Todos os pedidos"],
 ];
 const SPECIFIC = "Orientação específica ao professor";
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
 /** B2.3: finalidade da orientação no rascunho do formulário (não é campo da decisão). */
 const PURPOSE = "__finalidade";
 const NO_AUTHOR = "Autoria não informada";
@@ -240,6 +245,29 @@ function Section({
   );
 }
 
+/** Grupos da linha do tempo, na mesma ordem e cor da faixa de cada pedido. */
+const ROW_GROUPS = [
+  { tone: "coral", label: "Pedem atenção", icon: "priority_high" },
+  { tone: "green", label: "Com decisão", icon: "gavel" },
+  { tone: "blue", label: "Em acompanhamento", icon: "pending_actions" },
+  { tone: "neutral", label: "Encerrados", icon: "inventory_2" },
+] as const;
+
+const PRIORITY_ORDER = ["Urgente", "Alta", "Regular", "A definir"];
+
+/** Cor da faixa do cartão: atenção, decisão registrada, encerrado ou em curso. */
+function useRowTone() {
+  const { state } = usePortal();
+  return (s: Support) =>
+    closed(s)
+      ? "neutral"
+      : needsInstitutionalAttention(s)
+        ? "coral"
+        : decisionVersions(state, s.id).length
+          ? "green"
+          : "blue";
+}
+
 export function DirectionSensitive() {
   const { state } = usePortal();
   const { author } = useActingAuthor();
@@ -280,22 +308,37 @@ export function DirectionSensitive() {
         ).includes(q)),
   );
   const support = state.supports.find((s) => s.id === selected);
+  const rowTone = useRowTone();
+
+  // Leitura de relance (só contagens dos próprios pedidos).
+  const open = state.supports.filter((s) => !closed(s));
+  const overdue = open.filter((s) => !!s.deadline && s.deadline < today).length;
+  const byActor = (a: string) => open.filter((s) => actor(s) === a).length;
+  const withTeacher = byActor("Aguardando professor");
+  const byPriority = PRIORITY_ORDER.map((p) => ({
+    label: p === "A definir" ? "Não definida" : p,
+    value: open.filter((s) => (s.coordPriority || "A definir") === p).length,
+  })).filter((d) => d.value > 0);
+  const kinds = [...new Set(open.map((s) => s.kind))]
+    .map((k) => ({ label: k, value: open.filter((s) => s.kind === k).length }))
+    .sort((a, b) => b.value - a.value);
 
   const choose = (id: string) => {
     setSelected(id);
     requestAnimationFrame(() => {
       const el = detailRef.current;
       if (!el) return;
-      if (window.matchMedia("(max-width: 850px)").matches)
+      el.scrollTop = 0;
+      if (window.matchMedia("(max-width: 1150px)").matches)
         el.scrollIntoView({ block: "start" });
       el.focus({ preventScroll: true });
     });
   };
 
   return (
-    <div className="dg-page">
+    <div className="dg-page dv">
       <ScreenHero
-        className="di-screen-hero"
+        className="di-screen-hero dv-hero"
         title={
           <>
             Situações Sensíveis
@@ -304,30 +347,132 @@ export function DirectionSensitive() {
         }
         lead="Contexto, responsabilidade e decisões institucionais conduzidas com respeito às pessoas e às suas Jornadas."
       >
-        <p className="di-eyebrow">
-            <span className="di-chip di-chip--primary">
-              <Icon name="policy" size={14} />
-              <span>Direção · Deliberação institucional</span>
-            </span>
-            <span className="di-chip di-chip--neutral">
-              <Icon name="info" size={14} />
-              <span>Demonstração sem autenticação</span>
-            </span>
-          </p>
-        <p className="di-notice">
-          <Icon name="shield" size={18} />
-          <span>
-            Pedidos de apoio desta sessão do navegador, com data de referência{" "}
-            {dateLabel(today)}. O protótipo não tem autenticação nem controle de
-            acesso no servidor: não use com dados pessoais reais.
-          </span>
+        <p className="dv-hero-period">
+          <Icon name="policy" size={16} />
+          <span>Direção · Deliberação institucional</span>
         </p>
+        <div className="tv-welcome-actions dv-hero-actions">
+          <PortalLink screen="C-02" className="tv-btn tv-btn-primary">
+            <Icon name="support" size={18} />
+            Central de pedidos
+          </PortalLink>
+        </div>
       </ScreenHero>
 
-      <div className="dg-layout">
-        <section className="dg-list" aria-label="Situações">
-          <div className="dg-filters">
-            <label className="dg-search">
+      <section className="dv-kpis" aria-label="Resumo dos pedidos">
+        <Kpi
+          icon="notifications_active"
+          tone="coral"
+          value={counts.atencao}
+          label="Em atenção institucional"
+          note="Prioridade alta, urgente ou prazo vencido"
+        />
+        <Kpi
+          icon="gavel"
+          tone="green"
+          value={counts.decididos}
+          label="Com decisão registrada"
+          note="Decisões da Direção nesta base"
+        />
+        <Kpi
+          icon="support"
+          tone="blue"
+          value={open.length}
+          label={open.length === 1 ? "Pedido em aberto" : "Pedidos em aberto"}
+          note={`${counts.todos} no total, com os encerrados`}
+        />
+        <Kpi
+          icon="event_busy"
+          tone="yellow"
+          value={overdue}
+          label="Com prazo vencido"
+          note="Prazo da coordenação já passou"
+        />
+      </section>
+
+      <section className="dv-section" aria-labelledby="dg-charts">
+        <SectionHead
+          id="dg-charts"
+          icon="bar_chart"
+          tone="blue"
+          title="Como estão os pedidos"
+        />
+        <div className="dv-charts is-wide">
+          <ChartCard
+            id="dg-ch-kind"
+            tone="blue"
+            title="Pedidos em aberto por tipo"
+            sub={plural(open.length, "pedido em aberto", "pedidos em aberto")}
+          >
+            {kinds.length ? (
+              <RankedBars
+                caption="Pedidos em aberto por tipo"
+                data={kinds}
+                tone="blue"
+              />
+            ) : (
+              <p className="dv-chart-empty">Nenhum pedido em aberto.</p>
+            )}
+          </ChartCard>
+          <ChartCard
+            id="dg-ch-prio"
+            tone="coral"
+            title="Prioridade e próximo passo"
+            sub={plural(open.length, "pedido em aberto", "pedidos em aberto")}
+          >
+            {open.length ? (
+              <div className="dv-chart-split">
+                <div className="dv-chart-part">
+                  <h4>Prioridade da coordenação</h4>
+                  <RankedBars
+                    caption="Pedidos em aberto por prioridade da coordenação"
+                    data={byPriority}
+                    tone="coral"
+                  />
+                </div>
+                <div className="dv-chart-part">
+                  <h4>Com quem está</h4>
+                  <SegmentedBar
+                    percent={false}
+                    caption="Pedidos em aberto por próximo responsável"
+                    data={[
+                      {
+                        key: "coordenacao",
+                        label: "Com a Coordenação",
+                        value: open.length - withTeacher,
+                      },
+                      {
+                        key: "professor",
+                        label: "Aguardando professor",
+                        value: withTeacher,
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="dv-chart-empty">Nenhum pedido em aberto.</p>
+            )}
+          </ChartCard>
+        </div>
+      </section>
+
+      <section
+        className="dv-board au-board tone-coral"
+        aria-labelledby="dg-list-title"
+      >
+        <div className="dv-board-head au-head">
+          <div className="au-head-row">
+            <SectionHead
+              id="dg-list-title"
+              icon="list_alt"
+              tone="coral"
+              title="Situações"
+              count={rows.length}
+            />
+          </div>
+          <div className="au-tools">
+            <label className="dg-search au-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">
                 Buscar por aluno, assunto ou responsável
@@ -339,24 +484,22 @@ export function DirectionSensitive() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <div className="dg-chips" role="group" aria-label="Recorte">
-              {CUTS.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className="dg-chip"
-                  aria-pressed={cut === k}
-                  onClick={() => {
-                    setCut(k);
-                    setStatus("");
-                  }}
-                >
-                  {label} ({counts[k]})
-                </button>
-              ))}
-            </div>
             <Dropdown
-              label="Situação do pedido"
+              label="Recorte"
+              icon="tune"
+              keepMounted
+              value={cut}
+              onChange={(k) => {
+                setCut(k);
+                setStatus("");
+              }}
+              options={CUTS.map(([k, label]) => ({
+                value: k,
+                label: `${label} (${counts[k]})`,
+              }))}
+            />
+            <Dropdown
+              label="Situação"
               icon="filter_list"
               value={status}
               allValue=""
@@ -366,116 +509,170 @@ export function DirectionSensitive() {
                 ...states.map((x) => ({ value: x, label: x })),
               ]}
             />
-            <p className="dg-cut-note">
-              {cut === "atencao"
-                ? "Pedidos abertos com prioridade da coordenação urgente ou alta, ou com prazo vencido. É um recorte de leitura, não uma classificação."
-                : cut === "decididos"
-                  ? "Pedidos com decisão institucional registrada nesta sessão."
-                  : "Todos os pedidos de apoio, inclusive encerrados, para consulta do histórico."}
-            </p>
           </div>
-          {rows.length ? (
-            <ul className="dg-rows">
-              {rows.map((s) => {
-                const p = personById(s.person);
-                const d = decisionVersions(state, s.id)[0];
-                const first = s.log[0];
-                return (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      className="dg-row"
-                      aria-pressed={s.id === selected}
-                      data-support={s.id}
-                      onClick={() => choose(s.id)}
-                    >
-                      <span className="dg-row-top">
-                        <span className="di-status di-tone--primary">
-                          {s.state}
-                        </span>
-                        {d && (
-                          <span className="di-status di-tone--secondary">
-                            Decisão registrada
-                          </span>
-                        )}
-                        <ImpedimentChips subject={supportSubject(s.id)} />
-                      </span>
-                      <strong className="dg-row-title">{s.kind}</strong>
-                      <span className="dg-row-person">
-                        {p
-                          ? `${p.name} · ${p.instrument}`
-                          : "Jornada não encontrada"}
-                      </span>
-                      <span className="dg-row-meta">
-                        <span>
-                          <Icon name="person_outline" size={16} />
-                          {first?.kind === "request"
-                            ? "Pedido de "
-                            : "Primeiro registro: "}
-                          {str(first?.author) || NO_AUTHOR}
-                          {first?.at
-                            ? " · " + when(first.at).split(" · ")[0]
-                            : ""}
-                        </span>
-                        <span>
-                          <Icon name="badge" size={16} />
-                          {s.responsible
-                            ? "Coordenação: " + s.responsible
-                            : "Sem responsável informado"}
-                        </span>
-                      </span>
-                      <span className="dg-row-next">
-                        <Icon name="event_upcoming" size={16} />
-                        {d && str(d["Próxima revisão"])
-                          ? "Próxima revisão da Direção: " +
-                            dateLabel(str(d["Próxima revisão"]))
-                          : s.deadline
-                            ? (s.deadline < today
-                                ? "Prazo da coordenação vencido em "
-                                : "Prazo da coordenação: ") +
-                              dateLabel(s.deadline)
-                            : "Sem prazo registrado"}
-                      </span>
-                      {s.id === selected && (
-                        <span className="dg-row-selected m-only">
-                          Situação selecionada · detalhes abaixo
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="dg-empty" role="status">
-              <strong>Nenhuma situação nesta seleção</strong>
-              <p>
-                Não há situações institucionais correspondentes aos filtros
-                utilizados.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <div
-          className="dg-detail"
-          ref={detailRef}
-          tabIndex={-1}
-          aria-label="Situação selecionada"
-        >
-          {support ? (
-            <Detail support={support} author={author} />
-          ) : (
-            <div className="dg-empty dg-empty--detail">
-              <Icon name="touch_app" size={28} />
-              <strong>Selecione uma situação</strong>
-              <p>
-                Consulte seu contexto, seus encaminhamentos e seu histórico.
-              </p>
-            </div>
-          )}
+          <p className="dg-cut-note au-cut-note">
+            <Icon name="info" size={14} />
+            {cut === "atencao"
+              ? "Pedidos abertos com prioridade da coordenação urgente ou alta, ou com prazo vencido. É um recorte de leitura, não uma classificação."
+              : cut === "decididos"
+                ? "Pedidos com decisão institucional registrada nesta sessão."
+                : "Todos os pedidos de apoio, inclusive encerrados, para consulta do histórico."}
+          </p>
         </div>
-      </div>
+        <div className="dg-layout dv-board-body au-body">
+          <section
+            className="dg-list au-list au-timeline"
+            aria-label="Situações"
+          >
+            {rows.length ? (
+              ROW_GROUPS.map((g) => ({
+                ...g,
+                items: rows.filter((s) => rowTone(s) === g.tone),
+              }))
+                .filter((g) => g.items.length)
+                .map((g) => (
+                  <div className="au-tl-day" key={g.tone}>
+                    <h3 className="au-tl-date" data-group={g.tone}>
+                      <Icon name={g.icon} size={14} />
+                      {g.label} · {g.items.length}
+                    </h3>
+                    <ol className="au-tl">
+                      {g.items.map((s) => {
+                        const p = personById(s.person);
+                        const d = decisionVersions(state, s.id)[0];
+                        const first = s.log[0];
+                        const hot =
+                          s.coordPriority === "Urgente" ||
+                          s.coordPriority === "Alta";
+                        const late =
+                          !d &&
+                          !!s.deadline &&
+                          s.deadline < today &&
+                          !closed(s);
+                        return (
+                          <li key={s.id}>
+                            <button
+                              type="button"
+                              className="au-tl-item"
+                              data-kc={kindColor(s.kind)}
+                              aria-pressed={s.id === selected}
+                              data-support={s.id}
+                              onClick={() => choose(s.id)}
+                            >
+                              <span className="au-tl-icon" aria-hidden>
+                                <Icon name={g.icon} size={20} />
+                              </span>
+                              <span className="au-tl-card">
+                                <span className="au-tl-top">
+                                  <span className="au-tl-kind">{s.state}</span>
+                                  {s.coordPriority &&
+                                    s.coordPriority !== "A definir" && (
+                                      <span
+                                        className="au-phase"
+                                        data-tone={hot ? "coral" : "neutral"}
+                                      >
+                                        Prioridade{" "}
+                                        {s.coordPriority.toLowerCase()}
+                                      </span>
+                                    )}
+                                  {d && (
+                                    <span
+                                      className="au-phase"
+                                      data-tone="green"
+                                    >
+                                      Decisão registrada
+                                    </span>
+                                  )}
+                                  <ImpedimentChips
+                                    subject={supportSubject(s.id)}
+                                  />
+                                </span>
+                                <strong className="au-tl-title">
+                                  {s.kind}
+                                </strong>
+                                <span className="au-tl-scope">
+                                  {p
+                                    ? `${p.name} · ${p.instrument}`
+                                    : "Jornada não encontrada"}
+                                </span>
+                                <span className="au-tl-meta">
+                                  <Icon name="person_outline" size={14} />
+                                  {first?.kind === "request"
+                                    ? "Pedido de "
+                                    : "Primeiro registro: "}
+                                  {str(first?.author) || NO_AUTHOR}
+                                  {first?.at
+                                    ? " · " + when(first.at).split(" · ")[0]
+                                    : ""}
+                                </span>
+                                <span className="au-tl-meta">
+                                  <Icon name="badge" size={14} />
+                                  {s.responsible
+                                    ? "Coordenação: " + s.responsible
+                                    : "Sem responsável informado"}
+                                </span>
+                                <span
+                                  className="au-tl-next"
+                                  data-late={late || undefined}
+                                >
+                                  <Icon
+                                    name={late ? "warning" : "event_upcoming"}
+                                    size={14}
+                                  />
+                                  {d && str(d["Próxima revisão"])
+                                    ? "Próxima revisão da Direção: " +
+                                      dateLabel(str(d["Próxima revisão"]))
+                                    : s.deadline
+                                      ? (s.deadline < today
+                                          ? "Prazo da coordenação vencido em "
+                                          : "Prazo da coordenação: ") +
+                                        dateLabel(s.deadline)
+                                      : "Sem prazo registrado"}
+                                </span>
+                              </span>
+                              {s.id === selected && (
+                                <span className="visually-hidden">
+                                  Situação selecionada · detalhes abaixo
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ))
+            ) : (
+              <div className="dg-empty" role="status">
+                <strong>Nenhuma situação nesta seleção</strong>
+                <p>
+                  Não há situações institucionais correspondentes aos filtros
+                  utilizados.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <div
+            className="dg-detail"
+            ref={detailRef}
+            tabIndex={-1}
+            aria-label="Situação selecionada"
+          >
+            {support ? (
+              <Detail support={support} author={author} />
+            ) : (
+              <div className="dg-empty dg-empty--detail">
+                <Icon name="touch_app" size={28} />
+                <strong>Selecione uma situação</strong>
+                <p>
+                  Consulte seu contexto, seus encaminhamentos e seu histórico.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -933,7 +1130,8 @@ function Detail({ support, author }: { support: Support; author: string }) {
                   {purposeLabel(l) && (
                     <p className="op-line op-line-sm">
                       <strong>{purposeLabel(l)}</strong>
-                      {orientationSituation(support, l) === "Aguardando resposta"
+                      {orientationSituation(support, l) ===
+                      "Aguardando resposta"
                         ? " · Aguardando resposta do professor"
                         : ""}
                       {orientationSituation(support, l) === "Respondida"
@@ -946,9 +1144,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
                       {resumedAt(support, l)
                         ? " · Retomada em " + when(resumedAt(support, l))
                         : ""}
-                      {replyTarget(l)
-                        ? " · resposta à " + replyTarget(l)
-                        : ""}
+                      {replyTarget(l) ? " · resposta à " + replyTarget(l) : ""}
                     </p>
                   )}
                   {/* B2.4: retorno vinculado a esta orientação, para consulta. */}
@@ -1025,8 +1221,8 @@ function PurposeAfter({
         </>
       ) : (
         <>
-          <strong>inalterada</strong> (&quot;{support.state}&quot;), com o
-          mesmo próximo passo. A orientação aparece ao professor como{" "}
+          <strong>inalterada</strong> (&quot;{support.state}&quot;), com o mesmo
+          próximo passo. A orientação aparece ao professor como{" "}
           <strong>&quot;Informativa&quot;</strong>.
         </>
       )}

@@ -65,6 +65,7 @@ import "@/styles/td-direction-system.css";
 import "@/styles/ds-tiles.css";
 import "@/styles/ds-avatar.css";
 import "@/styles/pz-pauta.css";
+import "@/styles/dv-direcao-visao.css";
 import "@/styles/fm-classroom.css";
 export const metadata: Metadata = {
   title: "Portal Larmonia | Música para a vida",

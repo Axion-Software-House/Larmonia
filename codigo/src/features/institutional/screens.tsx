@@ -2,15 +2,16 @@
 import type { ReactNode } from "react";
 import { TechnicalSupport } from "./technical-support";
 import { Direction } from "./direction";
-import { Operations } from "./operations";
+import { TechnicalArea } from "./technical-area";
 import { Formation } from "./formation";
 import { FormationClassroom } from "@/features/formacao/classroom";
 import { SystemScreen } from "./system-screens";
 import { ScreenHero } from "./screen-hero";
+import { AttendanceQueue } from "./attendance-queue";
 import catalog from "@/data/screen-catalog.json";
 
 /** Telas operacionais que ganharam o cabeçalho do novo padrão (07/12/2026). */
-export const HERO_SCREENS = ["D-05", "A-01", "T-01", "T-02", "T-03", "T-04", "S-11"];
+export const HERO_SCREENS = ["S-11"];
 
 function WithHero({ screen, children }: { screen: string; children: ReactNode }) {
   const info = catalog.find((s) => s.id === screen);
@@ -28,19 +29,11 @@ export function ExtendedScreen({ screen }: { screen: string }) {
         <TechnicalSupport />
       </WithHero>
     );
-  if (screen === "D-05")
-    return (
-      <WithHero screen={screen}>
-        <Direction screen={screen} />
-      </WithHero>
-    );
   if (screen.startsWith("D-")) return <Direction screen={screen} />;
-  if (/^[AT]-/.test(screen))
-    return (
-      <WithHero screen={screen}>
-        <Operations screen={screen} />
-      </WithHero>
-    );
+  // A-01: Fila do Atendimento no padrão leve (09/12/2026), mesmas regras.
+  if (screen === "A-01") return <AttendanceQueue />;
+  // T-01 a T-04: Área Técnica no padrão leve (09/12/2026), mesmas regras.
+  if (/^T-/.test(screen)) return <TechnicalArea screen={screen} />;
   // F-01 a F-09: Formação MIL do professor em formato de turma (08/12/2026).
   if (/^F-0[1-9]$/.test(screen)) return <FormationClassroom screen={screen} />;
   if (screen.startsWith("F-")) return <Formation screen={screen} />;

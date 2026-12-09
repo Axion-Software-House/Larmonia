@@ -204,20 +204,52 @@ const directionNav: readonly NavGroup[] = [
       (id) => [id, dTitle(id), screenIcons[id]] as const,
     ),
   },
+  // 09/12/2026: como a Formação MIL do Professor, cada área vira um item
+  // com sub-links (botão ao lado): Acesso à Coordenação (C-01 e F-11) e
+  // Técnico e administrativo (T-01 e A-01). Mesmas telas e mesmos links.
   {
-    label: "Transição de ambiente",
+    label: "Acesso à Coordenação",
     items: [["C-01", "Acessar Coordenação", ArrowLeftRight]],
   },
+  // Área Técnica e Conferência administrativa só abrem a lista das suas
+  // telas (não carregam página): a Direção navega por elas sem sair deste
+  // menu lateral (09/12/2026).
   {
-    label: "Outras áreas institucionais",
+    label: "Técnico e administrativo",
     items: [
-      ["A-01", "Conferência administrativa", Headset],
-      ["T-01", "Área Técnica", Wrench],
-      ["F-11", "Gestão da formação", BookOpen],
+      ["grupo-tecnico", "Área Técnica", Wrench],
+      ["grupo-atendimento", "Conferência administrativa", Headset],
     ],
   },
   { label: "Configurações", items: [["D-05", dTitle("D-05"), Settings]] },
 ];
+/**
+ * Sub-links da Direção. Com `toggleOnly`, o item principal só abre e fecha a
+ * lista (não é link); sem ele, o item abre a tela e o botão ao lado, a lista.
+ */
+const subScreens = (prefix: string) =>
+  catalog
+    .filter((s) => s.id.startsWith(prefix))
+    .map((s) => [s.id, s.title, screenIcons[s.id] || FileText] as const);
+const directionSub: Record<
+  string,
+  { label: string; items: readonly NavItem[]; toggleOnly?: boolean }
+> = {
+  "C-01": {
+    label: "Acesso à Coordenação",
+    items: [["F-11", "Gestão da formação", BookOpen]],
+  },
+  "grupo-tecnico": {
+    label: "Área Técnica",
+    items: subScreens("T-"),
+    toggleOnly: true,
+  },
+  "grupo-atendimento": {
+    label: "Conferência administrativa",
+    items: subScreens("A-"),
+    toggleOnly: true,
+  },
+};
 const iconFor = (id: string): LucideIcon =>
   extraIcons[id] || screenIcons[id] || FileText;
 /**
@@ -286,6 +318,28 @@ export function PortalShell({
         localStorage.setItem("larmonia-menu-formacao", a ? "0" : "1");
       } catch {}
       return !a;
+    });
+  // Sub-links da Direção: mesma lógica, uma escolha por item principal.
+  // Sem escolha, abrem quando a tela atual é o item ou um dos sub-links.
+  const [subAberto, setSubAberto] = useState<Record<string, boolean>>(() => {
+    const open: Record<string, boolean> = {};
+    for (const [id, sub] of Object.entries(directionSub)) {
+      let v: string | null = null;
+      try {
+        v = localStorage.getItem("larmonia-menu-sub-" + id);
+      } catch {}
+      open[id] = v
+        ? v === "1"
+        : screen === id || sub.items.some(([subId]) => subId === screen);
+    }
+    return open;
+  });
+  const alternarSub = (id: string) =>
+    setSubAberto((o) => {
+      try {
+        localStorage.setItem("larmonia-menu-sub-" + id, o[id] ? "0" : "1");
+      } catch {}
+      return { ...o, [id]: !o[id] };
     });
   // O menu nasce de novo a cada página: mantém a rolagem dele no mesmo lugar.
   const rolagemMenu = useRef<HTMLDivElement>(null);
@@ -512,7 +566,43 @@ export function PortalShell({
                 <p>{g.label}</p>
                 {g.items.map(([id, label, icon]) => (
                   <Fragment key={id}>
-                    {comFormacao && id === "F-01" ? (
+                    {profile === "direcao" && directionSub[id]?.toggleOnly ? (
+                      <button
+                        type="button"
+                        className={`ds-nav-item ds-nav-group-toggle ${directionSub[id].items.some(([subId]) => subId === screen) ? "is-ancestor" : ""}`}
+                        aria-expanded={!!subAberto[id]}
+                        aria-controls={"nav-sub-" + id}
+                        title={compacto ? label : undefined}
+                        onClick={() => alternarSub(id)}
+                      >
+                        {glyph(icon)}
+                        <span>{label}</span>
+                        <Icon name="expand_more" size={20} className="ds-nav-group-chev" />
+                      </button>
+                    ) : profile === "direcao" && directionSub[id] ? (
+                      <div className="ds-nav-row">
+                        <PortalLink
+                          screen={id}
+                          className={`ds-nav-item ${directionSub[id].items.some(([subId]) => subId === screen) ? "is-ancestor" : ""}`}
+                          current={isCurrent(id)}
+                          title={compacto ? label : undefined}
+                        >
+                          {glyph(icon)}
+                          <span>{label}</span>
+                        </PortalLink>
+                        <button
+                          type="button"
+                          className="ds-nav-toggle"
+                          aria-expanded={!!subAberto[id]}
+                          aria-controls={"nav-sub-" + id}
+                          aria-label={(subAberto[id] ? "Fechar links de " : "Abrir links de ") + directionSub[id].label}
+                          title={(subAberto[id] ? "Fechar links de " : "Abrir links de ") + directionSub[id].label}
+                          onClick={() => alternarSub(id)}
+                        >
+                          <Icon name="expand_more" size={20} />
+                        </button>
+                      </div>
+                    ) : comFormacao && id === "F-01" ? (
                       <div className="ds-nav-row">
                         <PortalLink
                           screen={id}
@@ -572,10 +662,28 @@ export function PortalShell({
                         ))}
                       </div>
                     )}
+                    {/* Sub-links da Direção (botão ao lado do item). */}
+                    {/* Sempre no HTML (links rastreáveis); fechado, fica oculto. */}
+                    {profile === "direcao" && directionSub[id] && (
+                      <div className="ds-nav-sub" id={"nav-sub-" + id} role="group" aria-label={directionSub[id].label} hidden={!subAberto[id]}>
+                        {directionSub[id].items.map(([subId, subLabel, subIcon]) => (
+                          <PortalLink
+                            key={subId}
+                            screen={subId}
+                            className="ds-nav-item ds-nav-subitem"
+                            current={screen === subId}
+                            title={compacto ? subLabel : undefined}
+                          >
+                            {glyph(subIcon, 18)}
+                            <span>{subLabel}</span>
+                          </PortalLink>
+                        ))}
+                      </div>
+                    )}
                   </Fragment>
                 ))}
                 {profile === "direcao" &&
-                  g.label === "Transição de ambiente" && (
+                  g.label === "Acesso à Coordenação" && (
                     <small className="ds-nav-hint">
                       Mantém a autoria da Direção. Não troca a pessoa nem a
                       titularidade.
@@ -789,12 +897,9 @@ export function PortalShell({
               <PortalLink screen="D-01">Voltar à Direção</PortalLink>
             </p>
           )}
-          {acting.direction && profile === "atendimento" && (
-            <p className="callout neutral">
-              Você está na Conferência administrativa como Direção.{" "}
-              <PortalLink screen="D-01">Voltar à Direção</PortalLink>
-            </p>
-          )}
+          {/* Área Técnica e Conferência administrativa abrem com o menu da
+              Direção: sem aviso no topo (09/12/2026); a A-01 traz "Voltar à
+              Direção" no próprio cabeçalho. */}
           {children}
         </main>
       </div>

@@ -98,7 +98,7 @@ export function RankedBars({
             key={d.label}
             className="ds-ranked-row"
             title={d.hint || `${d.label}: ${d.value}`}
-            style={{ ["--w" as string]: `${(d.value / max) * 100}%`, ["--i" as string]: i }}
+            style={{ ["--f" as string]: d.value / max, ["--i" as string]: i }}
           >
             <span className="ds-ranked-label">{d.label}</span>
             <span className="ds-ranked-track">
@@ -125,7 +125,16 @@ export interface SegmentDatum {
  * dá os nomes e os valores; a tabela atende leitores de tela. As cores vêm de
  * `.ds-seg-<key>` no CSS de quem usa (ex.: situação das aulas).
  */
-export function SegmentedBar({ caption, data }: { caption: string; data: SegmentDatum[] }) {
+export function SegmentedBar({
+  caption,
+  data,
+  percent = true,
+}: {
+  caption: string;
+  data: SegmentDatum[];
+  /** Mostrar a fração em % (padrão) ou só o número de cada parte. */
+  percent?: boolean;
+}) {
   const parts = data.filter((d) => d.value > 0);
   const total = parts.reduce((n, d) => n + d.value, 0);
   if (!total) return null;
@@ -138,9 +147,11 @@ export function SegmentedBar({ caption, data }: { caption: string; data: Segment
             key={d.key}
             className={`ds-segbar-part ds-seg-${d.key}`}
             style={{ ["--grow" as string]: d.value, ["--i" as string]: i }}
-            title={`${d.label}: ${d.value} (${pct(d.value)}%)`}
+            title={percent ? `${d.label}: ${d.value} (${pct(d.value)}%)` : `${d.label}: ${d.value}`}
           >
-            {pct(d.value) >= 12 && <span className="ds-segbar-pct">{pct(d.value)}%</span>}
+            {pct(d.value) >= 12 && (
+              <span className="ds-segbar-pct">{percent ? `${pct(d.value)}%` : d.value}</span>
+            )}
           </span>
         ))}
       </div>
