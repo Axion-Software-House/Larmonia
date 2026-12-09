@@ -862,6 +862,7 @@ function Trail() {
   const p = progressOf(records, offer.id);
   const topics = topicsFor(cls);
   const byId = (id: string) => cls.materials.find((m) => m.id === id);
+  const activities = topics.filter((t) => t.screen !== "F-05").length;
   const statusOf = (i: number) =>
     i === 2
       ? p.reflectionLabel
@@ -876,8 +877,13 @@ function Trail() {
           : "Consultar material";
   return (
     <ClassShell screen="F-06" offer={offer} cls={cls}>
-      <header className="fm-section-head">
-        <div>
+      {/* Cabeçalho em cartão, com contagens de relance e o filtro de tópico
+          no menu suspenso do Portal (09/12/2026). */}
+      <header className="fm-page-hero">
+        <span className="fm-assignment-icon" aria-hidden>
+          <Icon name="route" size={26} />
+        </span>
+        <div className="fm-page-hero-text">
           <h1 id="page-title" tabIndex={-1}>
             Trilha formativa
           </h1>
@@ -885,21 +891,34 @@ function Trail() {
             Materiais e atividades por tópico, na ordem sugerida. As etapas de
             estudo não geram presença nem conclusão automática.
           </p>
+          <ul className="fm-hero-facts">
+            <li>
+              <Icon name="format_list_numbered" size={16} />
+              <strong>{topics.length}</strong> tópicos
+            </li>
+            <li>
+              <Icon name="perm_media" size={16} />
+              <strong>{cls.materials.length}</strong> materiais
+            </li>
+            <li>
+              <Icon name="assignment" size={16} />
+              <strong>{activities}</strong> atividades
+            </li>
+          </ul>
         </div>
-        <label className="fm-select">
-          <span className="fm-sr">Mostrar tópico</span>
-          <Icon name="filter_list" size={18} />
-          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-            <option value="Todos">Todos os tópicos</option>
-            {topics.map((t) => (
-              <option key={t.title} value={t.title}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Dropdown
+          label="Tópico"
+          icon="filter_list"
+          options={[
+            { value: "Todos", label: "Todos os tópicos" },
+            ...topics.map((t) => ({ value: t.title, label: t.title })),
+          ]}
+          value={topic}
+          allValue="Todos"
+          onChange={setTopic}
+        />
       </header>
-      <div className="fm-topics">
+      <div className="fm-topics is-path">
         {topics.map((t, i) =>
           topic !== "Todos" && topic !== t.title ? null : (
             <section
@@ -909,7 +928,13 @@ function Trail() {
             >
               <h2 id={"fm-topic-" + i}>
                 <span className="fm-topic-n">{i + 1}</span>
-                {t.title}
+                <span className="fm-topic-title">{t.title}</span>
+                <small className="fm-topic-count">
+                  {t.materials.length + (t.screen !== "F-05" ? 1 : 0)}{" "}
+                  {t.materials.length + (t.screen !== "F-05" ? 1 : 0) === 1
+                    ? "item"
+                    : "itens"}
+                </small>
               </h2>
               <ul className="fm-items">
                 {t.materials.map((id) => {
@@ -957,6 +982,14 @@ function Trail() {
                       <span
                         className={`fm-status ${/registrad/.test(statusOf(i)) ? "is-done" : ""}`}
                       >
+                        <Icon
+                          name={
+                            /registrad/.test(statusOf(i))
+                              ? "task_alt"
+                              : "schedule"
+                          }
+                          size={14}
+                        />
                         {statusOf(i)}
                       </span>
                     </PortalLink>
@@ -1008,34 +1041,52 @@ function Assignment({
     <ClassShell screen={screen} offer={offer} cls={cls}>
       <div className="fm-assignment">
         <div className="fm-assignment-main">
-          <header className="fm-assignment-head">
-            <span className="fm-assignment-icon" aria-hidden>
-              <Icon name={icon} size={26} />
-            </span>
-            <div>
-              <h1 id="page-title" tabIndex={-1}>
-                {title}
-              </h1>
-              <p className="fm-muted">Equipe formadora · {offer.name}</p>
+          {/* Cabeçalho e proposta no mesmo cartão (09/12/2026). */}
+          <section className="fm-page-hero is-stacked">
+            <header className="fm-assignment-head">
+              <span className="fm-assignment-icon" aria-hidden>
+                <Icon name={icon} size={26} />
+              </span>
+              <div>
+                <h1 id="page-title" tabIndex={-1}>
+                  {title}
+                </h1>
+                <p className="fm-muted">Equipe formadora · {offer.name}</p>
+              </div>
+              <span className={`fm-status ${done ? "is-done" : ""}`}>
+                <Icon name={done ? "task_alt" : "schedule"} size={14} />
+                {status}
+              </span>
+            </header>
+            <div className="fm-prompt">
+              <span className="fm-prompt-label">
+                <Icon name="lightbulb" size={16} />
+                Proposta
+              </span>
+              {prompt}
             </div>
-            <span className={`fm-status ${done ? "is-done" : ""}`}>
-              {status}
-            </span>
-          </header>
-          <div className="fm-prompt">{prompt}</div>
+          </section>
           {materials.length > 0 && (
-            <div className="fm-attachments">
-              {materials.map((m) => (
-                <MaterialCard key={m.id} m={m} onOpen={viewer.open} />
-              ))}
-            </div>
+            <section className="fm-support">
+              <h2>
+                <Icon name="perm_media" size={18} />
+                Materiais de apoio
+              </h2>
+              <div className="fm-attachments">
+                {materials.map((m) => (
+                  <MaterialCard key={m.id} m={m} onOpen={viewer.open} />
+                ))}
+              </div>
+            </section>
           )}
           <section
             className="fm-work-card"
             aria-labelledby={"fm-work-" + screen}
           >
             <h2 id={"fm-work-" + screen}>
-              <Icon name="person_edit" size={20} />
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="person_edit" size={18} />
+              </span>
               Seu trabalho
             </h2>
             <div className="fm-work">{work}</div>
@@ -1091,7 +1142,12 @@ function Reflection() {
       aside={
         <>
           <section className="fm-side-card">
-            <h2>Situação</h2>
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="flag" size={18} />
+              </span>
+              Situação
+            </h2>
             <p className={`fm-state ${p.reflection ? "is-done" : ""}`}>
               <Icon
                 name={p.reflection ? "task_alt" : "radio_button_unchecked"}
@@ -1106,7 +1162,12 @@ function Reflection() {
             )}
           </section>
           <section className="fm-side-card">
-            <h2>Devolutiva</h2>
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="forum" size={18} />
+              </span>
+              Devolutiva
+            </h2>
             {p.feedback ? (
               <div className="fm-comment">
                 <Avatar icon="school" tone="strong" size="sm" />
@@ -1194,7 +1255,12 @@ function Application() {
       aside={
         <>
           <section className="fm-side-card">
-            <h2>Situação</h2>
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="flag" size={18} />
+              </span>
+              Situação
+            </h2>
             <ol className="fm-progress">
               <li className={p.planned ? "is-done" : ""}>
                 <Icon
@@ -1213,12 +1279,18 @@ function Application() {
             </ol>
           </section>
           <section className="fm-side-card">
-            <h2>Para aplicar</h2>
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="event" size={18} />
+              </span>
+              Para aplicar
+            </h2>
             <p className="fm-muted">
               Escolha a aula nas suas jornadas e na agenda.
             </p>
             <PortalLink screen="P-02" className="fm-side-more">
               Consultar minhas jornadas
+              <Icon name="arrow_forward" size={16} />
             </PortalLink>
           </section>
         </>
