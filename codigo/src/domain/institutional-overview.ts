@@ -57,6 +57,8 @@ export interface Panorama {
   testRecords: number;
   modalities: string[];
   withTeacher: number;
+  /** Jornadas por modalidade (instrumento), da maior para a menor. */
+  byModality: { label: string; value: number }[];
 }
 export function panorama(
   state: PortalState,
@@ -70,6 +72,16 @@ export function panorama(
       a.localeCompare(b, "pt-BR"),
     ),
     withTeacher: journeys.filter((p) => !!currentTeacher(state, p)).length,
+    byModality: [
+      ...journeys
+        .reduce(
+          (m, p) => m.set(p.instrument, (m.get(p.instrument) ?? 0) + 1),
+          new Map<string, number>(),
+        )
+        .entries(),
+    ]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, "pt-BR")),
   };
 }
 

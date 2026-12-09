@@ -25,6 +25,7 @@ export function Dropdown<T extends string>({
   value,
   onChange,
   allValue,
+  keepMounted = false,
 }: {
   label: string;
   icon?: string;
@@ -33,6 +34,11 @@ export function Dropdown<T extends string>({
   onChange: (value: T) => void;
   /** Valor que significa "sem filtro" (o botão fica neutro). */
   allValue?: T;
+  /**
+   * Mantém a lista na página, escondida (`hidden`) enquanto fechada: as
+   * opções com contagem continuam no HTML (ex.: recortes da D-02 e D-03).
+   */
+  keepMounted?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(0);
@@ -112,8 +118,14 @@ export function Dropdown<T extends string>({
         <span className="ds-dropdown-value">{current?.label}</span>
         <Icon name="expand_more" size={18} className="ds-dropdown-caret" />
       </button>
-      {open && (
-        <ul id={listId} className="ds-dropdown-list" role="listbox" aria-label={label}>
+      {(open || keepMounted) && (
+        <ul
+          id={listId}
+          className="ds-dropdown-list"
+          role="listbox"
+          aria-label={label}
+          hidden={!open}
+        >
           {options.map((o, i) => {
             const selected = o.value === value;
             return (

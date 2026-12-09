@@ -26,6 +26,13 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm, type FormField } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import {
+  byDay,
+  screenName,
+  SectionHead,
+  timeLabel,
+} from "./direction-light";
 import { dateLabel } from "@/domain/selectors";
 import { str, today, type RecordData } from "@/domain/records";
 import {
@@ -99,9 +106,9 @@ export function LegalActivationNotice({ children }: { children?: ReactNode }) {
 /* ------------------------------------------------------------------ */
 
 const AREAS: ["" | CentralAuditArea, string][] = [
-  ["", "Todos"],
-  ["singular", "Núcleo Singular (C-11)"],
-  ["pedido", "Pedidos da Coordenação (C-03)"],
+  ["", "Todas as origens"],
+  ["singular", screenName("C-11")],
+  ["pedido", screenName("C-03")],
 ];
 
 export function CentralAuditBlock() {
@@ -111,73 +118,92 @@ export function CentralAuditBlock() {
   const rows = all.filter((e) => !area || e.area === area);
   return (
     <section
-      className="dg-card dc-central"
+      className="dv-board au-board tone-yellow dc-central"
       aria-labelledby="dc-central-title"
       data-block="auditoria-central"
     >
-      <div className="dg-card-head">
-        <span className="dg-card-icon" aria-hidden>
-          <Icon name="manage_search" size={20} />
-        </span>
-        <h2 id="dc-central-title">Eventos do Singular e da C-03</h2>
-        <span className="dg-pill">
-          {all.length} {all.length === 1 ? "evento" : "eventos"}
-        </span>
-      </div>
-      <p className="dg-muted">
-        Auditoria central referencial (EN-32): ato, data, autoria e origem de
-        cada registro, sem o conteúdo. Foco, plano, decisões restritas e o texto
-        dos pedidos continuam nas telas de origem, conforme a competência. Nesta
-        demonstração, os eventos são lidos dos registros da sessão; no servidor,
-        vêm da auditoria central.
-      </p>
-      <div className="dg-chips" role="group" aria-label="Origem dos eventos">
-        {AREAS.map(([k, label]) => (
-          <button
-            key={k || "todos"}
-            type="button"
-            className="dg-chip"
-            aria-pressed={area === k}
-            onClick={() => setArea(k)}
-          >
-            {label} ({all.filter((e) => !k || e.area === k).length})
-          </button>
-        ))}
+      <div className="dv-board-head au-head">
+        <div className="au-head-row">
+          <SectionHead
+            id="dc-central-title"
+            icon="hub"
+            tone="yellow"
+            title={`Eventos do ${screenName("C-11")} e do ${screenName("C-03")}`}
+            count={all.length}
+            countLabel={all.length === 1 ? "evento" : "eventos"}
+          />
+          <Dropdown
+            label="Origem"
+            icon="filter_list"
+            value={area}
+            allValue=""
+            onChange={(k) => setArea(k as "" | CentralAuditArea)}
+            options={AREAS.map(([k, label]) => ({
+              value: k,
+              label: `${label} (${all.filter((e) => !k || e.area === k).length})`,
+            }))}
+          />
+        </div>
+        {/* EN-32: só a referência; o conteúdo fica na tela de origem. */}
+        <p className="au-count">
+          Referências da auditoria central: ato, data, autoria e origem, sem o
+          conteúdo.
+        </p>
       </div>
       {rows.length ? (
-        <ol className="dg-timeline dc-events">
-          {rows.map((e) => (
-            <li key={e.id} data-kind={e.area} data-central={e.id}>
-              <p className="dg-tl-head">
-                <strong>{e.operation}</strong>
-                <span>{when(e.at)}</span>
-              </p>
-              <p className="dg-tl-author">{e.author || NO_AUTHOR}</p>
-              <p>
-                {e.entity}
-                {e.version ? " · versão " + e.version : ""} · {e.reference}
-              </p>
-              {e.restricted && (
-                <p className="dg-restricted-text">
-                  <Icon name="lock" size={14} />
-                  <span>
-                    Restrito à Coordenação: só a referência aparece aqui.
-                  </span>
-                </p>
-              )}
-              <PortalLink
-                screen={e.screen}
-                params={e.params}
-                className="dc-origin-link"
-              >
-                <span>Consultar na tela de origem ({e.screen})</span>
-                <Icon name="chevron_right" size={16} />
-              </PortalLink>
-            </li>
+        <div className="au-list au-list--flat">
+          {byDay(rows, (e) => e.at).map((g) => (
+            <div className="au-day" key={g.day}>
+              <h3 className="au-day-title">{g.day}</h3>
+              <ul className="au-rows">
+                {g.rows.map((e) => (
+                  <li
+                    key={e.id}
+                    className="au-row au-event"
+                    data-kind={e.area}
+                    data-central={e.id}
+                  >
+                    <span className="au-dot" aria-hidden />
+                    <span className="au-row-main">
+                      <strong>
+                        {e.operation}
+                        {e.restricted && (
+                          <span className="au-restricted">
+                            <Icon name="lock" size={12} />
+                            <span aria-hidden>Só referência</span>
+                            <span className="visually-hidden">
+                              Restrito à Coordenação: só a referência aparece
+                              aqui.
+                            </span>
+                          </span>
+                        )}
+                      </strong>
+                      <span className="au-row-sub">
+                        {e.entity}
+                        {e.version ? " · versão " + e.version : ""} ·{" "}
+                        {e.reference} · {e.author || NO_AUTHOR}
+                      </span>
+                    </span>
+                    <span className="au-row-time">{timeLabel(e.at)}</span>
+                    <PortalLink
+                      screen={e.screen}
+                      params={e.params}
+                      className="au-open"
+                    >
+                      <span className="visually-hidden">
+                        Consultar na tela de origem ({e.screen})
+                      </span>
+                      <span aria-hidden>{screenName(e.screen)}</span>
+                      <Icon name="chevron_right" size={16} />
+                    </PortalLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ol>
+        </div>
       ) : (
-        <div className="dg-empty" role="status">
+        <div className="dg-empty au-empty" role="status">
           <strong>Nenhum evento do Singular ou da C-03 nesta seleção</strong>
           <p>Os eventos aparecem quando a C-11 ou a C-03 registram atos.</p>
         </div>

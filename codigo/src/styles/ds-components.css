@@ -547,6 +547,9 @@
 .ds-dropdown.is-active .ds-dropdown-value {
   color: var(--primary);
 }
+.ds-dropdown-list[hidden] {
+  display: none;
+}
 .ds-dropdown-list {
   position: absolute;
   top: calc(100% + var(--space-2));
