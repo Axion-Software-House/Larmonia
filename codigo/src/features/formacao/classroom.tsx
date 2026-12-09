@@ -167,30 +167,18 @@ function AreaHead({
   );
 }
 
-/** Arte da marca no banner (símbolo, pontos e estrela). */
+/**
+ * Arte da marca no banner: o símbolo completo da Larmonia (S, estrela e
+ * pontos), numa só imagem (09/12/2026: antes eram três peças soltas e a
+ * estrela ficava longe do S).
+ */
 function BannerArt() {
   return (
     <span className="fm-banner-art" aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="fm-art-s"
-        src="/marca/marca-s.png"
-        alt=""
-        width="640"
-        height="640"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="fm-art-dots"
-        src="/marca/marca-pontos.png"
-        alt=""
-        width="640"
-        height="640"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        className="fm-art-star"
-        src="/marca/marca-estrela.png"
+        src="/marca/marca-simbolo.png"
         alt=""
         width="640"
         height="640"
@@ -1289,49 +1277,84 @@ function FormationHistory() {
         lead="Participação, aprendizagem e aplicação em cada formação."
       />
       <TypeChips value={filter} onChange={setFilter} />
-      <ul className="fm-history">
+      <ul className="fm-history fm-history-grid">
         {offers
           .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
           .filter(({ o }) => filter === "Todas" || o.type === filter)
           .map(({ o, cls }) => {
             const p = progressOf(records, o.id);
             const presence = str(obj(records["presence:" + o.id]).Marina);
+            const steps = [
+              {
+                label: "Participação",
+                icon: "event_available",
+                done: !!presence,
+                value: presence || "Não registrada",
+              },
+              {
+                label: "Aprendizagem",
+                icon: "edit_note",
+                done: !!p.reflection,
+                value: p.reflection ? "Reflexão registrada" : "Não registrada",
+              },
+              {
+                label: "Aplicação",
+                icon: "music_note",
+                done: !!p.observed,
+                value: p.observed ? "Observação registrada" : "A acompanhar",
+              },
+            ];
+            const done = steps.filter((st) => st.done).length;
             return (
-              <li key={o.id} className={`fm-history-row tone-${cls.tone}`}>
-                <span className="fm-history-icon" aria-hidden>
-                  <Icon name={cls.icon} size={24} />
-                </span>
-                <div className="fm-history-main">
+              // Cartão no estilo das turmas (09/12/2026): topo na cor da
+              // turma, progresso das três etapas e uma linha por etapa.
+              <li key={o.id} className={`fm-history-card tone-${cls.tone}`}>
+                <div className="fm-history-head">
                   <span className="fm-banner-type">{o.type}</span>
                   <h2>{o.name}</h2>
-                  <dl className="fm-history-facts">
-                    <div className={presence ? "is-done" : ""}>
-                      <dt>Participação</dt>
-                      <dd>{presence || "Não registrada"}</dd>
-                    </div>
-                    <div className={p.reflection ? "is-done" : ""}>
-                      <dt>Aprendizagem</dt>
-                      <dd>
-                        {p.reflection
-                          ? "Reflexão registrada"
-                          : "Não registrada"}
-                      </dd>
-                    </div>
-                    <div className={p.observed ? "is-done" : ""}>
-                      <dt>Aplicação</dt>
-                      <dd>
-                        {p.observed ? "Observação registrada" : "A acompanhar"}
-                      </dd>
-                    </div>
+                  <span className="fm-history-icon" aria-hidden>
+                    <Icon name={cls.icon} size={22} />
+                  </span>
+                </div>
+                <div className="fm-history-body">
+                  <p className="fm-history-progress">
+                    <span className="fm-history-bar" aria-hidden>
+                      {steps.map((st) => (
+                        <i
+                          key={st.label}
+                          className={st.done ? "is-done" : ""}
+                        />
+                      ))}
+                    </span>
+                    <span>
+                      <strong>{done}</strong> de 3 etapas registradas
+                    </span>
+                  </p>
+                  <dl className="fm-history-steps">
+                    {steps.map((st) => (
+                      <div key={st.label} className={st.done ? "is-done" : ""}>
+                        <span className="fm-history-step-icon" aria-hidden>
+                          <Icon
+                            name={st.done ? "check_circle" : st.icon}
+                            size={18}
+                          />
+                        </span>
+                        <dt>{st.label}</dt>
+                        <dd>{st.value}</dd>
+                      </div>
+                    ))}
                   </dl>
                 </div>
-                <PortalLink
-                  screen="F-06"
-                  params={{ f: o.id }}
-                  className="fm-btn"
-                >
-                  Ver percurso
-                </PortalLink>
+                <footer className="fm-history-foot">
+                  <PortalLink
+                    screen="F-06"
+                    params={{ f: o.id }}
+                    className="fm-btn fm-history-link"
+                  >
+                    Ver percurso
+                    <Icon name="arrow_forward" size={18} />
+                  </PortalLink>
+                </footer>
               </li>
             );
           })}
