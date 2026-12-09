@@ -620,16 +620,6 @@
     "rules": "Ministrante tem acesso somente à oferta sob sua responsabilidade. Direção acompanha necessidades agregadas e decisões de investimento."
   },
   {
-    "id": "F-12",
-    "title": "Área do ministrante",
-    "role": "Ministrante",
-    "module": "Desenvolvimento Docente",
-    "flow": "M02",
-    "purpose": "Conduzir uma oferta e suas devolutivas autorizadas.",
-    "features": "Consultar participantes, registrar presença e justificativa, disponibilizar material e devolver atividades.",
-    "rules": "Sem acesso geral às jornadas dos alunos ou observações restritas da Coordenação. Conclusão segue critérios da oferta."
-  },
-  {
     "id": "P-18",
     "title": "Agenda",
     "role": "Professor",

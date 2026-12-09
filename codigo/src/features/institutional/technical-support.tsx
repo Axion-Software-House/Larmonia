@@ -23,7 +23,7 @@ export function TechnicalSupport({ technician = false, professor = false }: { te
   const q = useSearchParams();
   const acting = useActingAuthor();
   const role = professor ? "professor" : acting.direction ? "direcao" : q.get("requester") || "professor";
-  const names: Record<string,string> = {professor:"Prof(a) Marina Alves", coordenacao:"Coordenação", direcao:"Priscilla · Direção (demonstração)", atendimento:"Atendimento", formacao:"Equipe de formação", ministrante:"Ministrante interno", tecnico:"Técnico"};
+  const names: Record<string,string> = {professor:"Prof(a) Marina Alves", coordenacao:"Coordenação", direcao:"Priscilla · Direção (demonstração)", atendimento:"Atendimento", formacao:"Equipe de formação", tecnico:"Técnico"};
   const author = names[role] || "Equipe interna";
   const tickets = list(state.professor.supportTickets).filter(t => technician || role === "direcao" || (str(t.requester) || "professor") === role);
   return <div className="td-ops td-support">

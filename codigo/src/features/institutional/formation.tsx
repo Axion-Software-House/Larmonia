@@ -54,7 +54,6 @@ export function Formation({ screen }: { screen: string }) {
   const version = (key: string) => obj(records[key]);
   const activity = version("reflection:" + id);
   const application = version("application:" + id);
-  const presence = version("presence:" + id);
   const link = (screen: string, label: string) => (
     <PortalLink screen={screen} params={{ f: id }}>
       {label}
@@ -419,9 +418,6 @@ export function Formation({ screen }: { screen: string }) {
                 <strong>{o.name}</strong>
                 <small>{o.type}</small>
               </div>
-              <PortalLink screen="F-12" params={{ f: o.id }}>
-                Acompanhar oferta
-              </PortalLink>
             </div>
           ))}
         </Section>
@@ -463,84 +459,6 @@ export function Formation({ screen }: { screen: string }) {
         />
       </>
     );
-  return (
-    <>
-      <Section title={offer.name}>
-        <p>
-          Área demonstrativa do ministrante da oferta. Presença e devolutivas
-          são registradas separadamente.
-        </p>
-        <Select
-          label="Seção da oferta"
-          value={filter === "Todas" ? "Participantes" : filter}
-          onChange={(e) => setFilter(e.target.value)}
-          options={["Participantes", "Materiais", "Devolutivas"]}
-        />
-      </Section>
-      {filter === "Materiais" ? (
-        <SavedForm
-          recordKey={"material:" + id}
-          title="Orientação e materiais da oferta"
-          author="Ministrante"
-          fields={[
-            field("Título do material", "text"),
-            field("Orientação"),
-            field("Referência no Classroom", "text"),
-          ]}
-        />
-      ) : filter === "Devolutivas" ? (
-        <>
-          <Evidence recordKey={"reflection:" + id} readOnly />
-          <Section title="Reflexão recebida">
-            <p>
-              {str(activity["Minha reflexão"]) || "Nenhuma reflexão recebida."}
-            </p>
-            <p>
-              {str(application["O que aconteceu"]) ||
-                "Aplicação ainda sem observação registrada."}
-            </p>
-          </Section>
-          <SavedForm
-            recordKey={"feedback:" + id}
-            title="Devolutiva para Marina"
-            author="Ministrante"
-            fields={[
-              field("Devolutiva"),
-              choice("Próximo passo", [
-                "Complementar reflexão",
-                "Planejar aplicação",
-                "Acompanhar continuidade",
-              ]),
-            ]}
-            initial={{ "Próximo passo": "Complementar reflexão" }}
-          />
-        </>
-      ) : (
-        <SavedForm
-          recordKey={"presence:" + id}
-          title="Presença nesta oferta"
-          author="Ministrante"
-          fields={[
-            choice("Marina", [
-              "Não registrada",
-              "Presente",
-              "Ausente",
-              "Dispensada",
-            ]),
-            choice("Eduardo", [
-              "Não registrada",
-              "Presente",
-              "Ausente",
-              "Dispensado",
-            ]),
-            field("Justificativas", "textarea", false),
-          ]}
-          initial={{
-            Marina: str(presence.Marina) || "Não registrada",
-            Eduardo: "Não registrada",
-          }}
-        />
-      )}
-    </>
-  );
+  // A Área do ministrante (F-12) foi retirada por decisão da Direção (09/12/2026).
+  return null;
 }
