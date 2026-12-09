@@ -1080,7 +1080,7 @@ function Assignment({
             </section>
           )}
           <section
-            className="fm-work-card"
+            className={`fm-work-card is-${screen.toLowerCase()}`}
             aria-labelledby={"fm-work-" + screen}
           >
             <h2 id={"fm-work-" + screen}>
