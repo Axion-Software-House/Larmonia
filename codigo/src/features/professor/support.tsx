@@ -48,10 +48,7 @@ import {
 } from "@/domain/orientation";
 import { REPLY_CHOICE, ReplyTarget } from "@/components/molecules/reply-target";
 import { shownAuthor } from "@/domain/direction-signature";
-import {
-  ContextPanel,
-  useRecordBack,
-} from "@/components/molecules/record-layout";
+import { ContextPanel } from "@/components/molecules/record-layout";
 import { Avatar } from "@/components/molecules/ds";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { dayLabel as dayLabelOf } from "@/domain/selectors";
@@ -128,22 +125,6 @@ function SupportNumbers({ person }: { person: Person }) {
   );
 }
 
-/** Voltar pela trilha real (mesma regra do RecordTop). */
-function SupportBack({ person }: { person: Person }) {
-  const backTo = useRecordBack({ j: person.id });
-  return (
-    <button
-      type="button"
-      className="tv-btn tv-btn-ghost tj-tool"
-      onClick={backTo.go}
-    >
-      <Icon name="arrow_back" size={18} />
-      <span className="d-only">{backTo.desktop}</span>
-      <span className="m-only">{backTo.mobile}</span>
-    </button>
-  );
-}
-
 /** Moldura comum às três visões da P-06 (cabeçalho do novo padrão). */
 function SupportFrame({
   person,
@@ -164,11 +145,8 @@ function SupportFrame({
     <div className="lp-rec lp-rec-support-page tr-record tsp-support ds-scope">
       <header className="tv-welcome tsp-head">
         <div className="tv-welcome-text">
-          {person && (
-            <div className="tj-head-tools">
-              <SupportBack person={person} />
-            </div>
-          )}
+          {/* Sem "Voltar" no topo (09/12/2026): a P-06 já abre pelo menu e
+              pela Jornada, e o pedido e o acompanhamento são modais. */}
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
             {hoje === undefined
