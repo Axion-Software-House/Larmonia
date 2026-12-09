@@ -20,6 +20,7 @@ import type { Profile } from "@/domain/models";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { SoftChip } from "@/components/molecules/record-layout";
+import { Fact } from "./direction-light";
 import { ScreenHero } from "./screen-hero";
 import { Segmented } from "@/components/molecules/ds";
 import { PageLoading } from "@/components/molecules/page-loading";
@@ -49,47 +50,67 @@ export function SystemScreen({ screen }: { screen: string }) {
 }
 
 /* ---------------- Composição de estado (S-03, S-05, S-07 a S-10) ---------------- */
+/**
+ * Padrão leve (09/12/2026): o cartão fica no centro da área de conteúdo,
+ * com o topo na cor do tom, selo de ícone, uma frase curta e mini-cartões
+ * (`Fact`) no lugar de parágrafos. Os tons são os do padrão da Direção.
+ */
+type StateTone = "blue" | "green" | "coral" | "yellow";
 function StateCard({
   icon,
   tone,
+  kicker,
   title,
+  lead,
   code,
   children,
   actions,
 }: {
   icon: string;
-  tone: "blue" | "green" | "red" | "orange";
+  tone: StateTone;
+  kicker: string;
   title: string;
+  lead: ReactNode;
   /** Código do erro padronizado, útil ao suporte (sem detalhe técnico). */
   code?: string;
-  children: ReactNode;
+  children?: ReactNode;
   actions: ReactNode;
 }) {
   return (
-    <div className="lp-rec ds-scope sx-screen">
-      <section className={`lp-rec-card sx-state is-${tone}`} aria-labelledby="page-title">
-        <span className={`sx-state-icon is-${tone}`} aria-hidden>
-          <Icon name={icon} size={32} />
-        </span>
-        <h1 id="page-title" tabIndex={-1}>
-          {title}
-        </h1>
-        <div className="sx-state-body">{children}</div>
+    <div className="dv ds-scope sx-stage">
+      <section className={`sx-card tone-${tone}`} aria-labelledby="page-title">
+        <header className="sx-card-head">
+          <span className="sx-card-icon" aria-hidden>
+            <Icon name={icon} size={30} />
+          </span>
+          <span className="sx-card-kicker">{kicker}</span>
+          <h1 id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="sx-card-lead">{lead}</p>
+        </header>
+        {children && <div className="sx-card-body">{children}</div>}
         <div className="sx-actions">{actions}</div>
         {code && (
           <p className="sx-code">
-            <span className="lp-tag">Código para o suporte: {code}</span>
+            <Icon name="tag" size={16} />
+            Código para o suporte: <strong>{code}</strong>
           </p>
         )}
       </section>
     </div>
   );
 }
+/** Mini-cartões do estado (mesma peça das telas da Direção). */
+function StateFacts({ children }: { children: ReactNode }) {
+  return <dl className="au-facts sx-facts">{children}</dl>;
+}
+
 function SupportLink({ profile }: { profile: Profile }) {
   return (
     <PortalLink
-      screen="S-11"
-      params={{ requester: profile }}
+      screen={profile === "professor" ? "P-15" : "S-11"}
+      params={profile === "professor" ? {} : { requester: profile }}
       className="tv-btn tv-btn-ghost"
     >
       <Icon name="support_agent" size={18} />
@@ -244,8 +265,10 @@ function NoAccess({ profile }: { profile: Profile }) {
   return (
     <StateCard
       icon="lock"
-      tone="orange"
+      tone="yellow"
+      kicker="Acesso"
       title="Sem acesso a este conteúdo"
+      lead="Seu perfil não tem permissão para abrir este conteúdo, ou o vínculo que dava acesso não está mais vigente."
       code="E-PERM"
       actions={
         <>
@@ -256,15 +279,17 @@ function NoAccess({ profile }: { profile: Profile }) {
     >
       {/* Não revela conteúdo, aluno nem detalhe protegido; não sugere
           que a pessoa possa conceder acesso a si mesma (catálogo S-03). */}
-      <p>
-        Seu perfil não tem permissão para abrir este conteúdo, ou o vínculo
-        que dava acesso não está mais vigente.
-      </p>
-      <p className="lp-rec-muted">
-        Por segurança, não mostramos detalhes do que foi solicitado. Se você
-        acredita que deveria ter acesso, fale com a Coordenação ou com o
-        suporte.
-      </p>
+      <StateFacts>
+        <Fact icon="key_off" tone="yellow" label="Motivo">
+          Permissão ou vínculo
+        </Fact>
+        <Fact icon="visibility_off" tone="blue" label="Detalhes">
+          Ocultos por segurança
+        </Fact>
+        <Fact icon="support_agent" tone="green" label="Quem pode ajudar">
+          Coordenação ou suporte
+        </Fact>
+      </StateFacts>
     </StateCard>
   );
 }
@@ -277,7 +302,9 @@ function AllClear({ profile }: { profile: Profile }) {
     <StateCard
       icon="task_alt"
       tone="green"
+      kicker="Seu dia"
       title="Tudo em dia"
+      lead="Não há pendências nem avisos que precisem da sua ação agora."
       actions={
         <>
           {students && (
@@ -293,10 +320,17 @@ function AllClear({ profile }: { profile: Profile }) {
       }
     >
       {/* Ausência real de tarefas: sem alertas, metas ou números de enchimento. */}
-      <p>Não há pendências nem avisos que precisem da sua ação agora.</p>
-      <p className="lp-rec-muted">
-        Quando surgir algo novo, ele aparece no início e nas notificações.
-      </p>
+      <StateFacts>
+        <Fact icon="checklist" tone="green" label="Pendências">
+          Nenhuma agora
+        </Fact>
+        <Fact icon="notifications" tone="blue" label="Avisos">
+          Nenhum novo
+        </Fact>
+        <Fact icon="campaign" tone="yellow" label="Quando surgir algo">
+          Aparece no início e nas notificações
+        </Fact>
+      </StateFacts>
     </StateCard>
   );
 }
@@ -323,8 +357,10 @@ function RecoverableError({ profile }: { profile: Profile }) {
   return (
     <StateCard
       icon="error"
-      tone="red"
+      tone="coral"
+      kicker="Falha temporária"
       title="Não foi possível concluir agora"
+      lead="Houve uma falha temporária no servidor. Nada foi enviado."
       code="E-TMP"
       actions={
         <>
@@ -342,12 +378,17 @@ function RecoverableError({ profile }: { profile: Profile }) {
         </>
       }
     >
-      <p>Houve uma falha temporária no servidor. Nada foi enviado.</p>
-      <p className="lp-rec-muted">
-        O que você preencheu continua guardado como rascunho neste
-        dispositivo. Ao tentar novamente, você volta à tela de origem com o
-        rascunho preservado.
-      </p>
+      <StateFacts>
+        <Fact icon="cloud_off" tone="coral" label="Envio">
+          Não realizado
+        </Fact>
+        <Fact icon="save" tone="green" label="Rascunho">
+          Guardado neste dispositivo
+        </Fact>
+        <Fact icon="refresh" tone="blue" label="Ao tentar novamente">
+          Volta à tela de origem com o rascunho
+        </Fact>
+      </StateFacts>
     </StateCard>
   );
 }
@@ -374,8 +415,10 @@ function ConnectionLost({ profile }: { profile: Profile }) {
   return (
     <StateCard
       icon="wifi_off"
-      tone="orange"
+      tone="yellow"
+      kicker="Conexão"
       title="Conexão interrompida"
+      lead="O envio não foi confirmado pelo servidor. Quando a conexão voltar, reabra a tela de origem e confirme o envio."
       code="E-TMP"
       actions={
         <>
@@ -387,28 +430,18 @@ function ConnectionLost({ profile }: { profile: Profile }) {
         </>
       }
     >
-      <p>O envio não foi confirmado pelo servidor.</p>
       {/* Distingue rascunho de envio confirmado (catálogo S-08). */}
-      <dl className="sx-summary">
-        <div>
-          <dt>Rascunho</dt>
-          <dd>
-            <Icon name="save" size={18} />
-            Guardado neste dispositivo
-          </dd>
-        </div>
-        <div>
-          <dt>Envio</dt>
-          <dd>
-            <Icon name="schedule" size={18} />
-            Aguardando conexão · não confirmado
-          </dd>
-        </div>
-      </dl>
-      <p className="lp-rec-muted">
-        O Portal não funciona sem conexão. Quando ela voltar, reabra a tela de
-        origem e confirme o envio.
-      </p>
+      <StateFacts>
+        <Fact icon="save" tone="green" label="Rascunho">
+          Guardado neste dispositivo
+        </Fact>
+        <Fact icon="schedule" tone="yellow" label="Envio">
+          Aguardando conexão · não confirmado
+        </Fact>
+        <Fact icon={online ? "wifi" : "wifi_off"} tone={online ? "blue" : "coral"} label="Conexão agora">
+          {online ? "Disponível" : "Sem conexão"}
+        </Fact>
+      </StateFacts>
       {checked && !online && (
         <p className="sx-status" role="status">
           Ainda sem conexão. Seu rascunho continua guardado.
@@ -423,8 +456,10 @@ function VersionConflict({ profile }: { profile: Profile }) {
   return (
     <StateCard
       icon="difference"
-      tone="orange"
+      tone="blue"
+      kicker="Conflito de versão"
       title="Este registro mudou enquanto você editava"
+      lead="Outra pessoa salvou uma versão mais recente. Nada foi sobrescrito: as duas versões estão preservadas."
       code="E-VER"
       actions={
         <>
@@ -442,17 +477,19 @@ function VersionConflict({ profile }: { profile: Profile }) {
         </>
       }
     >
-      <p>
-        Outra pessoa salvou uma versão mais recente. Nada foi sobrescrito: as
-        duas versões estão preservadas.
-      </p>
       <div className="sx-compare">
-        <div className="sx-compare-col">
-          <span className="lp-rec-kicker">Versão atual</span>
+        <div className="sx-compare-col" data-kc="blue">
+          <span className="sx-compare-icon" aria-hidden>
+            <Icon name="history" size={18} />
+          </span>
+          <strong>Versão atual</strong>
           <p>Salva por outra pessoa. Fica no histórico do registro.</p>
         </div>
-        <div className="sx-compare-col is-draft">
-          <span className="lp-rec-kicker">Seu rascunho</span>
+        <div className="sx-compare-col" data-kc="yellow">
+          <span className="sx-compare-icon" aria-hidden>
+            <Icon name="edit_note" size={18} />
+          </span>
+          <strong>Seu rascunho</strong>
           <p>Não enviado. Continua guardado na tela de origem.</p>
         </div>
       </div>
@@ -503,7 +540,9 @@ function Confirmation({ profile }: { profile: Profile }) {
     <StateCard
       icon="check_circle"
       tone="green"
+      kicker="Confirmação"
       title={outcome.label}
+      lead={outcome.text}
       actions={
         profile === "professor" ? (
           <>
@@ -523,7 +562,6 @@ function Confirmation({ profile }: { profile: Profile }) {
         )
       }
     >
-      <p>{outcome.text}</p>
       {repeated && (
         // E-DUP: a mesma chave de operação já tinha sido processada.
         <p className="sx-status" role="status">
@@ -531,21 +569,21 @@ function Confirmation({ profile }: { profile: Profile }) {
           sem gravar de novo.
         </p>
       )}
-      <dl className="sx-summary">
-        <div>
-          <dt>Situação</dt>
-          <dd>{outcome.label}</dd>
-        </div>
-        <div>
-          <dt>Quem conduz a seguir</dt>
-          <dd>{outcome.who}</dd>
-        </div>
-        <div>
-          <dt>Protocolo</dt>
-          <dd>{protocol || "Gerado pelo servidor na versão real"}</dd>
-        </div>
-      </dl>
-      <p className="lp-rec-muted">{outcome.next}</p>
+      <StateFacts>
+        <Fact icon="flag" tone="green" label="Situação">
+          {outcome.label}
+        </Fact>
+        <Fact icon="person_pin" tone="blue" label="Quem conduz a seguir">
+          {outcome.who}
+        </Fact>
+        <Fact icon="tag" tone="yellow" label="Protocolo">
+          {protocol || "Gerado pelo servidor na versão real"}
+        </Fact>
+      </StateFacts>
+      <p className="sx-note">
+        <Icon name="info" size={16} />
+        {outcome.next}
+      </p>
     </StateCard>
   );
 }
