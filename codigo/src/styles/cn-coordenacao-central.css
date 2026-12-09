@@ -1,0 +1,546 @@
+/*
+ * C-02 · Central de Acompanhamento no padrão leve (09/12/2026), irmã da
+ * C-01: painel com a logo, números que aplicam filtros, gráficos curtos,
+ * painel único com abas, busca e filtros, lista fina e calendário de prazos.
+ * Reaproveita `.dv` (dv-direcao-visao.css) e `.ch` (ch-coordenacao-inicio.css);
+ * aqui fica só o que é da Central. Classes `cn-*`. Somente tokens.
+ */
+.cn-page.dv {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+  color: var(--on-surface);
+}
+.cn-page > .tv-welcome {
+  margin: 0;
+}
+
+/* ---------- Números que filtram ---------- */
+.cn-kpi {
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cn-kpi .dv-kpi-value,
+.cn-kpi .dv-kpi-label,
+.cn-kpi .dv-kpi-note {
+  display: block;
+}
+.cn-kpi[aria-pressed="true"] {
+  border-color: var(--tone);
+  outline: 2px solid var(--tone);
+  outline-offset: -2px;
+}
+.cn-kpi[aria-pressed="true"] .dv-kpi-note {
+  color: var(--tone-ink);
+  font-weight: 800;
+}
+.cn-kpi:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+
+/* Fluxo (quatro etapas) na coluna larga; assuntos ao lado. */
+.cn-page .ch-panels {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+@media (max-width: 1280px) {
+  .cn-page .ch-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Prioridade na fila ---------- */
+.cn-prio {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.cn-prio-title {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.dv .ds-seg-urgente {
+  --seg: var(--brand-logo-coral);
+}
+.dv .ds-seg-alta {
+  --seg: var(--brand-logo-yellow);
+  --seg-ink: var(--on-tertiary-fixed);
+}
+.dv .ds-seg-regular {
+  --seg: var(--primary);
+}
+.dv .ds-seg-adefinir {
+  --seg: var(--outline);
+}
+
+/* ---------- Painel único: abas, filtros e lista ---------- */
+.cn-board {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  overflow: hidden;
+}
+/* Filas como cartões: cor própria, número grande e frase curta. */
+.cn-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-low);
+}
+.cn-tab {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.cn-tab:hover {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+  transform: translateY(-1px);
+}
+.cn-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--tone);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+.cn-tab[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  background: linear-gradient(150deg, var(--tone-soft), var(--surface-lowest) 85%);
+}
+.cn-tab[aria-pressed="true"]::after {
+  opacity: 1;
+}
+.cn-tab:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.cn-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.cn-tab[aria-pressed="true"] .cn-tab-icon {
+  background: var(--tone);
+  color: var(--on-primary);
+}
+.cn-tab-text {
+  display: grid;
+  min-width: 0;
+}
+.cn-tab-label {
+  overflow: hidden;
+  font: var(--type-body-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-tab-desc {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.cn-tab-count {
+  color: var(--tone-ink);
+  font: var(--type-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.cn-tab:not([aria-pressed="true"]) .cn-tab-count {
+  color: var(--on-surface-variant);
+}
+.cn-filters {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+.cn-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.cn-search:focus-within {
+  border-color: var(--primary);
+  background: var(--surface-lowest);
+}
+.cn-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.cn-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cn-pill-sep {
+  width: 1px;
+  height: 1.5rem;
+  margin-inline: var(--space-1);
+  background: var(--line);
+}
+.cn-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  color: var(--on-error-container);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+.cn-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.cn-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.cn-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+}
+.cn-list {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: unset;
+}
+
+/* ---------- Linha do pedido ---------- */
+.cn-row {
+  align-items: start;
+  padding-block: var(--space-4);
+}
+.cn-row > .ch-row-icon,
+.cn-row > .ch-row-act {
+  margin-top: var(--space-1);
+}
+.cn-kind {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.cn-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cn-meta > span.is-empty {
+  font-style: italic;
+}
+.cn-due {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 10%, var(--surface-lowest));
+  color: var(--primary);
+  font-weight: 700;
+}
+.cn-due.is-late {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.cn-due.is-empty {
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+.cn-new {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.cn-state.tone-secondary {
+  background: color-mix(in srgb, var(--brand-logo-coral) 13%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.cn-state.tone-tertiary {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 24%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.cn-state.tone-primary {
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--primary);
+}
+.cn-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cn-tags:empty {
+  display: none;
+}
+.cn-forwarding {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  color: var(--on-error-container);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+/* "Assumir" em pílula, na mesma linha do selo da fila. */
+.cn-row .cq-assume {
+  margin-top: 0;
+  padding: 0 var(--space-3);
+  min-height: 1.75rem;
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+/* "Assumir" fica acima do link que cobre a linha. */
+.cn-row .cq-assume,
+.cn-row .cq-chip {
+  position: relative;
+  z-index: 1;
+}
+.cn-prev {
+  opacity: 0.85;
+}
+.cn-empty {
+  margin: var(--space-4);
+}
+
+/* ---------- Rodapé e paginação ---------- */
+.cn-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface-low);
+}
+.cn-foot-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.cn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+.cn-link:hover {
+  text-decoration: underline;
+}
+.cn-pages {
+  display: flex;
+  gap: var(--space-1);
+}
+.cn-pages button {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+}
+.cn-pages button[aria-current="page"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.cn-pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cn-more {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+/* ---------- Calendário de prazos (lateral) ---------- */
+.cn-cal .ds-cal-day {
+  min-height: 2.5rem;
+}
+.ch-day-list .cn-day-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.cn-day-link {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--primary);
+}
+.cn-day-link:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1100px) {
+  .cn-cal {
+    max-width: 34rem;
+  }
+}
+@media (max-width: 850px) {
+  .cn-pills {
+    display: none;
+  }
+  .cn-pills.is-open {
+    display: flex;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface-low);
+  }
+  .cn-tabs {
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .cn-tab {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-1);
+    text-align: center;
+  }
+  .cn-tab-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+  .cn-tab-label {
+    font: var(--type-label-md);
+    font-weight: 800;
+  }
+  .cn-tab-count {
+    grid-row: 2;
+    font: var(--type-h3);
+  }
+}
+@media (max-width: 640px) {
+  .cn-page.dv {
+    gap: var(--space-5);
+    padding-top: var(--space-2);
+  }
+  .cn-filters {
+    padding: var(--space-3);
+  }
+  .cn-meta {
+    gap: var(--space-1) var(--space-2);
+  }
+  /* O selo "Disponível na fila" já diz que não há responsável. */
+  .cn-meta > span.is-empty {
+    display: none;
+  }
+  .cn-row .ch-row-top {
+    gap: var(--space-1);
+  }
+  .cn-cal {
+    max-width: none;
+  }
+  .cn-kpi .dv-kpi-note {
+    display: none;
+  }
+  .cn-kpi[aria-pressed="true"] .dv-kpi-note {
+    display: block;
+  }
+}
+
+/* Marcador da linha (exigido pelos verificadores): não gera caixa, para os
+   filhos ficarem na grade da linha nova. */
+.cn-list .lq-row {
+  display: contents;
+}
+
+/* Selo da fila na linha: verde quando livre para assumir, sem o cinza. */
+.cn-row .cq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.cn-row .cq-chip.is-available {
+  background: var(--success-container);
+  color: var(--success);
+}
