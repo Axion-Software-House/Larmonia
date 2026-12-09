@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { chaveLegivel, regrasSenha, telaInicial } from "../src/domain/acesso.ts";
+import { chaveLegivel, destinoAposEntrada, regrasSenha, telaInicial } from "../src/domain/acesso.ts";
 
 test("S-01 · a área inicial vem das competências da conta; sem competência, S-03", () => {
   assert.equal(telaInicial(["professor"]), "P-01");
@@ -38,4 +38,10 @@ test("S-01 · o usuário não escolhe perfil ao entrar e nada de senha fica no n
   assert.ok(src.includes("telaInicial("), "área definida pelas competências");
   const cliente = readFileSync("src/infrastructure/acesso-cliente.ts", "utf8");
   assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(cliente));
+});
+
+test("S-01 · depois da entrada só volta para endereço interno do Portal", () => {
+  assert.equal(destinoAposEntrada("/direcao/d-02/?x=1"), "/direcao/d-02/?x=1");
+  for (const v of [undefined, "", "https://exemplo.test/", "//exemplo.test/", "/\\exemplo.test", "/login/?voltar=/x", "direcao/d-01/"])
+    assert.equal(destinoAposEntrada(v), null, String(v));
 });

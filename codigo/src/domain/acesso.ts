@@ -16,6 +16,17 @@ export function telaInicial(competencias: readonly string[]): string {
   return ORDEM.find(([c]) => competencias.includes(c))?.[1] ?? "S-03";
 }
 
+/**
+ * Endereço pedido antes da entrada (`voltar`, posto pelo proxy). Só vale
+ * caminho interno do próprio Portal: começa com uma barra, sem `//`, sem
+ * barra invertida e fora do próprio acesso. Qualquer outro valor é ignorado.
+ */
+export function destinoAposEntrada(voltar?: string): string | null {
+  if (!voltar || !voltar.startsWith("/") || voltar.startsWith("//")) return null;
+  if (/[\\\s]/.test(voltar) || voltar.startsWith("/login")) return null;
+  return voltar;
+}
+
 /** Regra da senha (S-01 primeiro acesso e S-04), repetida no servidor. */
 export const regrasSenha = (v: string) => [
   { ok: v.length >= 8, text: "Pelo menos 8 caracteres" },

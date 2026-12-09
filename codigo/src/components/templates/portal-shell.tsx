@@ -132,7 +132,7 @@ const screenIcons: Record<string, LucideIcon> = {
   "S-08": WifiOff,
   "S-09": GitCompare,
   "S-10": UserRoundCheck,
-  "S-11": LifeBuoy,
+  "S-11": CircleUserRound,
   "A-01": Headset,
   "T-01": Plug,
   "T-02": IdCard,
@@ -710,7 +710,7 @@ export function PortalShell({
             </>
           )}
           {/* Perfil: abre o menu com "Perfil e suporte" (professor: P-15;
-              demais áreas: Suporte técnico, S-11) e "Sair". */}
+              demais áreas: S-11, o perfil da área) e "Sair". */}
           <div className="ds-profile">
             {perfilAberto && (
               <div id="profile-menu" className="ds-profile-menu" role="menu" aria-labelledby="profile-button">
@@ -731,8 +731,8 @@ export function PortalShell({
                       acting: acting.direction ? "direcao" : "",
                     }}
                   >
-                    <Icon name="support_agent" size={20} />
-                    <span>Suporte técnico</span>
+                    <Icon name="manage_accounts" size={20} />
+                    <span>Perfil e suporte</span>
                   </PortalLink>
                 )}
                 <button
@@ -832,7 +832,7 @@ export function PortalShell({
                 params={{ requester: profile }}
               >
                 <Icon name="help_outline" size={20} />
-                <span className="visually-hidden">Suporte</span>
+                <span className="visually-hidden">Perfil e suporte</span>
               </PortalLink>
             )}
             {bell ?? (

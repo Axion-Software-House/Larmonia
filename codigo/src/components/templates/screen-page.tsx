@@ -1,4 +1,5 @@
 "use client";
+import { profileRequester } from "@/features/institutional/staff-profile";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { people, occurrences } from "@/data/catalog";
@@ -137,7 +138,10 @@ export function ScreenPage({ screen }: { screen: string }) {
   const ownProfile = screenProfile(screen);
   const shellProfile = systemState
     ? systemRequester(q.get("requester"))
-    : ownProfile === "formacao"
+    : screen === "S-11"
+      ? // Perfil e suporte abre no menu da área de quem o abriu.
+        profileRequester(q.get("requester"), q.get("acting") === "direcao")
+      : ownProfile === "formacao"
       ? "professor"
       : // A Direção percorre a Área Técnica e a Conferência administrativa
         // sem trocar de menu lateral (09/12/2026); autoria segue `acting`.
