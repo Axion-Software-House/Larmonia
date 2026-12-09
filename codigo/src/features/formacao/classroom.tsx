@@ -656,27 +656,50 @@ function Stream() {
   const byId = (id: string) => cls.materials.find((m) => m.id === id);
   const interest = str(obj(records["interest:" + offer.id]).Interesse);
   const upcoming = [
-    !p.reflection && { screen: "F-07", label: "Reflexão sobre a prática" },
-    !p.planned && { screen: "F-09", label: "Planejar aplicação" },
+    !p.reflection && {
+      screen: "F-07",
+      label: "Reflexão sobre a prática",
+      icon: "edit_note",
+    },
+    !p.planned && {
+      screen: "F-09",
+      label: "Planejar aplicação",
+      icon: "music_note",
+    },
     p.planned &&
       !p.observed && {
         screen: "F-09",
         label: "Compartilhar o que foi observado",
+        icon: "visibility",
       },
-  ].filter(Boolean) as { screen: string; label: string }[];
+  ].filter(Boolean) as { screen: string; label: string; icon: string }[];
   return (
     <ClassShell screen="F-05" offer={offer} cls={cls}>
       <ClassBanner offer={offer} records={records} />
       <div className="fm-stream">
         <aside className="fm-stream-side">
-          <section className="fm-side-card">
-            <h2>Próximas atividades</h2>
+          {/* Lateral do Mural (09/12/2026): cartões brancos com ícone, e
+              as atividades como itens clicáveis na cor da turma. */}
+          <section className="fm-side-card is-lead">
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="event_upcoming" size={18} />
+              </span>
+              Próximas atividades
+              {upcoming.length ? (
+                <span className="fm-side-count">{upcoming.length}</span>
+              ) : null}
+            </h2>
             {upcoming.length ? (
-              <ul className="fm-side-list">
+              <ul className="fm-side-list fm-next-list">
                 {upcoming.map((u) => (
                   <li key={u.label}>
                     <PortalLink screen={u.screen} params={{ f: offer.id }}>
-                      {u.label}
+                      <span className="fm-next-icon" aria-hidden>
+                        <Icon name={u.icon} size={18} />
+                      </span>
+                      <span className="fm-next-label">{u.label}</span>
+                      <Icon name="chevron_right" size={18} />
                     </PortalLink>
                   </li>
                 ))}
@@ -690,24 +713,39 @@ function Stream() {
               className="fm-side-more"
             >
               Ver trilha
+              <Icon name="arrow_forward" size={16} />
             </PortalLink>
           </section>
           <section className="fm-side-card">
-            <h2>Sobre a formação</h2>
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="info" size={18} />
+              </span>
+              Sobre a formação
+            </h2>
             <dl className="fm-about">
               <div>
-                <dt>Público</dt>
+                <dt>
+                  <Icon name="groups" size={18} className="fm-about-icon" />
+                  Público
+                </dt>
                 <dd>{str(meta.Público) || "Corpo docente da Larmonia"}</dd>
               </div>
               <div>
-                <dt>Datas e carga horária</dt>
+                <dt>
+                  <Icon name="schedule" size={18} className="fm-about-icon" />
+                  Datas e carga horária
+                </dt>
                 <dd>
                   {str(meta["Datas e carga horária"]) ||
                     "Conforme edição institucional"}
                 </dd>
               </div>
               <div>
-                <dt>Critérios</dt>
+                <dt>
+                  <Icon name="task_alt" size={18} className="fm-about-icon" />
+                  Critérios
+                </dt>
                 <dd>
                   {str(meta["Critérios de conclusão"]) ||
                     "Percurso, atividade e aplicação conforme edição"}
