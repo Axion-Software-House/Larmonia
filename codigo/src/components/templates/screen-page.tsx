@@ -128,7 +128,7 @@ export function ScreenPage({ screen }: { screen: string }) {
     }
   }, [legacyGuidance, screen, q, j, router]);
   // Telas de acesso (padrão Stitch A01–A03) ficam fora do menu do portal.
-  if (screen === "S-01") return <LoginScreen />;
+  if (screen === "S-01") return <LoginScreen modo={q.get("modo") ?? undefined} />;
   if (screen === "S-04") return <RecoveryScreen />;
   // S-02, S-03, S-05 a S-10 abrem no shell da área de origem (VT-01 a VT-08).
   const systemState = /^S-(0[235-9]|10)$/.test(screen);
@@ -139,7 +139,12 @@ export function ScreenPage({ screen }: { screen: string }) {
     ? systemRequester(q.get("requester"))
     : ownProfile === "formacao"
       ? "professor"
-      : ownProfile;
+      : // A Direção percorre a Área Técnica e a Conferência administrativa
+        // sem trocar de menu lateral (09/12/2026); autoria segue `acting`.
+        q.get("acting") === "direcao" &&
+          (ownProfile === "tecnico" || ownProfile === "atendimento")
+        ? "direcao"
+        : ownProfile;
   return (
     <PortalShell
       profile={shellProfile}
