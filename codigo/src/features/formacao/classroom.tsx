@@ -16,6 +16,7 @@ import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Avatar } from "@/components/molecules/ds";
 import { Modal } from "@/components/organisms/modal";
@@ -1192,26 +1193,44 @@ function Application() {
 /* F-02, F-03, F-04, F-08                                              */
 /* ------------------------------------------------------------------ */
 
-function TypeChips({
+/**
+ * Filtro por tipo de oferta (Catálogo e Histórico): menu suspenso no canto
+ * direito, com a contagem à esquerda (09/12/2026, no lugar dos quatro
+ * botões de tipo).
+ */
+function TypeFilter({
+  offers,
   value,
   onChange,
+  shown,
+  noun,
 }: {
+  offers: { type: string }[];
   value: string;
   onChange: (v: string) => void;
+  shown: number;
+  noun: [string, string];
 }) {
   return (
-    <div className="fm-chips" role="group" aria-label="Tipo de oferta">
-      {TYPES.map((t) => (
-        <button
-          key={t}
-          type="button"
-          className={`fm-chip ${value === t ? "is-on" : ""}`}
-          aria-pressed={value === t}
-          onClick={() => onChange(t)}
-        >
-          {t}
-        </button>
-      ))}
+    <div className="fm-type-filter">
+      <p className="fm-muted">
+        <strong>{shown}</strong> {shown === 1 ? noun[0] : noun[1]}
+      </p>
+      <Dropdown
+        label="Tipo"
+        icon="filter_list"
+        options={TYPES.map((t) => ({
+          value: t,
+          label: t,
+          count:
+            t === "Todas"
+              ? offers.length
+              : offers.filter((o) => o.type === t).length,
+        }))}
+        value={value}
+        allValue="Todas"
+        onChange={onChange}
+      />
     </div>
   );
 }
@@ -1219,6 +1238,9 @@ function TypeChips({
 function Catalog() {
   const { offers } = useOffers();
   const [filter, setFilter] = useState("Todas");
+  const shown = offers
+    .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+    .filter(({ o }) => filter === "Todas" || o.type === filter);
   return (
     <div className="fm">
       <AreaHead
@@ -1227,39 +1249,42 @@ function Catalog() {
         title="Catálogo de formações"
         lead="Formações, laboratórios e protocolos oferecidos ao corpo docente."
       />
-      <TypeChips value={filter} onChange={setFilter} />
+      <TypeFilter
+        offers={offers}
+        value={filter}
+        onChange={setFilter}
+        shown={shown.length}
+        noun={["formação no catálogo", "formações no catálogo"]}
+      />
       <div className="fm-catalog">
-        {offers
-          .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
-          .filter(({ o }) => filter === "Todas" || o.type === filter)
-          .map(({ o, cls }) => (
-            <article key={o.id} className={`fm-offer tone-${cls.tone}`}>
-              <div className="fm-offer-banner">
-                <BannerArt />
-                <span className="fm-card-badge is-inline" aria-hidden>
-                  <Icon name={cls.icon} size={24} />
-                </span>
-              </div>
-              <div className="fm-offer-body">
-                <span className="fm-banner-type">{o.type}</span>
-                <h2>{o.name}</h2>
-                <p>{o.goal}</p>
-                <span className="fm-card-meta">
-                  <Icon name="perm_media" size={16} />
-                  {cls.materials.length}{" "}
-                  {cls.materials.length === 1 ? "material" : "materiais"}
-                </span>
-              </div>
-              <PortalLink
-                screen="F-05"
-                params={{ f: o.id }}
-                className="fm-btn is-primary"
-              >
-                Conhecer oferta
-                <Icon name="arrow_forward" size={18} />
-              </PortalLink>
-            </article>
-          ))}
+        {shown.map(({ o, cls }) => (
+          <article key={o.id} className={`fm-offer tone-${cls.tone}`}>
+            <div className="fm-offer-banner">
+              <BannerArt />
+              <span className="fm-card-badge is-inline" aria-hidden>
+                <Icon name={cls.icon} size={24} />
+              </span>
+            </div>
+            <div className="fm-offer-body">
+              <span className="fm-banner-type">{o.type}</span>
+              <h2>{o.name}</h2>
+              <p>{o.goal}</p>
+              <span className="fm-card-meta">
+                <Icon name="perm_media" size={16} />
+                {cls.materials.length}{" "}
+                {cls.materials.length === 1 ? "material" : "materiais"}
+              </span>
+            </div>
+            <PortalLink
+              screen="F-05"
+              params={{ f: o.id }}
+              className="fm-btn is-primary"
+            >
+              Conhecer oferta
+              <Icon name="arrow_forward" size={18} />
+            </PortalLink>
+          </article>
+        ))}
       </div>
     </div>
   );
@@ -1268,6 +1293,9 @@ function Catalog() {
 function FormationHistory() {
   const { offers, records } = useOffers();
   const [filter, setFilter] = useState("Todas");
+  const shown = offers
+    .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+    .filter(({ o }) => filter === "Todas" || o.type === filter);
   return (
     <div className="fm">
       <AreaHead
@@ -1276,95 +1304,136 @@ function FormationHistory() {
         title="Histórico formativo"
         lead="Participação, aprendizagem e aplicação em cada formação."
       />
-      <TypeChips value={filter} onChange={setFilter} />
+      <TypeFilter
+        offers={offers}
+        value={filter}
+        onChange={setFilter}
+        shown={shown.length}
+        noun={["formação no histórico", "formações no histórico"]}
+      />
       <ul className="fm-history fm-history-grid">
-        {offers
-          .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
-          .filter(({ o }) => filter === "Todas" || o.type === filter)
-          .map(({ o, cls }) => {
-            const p = progressOf(records, o.id);
-            const presence = str(obj(records["presence:" + o.id]).Marina);
-            const steps = [
-              {
-                label: "Participação",
-                icon: "event_available",
-                done: !!presence,
-                value: presence || "Não registrada",
-              },
-              {
-                label: "Aprendizagem",
-                icon: "edit_note",
-                done: !!p.reflection,
-                value: p.reflection ? "Reflexão registrada" : "Não registrada",
-              },
-              {
-                label: "Aplicação",
-                icon: "music_note",
-                done: !!p.observed,
-                value: p.observed ? "Observação registrada" : "A acompanhar",
-              },
-            ];
-            const done = steps.filter((st) => st.done).length;
-            return (
-              // Cartão no estilo das turmas (09/12/2026): topo na cor da
-              // turma, progresso das três etapas e uma linha por etapa.
-              <li key={o.id} className={`fm-history-card tone-${cls.tone}`}>
-                <div className="fm-history-head">
-                  <span className="fm-banner-type">{o.type}</span>
-                  <h2>{o.name}</h2>
-                  <span className="fm-history-icon" aria-hidden>
-                    <Icon name={cls.icon} size={22} />
-                  </span>
-                </div>
-                <div className="fm-history-body">
-                  <p className="fm-history-progress">
-                    <span className="fm-history-bar" aria-hidden>
-                      {steps.map((st) => (
-                        <i
-                          key={st.label}
-                          className={st.done ? "is-done" : ""}
-                        />
-                      ))}
-                    </span>
-                    <span>
-                      <strong>{done}</strong> de 3 etapas registradas
-                    </span>
-                  </p>
-                  <dl className="fm-history-steps">
+        {shown.map(({ o, cls }) => {
+          const p = progressOf(records, o.id);
+          const presence = str(obj(records["presence:" + o.id]).Marina);
+          const steps = [
+            {
+              label: "Participação",
+              icon: "event_available",
+              done: !!presence,
+              value: presence || "Não registrada",
+            },
+            {
+              label: "Aprendizagem",
+              icon: "edit_note",
+              done: !!p.reflection,
+              value: p.reflection ? "Reflexão registrada" : "Não registrada",
+            },
+            {
+              label: "Aplicação",
+              icon: "music_note",
+              done: !!p.observed,
+              value: p.observed ? "Observação registrada" : "A acompanhar",
+            },
+          ];
+          const done = steps.filter((st) => st.done).length;
+          return (
+            // Cartão no estilo das turmas (09/12/2026): topo na cor da
+            // turma, progresso das três etapas e uma linha por etapa.
+            <li key={o.id} className={`fm-history-card tone-${cls.tone}`}>
+              <div className="fm-history-head">
+                <span className="fm-banner-type">{o.type}</span>
+                <h2>{o.name}</h2>
+                <span className="fm-history-icon" aria-hidden>
+                  <Icon name={cls.icon} size={22} />
+                </span>
+              </div>
+              <div className="fm-history-body">
+                <p className="fm-history-progress">
+                  <span className="fm-history-bar" aria-hidden>
                     {steps.map((st) => (
-                      <div key={st.label} className={st.done ? "is-done" : ""}>
-                        <span className="fm-history-step-icon" aria-hidden>
-                          <Icon
-                            name={st.done ? "check_circle" : st.icon}
-                            size={18}
-                          />
-                        </span>
-                        <dt>{st.label}</dt>
-                        <dd>{st.value}</dd>
-                      </div>
+                      <i key={st.label} className={st.done ? "is-done" : ""} />
                     ))}
-                  </dl>
-                </div>
-                <footer className="fm-history-foot">
-                  <PortalLink
-                    screen="F-06"
-                    params={{ f: o.id }}
-                    className="fm-btn fm-history-link"
-                  >
-                    Ver percurso
-                    <Icon name="arrow_forward" size={18} />
-                  </PortalLink>
-                </footer>
-              </li>
-            );
-          })}
+                  </span>
+                  <span>
+                    <strong>{done}</strong> de 3 etapas registradas
+                  </span>
+                </p>
+                <dl className="fm-history-steps">
+                  {steps.map((st) => (
+                    <div key={st.label} className={st.done ? "is-done" : ""}>
+                      <span className="fm-history-step-icon" aria-hidden>
+                        <Icon
+                          name={st.done ? "check_circle" : st.icon}
+                          size={18}
+                        />
+                      </span>
+                      <dt>{st.label}</dt>
+                      <dd>{st.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <footer className="fm-history-foot">
+                <PortalLink
+                  screen="F-06"
+                  params={{ f: o.id }}
+                  className="fm-btn fm-history-link"
+                >
+                  Ver percurso
+                  <Icon name="arrow_forward" size={18} />
+                </PortalLink>
+              </footer>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
+/**
+ * F-02 · Perfil acadêmico (09/12/2026, padrão leve): cartão do perfil com
+ * três números de relance; a formação externa mostra só a situação e abre
+ * o formulário num modal (montado, como os demais registros); e o percurso
+ * em cada formação, com as três etapas em barra.
+ */
 function AcademicProfile() {
-  const { records } = useOffers();
+  const { offers, records } = useOffers();
+  const [sending, setSending] = useState(false);
+  const rows = offers.map((o, i) => ({
+    o,
+    cls: classFor(o.id, o.name, i),
+    p: progressOf(records, o.id),
+    presence: !!str(obj(records["presence:" + o.id]).Marina),
+  }));
+  const reflections = rows.filter((r) => r.p.reflection).length;
+  const observed = rows.filter((r) => r.p.observed).length;
+  const external = obj(records["external:marina"]);
+  const review = obj(records["external-review:marina"]);
+  const sent = !!external.version;
+  const verdict = str(review["Situação"]);
+  const status = !sent
+    ? {
+        tone: "neutral",
+        icon: "upload_file",
+        title: "Nenhuma formação externa enviada",
+        text: "Envie um curso, oficina ou formação feita fora da Larmonia para a Coordenação conferir.",
+      }
+    : !verdict
+      ? {
+          tone: "yellow",
+          icon: "hourglass_top",
+          title: "Aguardando conferência da Coordenação",
+          text: str(external["Atividade e instituição"]) || "Formação enviada",
+        }
+      : {
+          tone: verdict === "Reconhecida" ? "green" : "coral",
+          icon: verdict === "Reconhecida" ? "verified" : "rule",
+          title: verdict,
+          text:
+            str(review["Justificativa"]) ||
+            str(external["Atividade e instituição"]),
+        };
   return (
     <div className="fm">
       <AreaHead
@@ -1381,43 +1450,126 @@ function AcademicProfile() {
           <Avatar name={TEACHER} tone="strong" size="lg" />
           <h2>{TEACHER}</h2>
           <p className="fm-muted">Professora · Violino · Formação Musical</p>
+          <dl className="fm-profile-stats">
+            <div className="tone-blue">
+              <dt>Formações</dt>
+              <dd>{offers.length}</dd>
+            </div>
+            <div className="tone-coral">
+              <dt>Reflexões</dt>
+              <dd>{reflections}</dd>
+            </div>
+            <div className="tone-green">
+              <dt>Aplicações</dt>
+              <dd>{observed}</dd>
+            </div>
+          </dl>
         </section>
         <div className="fm-profile-main">
-          <section className="fm-work-card">
-            <h2>
-              <Icon name="workspace_premium" size={20} />
-              Formação externa para validação
-            </h2>
-            <p className="fm-note">
-              <Icon name="info" size={16} />O comprovante deve ser conferido
-              pela Coordenação. Este registro não reconhece automaticamente a
-              formação.
-            </p>
-            <div className="fm-work">
-              <SavedForm
-                recordKey="external:marina"
-                title="Formação externa"
-                author={AUTHOR}
-                fields={[
-                  field("Atividade e instituição", "text"),
-                  field("Carga horária", "number"),
-                  field("Relação com a prática pedagógica"),
-                  field("Referência do comprovante", "text"),
-                ]}
-                effect={(s, v) => {
-                  if (Number(v["Carga horária"]) <= 0)
-                    throw Error("Informe uma carga horária positiva.");
-                  return s;
-                }}
-              />
-              <Evidence recordKey="external:marina" />
+          <section className="fm-profile-tile">
+            <header className="fm-profile-tile-head">
+              <span className="fm-profile-tile-icon tone-yellow" aria-hidden>
+                <Icon name="workspace_premium" size={22} />
+              </span>
+              <div>
+                <h2>Formação externa para validação</h2>
+                <p className="fm-muted">
+                  A Coordenação confere o comprovante; o envio não reconhece a
+                  formação automaticamente.
+                </p>
+              </div>
+            </header>
+            <div className={`fm-external-status tone-${status.tone}`}>
+              <span className="fm-external-status-icon" aria-hidden>
+                <Icon name={status.icon} size={22} />
+              </span>
+              <div>
+                <strong>{status.title}</strong>
+                <p>{status.text}</p>
+              </div>
+              <button
+                type="button"
+                className="fm-btn is-primary"
+                onClick={() => setSending(true)}
+              >
+                <Icon name={sent ? "edit" : "add"} size={18} />
+                {sent ? "Atualizar envio" : "Enviar formação"}
+              </button>
             </div>
-            {records["external-review:marina"] ? (
+            {sent && verdict ? (
               <History record={records["external-review:marina"]} />
             ) : null}
           </section>
+          <section className="fm-profile-tile">
+            <header className="fm-profile-tile-head">
+              <span className="fm-profile-tile-icon tone-blue" aria-hidden>
+                <Icon name="timeline" size={22} />
+              </span>
+              <div>
+                <h2>Percurso nas formações</h2>
+                <p className="fm-muted">
+                  Participação, aprendizagem e aplicação em cada uma.
+                </p>
+              </div>
+            </header>
+            <ul className="fm-path">
+              {rows.map(({ o, cls, p, presence }) => {
+                const steps = [presence, p.reflection, p.observed];
+                return (
+                  <li key={o.id} className={`tone-${cls.tone}`}>
+                    <span className="fm-path-icon" aria-hidden>
+                      <Icon name={cls.icon} size={20} />
+                    </span>
+                    <div className="fm-path-main">
+                      <PortalLink screen="F-06" params={{ f: o.id }}>
+                        {o.name}
+                      </PortalLink>
+                      <span className="fm-history-bar" aria-hidden>
+                        {steps.map((d, i) => (
+                          <i key={i} className={d ? "is-done" : ""} />
+                        ))}
+                      </span>
+                    </div>
+                    <span className="fm-path-count">
+                      <strong>{steps.filter(Boolean).length}</strong> de 3
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
+      <Modal
+        open={sending}
+        icon="workspace_premium"
+        tone="yellow"
+        eyebrow="Perfil acadêmico"
+        title="Formação externa para validação"
+        lead="O comprovante deve ser conferido pela Coordenação. Este registro não reconhece automaticamente a formação."
+        closeLabel="Fechar o envio"
+        onClose={() => setSending(false)}
+      >
+        <div className="fm-work">
+          <SavedForm
+            recordKey="external:marina"
+            title="Formação externa"
+            author={AUTHOR}
+            fields={[
+              field("Atividade e instituição", "text"),
+              field("Carga horária", "number"),
+              field("Relação com a prática pedagógica"),
+              field("Referência do comprovante", "text"),
+            ]}
+            effect={(s, v) => {
+              if (Number(v["Carga horária"]) <= 0)
+                throw Error("Informe uma carga horária positiva.");
+              return s;
+            }}
+          />
+          <Evidence recordKey="external:marina" />
+        </div>
+      </Modal>
     </div>
   );
 }
