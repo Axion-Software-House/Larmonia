@@ -267,14 +267,13 @@
 /* ---------- Painel de suporte (P-15 e S-11, 09/12/2026) ----------
  * Números dos chamados em três mini-cartões coloridos, último chamado,
  * nota curta e botão que abre o modal. */
-.tpf-support {
-  display: grid;
-  align-content: start;
-}
+/* O painel acompanha a altura do vizinho (preferências ou área): os
+   números crescem para ocupar o meio e o botão fica no rodapé. */
 .tpf-support-stats {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -282,13 +281,12 @@
 .tpf-support-stats li {
   --stat: var(--brand-logo-blue);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-3);
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--stat);
+  border-top: 4px solid var(--stat);
   border-radius: var(--radius-md);
   background: var(--surface-lowest);
 }
@@ -300,17 +298,16 @@
 }
 .tpf-support-stat-icon {
   display: grid;
-  grid-row: 1 / 3;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--stat) 16%, var(--surface-lowest));
   color: var(--stat);
 }
 .tpf-support-stats strong {
   color: var(--on-surface);
-  font: var(--type-h3);
+  font: var(--type-h2);
   font-weight: 800;
   line-height: 1;
 }
@@ -333,8 +330,10 @@
   background: var(--surface-lowest);
   color: var(--on-surface);
 }
-.tpf-support-open {
-  justify-self: start;
+.tpf-support .tpf-support-open {
+  align-self: stretch;
+  justify-content: center;
+  margin-top: auto;
 }
 .tpf-support-badge {
   display: inline-grid;
@@ -349,7 +348,31 @@
   font-weight: 800;
 }
 @media (max-width: 640px) {
-  .tpf-support-stats {
+  .tpf-support-stats li {
+    padding: var(--space-3);
+  }
+  .tpf-support-stats strong {
+    font: var(--type-h3);
+  }
+}
+/* S-11: o botão da área acompanha o rodapé do painel de suporte ao lado. */
+.tpf-staff .tpf-prefs .tpf-cta {
+  margin-top: auto;
+}
+.tpf-staff .tpf-prefs .tpf-chips p {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.tpf-staff .tpf-prefs .tpf-chips .ds-pill {
+  justify-content: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .tpf-staff .tpf-prefs .tpf-chips p {
     grid-template-columns: minmax(0, 1fr);
   }
 }
