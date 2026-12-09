@@ -332,4 +332,14 @@
   .sx-steps {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Ações empilhadas, uma por linha e na largura do cartão (09/12/2026:
+     com quebra e base de 100%, iam para uma segunda coluna e vazavam). */
+  .sx-card .sx-actions {
+    flex-wrap: nowrap;
+    padding: 0 var(--space-4);
+  }
+  .sx-card .sx-actions > * {
+    flex: none;
+    width: 100%;
+  }
 }

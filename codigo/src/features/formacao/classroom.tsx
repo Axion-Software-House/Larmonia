@@ -13,7 +13,7 @@
  * mudam.
  */
 import { useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
@@ -21,6 +21,8 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Avatar } from "@/components/molecules/ds";
 import { Modal } from "@/components/organisms/modal";
 import { obj, str } from "@/domain/records";
+import { hrefFor } from "@/domain/navigation";
+import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { dateLabel } from "@/domain/selectors";
 import {
   classFor,
@@ -588,6 +590,12 @@ function ClassShell({
           <Icon name="chevron_right" size={16} />
           <span aria-current="page">{offer.name}</span>
         </nav>
+        {/* No celular, as seções viram um menu suspenso (09/12/2026). */}
+        <SectionMenu
+          screen={screen}
+          offerId={offer.id}
+          options={tabs.map(([id, label]) => ({ value: id, label }))}
+        />
         <nav className="fm-tabs" aria-label="Seções da turma">
           {tabs.map(([id, label, icon]) => (
             <PortalLink
@@ -604,6 +612,38 @@ function ClassShell({
         </nav>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Seções da turma em menu suspenso (só aparece no celular, pelo CSS). */
+function SectionMenu({
+  screen,
+  offerId,
+  options,
+}: {
+  screen: string;
+  offerId: string;
+  options: { value: string; label: string }[];
+}) {
+  const router = useRouter();
+  const { direction } = useActingAuthor();
+  return (
+    <div className="fm-section-menu">
+      <Dropdown
+        label="Seção"
+        icon="menu_book"
+        options={options}
+        value={screen}
+        onChange={(id) =>
+          router.push(
+            hrefFor(id, {
+              f: offerId,
+              ...(direction ? { acting: "direcao" } : {}),
+            }),
+          )
+        }
+      />
     </div>
   );
 }
