@@ -131,3 +131,19 @@ Tudo mesclado em `develop` local; **sem push** (`origin/develop` em `00b8ff1`). 
 
 **Próximas candidatas:** P-07, P-09, P-16, P-19, P-05 e P-14 ainda têm cabeçalho novo e cartões internos antigos. Depois vêm Coordenação e Direção.
 
+
+## Rodada de 08/12/2026 (noite) · segundo fator e Direção
+
+| O que | Telas | Branch | Arquivos principais |
+| :--- | :--- | :--- | :--- |
+| Segundo fator opcional para Direção e Coordenação (a Direção revogou a D5) | login, todas as APIs | `feature/optional-second-factor` | `server/identidade/competencias.ts`, `docs/DECISAO-SEGUNDO-FATOR-OPCIONAL.md`, 3 testes da Fase 1 |
+| Visão institucional em largura total, no estilo leve (Notion suave): Panorama com propriedades, Atenção como lista com legenda, Expansão como galeria com capa; sem o cartão "Acessar Coordenação" e sem a nota da D-02 | D-01 | `feature/direction-home-layout` | `direction-home.tsx`, `d01.css`, `td-direction-system.css` |
+
+Contas de teste (`direcao@`, `coordenacao@`, `professor@larmonia.test`) entram só com a senha. Na D-01 os cartões se chamam `di-stat`, porque a D-03 reaproveita `di-card`.
+
+**Decisões pendentes com o responsável pelo projeto:**
+- **"Acessar Coordenação" no menu lateral da Direção:** retirar? Exige mudar `tools/verify_direction_home.cjs`.
+- **`todo` "RQ-29 MFA"** em `tests/fase0/negativos.test.cjs`: ajustar o texto para a regra nova?
+- **Manifestação formal da Direção** sobre o segundo fator: anexar em `documentacao/` quando existir por escrito.
+
+**Próximas:** D-02 a D-05 no mesmo padrão da D-01 (todas ainda com largura máxima de 1200px). Conferir a D-01 no celular.
