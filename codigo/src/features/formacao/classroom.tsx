@@ -172,11 +172,29 @@ function BannerArt() {
   return (
     <span className="fm-banner-art" aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fm-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+      <img
+        className="fm-art-s"
+        src="/marca/marca-s.png"
+        alt=""
+        width="640"
+        height="640"
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fm-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+      <img
+        className="fm-art-dots"
+        src="/marca/marca-pontos.png"
+        alt=""
+        width="640"
+        height="640"
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="fm-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+      <img
+        className="fm-art-star"
+        src="/marca/marca-estrela.png"
+        alt=""
+        width="640"
+        height="640"
+      />
     </span>
   );
 }
@@ -234,14 +252,25 @@ function MaterialViewer({
     >
       {m.kind === "video" &&
         (m.src ? (
-          <video className="fm-player" src={m.src} controls preload="metadata" />
+          <video
+            className="fm-player"
+            src={m.src}
+            controls
+            preload="metadata"
+          />
         ) : (
-          <div className="fm-player is-demo" role="img" aria-label="Vídeo de demonstração">
+          <div
+            className="fm-player is-demo"
+            role="img"
+            aria-label="Vídeo de demonstração"
+          >
             <BannerArt />
             <span className="fm-player-play" aria-hidden>
               <Icon name="play_arrow" size={40} />
             </span>
-            <span className="fm-player-time">{m.meta.replace("Vídeo · ", "")}</span>
+            <span className="fm-player-time">
+              {m.meta.replace("Vídeo · ", "")}
+            </span>
           </div>
         ))}
       {m.kind === "text" && (
@@ -285,7 +314,12 @@ function useViewer(offer: Offer | undefined, tone: FormationClass["tone"]) {
     open: setOpen,
     node:
       open && offer ? (
-        <MaterialViewer m={open} offer={offer} tone={tone} onClose={() => setOpen(null)} />
+        <MaterialViewer
+          m={open}
+          offer={offer}
+          tone={tone}
+          onClose={() => setOpen(null)}
+        />
       ) : null,
   };
 }
@@ -294,7 +328,15 @@ function useViewer(offer: Offer | undefined, tone: FormationClass["tone"]) {
 /* F-01 · Minhas turmas                                                */
 /* ------------------------------------------------------------------ */
 
-function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass; records: Records }) {
+function ClassCard({
+  offer,
+  cls,
+  records,
+}: {
+  offer: Offer;
+  cls: FormationClass;
+  records: Records;
+}) {
   const p = progressOf(records, offer.id);
   const next = !p.reflection
     ? (["F-07", "Reflexão sobre a prática"] as const)
@@ -307,7 +349,11 @@ function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass;
     <article className={`fm-card tone-${cls.tone}`}>
       <div className="fm-card-banner">
         <BannerArt />
-        <PortalLink screen="F-05" params={{ f: offer.id }} className="fm-card-title">
+        <PortalLink
+          screen="F-05"
+          params={{ f: offer.id }}
+          className="fm-card-title"
+        >
           {offer.name}
         </PortalLink>
         <span className="fm-card-sub">{offer.type} · Equipe formadora</span>
@@ -319,7 +365,11 @@ function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass;
         {next ? (
           <>
             <span className="fm-card-label">Próxima atividade</span>
-            <PortalLink screen={next[0]} params={{ f: offer.id }} className="fm-card-next">
+            <PortalLink
+              screen={next[0]}
+              params={{ f: offer.id }}
+              className="fm-card-next"
+            >
               <Icon name="assignment" size={18} />
               {next[1]}
             </PortalLink>
@@ -340,19 +390,39 @@ function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass;
         </span>
       </div>
       <footer className="fm-card-foot">
-        <PortalLink screen="F-05" params={{ f: offer.id }} className="fm-icon-link" title="Mural">
+        <PortalLink
+          screen="F-05"
+          params={{ f: offer.id }}
+          className="fm-icon-link"
+          title="Mural"
+        >
           <Icon name="forum" size={20} />
           <span className="fm-sr">Mural de {offer.name}</span>
         </PortalLink>
-        <PortalLink screen="F-06" params={{ f: offer.id }} className="fm-icon-link" title="Trilha">
+        <PortalLink
+          screen="F-06"
+          params={{ f: offer.id }}
+          className="fm-icon-link"
+          title="Trilha"
+        >
           <Icon name="account_tree" size={20} />
           <span className="fm-sr">Trilha de {offer.name}</span>
         </PortalLink>
-        <PortalLink screen="F-07" params={{ f: offer.id }} className="fm-icon-link" title="Reflexão">
+        <PortalLink
+          screen="F-07"
+          params={{ f: offer.id }}
+          className="fm-icon-link"
+          title="Reflexão"
+        >
           <Icon name="edit_note" size={20} />
           <span className="fm-sr">Reflexão de {offer.name}</span>
         </PortalLink>
-        <PortalLink screen="F-09" params={{ f: offer.id }} className="fm-icon-link" title="Aplicação">
+        <PortalLink
+          screen="F-09"
+          params={{ f: offer.id }}
+          className="fm-icon-link"
+          title="Aplicação"
+        >
           <Icon name="music_note" size={20} />
           <span className="fm-sr">Aplicação de {offer.name}</span>
         </PortalLink>
@@ -363,13 +433,42 @@ function ClassCard({ offer, cls, records }: { offer: Offer; cls: FormationClass;
 
 function Home() {
   const { offers, records } = useOffers();
-  const todo = offers.flatMap((o) => {
+  // Cada atividade leva a cor da turma e o ícone do tipo (09/12/2026: o
+  // "Para fazer" parecia apagado, tudo no mesmo azul claro).
+  const todo = offers.flatMap((o, i) => {
     const p = progressOf(records, o.id);
-    const items: { screen: string; label: string; offer: Offer }[] = [];
-    if (!p.reflection) items.push({ screen: "F-07", label: "Reflexão sobre a prática", offer: o });
-    if (!p.planned) items.push({ screen: "F-09", label: "Planejar aplicação", offer: o });
+    const tone = classFor(o.id, o.name, i).tone;
+    const items: {
+      screen: string;
+      label: string;
+      icon: string;
+      tone: string;
+      offer: Offer;
+    }[] = [];
+    if (!p.reflection)
+      items.push({
+        screen: "F-07",
+        label: "Reflexão sobre a prática",
+        icon: "edit_note",
+        tone,
+        offer: o,
+      });
+    if (!p.planned)
+      items.push({
+        screen: "F-09",
+        label: "Planejar aplicação",
+        icon: "music_note",
+        tone,
+        offer: o,
+      });
     else if (!p.observed)
-      items.push({ screen: "F-09", label: "Compartilhar o que foi observado", offer: o });
+      items.push({
+        screen: "F-09",
+        label: "Compartilhar o que foi observado",
+        icon: "campaign",
+        tone,
+        offer: o,
+      });
     return items;
   });
   const feedbacks = offers.filter((o) => progressOf(records, o.id).feedback);
@@ -384,16 +483,25 @@ function Home() {
       <div className="fm-home-grid">
         <aside className="fm-todo" aria-labelledby="fm-todo-title">
           <h2 id="fm-todo-title">
-            <Icon name="checklist" size={20} />
+            <span className="fm-todo-head-icon" aria-hidden>
+              <Icon name="checklist" size={20} />
+            </span>
             Para fazer
+            {todo.length > 0 && (
+              <span className="fm-todo-count">{todo.length}</span>
+            )}
           </h2>
           {todo.length ? (
             <ul>
               {todo.slice(0, 6).map((t) => (
                 <li key={t.offer.id + t.label}>
-                  <PortalLink screen={t.screen} params={{ f: t.offer.id }} className="fm-todo-item">
+                  <PortalLink
+                    screen={t.screen}
+                    params={{ f: t.offer.id }}
+                    className={`fm-todo-item tone-${t.tone}`}
+                  >
                     <span className="fm-todo-icon" aria-hidden>
-                      <Icon name="assignment" size={18} />
+                      <Icon name={t.icon} size={18} />
                     </span>
                     <span>
                       <strong>{t.label}</strong>
@@ -406,14 +514,20 @@ function Home() {
           ) : (
             <p className="fm-muted">Nenhuma atividade aberta.</p>
           )}
-          {todo.length > 6 && <p className="fm-muted">E mais {todo.length - 6}.</p>}
+          {todo.length > 6 && (
+            <p className="fm-muted">E mais {todo.length - 6}.</p>
+          )}
           {feedbacks.length > 0 && (
             <>
               <h3>Devolutivas recebidas</h3>
               <ul>
                 {feedbacks.map((o) => (
                   <li key={o.id}>
-                    <PortalLink screen="F-07" params={{ f: o.id }} className="fm-todo-item">
+                    <PortalLink
+                      screen="F-07"
+                      params={{ f: o.id }}
+                      className="fm-todo-item tone-green"
+                    >
                       <span className="fm-todo-icon is-feedback" aria-hidden>
                         <Icon name="rate_review" size={18} />
                       </span>
@@ -430,7 +544,12 @@ function Home() {
         </aside>
         <section className="fm-cards" aria-label="Turmas">
           {offers.map((o, i) => (
-            <ClassCard key={o.id} offer={o} cls={classFor(o.id, o.name, i)} records={records} />
+            <ClassCard
+              key={o.id}
+              offer={o}
+              cls={classFor(o.id, o.name, i)}
+              records={records}
+            />
           ))}
         </section>
       </div>
@@ -472,28 +591,28 @@ function ClassShell({
   return (
     <div className={`fm fm-class tone-${cls.tone}`}>
       <div className="fm-classbar">
-      <nav className="fm-crumbs" aria-label="Caminho">
-        <Signature />
-        <PortalLink screen="F-01" className="fm-crumb">
-          Minhas turmas
-        </PortalLink>
-        <Icon name="chevron_right" size={16} />
-        <span aria-current="page">{offer.name}</span>
-      </nav>
-      <nav className="fm-tabs" aria-label="Seções da turma">
-        {tabs.map(([id, label, icon]) => (
-          <PortalLink
-            key={id}
-            screen={id}
-            params={{ f: offer.id }}
-            className={`fm-tab ${screen === id ? "is-current" : ""}`}
-            current={screen === id}
-          >
-            <Icon name={icon} size={18} />
-            {label}
+        <nav className="fm-crumbs" aria-label="Caminho">
+          <Signature />
+          <PortalLink screen="F-01" className="fm-crumb">
+            Minhas turmas
           </PortalLink>
-        ))}
-      </nav>
+          <Icon name="chevron_right" size={16} />
+          <span aria-current="page">{offer.name}</span>
+        </nav>
+        <nav className="fm-tabs" aria-label="Seções da turma">
+          {tabs.map(([id, label, icon]) => (
+            <PortalLink
+              key={id}
+              screen={id}
+              params={{ f: offer.id }}
+              className={`fm-tab ${screen === id ? "is-current" : ""}`}
+              current={screen === id}
+            >
+              <Icon name={icon} size={18} />
+              {label}
+            </PortalLink>
+          ))}
+        </nav>
       </div>
       {children}
     </div>
@@ -550,7 +669,11 @@ function Stream() {
   const upcoming = [
     !p.reflection && { screen: "F-07", label: "Reflexão sobre a prática" },
     !p.planned && { screen: "F-09", label: "Planejar aplicação" },
-    p.planned && !p.observed && { screen: "F-09", label: "Compartilhar o que foi observado" },
+    p.planned &&
+      !p.observed && {
+        screen: "F-09",
+        label: "Compartilhar o que foi observado",
+      },
   ].filter(Boolean) as { screen: string; label: string }[];
   return (
     <ClassShell screen="F-05" offer={offer} cls={cls}>
@@ -572,7 +695,11 @@ function Stream() {
             ) : (
               <p className="fm-muted">Nenhuma atividade aberta.</p>
             )}
-            <PortalLink screen="F-06" params={{ f: offer.id }} className="fm-side-more">
+            <PortalLink
+              screen="F-06"
+              params={{ f: offer.id }}
+              className="fm-side-more"
+            >
               Ver trilha
             </PortalLink>
           </section>
@@ -585,7 +712,10 @@ function Stream() {
               </div>
               <div>
                 <dt>Datas e carga horária</dt>
-                <dd>{str(meta["Datas e carga horária"]) || "Conforme edição institucional"}</dd>
+                <dd>
+                  {str(meta["Datas e carga horária"]) ||
+                    "Conforme edição institucional"}
+                </dd>
               </div>
               <div>
                 <dt>Critérios</dt>
@@ -634,11 +764,15 @@ function Stream() {
                 </span>
               </header>
               {!!str(material["Título do material"]) && (
-                <h3 className="fm-post-title">{str(material["Título do material"])}</h3>
+                <h3 className="fm-post-title">
+                  {str(material["Título do material"])}
+                </h3>
               )}
               <p>{str(material.Orientação)}</p>
               {!!str(material["Referência no Classroom"]) && (
-                <p className="fm-muted">Referência: {str(material["Referência no Classroom"])}</p>
+                <p className="fm-muted">
+                  Referência: {str(material["Referência no Classroom"])}
+                </p>
               )}
             </article>
           )}
@@ -662,16 +796,24 @@ function Stream() {
                 <div className="fm-attachments">
                   {post.materials.map((id) => {
                     const m = byId(id);
-                    return m ? <MaterialCard key={id} m={m} onOpen={viewer.open} /> : null;
+                    return m ? (
+                      <MaterialCard key={id} m={m} onOpen={viewer.open} />
+                    ) : null;
                   })}
                 </div>
               )}
               {post.activity && (
-                <PortalLink screen={post.activity} params={{ f: offer.id }} className="fm-post-activity">
+                <PortalLink
+                  screen={post.activity}
+                  params={{ f: offer.id }}
+                  className="fm-post-activity"
+                >
                   <span className="fm-item-icon" aria-hidden>
                     <Icon name="assignment" size={18} />
                   </span>
-                  {post.activity === "F-07" ? "Reflexão sobre a prática" : "Aplicação na prática"}
+                  {post.activity === "F-07"
+                    ? "Reflexão sobre a prática"
+                    : "Aplicação na prática"}
                   <Icon name="arrow_forward" size={18} />
                 </PortalLink>
               )}
@@ -733,7 +875,11 @@ function Trail() {
       <div className="fm-topics">
         {topics.map((t, i) =>
           topic !== "Todos" && topic !== t.title ? null : (
-            <section className="fm-topic" key={t.title} aria-labelledby={"fm-topic-" + i}>
+            <section
+              className="fm-topic"
+              key={t.title}
+              aria-labelledby={"fm-topic-" + i}
+            >
               <h2 id={"fm-topic-" + i}>
                 <span className="fm-topic-n">{i + 1}</span>
                 {t.title}
@@ -764,22 +910,35 @@ function Trail() {
                 })}
                 {t.screen !== "F-05" && (
                   <li>
-                    <PortalLink screen={t.screen} params={{ f: offer.id }} className="fm-item kind-activity">
+                    <PortalLink
+                      screen={t.screen}
+                      params={{ f: offer.id }}
+                      className="fm-item kind-activity"
+                    >
                       <span className="fm-item-icon" aria-hidden>
-                        <Icon name={t.screen === "F-07" ? "edit_note" : "music_note"} size={20} />
+                        <Icon
+                          name={
+                            t.screen === "F-07" ? "edit_note" : "music_note"
+                          }
+                          size={20}
+                        />
                       </span>
                       <span className="fm-item-text">
                         <strong>{t.title}</strong>
                         <small>{t.description}</small>
                       </span>
-                      <span className={`fm-status ${/registrad/.test(statusOf(i)) ? "is-done" : ""}`}>
+                      <span
+                        className={`fm-status ${/registrad/.test(statusOf(i)) ? "is-done" : ""}`}
+                      >
                         {statusOf(i)}
                       </span>
                     </PortalLink>
                   </li>
                 )}
                 {t.screen === "F-05" && t.materials.length === 0 && (
-                  <li className="fm-muted fm-items-empty">Sem materiais neste tópico ainda.</li>
+                  <li className="fm-muted fm-items-empty">
+                    Sem materiais neste tópico ainda.
+                  </li>
                 )}
               </ul>
             </section>
@@ -832,7 +991,9 @@ function Assignment({
               </h1>
               <p className="fm-muted">Equipe formadora · {offer.name}</p>
             </div>
-            <span className={`fm-status ${done ? "is-done" : ""}`}>{status}</span>
+            <span className={`fm-status ${done ? "is-done" : ""}`}>
+              {status}
+            </span>
           </header>
           <div className="fm-prompt">{prompt}</div>
           {materials.length > 0 && (
@@ -842,7 +1003,10 @@ function Assignment({
               ))}
             </div>
           )}
-          <section className="fm-work-card" aria-labelledby={"fm-work-" + screen}>
+          <section
+            className="fm-work-card"
+            aria-labelledby={"fm-work-" + screen}
+          >
             <h2 id={"fm-work-" + screen}>
               <Icon name="person_edit" size={20} />
               Seu trabalho
@@ -864,7 +1028,9 @@ function Reflection() {
   const p = progressOf(records, offer.id);
   const reflection = obj(records["reflection:" + offer.id]);
   const feedbackRecord = records["feedback:" + offer.id];
-  const study = cls.materials.filter((m) => m.kind !== "file" && m.id !== "guia" && m.id !== "boas-vindas");
+  const study = cls.materials.filter(
+    (m) => m.kind !== "file" && m.id !== "guia" && m.id !== "boas-vindas",
+  );
   return (
     <Assignment
       screen="F-07"
@@ -887,7 +1053,10 @@ function Reflection() {
             recordKey={"reflection:" + offer.id}
             title="Minha reflexão"
             author={AUTHOR}
-            fields={[field("Minha reflexão"), field("Referência da evidência", "text", false)]}
+            fields={[
+              field("Minha reflexão"),
+              field("Referência da evidência", "text", false),
+            ]}
           />
           <Evidence recordKey={"reflection:" + offer.id} />
         </>
@@ -897,7 +1066,10 @@ function Reflection() {
           <section className="fm-side-card">
             <h2>Situação</h2>
             <p className={`fm-state ${p.reflection ? "is-done" : ""}`}>
-              <Icon name={p.reflection ? "task_alt" : "radio_button_unchecked"} size={20} />
+              <Icon
+                name={p.reflection ? "task_alt" : "radio_button_unchecked"}
+                size={20}
+              />
               {p.reflectionLabel}
             </p>
             {p.reflection && (
@@ -917,11 +1089,17 @@ function Reflection() {
                 </div>
               </div>
             ) : (
-              <p className="fm-muted">Aguardando devolutiva da equipe formadora.</p>
+              <p className="fm-muted">
+                Aguardando devolutiva da equipe formadora.
+              </p>
             )}
             {!!feedbackRecord && <History record={feedbackRecord} />}
           </section>
-          <PortalLink screen="F-09" params={{ f: offer.id }} className="fm-btn is-primary fm-wide">
+          <PortalLink
+            screen="F-09"
+            params={{ f: offer.id }}
+            className="fm-btn is-primary fm-wide"
+          >
             <Icon name="music_note" size={18} />
             Planejar aplicação
           </PortalLink>
@@ -959,7 +1137,9 @@ function Application() {
             </li>
           </ol>
           {!!str(meta["Aplicação esperada"]) && (
-            <p className="fm-muted">Aplicação esperada: {str(meta["Aplicação esperada"])}</p>
+            <p className="fm-muted">
+              Aplicação esperada: {str(meta["Aplicação esperada"])}
+            </p>
           )}
         </>
       }
@@ -990,18 +1170,26 @@ function Application() {
             <h2>Situação</h2>
             <ol className="fm-progress">
               <li className={p.planned ? "is-done" : ""}>
-                <Icon name={p.planned ? "task_alt" : "radio_button_unchecked"} size={20} />
+                <Icon
+                  name={p.planned ? "task_alt" : "radio_button_unchecked"}
+                  size={20}
+                />
                 Plano registrado
               </li>
               <li className={p.observed ? "is-done" : ""}>
-                <Icon name={p.observed ? "task_alt" : "radio_button_unchecked"} size={20} />
+                <Icon
+                  name={p.observed ? "task_alt" : "radio_button_unchecked"}
+                  size={20}
+                />
                 Observação registrada
               </li>
             </ol>
           </section>
           <section className="fm-side-card">
             <h2>Para aplicar</h2>
-            <p className="fm-muted">Escolha a aula nas suas jornadas e na agenda.</p>
+            <p className="fm-muted">
+              Escolha a aula nas suas jornadas e na agenda.
+            </p>
             <PortalLink screen="P-02" className="fm-side-more">
               Consultar minhas jornadas
             </PortalLink>
@@ -1016,7 +1204,13 @@ function Application() {
 /* F-02, F-03, F-04, F-08                                              */
 /* ------------------------------------------------------------------ */
 
-function TypeChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function TypeChips({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
   return (
     <div className="fm-chips" role="group" aria-label="Tipo de oferta">
       {TYPES.map((t) => (
@@ -1068,7 +1262,11 @@ function Catalog() {
                   {cls.materials.length === 1 ? "material" : "materiais"}
                 </span>
               </div>
-              <PortalLink screen="F-05" params={{ f: o.id }} className="fm-btn is-primary">
+              <PortalLink
+                screen="F-05"
+                params={{ f: o.id }}
+                className="fm-btn is-primary"
+              >
                 Conhecer oferta
                 <Icon name="arrow_forward" size={18} />
               </PortalLink>
@@ -1113,15 +1311,25 @@ function FormationHistory() {
                     </div>
                     <div className={p.reflection ? "is-done" : ""}>
                       <dt>Aprendizagem</dt>
-                      <dd>{p.reflection ? "Reflexão registrada" : "Não registrada"}</dd>
+                      <dd>
+                        {p.reflection
+                          ? "Reflexão registrada"
+                          : "Não registrada"}
+                      </dd>
                     </div>
                     <div className={p.observed ? "is-done" : ""}>
                       <dt>Aplicação</dt>
-                      <dd>{p.observed ? "Observação registrada" : "A acompanhar"}</dd>
+                      <dd>
+                        {p.observed ? "Observação registrada" : "A acompanhar"}
+                      </dd>
                     </div>
                   </dl>
                 </div>
-                <PortalLink screen="F-06" params={{ f: o.id }} className="fm-btn">
+                <PortalLink
+                  screen="F-06"
+                  params={{ f: o.id }}
+                  className="fm-btn"
+                >
                   Ver percurso
                 </PortalLink>
               </li>
@@ -1158,9 +1366,9 @@ function AcademicProfile() {
               Formação externa para validação
             </h2>
             <p className="fm-note">
-              <Icon name="info" size={16} />
-              O comprovante deve ser conferido pela Coordenação. Este registro
-              não reconhece automaticamente a formação.
+              <Icon name="info" size={16} />O comprovante deve ser conferido
+              pela Coordenação. Este registro não reconhece automaticamente a
+              formação.
             </p>
             <div className="fm-work">
               <SavedForm
@@ -1221,10 +1429,18 @@ function Referrals() {
                 {!!r && <History record={r} />}
               </div>
               <div className="fm-row-actions">
-                <PortalLink screen="F-05" params={{ f: o.id }} className="fm-btn">
+                <PortalLink
+                  screen="F-05"
+                  params={{ f: o.id }}
+                  className="fm-btn"
+                >
                   Conhecer oferta
                 </PortalLink>
-                <PortalLink screen="F-09" params={{ f: o.id }} className="fm-btn is-primary">
+                <PortalLink
+                  screen="F-09"
+                  params={{ f: o.id }}
+                  className="fm-btn is-primary"
+                >
                   Planejar aplicação
                 </PortalLink>
               </div>

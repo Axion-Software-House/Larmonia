@@ -1696,3 +1696,60 @@
     display: none;
   }
 }
+
+/* ---------- "Para fazer" com cor (09/12/2026) ----------
+ * Antes ficava todo no mesmo azul claro e parecia apagado. Agora: cartão
+ * branco com faixa azul, contador, e cada atividade na cor da turma, com o
+ * ícone do tipo (reflexão, aplicação, compartilhar, devolutiva). */
+.fm-home .fm-todo {
+  gap: var(--space-3);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--brand-logo-blue);
+  background: var(--surface-lowest);
+}
+.fm-home .fm-todo h2 {
+  color: var(--on-surface);
+}
+.fm-todo-head-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-logo-blue);
+  color: var(--on-primary);
+}
+.fm-todo-count {
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-coral);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.fm-home .fm-todo ul {
+  gap: var(--space-2);
+}
+.fm-home .fm-todo-item {
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.fm-home .fm-todo-item:hover {
+  background: var(--tone-soft);
+}
+.fm-home .fm-todo .fm-todo-icon {
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.fm-home .fm-todo-item small {
+  color: var(--on-surface-variant);
+}
+.fm-home .fm-todo h3 {
+  color: var(--on-surface-variant);
+}
