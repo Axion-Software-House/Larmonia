@@ -17,6 +17,7 @@ export function Modal({
   className = "",
   onClose,
   closeLabel = "Fechar",
+  open,
   children,
 }: {
   title: ReactNode;
@@ -30,13 +31,24 @@ export function Modal({
   className?: string;
   onClose: () => void;
   closeLabel?: string;
+  /**
+   * Controle externo (opcional): o modal fica montado e só abre quando
+   * `open` é verdadeiro, mantendo o conteúdo na página (formulários
+   * registrados). Sem `open`, abre ao montar, como antes.
+   */
+  open?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const shown = open ?? true;
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
+    if (!shown) {
+      if (dialog?.open) dialog.close();
+      return;
+    }
+    const previous = document.activeElement as HTMLElement | null;
     if (dialog && !dialog.open) dialog.showModal();
     // A página de trás não rola enquanto o modal está aberto.
     document.documentElement.classList.add("has-modal");
@@ -44,7 +56,7 @@ export function Modal({
       document.documentElement.classList.remove("has-modal");
       previous?.focus?.({ preventScroll: true });
     };
-  }, []);
+  }, [shown]);
   return (
     <dialog
       ref={ref}

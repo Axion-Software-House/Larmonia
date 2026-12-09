@@ -1,34 +1,16 @@
 "use client";
-import type { ReactNode } from "react";
-import { TechnicalSupport } from "./technical-support";
+import { ProfileAndSupport } from "./staff-profile";
 import { Direction } from "./direction";
 import { TechnicalArea } from "./technical-area";
 import { Formation } from "./formation";
 import { FormationClassroom } from "@/features/formacao/classroom";
 import { SystemScreen } from "./system-screens";
-import { ScreenHero } from "./screen-hero";
 import { AttendanceQueue } from "./attendance-queue";
-import catalog from "@/data/screen-catalog.json";
 
-/** Telas operacionais que ganharam o cabeçalho do novo padrão (07/12/2026). */
-export const HERO_SCREENS = ["S-11"];
-
-function WithHero({ screen, children }: { screen: string; children: ReactNode }) {
-  const info = catalog.find((s) => s.id === screen);
-  return (
-    <>
-      <ScreenHero title={info?.title || screen} lead={info?.purpose} className="td-hero" />
-      {children}
-    </>
-  );
-}
 export function ExtendedScreen({ screen }: { screen: string }) {
-  if (screen === "S-11")
-    return (
-      <WithHero screen={screen}>
-        <TechnicalSupport />
-      </WithHero>
-    );
+  // S-11: "Perfil e suporte" da área de quem abriu (09/12/2026); a tela
+  // avulsa "Suporte técnico" deixou de existir.
+  if (screen === "S-11") return <ProfileAndSupport />;
   if (screen.startsWith("D-")) return <Direction screen={screen} />;
   // A-01: Fila do Atendimento no padrão leve (09/12/2026), mesmas regras.
   if (screen === "A-01") return <AttendanceQueue />;

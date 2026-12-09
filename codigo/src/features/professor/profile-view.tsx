@@ -10,7 +10,7 @@
  * chamados). Sem senha, tema, idioma, canais de notificação ou administração
  * de conta: não existem na base. Sair fica no menu do perfil (shell).
  */
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { people, personById } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -27,6 +27,7 @@ import { RankedBars } from "@/components/organisms/charts";
 import { Kpis } from "@/components/molecules/kpis";
 import { Tile } from "@/components/molecules/tile";
 import { ScreenHero } from "@/features/institutional/screen-hero";
+import { Modal } from "@/components/organisms/modal";
 
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
@@ -63,7 +64,6 @@ function myTickets(state: PortalState) {
 function ProfileHead() {
   const { state, update } = usePortal();
   const photo = str(obj(state.professor.profile).photo);
-  const [error, setError] = useState("");
   const setPhoto = (value: unknown) =>
     update((s) => ({
       ...s,
@@ -78,75 +78,108 @@ function ProfileHead() {
       title="Perfil e suporte"
       lead="Sua conta, vínculos, preferências de avisos e ajuda técnica do Portal."
     >
-        <div className="tpf-id">
-          <span className="tpf-photo">
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo} alt="Foto de perfil" width={96} height={96} />
-            ) : (
-              <Avatar name={author} tone="strong" size="lg" />
-            )}
-          </span>
-          <div className="tpf-id-text">
-            <strong className="tpf-name">{author}</strong>
-            <span className="tpf-tags">
-              <SoftChip tone="blue">Professor</SoftChip>
-              <span className="tpf-lock">
-                <Icon name="lock" size={14} />
-                Nome e perfil definidos pela instituição
-              </span>
+      <div className="tpf-id">
+        <ProfilePhoto photo={photo} name={author} onChange={setPhoto} />
+        <div className="tpf-id-text">
+          <strong className="tpf-name">{author}</strong>
+          <span className="tpf-tags">
+            <SoftChip tone="blue">Professor</SoftChip>
+            <span className="tpf-lock">
+              <Icon name="lock" size={14} />
+              Nome e perfil definidos pela instituição
             </span>
-          </div>
+          </span>
         </div>
-        <div className={"tpf-photo-actions" + (photo ? " is-pair" : "")}>
-          <label className="tv-btn tv-btn-primary tpf-upload">
-            <Icon name="photo_camera" size={18} />
-            {photo ? "Alterar foto" : "Enviar foto"}
-            <input
-              type="file"
-              className="visually-hidden"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (!PHOTO_TYPES.includes(f.type) || f.size > 2 * 1024 * 1024) {
-                  setError("Escolha JPG, PNG ou WebP de até 2 MB.");
-                  return;
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                  try {
-                    setPhoto(reader.result);
-                    setError("");
-                  } catch {
-                    setError("Não foi possível salvar a foto.");
-                  }
-                };
-                reader.readAsDataURL(f);
-              }}
-            />
-          </label>
-          {photo && (
-            <button
-              type="button"
-              className="tv-btn tv-btn-ghost"
-              onClick={() => setPhoto(null)}
-            >
-              <Icon name="delete" size={18} />
-              Remover foto
-            </button>
-          )}
-        </div>
-        <p className="tpf-hint">
-          Foto opcional, usada para identificação nas jornadas e aulas. JPG, PNG
-          ou WebP de até 2 MB.
-        </p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+      </div>
     </ScreenHero>
+  );
+}
+
+/**
+ * Foto de perfil opcional (JPG, PNG ou WebP de até 2 MB), guardada na
+ * sessão. A troca fica num ícone de câmera sobre a própria bolinha do
+ * perfil (pedido de 09/12/2026); remover, num ícone menor ao lado. Usada no
+ * P-15 e no "Perfil e suporte" das demais áreas (S-11).
+ */
+export function ProfilePhoto({
+  photo,
+  name,
+  onChange,
+  hint = "Foto opcional, usada para identificação nas jornadas e aulas. JPG, PNG ou WebP de até 2 MB.",
+}: {
+  photo: string;
+  name: string;
+  onChange: (value: unknown) => void;
+  hint?: string;
+}) {
+  const [error, setError] = useState("");
+  const hintId = useId();
+  return (
+    <span className="tpf-photo-col">
+      <span className="tpf-photo-wrap">
+        <span className="tpf-photo">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="Foto de perfil" width={96} height={96} />
+          ) : (
+            <Avatar name={name} tone="strong" size="lg" />
+          )}
+        </span>
+        <label
+          className="tpf-photo-edit"
+          title={(photo ? "Alterar foto. " : "Enviar foto. ") + hint}
+        >
+          <Icon name="photo_camera" size={18} />
+          <span className="visually-hidden">
+            {photo ? "Alterar foto" : "Enviar foto"}
+          </span>
+          <input
+            type="file"
+            className="visually-hidden"
+            accept="image/png,image/jpeg,image/webp"
+            aria-describedby={hintId}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              if (!PHOTO_TYPES.includes(f.type) || f.size > 2 * 1024 * 1024) {
+                setError("Escolha JPG, PNG ou WebP de até 2 MB.");
+                return;
+              }
+              const reader = new FileReader();
+              reader.onload = () => {
+                try {
+                  onChange(reader.result);
+                  setError("");
+                } catch {
+                  setError("Não foi possível salvar a foto.");
+                }
+              };
+              reader.readAsDataURL(f);
+            }}
+          />
+        </label>
+        {photo && (
+          <button
+            type="button"
+            className="tpf-photo-remove"
+            onClick={() => onChange(null)}
+            aria-label="Remover foto"
+            title="Remover foto"
+          >
+            <Icon name="close" size={14} />
+          </button>
+        )}
+      </span>
+      <span id={hintId} className="visually-hidden">
+        {hint}
+      </span>
+      {error && (
+        <span role="alert" className="tpf-photo-error">
+          {error}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -345,48 +378,133 @@ function Preferences() {
   );
 }
 
+/**
+ * Painel "Ajuda e suporte técnico" (09/12/2026): números dos chamados, uma
+ * nota curta e um botão que abre o suporte num modal. O modal fica montado
+ * (`open`), então o fluxo de chamados continua na página; abre sozinho
+ * quando há retorno esperando ou um chamado aberto pela URL. Usado no P-15
+ * e no "Perfil e suporte" das demais áreas (S-11).
+ */
+export function SupportTile({
+  tickets,
+  note,
+  children,
+}: {
+  tickets: Record<string, unknown>[];
+  note: ReactNode;
+  children: ReactNode;
+}) {
+  const q = useSearchParams();
+  const waiting = tickets.filter((t) =>
+    ["Correção disponibilizada", "Aguardando informação"].includes(
+      str(t.state),
+    ),
+  ).length;
+  const done = tickets.filter((t) => str(t.state) === "Resolvido").length;
+  const inProgress = tickets.length - waiting - done;
+  const last = tickets[0];
+  const [open, setOpen] = useState(
+    () => waiting > 0 || [...q.keys()].some((k) => k.startsWith("item-tech")),
+  );
+  const stats = [
+    {
+      tone: "blue",
+      icon: "manage_search",
+      value: inProgress,
+      label: "Em análise",
+    },
+    {
+      tone: "coral",
+      icon: "pending_actions",
+      value: waiting,
+      label: "Aguardam você",
+    },
+    {
+      tone: "green",
+      icon: "task_alt",
+      value: done,
+      label: plural(done, "Resolvido", "Resolvidos"),
+    },
+  ];
+  return (
+    <>
+      <Tile
+        id="perfil-suporte"
+        tone="blue"
+        icon="support_agent"
+        title="Ajuda e suporte técnico"
+        lead="Dúvidas de uso ou falhas do Portal"
+        className="tpf-support"
+      >
+        <ul className="tpf-support-stats" aria-label="Seus chamados técnicos">
+          {stats.map((st) => (
+            <li key={st.label} className={"is-" + st.tone}>
+              <span className="tpf-support-stat-icon" aria-hidden>
+                <Icon name={st.icon} size={18} />
+              </span>
+              <strong>{st.value}</strong>
+              <span>{st.label}</span>
+            </li>
+          ))}
+        </ul>
+        {last && (
+          <p className="tpf-support-last">
+            <Icon name="history" size={16} />
+            <span>
+              Último chamado: <strong>{str(last.kind) || "Chamado"}</strong> ·{" "}
+              {str(last.state)}
+            </span>
+          </p>
+        )}
+        <p className="tpf-support-note">
+          <Icon name="info" size={16} />
+          <span>{note}</span>
+        </p>
+        <button
+          type="button"
+          className="tv-btn tv-btn-primary tpf-support-open"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+        >
+          <Icon name="add_comment" size={18} />
+          {tickets.length
+            ? "Abrir suporte técnico"
+            : "Solicitar suporte técnico"}
+          {waiting > 0 && <span className="tpf-support-badge">{waiting}</span>}
+        </button>
+      </Tile>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        icon="support_agent"
+        tone="blue"
+        eyebrow="Perfil e suporte"
+        title="Suporte técnico do Portal"
+        lead="Abra um chamado, acompanhe a situação e confirme a solução."
+        className="tpf-support-modal"
+      >
+        {children}
+      </Modal>
+    </>
+  );
+}
+
 function Support() {
   const { state } = usePortal();
-  const q = useSearchParams();
-  const { tickets, waiting } = myTickets(state);
-  const open = !!q.get("item-tech-mine-professor") || waiting > 0;
+  const { tickets } = myTickets(state);
   return (
-    <Tile
-      id="prof-suporte"
-      tone="blue"
-      icon="support_agent"
-      title="Ajuda e suporte técnico"
-      lead="Funcionamento do Portal"
-      className="lp-prof-support tpf-support"
+    <SupportTile
+      tickets={tickets}
+      note={
+        <>
+          Canal só para o sistema. Necessidade pedagógica é{" "}
+          <strong>Pedido de Apoio</strong>; cadastro, horário ou vínculo é{" "}
+          <strong>Informar inconsistência</strong>.
+        </>
+      }
     >
-      <div className="lp-prof-notice ds-box">
-        <Icon name="info" size={18} />
-        <p>
-          <strong>Canal exclusivo para o sistema.</strong> Necessidade
-          pedagógica com um aluno é <strong>Pedido de Apoio</strong>, na
-          Jornada. Divergência de cadastro, horário ou vínculo é{" "}
-          <strong>Informar inconsistência</strong>. Use este canal para dúvidas
-          de uso ou falhas do Portal.
-        </p>
-      </div>
-      <details className="lp-prof-ticket" open={open}>
-        <summary className="tv-btn tv-btn-primary">
-          <Icon name="support_agent" size={18} />
-          Solicitar suporte técnico
-          {tickets.length > 0 && (
-            <small>
-              ·{" "}
-              {tickets.length === 1
-                ? "1 chamado"
-                : tickets.length + " chamados"}
-            </small>
-          )}
-        </summary>
-        <div className="lp-prof-ticket-body ds-box">
-          <TechnicalSupport professor />
-        </div>
-      </details>
-    </Tile>
+      <TechnicalSupport professor />
+    </SupportTile>
   );
 }
 
