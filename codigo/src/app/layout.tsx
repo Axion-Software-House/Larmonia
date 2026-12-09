@@ -69,6 +69,7 @@ import "@/styles/dv-direcao-visao.css";
 import "@/styles/ch-coordenacao-inicio.css";
 import "@/styles/cn-coordenacao-central.css";
 import "@/styles/cd-coordenacao-pedido.css";
+import "@/styles/ct-coordenacao-professores.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";
 import "@/styles/ds-responsive.css";
