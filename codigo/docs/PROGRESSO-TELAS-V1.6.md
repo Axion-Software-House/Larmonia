@@ -164,3 +164,20 @@ Testes ajustados com autorização do responsável: título dos eventos da D-04 
 Os indicadores do Emusys na T-01 aparecem como "Ainda não disponível" até a ligação com o serviço real; nada é inventado.
 
 **Próximas:** as telas do Professor que ainda usam o `RecordHero`, a Coordenação (C-01 a C-14, F-10, F-11) e as telas de sistema (S-02 a S-11), no mesmo padrão leve.
+
+## Rodada de 09/12/2026 (noite) · acesso, telas de sistema e Perfil e suporte
+
+**Aprovadas pela Direção como finalizadas** (comunicado do responsável pelo projeto): S-01 Acesso ao Portal, S-02 Notificações, S-04 Recuperar acesso e S-06 Carregamento. Também aprovadas: todas as telas do Professor (P-01 a P-19, F-01 a F-09). A F-12 foi retirada (`docs/DECISAO-RETIRADA-AREA-MINISTRANTE.md`).
+
+| O que | Telas | Branch | Arquivos principais |
+| :--- | :--- | :--- | :--- |
+| Só entra quem tem sessão válida: o `proxy.ts` confere a sessão no servidor antes de cada tela e manda para o acesso com `voltar`. Ficam abertos o acesso, a recuperação de acesso e a API, que confere a sessão em cada rota | todas | `feature/system-screens-and-profile` | `src/proxy.ts`, `domain/acesso.ts` (`destinoAposEntrada`), `login/page.tsx`, `access.tsx` |
+| Telas de estado no centro da área de conteúdo, no padrão leve (topo na cor do tom, selo de ícone, mini-cartões) | S-03, S-05, S-07 a S-10 | `feature/system-screens-and-profile` | `system-screens.tsx`, `s-estados.css` |
+| "Perfil e suporte" para Direção, Coordenação, Atendimento e Técnico, no layout do P-15, com foto, gráficos dos chamados e suporte em modal. A tela avulsa "Suporte técnico" deixou de existir: o código S-11 passou a ser esse perfil | S-11, P-15 | `feature/system-screens-and-profile` | `staff-profile.tsx`, `profile-view.tsx` (`ProfilePhoto`, `SupportTile`), `modal.tsx` (`open`), `tpf-profile.css` |
+
+- A foto agora se troca pelo ícone de câmera sobre a bolinha do perfil, no P-15 e na S-11.
+- O link "Fale com o suporte" do login virou "Precisa de ajuda para entrar? Fale com a Coordenação".
+- O botão "Falar com o suporte" das telas de erro leva ao perfil de quem está logado.
+- A regressão visual (`npm run test:visual`) não roda nesta máquina, porque o Playwright não está instalado. Com o login obrigatório, ela vai precisar de uma sessão de teste.
+
+**Próximas:** Coordenação (C-01 a C-14, F-10 e F-11) no padrão leve.
