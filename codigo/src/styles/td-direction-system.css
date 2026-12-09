@@ -44,38 +44,31 @@
   vertical-align: middle;
 }
 
-/* Cartões de panorama em quatro tons da logo. */
-.di-cards .di-card,
+/* Cartões da D-03 em quatro tons da logo (a D-01 tem layout próprio desde 08/12). */
 .da-cards .di-card {
   --t: var(--brand-logo-blue);
   border-color: color-mix(in srgb, var(--t) 36%, var(--line));
   background: color-mix(in srgb, var(--t) 12%, var(--surface-lowest));
   box-shadow: var(--elevation-card);
 }
-.di-cards .di-card:nth-child(4n + 2),
 .da-cards .di-card:nth-of-type(4n + 2) {
   --t: var(--brand-logo-coral);
 }
-.di-cards .di-card:nth-child(4n + 3),
 .da-cards .di-card:nth-of-type(4n + 3) {
   --t: var(--brand-logo-yellow);
   background: color-mix(in srgb, var(--t) 20%, var(--surface-lowest));
 }
-.di-cards .di-card:nth-child(4n),
 .da-cards .di-card:nth-of-type(4n) {
   --t: var(--outline);
   background: color-mix(in srgb, var(--t) 8%, var(--surface-lowest));
 }
-.di-cards .di-card .di-card-icon,
 .da-cards .di-card .di-card-icon {
   background: var(--t);
   color: var(--on-primary);
 }
-.di-cards .di-card:nth-child(4n + 3) .di-card-icon,
 .da-cards .di-card:nth-of-type(4n + 3) .di-card-icon {
   color: var(--on-tertiary-fixed-variant);
 }
-.di-cards .di-card:nth-child(4n) .di-card-icon,
 .da-cards .di-card:nth-of-type(4n) .di-card-icon {
   background: var(--surface-container);
   color: var(--on-surface-variant);
@@ -96,11 +89,6 @@
 .dg-detail .dg-card:nth-of-type(3n) {
   --dc: var(--brand-logo-yellow);
 }
-.di-att {
-  border-color: color-mix(in srgb, var(--brand-logo-coral) 34%, var(--line));
-  background: color-mix(in srgb, var(--brand-logo-coral) 8%, var(--surface-lowest));
-  box-shadow: var(--elevation-card);
-}
 .dz-memory blockquote {
   background: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
 }
@@ -110,10 +98,6 @@
 .dg-row.dg-row-selected,
 .dg-row-selected {
   background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
-}
-.di-env-link {
-  border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
-  background: color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest));
 }
 .da-primary {
   background: var(--brand-logo-blue);
