@@ -490,18 +490,25 @@
 .fm-banner .fm-banner-art img {
   opacity: 0.4;
 }
-.fm-banner .fm-art-s {
-  right: var(--space-5);
-  bottom: -18%;
-  width: 15rem;
+/* Símbolo inteiro e centrado na altura do banner, em branco translúcido
+   para aparecer sobre qualquer cor de turma (09/12/2026: antes saía pela
+   borda de baixo e sumia no banner azul). */
+.fm-banner .fm-banner-art .fm-art-s {
+  top: 50%;
+  right: var(--space-6);
+  bottom: auto;
+  width: 9rem;
+  opacity: 0.35;
+  filter: brightness(0) invert(1);
+  transform: translateY(-50%);
 }
 .fm-banner .fm-art-dots {
   right: 14rem;
   width: 8rem;
 }
 .fm-banner .fm-art-star {
-  right: 11rem;
-  width: 4rem;
+  right: 12rem;
+  width: 3.5rem;
 }
 .fm-banner-type {
   display: inline-flex;
@@ -1671,19 +1678,24 @@
 .fm-area-head .fm-banner-art img {
   opacity: 0.5;
 }
-.fm-area-head .fm-art-s {
-  right: var(--space-5);
-  bottom: -45%;
-  width: 11rem;
+/* Símbolo inteiro, centrado na altura do painel (09/12/2026: antes saía
+   pela borda de baixo e aparecia pela metade). */
+.fm-area-head .fm-banner-art .fm-art-s {
+  top: 50%;
+  right: var(--space-6);
+  bottom: auto;
+  width: 6.5rem;
+  opacity: 0.85;
+  transform: translateY(-50%);
 }
 .fm-area-head .fm-art-dots {
   right: 12rem;
   top: -1rem;
 }
 .fm-area-head .fm-art-star {
-  right: 9.5rem;
+  right: 10rem;
   bottom: auto;
-  top: var(--space-5);
+  top: var(--space-4);
 }
 .fm-area-head .fm-area-tabs {
   border-bottom: 0;
