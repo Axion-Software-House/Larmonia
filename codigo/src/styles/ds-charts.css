@@ -7,13 +7,21 @@
 .ds-columns,
 .ds-ranked {
   --series: var(--primary);
-  --series-soft: color-mix(in srgb, var(--brand-logo-blue) 28%, var(--surface-lowest));
+  --series-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 28%,
+    var(--surface-lowest)
+  );
   margin: 0;
 }
 .ds-columns.tone-coral,
 .ds-ranked.tone-coral {
   --series: var(--brand-logo-coral);
-  --series-soft: color-mix(in srgb, var(--brand-logo-coral) 26%, var(--surface-lowest));
+  --series-soft: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 26%,
+    var(--surface-lowest)
+  );
 }
 
 /* ---------- Colunas ---------- */
@@ -125,13 +133,19 @@
 }
 
 @keyframes ds-grow-y {
-  from { transform: scaleY(0); }
+  from {
+    transform: scaleY(0);
+  }
 }
 @keyframes ds-grow-x {
-  from { transform: scaleX(0); }
+  from {
+    transform: scaleX(0);
+  }
 }
 @keyframes ds-fade {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ds-column-bar,
@@ -204,27 +218,69 @@
 /* ================= Gráficos de várias cores (09/12/2026) =================
    Rosca, anel de andamento, fluxo em etapas e faixa de dias. A cor vem de
    `data-tone` (paleta da marca). Somente tokens. */
-:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li) {
+:is(
+  .ds-donut-seg,
+  .ds-donut-legend li,
+  .ds-ring,
+  .ds-flow-steps li,
+  .ds-stage
+) {
   --c: var(--brand-logo-blue);
-  --c-soft: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  --c-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 12%,
+    var(--surface-lowest)
+  );
   --c-ink: var(--primary);
 }
-:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="coral"] {
+:is(
+  .ds-donut-seg,
+  .ds-donut-legend li,
+  .ds-ring,
+  .ds-flow-steps li,
+  .ds-stage
+)[data-tone="coral"] {
   --c: var(--brand-logo-coral);
-  --c-soft: color-mix(in srgb, var(--brand-logo-coral) 13%, var(--surface-lowest));
+  --c-soft: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 13%,
+    var(--surface-lowest)
+  );
   --c-ink: var(--on-error-container);
 }
-:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="yellow"] {
+:is(
+  .ds-donut-seg,
+  .ds-donut-legend li,
+  .ds-ring,
+  .ds-flow-steps li,
+  .ds-stage
+)[data-tone="yellow"] {
   --c: var(--brand-logo-yellow);
-  --c-soft: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  --c-soft: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 22%,
+    var(--surface-lowest)
+  );
   --c-ink: var(--on-tertiary-fixed-variant);
 }
-:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="green"] {
+:is(
+  .ds-donut-seg,
+  .ds-donut-legend li,
+  .ds-ring,
+  .ds-flow-steps li,
+  .ds-stage
+)[data-tone="green"] {
   --c: var(--success);
   --c-soft: var(--success-container);
   --c-ink: var(--success);
 }
-:is(.ds-donut-seg, .ds-donut-legend li, .ds-ring, .ds-flow-steps li)[data-tone="neutral"] {
+:is(
+  .ds-donut-seg,
+  .ds-donut-legend li,
+  .ds-ring,
+  .ds-flow-steps li,
+  .ds-stage
+)[data-tone="neutral"] {
   --c: var(--outline);
   --c-soft: var(--surface-low);
   --c-ink: var(--on-surface-variant);
@@ -542,7 +598,11 @@
     border-color var(--duration-fast) var(--ease);
 }
 .ds-cal-day:hover {
-  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 14%,
+    var(--surface-lowest)
+  );
 }
 .ds-cal-day[data-past] {
   background: transparent;
@@ -550,7 +610,11 @@
 }
 .ds-cal-day[data-busy] {
   border-color: color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
-  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 8%,
+    var(--surface-lowest)
+  );
 }
 .ds-cal-day[data-today] {
   background: var(--primary);
@@ -613,5 +677,101 @@
   .ds-flow-steps li,
   .ds-flow-bar {
     animation: none;
+  }
+}
+
+/* ---------- Etapas em lista (10/12/2026) ----------
+   Uma linha por etapa, na ordem do fluxo: ícone, nome, dica, número e barra
+   proporcional à maior etapa. A cor vem de `data-tone`. */
+.ds-stages {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon text value"
+    "icon track track";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.ds-stage-icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--c-soft);
+  color: var(--c-ink);
+}
+.ds-stage-text {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: text;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+.ds-stage-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ds-stage-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ds-stage-value {
+  grid-area: value;
+  color: var(--c-ink);
+  font: var(--type-h3);
+  font-weight: 800;
+  line-height: 1;
+}
+.ds-stage-track {
+  display: block;
+  grid-area: track;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+}
+.ds-stage-track > span {
+  display: block;
+  width: calc(var(--f, 0) * 100%);
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--c);
+  transform-origin: left;
+  animation: ds-stage-grow var(--duration-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.ds-stage[data-empty] .ds-stage-icon {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.ds-stage[data-empty] .ds-stage-value {
+  color: var(--on-surface-variant);
+}
+@keyframes ds-stage-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-stage-track > span {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ds-stage-text {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

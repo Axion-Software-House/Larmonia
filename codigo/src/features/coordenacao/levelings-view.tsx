@@ -71,7 +71,12 @@ import {
   SectionHead,
   type Tone,
 } from "@/features/institutional/direction-light";
-import { DonutChart, RingGauge } from "@/components/organisms/charts";
+import {
+  DonutChart,
+  RingGauge,
+  StageBars,
+  type StageStep,
+} from "@/components/organisms/charts";
 import { AdjustPills, Fold, Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -266,7 +271,7 @@ export function LevelingsView({
           tone: "yellow",
         },
       ];
-  const flow: StageDatum[] = FLOW.map(([s, label, hint]) => ({
+  const flow: StageStep[] = FLOW.map(([s, label, hint]) => ({
     key: s,
     label,
     hint,
@@ -451,7 +456,8 @@ export function LevelingsView({
                   >
                     <StageBars
                       caption="Leituras de nivelamento por etapa"
-                      data={flow}
+                      steps={flow}
+                      renderIcon={(name) => <Icon name={name} size={18} />}
                     />
                   </ChartCard>
                 )}
@@ -669,46 +675,6 @@ export function LevelingsView({
         </>
       )}
     </div>
-  );
-}
-
-type StageDatum = {
-  key: string;
-  label: string;
-  hint: string;
-  value: number;
-  tone: Tone;
-  icon: string;
-};
-/**
- * Etapas da leitura em ordem, uma por linha: ícone na cor da etapa, nome,
- * número e barra proporcional à maior etapa. A lista é o próprio texto
- * acessível (sem tabela escondida).
- */
-function StageBars({ caption, data }: { caption: string; data: StageDatum[] }) {
-  const max = Math.max(1, ...data.map((d) => d.value));
-  return (
-    <ol className="nv-stages" aria-label={caption}>
-      {data.map((d, i) => (
-        <li
-          key={d.key}
-          className={`nv-stage tone-${d.tone} ${d.value ? "" : "is-empty"}`}
-          style={{ ["--f" as string]: d.value / max, ["--i" as string]: i }}
-        >
-          <span className="nv-stage-icon" aria-hidden>
-            <Icon name={d.icon} size={18} />
-          </span>
-          <span className="nv-stage-text">
-            <strong>{d.label}</strong>
-            <small>{d.hint}</small>
-          </span>
-          <span className="nv-stage-value">{d.value}</span>
-          <span className="nv-stage-track" aria-hidden>
-            <span />
-          </span>
-        </li>
-      ))}
-    </ol>
   );
 }
 
