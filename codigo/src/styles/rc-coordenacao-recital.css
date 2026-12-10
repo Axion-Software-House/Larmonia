@@ -1,0 +1,463 @@
+/*
+ * C-12 · Recital Larmonia no padrão leve (10/12/2026), irmã da C-07 à C-11:
+ * painel com a logo, edição em destaque, quatro números, gráficos, busca com
+ * "Ajustes", o programa da edição (participações com o repertório e a trilha
+ * das seis camadas) e a indicação aberta em modo de leitura. Reaproveita
+ * `.dv`, `.ch`, `.ct-page`, `.ca-page` e a base `.cr-page`; as peças internas
+ * das camadas seguem em `c12.css`. Classes `rc-*`. Somente tokens.
+ */
+.rc-panels {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.rc-queue {
+  display: grid;
+  gap: var(--space-4);
+}
+.rc-principle {
+  margin: 0;
+}
+
+/* ---------- Edição em foco ---------- */
+.rc-page .rc-edition {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid
+    color-mix(in srgb, var(--brand-logo-yellow) 45%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 12%,
+    var(--surface-lowest)
+  );
+}
+.rc-edition-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-yellow);
+  color: var(--on-tertiary-fixed);
+}
+.rc-edition-id {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rc-edition-id h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+}
+.rc-edition-state {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.rc-edition-state.is-done {
+  background: var(--success-container);
+  color: var(--success);
+}
+.rc-edition-state.is-closed {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.rc-edition-meta {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.rc-edition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- Programa da edição ---------- */
+.rc-program {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-page .rc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(17rem, 24rem) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.rc-page .rc-row:hover {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  transform: translateY(-1px);
+}
+/* Contorno só na navegação por teclado; clique e toque não marcam a linha. */
+.rc-page .rc-row:has(.rc-open:focus-visible) {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+/* Número de ordem no programa, como num programa de concerto. */
+.rc-order {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--tone);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-body-md);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rc-row-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rc-row-main h3 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-row-sub {
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-row-songs {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-style: italic;
+}
+.rc-row-songs .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--tone-ink);
+}
+.rc-row-side {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.rc-pill .ds-icon {
+  flex: none;
+}
+.rc-open {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+.rc-open:focus-visible {
+  outline: none;
+}
+/* O botão cobre a linha inteira. */
+.rc-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Trilha das seis camadas ---------- */
+.rc-track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-track li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+.rc-track li + li::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background: var(--line);
+}
+/* Camadas independentes: a linha só fica verde entre duas registradas. */
+.rc-track li.is-done + li.is-done::before {
+  background: var(--success);
+}
+.rc-track-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-primary);
+}
+.rc-track li.is-done .rc-track-dot {
+  border-color: var(--success);
+  background: var(--success);
+}
+.rc-track-label {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rc-track li.is-done .rc-track-label {
+  color: var(--success);
+}
+/* No programa, só os pontos: os nomes ficam na indicação aberta. */
+.rc-row .rc-track-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.rc-track.is-large .rc-track-dot {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.rc-track.is-large li + li::before {
+  top: 0.75rem;
+}
+
+/* ---------- Indicação aberta ---------- */
+.rc-page .rc-sheet .ca-sheet-head {
+  flex-wrap: wrap;
+}
+.rc-page .rc-sheet .ca-sheet-head > .rc-track {
+  flex: 1 1 28rem;
+  align-self: center;
+  max-width: 38rem;
+  margin-left: auto;
+}
+.rc-page .rc-sheet::before {
+  background: var(--tone);
+}
+.rc-page .rc-layer {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.rc-page .rc-layer::before {
+  background: var(--line);
+}
+.rc-page .rc-layer.is-done::before {
+  background: var(--success);
+}
+.rc-layer-head {
+  flex-wrap: wrap;
+}
+.rc-layer-head h3 {
+  flex: 1 1 0;
+  min-width: 11rem;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+}
+.rc-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.rc-layer.is-done .rc-num {
+  background: var(--success);
+  color: var(--on-primary);
+}
+.rc-page .rc-layer .cr-card-icon {
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.rc-page .rc-layer.is-done .cr-card-icon {
+  background: var(--success-container);
+  color: var(--success);
+}
+.rc-layer-state {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.rc-layer.is-done .rc-layer-state {
+  background: var(--success-container);
+  color: var(--success);
+}
+.rc-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.rc-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.rc-facts dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.rc-facts dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.rc-page .rc-action {
+  justify-content: center;
+  width: 100%;
+}
+.rc-perform-body {
+  display: grid;
+  gap: var(--space-4);
+}
+.rc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .rc-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rc-page .rc-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rc-row-side {
+    grid-column: 2 / 3;
+  }
+  .rc-page .rc-sheet .ca-sheet-head > .rc-track {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .rc-page .rc-edition {
+    padding: var(--space-4);
+  }
+  .rc-edition-actions,
+  .rc-edition-actions > * {
+    width: 100%;
+  }
+  .rc-page .rc-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+  .rc-order {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .rc-row-side {
+    grid-column: 1 / -1;
+  }
+  /* A trilha grande fica em pé: um nome por linha. */
+  .rc-track.is-large {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .rc-track.is-large li {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-3);
+    text-align: left;
+  }
+  .rc-track.is-large li + li::before {
+    top: calc(var(--space-2) * -1 - 0.25rem);
+    right: auto;
+    left: calc(0.8125rem - 1px);
+    width: 2px;
+    height: calc(var(--space-2) + 0.5rem);
+  }
+  .rc-page .dv-kpi-note {
+    display: none;
+  }
+}
+@media (max-width: 1150px) {
+  .rc-open {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: start;
+  }
+}
