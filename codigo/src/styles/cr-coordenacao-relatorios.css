@@ -146,9 +146,16 @@
   border-top-color: var(--tone);
   transform: translateY(-2px);
 }
-.cr-page .cr-card:focus-within {
+/* Contorno só na navegação por teclado; o clique e o toque não marcam o cartão. */
+.cr-page .cr-card:has(.cr-card-link:focus-visible) {
   outline: 2px solid var(--brand-logo-blue);
   outline-offset: 2px;
+}
+.cr-card-link,
+.cr-nav-back,
+.cr-nav-step,
+.cr-page .cr-support {
+  -webkit-tap-highlight-color: transparent;
 }
 .cr-card-top {
   display: flex;
