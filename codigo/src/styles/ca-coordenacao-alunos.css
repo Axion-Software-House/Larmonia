@@ -34,6 +34,40 @@
   mask-image: none;
   -webkit-mask-image: none;
 }
+.ca-list-scroll {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ca-page .ca-list-scroll > .lr-row:first-child {
+  border-top: 0;
+}
+.ca-page .ca-list-scroll > .lr-empty {
+  padding: var(--space-3) var(--space-4);
+}
+/* No computador o cartão fica fixo e só as linhas rolam, com a barra por dentro. */
+@media (min-width: 1151px) {
+  .ca-page .ca-board {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ca-list-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--brand-logo-blue) 35%, var(--line)) transparent;
+  }
+  .ca-page .ca-board > .lr-pages {
+    flex: none;
+  }
+  .ca-list-top {
+    position: static;
+    flex: none;
+  }
+}
 /* ---------- Linha do aluno: linha inteira clicável, Jornadas em selos ---------- */
 .ca-page .ca-row {
   grid-template-columns: auto minmax(0, 1fr) auto;

@@ -402,89 +402,96 @@ export function StudentsView() {
               ))}
             </div>
           </div>
-          {slice.rows.map((g) => {
-            const isSel = g.key === selected?.key;
-            const open = g.journeys.flatMap((p) => followUps(state, p));
-            return (
-              <article
-                key={g.key}
-                className={`lr-row ca-row ${isSel ? "is-selected" : ""}`}
-                data-person={g.key}
-              >
-                <span
-                  className={`lr-avatar ca-avatar tone-${journeyTone(g.journeys[0])}`}
-                  aria-hidden
+          {/* Só as linhas rolam: a barra fica dentro do cartão. */}
+          <div className="ca-list-scroll">
+            {slice.rows.map((g) => {
+              const isSel = g.key === selected?.key;
+              const open = g.journeys.flatMap((p) => followUps(state, p));
+              return (
+                <article
+                  key={g.key}
+                  className={`lr-row ca-row ${isSel ? "is-selected" : ""}`}
+                  data-person={g.key}
                 >
-                  {initials(g.name)}
-                </span>
-                <div className="lr-row-main">
-                  <h2>
-                    {g.name}
-                    {g.journeys.every(isTestRecord) && (
-                      <span className="lr-tag lr-test">Registro de teste</span>
-                    )}
-                  </h2>
-                  <p className="ca-row-chips">
-                    {g.journeys.map((p) => (
-                      <span
-                        key={p.id}
-                        className={`ca-chip tone-${journeyTone(p)}`}
-                        title={p.nucleus}
-                      >
-                        <Icon name={modalityIcon(p)} size={14} />
-                        {p.instrument}
-                      </span>
-                    ))}
-                  </p>
-                  <p className="ca-row-teacher">
-                    <Icon name="person" size={14} />
-                    <span>
-                      {uniq(
-                        g.journeys.map(
-                          (p) =>
-                            journeyTeacher(state, p) ||
-                            "professor não informado",
-                        ),
-                      ).join(" · ")}
-                    </span>
-                  </p>
-                  {open.length > 0 && (
-                    <p className="lr-row-tags">
-                      <span className="lr-tag tone-secondary">
-                        <Icon name="flag" size={14} />
-                        {open.length}{" "}
-                        {open.length === 1
-                          ? "acompanhamento"
-                          : "acompanhamentos"}
+                  <span
+                    className={`lr-avatar ca-avatar tone-${journeyTone(g.journeys[0])}`}
+                    aria-hidden
+                  >
+                    {initials(g.name)}
+                  </span>
+                  <div className="lr-row-main">
+                    <h2>
+                      {g.name}
+                      {g.journeys.every(isTestRecord) && (
+                        <span className="lr-tag lr-test">
+                          Registro de teste
+                        </span>
+                      )}
+                    </h2>
+                    <p className="ca-row-chips">
+                      {g.journeys.map((p) => (
+                        <span
+                          key={p.id}
+                          className={`ca-chip tone-${journeyTone(p)}`}
+                          title={p.nucleus}
+                        >
+                          <Icon name={modalityIcon(p)} size={14} />
+                          {p.instrument}
+                        </span>
+                      ))}
+                    </p>
+                    <p className="ca-row-teacher">
+                      <Icon name="person" size={14} />
+                      <span>
+                        {uniq(
+                          g.journeys.map(
+                            (p) =>
+                              journeyTeacher(state, p) ||
+                              "professor não informado",
+                          ),
+                        ).join(" · ")}
                       </span>
                     </p>
+                    {open.length > 0 && (
+                      <p className="lr-row-tags">
+                        <span className="lr-tag tone-secondary">
+                          <Icon name="flag" size={14} />
+                          {open.length}{" "}
+                          {open.length === 1
+                            ? "acompanhamento"
+                            : "acompanhamentos"}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  {isSel ? (
+                    <span
+                      className="lr-selected ca-selected"
+                      aria-current="true"
+                      title="Selecionado"
+                    >
+                      <Icon name="check" size={16} />
+                      <span className="visually-hidden">Selecionado</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="lr-open ca-row-link"
+                      onClick={() => pick(g.key)}
+                    >
+                      <span className="visually-hidden">
+                        Ver aluno {g.name}
+                      </span>
+                      <Icon name="chevron_right" size={20} />
+                    </button>
                   )}
-                </div>
-                {isSel ? (
-                  <span
-                    className="lr-selected ca-selected"
-                    aria-current="true"
-                    title="Selecionado"
-                  >
-                    <Icon name="check" size={16} />
-                    <span className="visually-hidden">Selecionado</span>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="lr-open ca-row-link"
-                    onClick={() => pick(g.key)}
-                  >
-                    <span className="visually-hidden">Ver aluno {g.name}</span>
-                    <Icon name="chevron_right" size={20} />
-                  </button>
-                )}
-              </article>
-            );
-          })}
-          {!slice.total && (
-            <p className="lr-empty">Nenhum resultado para esta busca.</p>
-          )}
+                </article>
+              );
+            })}
+            {!slice.total && (
+              <p className="lr-empty">Nenhum resultado para esta busca.</p>
+            )}
+          </div>
           <Pages
             {...slice}
             label="pessoas"
