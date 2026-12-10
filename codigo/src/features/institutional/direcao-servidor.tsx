@@ -84,8 +84,14 @@ export function ChipsImpedimento({
   );
 }
 
+/** O que a D-02 e a D-03 recebem do servidor sobre impedimento e decisão. */
+export type AlvoDeImpedimento = Pick<
+  SituacaoServidor,
+  "podeDecidir" | "situacaoInstitucional" | "impedimentos" | "eu" | "motivoSemDecisao" | "diretoras" | "versaoSituacao"
+>;
+
 /** Aviso no lugar da decisão quando o servidor diz que a sessão não decide. */
-export function DecisaoIndisponivel({ sit, action }: { sit: SituacaoServidor; action: string }) {
+export function DecisaoIndisponivel({ sit, action }: { sit: AlvoDeImpedimento; action: string }) {
   if (sit.podeDecidir) return null;
   const ambas = sit.situacaoInstitucional === PENDENTE;
   return (
@@ -126,24 +132,33 @@ const CAMPOS_IMPEDIMENTO = (diretoras: { id: string; nome: string }[]): FormFiel
 
 export function PainelImpedimento({
   sit,
+  rota,
+  id,
   n,
+  numbered = "mobile",
   onDone,
 }: {
-  sit: SituacaoServidor;
+  sit: AlvoDeImpedimento;
+  /** Rota de gravação do impedimento (situação da D-02 ou concessão da D-03). */
+  rota: string;
+  /** Identificador do assunto (pedido ou concessão), para o formulário. */
+  id: string;
   n?: number;
+  /** D-02 numera só no mobile; a D-03 numera sempre. */
+  numbered?: "mobile" | "always";
   onDone: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const chave = useRef(novaChave());
   const eu = sit.diretoras.find((d) => d.id === sit.eu);
   return (
-    <section className="dg-card dc-impediment" aria-label="Impedimento" data-subject={"support:" + sit.pedidoId}>
+    <section className="dg-card dc-impediment" aria-label="Impedimento" data-subject={id}>
       <div className="dg-card-head">
         <span className="dg-card-icon" aria-hidden>
           <Icon name="person_off" size={20} />
         </span>
         <h2>
-          {n ? <span className="m-only">{n}. </span> : null}
+          {n ? <span className={numbered === "mobile" ? "m-only" : undefined}>{n}. </span> : null}
           Impedimento
         </h2>
         <ChipsImpedimento
@@ -190,15 +205,15 @@ export function PainelImpedimento({
       )}
       {open ? (
         <RecordForm
-          key={"impedimento:" + sit.pedidoId + ":" + sit.versaoSituacao}
-          id={"institutional:impediment:support:" + sit.pedidoId + ":" + sit.impedimentos.length}
+          key={"impedimento:" + id + ":" + sit.versaoSituacao}
+          id={"institutional:impediment:" + id + ":" + sit.impedimentos.length}
           fields={CAMPOS_IMPEDIMENTO(sit.diretoras)}
           submit="Conferir impedimento"
           reviewTitle="Conferir impedimento"
           initial={{ "Diretora impedida": eu?.nome ?? "" }}
           onSubmit={async (v) => {
             const d = sit.diretoras.find((x) => x.nome === v["Diretora impedida"]);
-            await enviarApi(`/api/direcao/situacoes/${sit.pedidoId}/impedimento/`, {
+            await enviarApi(rota, {
               chaveOperacao: chave.current,
               versaoEsperada: sit.versaoSituacao,
               profissionalId: d?.id ?? "",

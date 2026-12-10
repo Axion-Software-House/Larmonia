@@ -1226,7 +1226,13 @@ function DetailBody({
         {historyBody}
       </details>
 
-      <PainelImpedimento sit={sit} n={6} onDone={onChange} />
+      <PainelImpedimento
+        sit={sit}
+        rota={`/api/direcao/situacoes/${sit.pedidoId}/impedimento/`}
+        id={"support:" + sit.pedidoId}
+        n={6}
+        onDone={onChange}
+      />
       <PainelOcorrencias pedidoId={support.id} hoje={now} n={7} />
     </>
   );

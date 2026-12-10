@@ -1,5 +1,6 @@
 "use client";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { useLeitura } from "@/infrastructure/api-portal";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRoutePosition } from "@/infrastructure/use-route-position";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -286,6 +287,9 @@ export function PortalShell({
 }) {
   const { state } = usePortal();
   const acting = useActingAuthor();
+  // F2: nome da própria conta, lido da sessão do servidor.
+  const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
+  const nomeSessao = sessao.dados?.nome || "";
   const [menu, setMenu] = useState(false);
   const [saindo, setSaindo] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
@@ -485,11 +489,15 @@ export function PortalShell({
   // entregava a qualquer perfil os registros restritos. Cópia da sessão para
   // QA só por ferramenta técnica fora do Portal (docs/CORRECAO-AUD-23-EXPORTACAO.md).
   // Identificação de autoria demonstrativa preservada literalmente (contrato testado).
-  const personName = acting.direction
-    ? "Priscilla · Direção (demonstração)"
-    : profile === "professor"
-      ? "Marina Alves"
-      : area.name;
+  // F2: com a sessão do servidor, o nome da própria conta; sem resposta
+  // (renderização sem navegador), o rótulo anterior.
+  const personName = nomeSessao
+    ? nomeSessao
+    : acting.direction
+      ? "Priscilla · Direção (demonstração)"
+      : profile === "professor"
+        ? "Marina Alves"
+        : area.name;
   const personRole = acting.direction
     ? area.name
     : profile === "professor"
@@ -497,8 +505,17 @@ export function PortalShell({
       : isCoord
         ? "Coordenação Pedagógica"
         : area.name;
-  const initialsLabel =
-    profile === "professor" ? "MA" : area.name.slice(0, 2).toUpperCase();
+  const initialsLabel = nomeSessao
+    ? nomeSessao
+        .split(/\s+/)
+        .filter((x) => /^\p{L}/u.test(x))
+        .slice(0, 2)
+        .map((x) => x[0])
+        .join("")
+        .toUpperCase()
+    : profile === "professor"
+      ? "MA"
+      : area.name.slice(0, 2).toUpperCase();
   const glyph = (icon: string | LucideIcon, size = 20) => {
     if (typeof icon === "string") return <Icon name={icon} size={size} />;
     const Lucide = icon;

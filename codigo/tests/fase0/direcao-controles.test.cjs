@@ -166,7 +166,13 @@ test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não d
   assert.throws(() => im.assertCanDecide(h.state, acc, DIR), /E-PERM/);
   assert.doesNotThrow(() => im.assertCanDecide(h.state, acc, DIR2));
   const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../src/features/institutional/direction-access.tsx"), "utf8");
-  assert.ok(src.includes("if (existing) assertCanDecide(s, accessSubject(name), author);"), "D-03 recusa nova versão da impedida");
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-03 envia a nova
+  // versão ao servidor, que recusa a impedida (tests/fase1/direcao-concessoes.test.ts,
+  // CT-15); a tela só oferece a ação quando o servidor diz que ela decide.
+  assert.ok(
+    src.includes("/api/direcao/concessoes/${alvo.servidor.id}/versao/") && src.includes("{alvo.podeDecidir && ("),
+    "D-03 recusa nova versão da impedida",
+  );
 });
 
 test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome; autoria interna gravada", async () => {

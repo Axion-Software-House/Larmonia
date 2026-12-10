@@ -675,6 +675,31 @@ export interface PedidoConcessaoExtraordinaria {
   inicio: string;
   fim: string;
   chaveOperacao: string;
+  /** D-03: papel da concessão (opcional na chamada técnica). */
+  papel?: string;
+  /** D-03: situação registrada; Revogado ou Encerrado já nasce encerrada. */
+  situacao?: string;
+}
+
+export const SITUACOES_CONCESSAO = ["Ativo", "Revogado", "Encerrado"] as const;
+export const PAPEIS_CONCESSAO = [
+  "Professor",
+  "Professor substituto",
+  "Apoio autorizado",
+  "Atendimento",
+  "Técnico",
+  "Coordenação",
+  "Direção",
+] as const;
+
+/** Papel e situação da D-03 (validação comum à primeira versão e às seguintes). */
+export function papelESituacao(p: { papel?: string; situacao?: string }) {
+  const situacao = p.situacao ?? "Ativo";
+  if (!(SITUACOES_CONCESSAO as readonly string[]).includes(situacao))
+    throw erro("E-VAL", "Escolha a situação registrada.");
+  if (p.papel !== undefined && !(PAPEIS_CONCESSAO as readonly string[]).includes(p.papel))
+    throw erro("E-VAL", "Escolha o papel da concessão.");
+  return { papel: p.papel ?? null, situacao };
 }
 
 export interface ResultadoConcessaoExtraordinaria {
@@ -702,6 +727,7 @@ export async function registrarConcessaoExtraordinaria(
   if (p.beneficiarioId === sessao.profissionalId) {
     throw erro("E-PERM", "Autoconcessão recusada.");
   }
+  const { papel, situacao } = papelESituacao(p);
 
   const operacao = "concessao.extraordinaria";
   return transacao(db, async (tx) => {
@@ -713,10 +739,15 @@ export async function registrarConcessaoExtraordinaria(
     );
     if (prev) return prev;
 
+    // Primeira versão: é a própria raiz do histórico (D-03).
     const r = await tx.query<{ id: string }>(
-      `INSERT INTO concessao_extraordinaria (beneficiario_id, decidido_por, escopo, justificativa, inicio, fim)
-       VALUES ($1, $2, $3, $4, $5::date, $6::date) RETURNING id`,
-      [p.beneficiarioId, sessao.profissionalId, escopo, justificativa, inicio, fim],
+      `WITH novo AS (SELECT gen_random_uuid() AS id)
+       INSERT INTO concessao_extraordinaria (id, raiz_id, beneficiario_id, decidido_por, escopo, justificativa,
+                                             inicio, fim, papel, situacao, encerrada_em)
+       SELECT id, id, $1, $2, $3, $4, $5::date, $6::date, $7, $8,
+              CASE WHEN $8 = 'Ativo' THEN NULL ELSE now() END
+         FROM novo RETURNING id`,
+      [p.beneficiarioId, sessao.profissionalId, escopo, justificativa, inicio, fim, papel, situacao],
     );
 
     const res: ResultadoConcessaoExtraordinaria = {

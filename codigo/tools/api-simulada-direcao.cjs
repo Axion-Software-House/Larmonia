@@ -243,8 +243,12 @@ function criarApiDirecao({ load, getState, setState, autor }) {
       autorNome: e.author ? String(e.author) : null,
       registradoEm: String(e.at || ""),
     }));
+    // No servidor, a orientação compartilhada pela Direção é gravada na mesma
+    // operação da decisão (decisao.esc-41), que a D-04 mostra como registro
+    // versionado; por isso ela não vira evento central próprio aqui.
+    const semDirecao = { ...s, supports: (s.supports || []).map((x) => ({ ...x, log: (x.log || []).filter((l) => l.origin !== "direcao") })) };
     const centrais = load("src/domain/central-audit.ts")
-      .centralAuditEvents(s)
+      .centralAuditEvents(semDirecao)
       .map((e) => ({
         id: e.id,
         operacao: (e.area === "pedido" ? "apoio." : "singular.") + "evento",
@@ -262,10 +266,67 @@ function criarApiDirecao({ load, getState, setState, autor }) {
     return { decisoes: decisoesAud, configuracoes, eventos, limite: 2000 };
   };
 
+  /** D-03 · concessões do estado (`access:<nome>`), no formato do servidor. */
+  const concessoes = (s) => ({
+    concessoes: IO()
+      .concessions(s)
+      .map((c) => {
+        const subj = IM().accessSubject(c.name);
+        const impedidas = IM().impededDirectors(s, subj);
+        const ultimo = IM().impedimentsOf(s, subj)[0];
+        const pode = IM().canDecide(s, subj, autor);
+        return {
+          id: c.name,
+          beneficiario: { id: c.name, nome: c.name },
+          versao: Number(c.record.version || 1),
+          versoes: c.versions.map((r) => ({
+            versao: Number(r.version || 1),
+            papel: r.Papel ? String(r.Papel) : null,
+            escopo: String(r.Escopo || ""),
+            justificativa: String(r.Justificativa || ""),
+            inicio: String(r["Início"] || ""),
+            fim: String(r["Expiração"] || ""),
+            situacao: String(r["Situação"] || ""),
+            autorNome: String(r.author || ""),
+            registradoEm: String(r.at || ""),
+            encerradaEm: null,
+          })),
+          situacaoInstitucional: IM().bothImpeded(s, subj) ? "pendente_encaminhamento" : "aberta",
+          impedimentos: impedidas.map((nome) => ({
+            id: "imp-" + nome,
+            profissionalId: nome,
+            nome,
+            motivo: String((ultimo && ultimo.Motivo) || ""),
+            registradoPorNome: String((ultimo && ultimo.author) || ""),
+            registradoEm: String((ultimo && ultimo.at) || ""),
+          })),
+          podeDecidir: pode,
+          motivoSemDecisao: pode ? "" : IM().IMPEDED_LABEL,
+          versaoSituacao: ultimo ? Number(ultimo.version || 0) : 0,
+        };
+      }),
+    diretoras: IM().DIRECTORS.map((nome) => ({ id: nome, nome })),
+    eu: autor,
+  });
+  const camposConcessao = (c) => ({
+    Papel: c.papel,
+    Escopo: c.escopo,
+    Início: c.inicio,
+    Expiração: c.fim,
+    Situação: c.situacao,
+    Justificativa: c.justificativa,
+  });
+
   function ler(p) {
     const s = getState();
     let m;
     if (p === "/api/direcao/visao/") return visao(s);
+    if (p === "/api/direcao/concessoes/") return concessoes(s);
+    // Destinatários: os nomes já usados nas concessões e nas pessoas fictícias.
+    if (p === "/api/direcao/profissionais/")
+      return IO()
+        .concessions(s)
+        .map((c) => ({ id: c.name, nome: c.name }));
     if (p === "/api/direcao/auditoria/") return auditoria(s);
     if (p === "/api/sessao/") return { autenticado: true, competencias: ["direcao"] };
     if (p === "/api/direcao/situacoes/") return s.supports.map((x) => item(s, x));
@@ -279,7 +340,7 @@ function criarApiDirecao({ load, getState, setState, autor }) {
 
   /** Rotas de gravação atendidas (as demais seguem o comportamento de quem chama). */
   function trata(p) {
-    return /^\/api\/direcao\/(situacoes\/[^/]+\/(decisao|impedimento)|ocorrencias)\/$/.test(p) ||
+    return /^\/api\/direcao\/(situacoes\/[^/]+\/(decisao|impedimento)|ocorrencias|concessoes(\/[^/]+\/(versao|impedimento))?)\/$/.test(p) ||
       /^\/api\/coordenacao\/encaminhamentos\/[^/]+\/ato\/$/.test(p);
   }
 
@@ -351,6 +412,38 @@ function criarApiDirecao({ load, getState, setState, autor }) {
               date: REC().today,
               form: c.profissionalId === autor ? IM().SELF_DECLARED : IM().BY_DIRECTION,
             },
+            autor,
+            atual,
+          ),
+        );
+        return { repetida: false };
+      });
+    }
+    if (p === "/api/direcao/concessoes/") {
+      return exec(() => {
+        setState(SH().saveRecord(s, "access:" + c.beneficiarioId, camposConcessao(c), autor, undefined));
+        return { concessaoId: c.beneficiarioId, repetida: false };
+      });
+    }
+    if ((m = /^\/api\/direcao\/concessoes\/([^/]+)\/versao\/$/.exec(p))) {
+      const nome = decodeURIComponent(m[1]);
+      return exec(() => {
+        // CT-15: nova versão é decisão; a impedida recebe E-PERM.
+        IM().assertCanDecide(s, IM().accessSubject(nome), autor);
+        const atual = SH().data(s)["access:" + nome];
+        const esperado = Number(c.versaoEsperada) === Number(REC().obj(atual).version || 0) ? atual : { version: c.versaoEsperada };
+        setState(SH().saveRecord(s, "access:" + nome, camposConcessao(c), autor, esperado));
+        return { versao: Number(REC().obj(atual).version || 0) + 1, repetida: false };
+      });
+    }
+    if ((m = /^\/api\/direcao\/concessoes\/([^/]+)\/impedimento\/$/.exec(p))) {
+      const subj = IM().accessSubject(decodeURIComponent(m[1]));
+      return exec(() => {
+        const atual = s.institutional && s.institutional["impediment:" + subj];
+        setState(
+          IM().registerImpediment(
+            s,
+            { subject: subj, impeded: [c.profissionalId], reason: c.motivo, date: REC().today, form: c.profissionalId === autor ? IM().SELF_DECLARED : IM().BY_DIRECTION },
             autor,
             atual,
           ),

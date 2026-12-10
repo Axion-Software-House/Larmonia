@@ -435,3 +435,78 @@ export function registrosDaAuditoria(a: AuditoriaServidor): {
   );
   return { institutional, supports };
 }
+
+// ---------------------------------------------------------------------------
+// D-03 · concessões extraordinárias
+// ---------------------------------------------------------------------------
+
+export interface VersaoConcessaoServidor {
+  versao: number;
+  papel: string | null;
+  escopo: string;
+  justificativa: string;
+  inicio: string;
+  fim: string;
+  situacao: string;
+  autorNome: string;
+  registradoEm: string;
+  encerradaEm: string | null;
+}
+
+export interface ConcessaoServidor {
+  id: string;
+  beneficiario: { id: string; nome: string };
+  versao: number;
+  versoes: VersaoConcessaoServidor[];
+  situacaoInstitucional: string;
+  impedimentos: ImpedimentoServidor[];
+  podeDecidir: boolean;
+  motivoSemDecisao: string;
+  versaoSituacao: number;
+}
+
+/** GET /api/direcao/concessoes/. */
+export interface ConcessoesServidor {
+  concessoes: ConcessaoServidor[];
+  diretoras: { id: string; nome: string }[];
+  eu: string;
+}
+
+/** Versão do servidor com os campos da D-03 (nomes inalterados). */
+export function versaoConcessaoComoRegistro(v: VersaoConcessaoServidor): RecordData {
+  return {
+    Papel: v.papel ?? "",
+    Escopo: v.escopo,
+    Início: v.inicio,
+    Expiração: v.fim,
+    Situação: v.situacao,
+    Justificativa: v.justificativa,
+    version: v.versao,
+    at: v.registradoEm,
+    author: v.autorNome,
+  };
+}
+
+/** Concessão no modelo de apresentação da D-03 (`Concession`, mais o servidor). */
+export function concessaoComoConcession(c: ConcessaoServidor) {
+  const versions = c.versoes.map(versaoConcessaoComoRegistro);
+  return {
+    key: "concessao:" + c.id,
+    name: c.beneficiario.nome,
+    record: versions[0] ?? {},
+    versions,
+    servidor: c,
+  };
+}
+
+/** Corpo da gravação a partir dos campos da D-03. */
+export function concessaoParaEnvio(v: Record<string, string | undefined>) {
+  return {
+    papel: v.Papel ?? "",
+    escopo: v.Escopo ?? "",
+    justificativa: v.Justificativa ?? "",
+    inicio: v["Início"] ?? "",
+    fim: v["Expiração"] ?? "",
+    situacao: v["Situação"] ?? "Ativo",
+  };
+}

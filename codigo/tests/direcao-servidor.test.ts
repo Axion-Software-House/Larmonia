@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  concessaoComoConcession,
+  concessaoParaEnvio,
   areaDaOperacao,
   eventoCentral,
   eventoComoEntrada,
@@ -109,6 +111,7 @@ test("D-01, D-02 e D-05 · sem estado de demonstração nem carimbo de data no n
     "src/features/institutional/direction-sensitive.tsx",
     "src/features/institutional/direction-settings.tsx",
     "src/features/institutional/direction-audit.tsx",
+    "src/features/institutional/direction-access.tsx",
     "src/features/institutional/direcao-servidor.tsx",
   ]) {
     const src = readFileSync(f, "utf8");
@@ -169,4 +172,45 @@ test("D-04 · decisões e configurações viram os registros versionados que aud
   assert.deepEqual([d.version, d["Decisão e justificativa"], (d.previous as Record<string, unknown>).version], [2, "F2", 1]);
   assert.equal("settings" in r.institutional, false, "sem versão de configuração, sem registro");
   assert.deepEqual([r.supports[0].kind, r.supports[0].state], ["Assunto · Helena · Violino", "Em acompanhamento"]);
+});
+
+test("D-03 · concessão do servidor no formato da tela (versões, campos) e o envio de volta", () => {
+  const v = (versao: number, situacao: string) => ({
+    versao,
+    papel: "Professor",
+    escopo: "Escopo",
+    justificativa: "Justificativa " + versao,
+    inicio: "2026-01-01",
+    fim: "2099-12-31",
+    situacao,
+    autorNome: "Direção A",
+    registradoEm: "2026-12-0" + versao + "T12:00:00.000Z",
+    encerradaEm: null,
+  });
+  const c = concessaoComoConcession({
+    id: "c1",
+    beneficiario: { id: "p1", nome: "Prof. Fictício" },
+    versao: 2,
+    versoes: [v(2, "Revogado"), v(1, "Ativo")],
+    situacaoInstitucional: "aberta",
+    impedimentos: [],
+    podeDecidir: true,
+    motivoSemDecisao: "",
+    versaoSituacao: 0,
+  });
+  assert.deepEqual([c.key, c.name, c.record["Situação"], c.record.version, c.versions.length], [
+    "concessao:c1",
+    "Prof. Fictício",
+    "Revogado",
+    2,
+    2,
+  ]);
+  assert.deepEqual(concessaoParaEnvio({ ...(c.record as Record<string, string>) }), {
+    papel: "Professor",
+    escopo: "Escopo",
+    justificativa: "Justificativa 2",
+    inicio: "2026-01-01",
+    fim: "2099-12-31",
+    situacao: "Revogado",
+  });
 });

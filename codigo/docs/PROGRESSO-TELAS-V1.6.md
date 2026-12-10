@@ -323,11 +323,11 @@ Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `
 
 **Pendentes (decisão do responsável):**
 - D-03: o modelo do servidor (concessão extraordinária: beneficiário, escopo, justificativa, início, fim) não tem papel, situação, versões nem encerramento, e a DI-07 pede objeto próprio com situação e versões, mas os estados da concessão (pendência 5) e a segregação solicitante × aprovador (pendência 2) aguardam a Direção; continua no estado de demonstração;
-- o nome no menu lateral e o sino ainda vêm do estado de demonstração.
+- o sino ainda vem do estado de demonstração (o nome no menu lateral foi ligado depois; ver "D-03 e nome no menu lateral").
 
 ### D-04 · Auditoria Institucional (10/12/2026)
 
-Com o "pode dar continuidade" do responsável (10/12/2026): a D-03 fica no estado de demonstração até as decisões da Direção (pendências 2 e 5 da DI-07 e validação jurídica); a D-04 foi ligada com uma migração de leitura.
+Com o "pode dar continuidade" do responsável (10/12/2026), a D-04 foi ligada com uma migração de leitura. (A D-03 foi ligada depois; ver a seção seguinte.)
 
 | Entrega | Arquivos principais |
 |---|---|
@@ -343,3 +343,28 @@ Migração aplicada no banco local de desenvolvimento (procedimento de `migracao
 - o indicador e a fonte "Eventos pedagógicos" da D-04 passam a contar todos os eventos da auditoria central (contas, matriz, pedidos e outros), não só os pedagógicos; o texto aprovado não foi mudado;
 - rótulos dos eventos pelo prefixo da operação (`areaDaOperacao`), com o código do ato (ex.: "Pedido de apoio · ESC-23");
 - concessões (D-03), ocorrências e impedimentos aparecem na D-04 só como eventos referenciais, não como registros versionados.
+
+### D-03 e nome no menu lateral (10/12/2026)
+
+Com o "faz os restos, tem permissão" do responsável (10/12/2026). A D-03 leva ao servidor o comportamento da tela aprovada, sem inventar o que está pendente na DI-07.
+
+| Entrega | Arquivos principais |
+|---|---|
+| Migração `20261218120000_direcao_concessoes_versionadas`: papel, situação registrada (Ativo, Revogado, Encerrado), versão, raiz e versão anterior na concessão extraordinária; cada versão é uma linha imutável (a anterior só recebe o encerramento; o gatilho de proteção passou a cobrir os campos novos); Revogado ou Encerrado já nasce encerrada | `prisma/migrations/20261218120000_direcao_concessoes_versionadas/migration.sql`, `prisma/schema.prisma` |
+| Primeira versão com papel e situação; lista (só a Direção) com versões, impedimentos, diretoras e se a sessão decide; nova versão com versão esperada, sem autoconcessão e com CT-15 pela situação institucional da concessão (`concessao:<id>`, esc-42); impedimento da concessão; profissionais com conta como destinatários | `impedimento.ts` (`registrarConcessaoExtraordinaria`), `src/server/servicos/direcao/concessoes.ts`, `GET/POST /api/direcao/concessoes/`, `POST …/{id}/versao/`, `POST …/{id}/impedimento/`, `GET /api/direcao/profissionais/` |
+| D-03 com a mesma composição: destinatário escolhido entre os profissionais com conta (identificador; homônimos separados, DI-07) no lugar do nome livre; nova versão a partir da concessão selecionada; impedimento e aviso de decisão indisponível pelos componentes da D-02, generalizados | `direction-access.tsx`, `direcao-servidor.tsx` (`PainelImpedimento`, `DecisaoIndisponivel`), `direcao-servidor.ts` (`concessaoComoConcession`, `concessaoParaEnvio`) |
+| `GET /api/sessao/` devolve o nome de exibição da própria conta; o menu lateral mostra esse nome e as iniciais (sem resposta, o rótulo anterior) | `src/app/api/sessao/route.ts`, `portal-shell.tsx` |
+
+`possuiConcessaoVigente` (aplicação real da concessão no servidor) não mudou: só a versão em aberto, na vigência e no escopo exato, autoriza; a versão Revogado ou Encerrado deixa de autorizar na hora (teste novo).
+
+Testes: Fase 1 `direcao-concessoes.test.ts` (novo), `autorizacao.test.ts` (RQ-29) inalterado e aprovado, lista de migrações em `persistencia.test.ts` (143/143). Com a autorização: `verify_direction_access.cjs` com a API simulada (as duas validações passaram do `onSave` para o `validate`); `verify_native_routes.cjs` (validação da D-03 pelo `validate`); VC-14 da Fase 0 confere que a D-03 envia a nova versão ao servidor e só a oferece quando o servidor diz que a sessão decide. A API simulada deixou de gerar evento central para a orientação da Direção, que no servidor é gravada na mesma operação da decisão (corrigia uma instabilidade de milissegundo no `verify_native_routes`).
+
+Migração aplicada no banco local; não aplicada no Supabase. No navegador (conta `direcao2@exemplo.invalid`): D-03 do servidor; o menu lateral mostra "Direção Fictícia 2" ("DF"); registrar concessão é recusado pelo servidor com a mensagem da validação jurídica (C-01), sem gravar nada.
+
+**Decisões de implementação a validar:**
+- destinatário pelo profissional com conta (DI-07), não mais pelo nome livre;
+- o escopo continua texto: a matriz de escopos e operações da DI-07 não está definida; o servidor só aplica tecnicamente um escopo idêntico ao que a política reconhece;
+- o vínculo da concessão com trocas e substituições da C-14 (antes por nome) saiu do detalhe até a C-14 ser ligada;
+- textos: "Uma por nome registrado" virou "Cada uma com suas versões"; notas do destinatário e do escopo atualizadas.
+
+**Continuam pendentes (Direção):** estados de solicitação, aprovação e recusa da concessão (pendência 5) e segregação entre solicitante e aprovador (pendência 2); validação jurídica (C-01) para ativar concessão, impedimento, designação e ocorrências; o sino de notificações (sem modelo de dados no servidor).

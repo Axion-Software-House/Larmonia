@@ -22,9 +22,30 @@
  * recusa (E-PERM); com as duas impedidas, "Decisão pendente de
  * encaminhamento institucional". Ativação condicionada à validação jurídica
  * (E8 C-01).
+ *
+ * F2 (10/12/2026): `GET /api/direcao/concessoes/` (só a Direção). Cada
+ * concessão é o histórico de versões do servidor, com beneficiário
+ * identificado (profissional com conta; homônimos separados, DI-07). Nova
+ * concessão: `POST /api/direcao/concessoes/`; nova versão:
+ * `POST …/{id}/versao/` (versão esperada; impedida não decide, CT-15);
+ * impedimento: `POST …/{id}/impedimento/`. As gravações são recusadas pelo
+ * servidor até a validação jurídica (C-01). Datas pelo hoje do servidor.
  */
 import { useRef, useState } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
+import {
+  concessaoComoConcession,
+  concessaoParaEnvio,
+  type ConcessaoServidor,
+  type ConcessoesServidor,
+} from "@/domain/direcao-servidor";
+import {
+  ChipsImpedimento,
+  DecisaoIndisponivel,
+  PainelImpedimento,
+} from "./direcao-servidor";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import {
   ChartCard,
@@ -35,7 +56,6 @@ import {
   SectionHead,
   SheetTitle,
 } from "./direction-light";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import {
   RecordForm,
   type FormField,
@@ -43,30 +63,18 @@ import {
 } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { personById } from "@/data/catalog";
 import { dateLabel } from "@/domain/selectors";
 import { str, today, type RecordData } from "@/domain/records";
-import { allTransitions, kindLabel } from "@/domain/transitions";
 import {
-  accessSubject,
-  assertCanDecide,
-  canDecide,
-} from "@/domain/impediments";
-import {
-  ImpededActionNotice,
-  ImpedimentChips,
-  ImpedimentPanel,
-} from "./direction-controls";
-import {
-  concessionPhase,
-  concessions,
+  concessionPhase as phaseOn,
   noEnd,
-  type Concession,
+  type Concession as ConcessionBase,
   type ConcessionPhase,
 } from "@/domain/institutional-overview";
+
+type Concession = ConcessionBase & { servidor: ConcessaoServidor };
 import { Dropdown } from "@/components/molecules/dropdown";
 import { ScreenHero } from "./screen-hero";
-import { data, saveRecord } from "./shared";
 
 const NO_AUTHOR = "Autoria não informada";
 const plural = (n: number, one: string, many: string) =>
@@ -186,9 +194,10 @@ const PHASE_ICON: Record<ConcessionPhase, string> = {
 };
 
 export function DirectionAccess() {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
-  const all = concessions(state);
+  const leitura = useLeitura<ConcessoesServidor>("/api/direcao/concessoes/");
+  const pessoas = useLeitura<{ id: string; nome: string }[]>("/api/direcao/profissionais/");
+  const hoje = useHojeServidor()?.iso ?? today;
+  const chave = useRef(novaChave());
   const [selected, setSelected] = useState("");
   const [phase, setPhase] = useState<"" | ConcessionPhase>("");
   const [role, setRole] = useState("");
@@ -196,6 +205,19 @@ export function DirectionAccess() {
   const [who, setWho] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLElement>(null);
+  const espera = EsperaServidor({
+    leituras: [leitura, pessoas],
+    title: "Governança de Acessos",
+    label: "Carregando as concessões",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const dados = leitura.dados!;
+  const all: Concession[] = dados.concessoes.map(concessaoComoConcession);
+  // Situação na data de hoje do servidor (mesma regra de `concessionPhase`).
+  const concessionPhase = (r: RecordData) => phaseOn(r, hoje);
+  const author = dados.diretoras.find((d) => d.id === dados.eu)?.nome || "Direção";
+  const destinatarios = (pessoas.dados ?? []).filter((x) => x.id !== dados.eu);
 
   const count = (p: ConcessionPhase) =>
     all.filter((c) => concessionPhase(c.record) === p).length;
@@ -236,16 +258,19 @@ export function DirectionAccess() {
     setSelected(key);
     reveal(detailRef.current, false);
   };
+  // `who`: "v:<concessão>" para nova versão ou o profissional da nova concessão.
   const newVersion = (c: Concession) => {
-    setWho(c.name);
+    setWho("v:" + c.servidor.id);
     reveal(formRef.current, true);
   };
 
-  const name = who.trim();
-  const existing = name ? data(state)["access:" + name] : undefined;
-  const existingVersion = Number(
-    (existing as RecordData | undefined)?.version || 0,
-  );
+  const alvo = who.startsWith("v:")
+    ? all.find((c) => c.servidor.id === who.slice(2))
+    : undefined;
+  const destinatario = alvo ? undefined : destinatarios.find((x) => x.id === who);
+  const name = alvo?.name ?? destinatario?.nome ?? "";
+  const existing = alvo?.record;
+  const existingVersion = alvo ? alvo.servidor.versao : 0;
 
   return (
     <div className="dg-page da-page dv">
@@ -289,7 +314,7 @@ export function DirectionAccess() {
           label={
             all.length === 1 ? "Concessão registrada" : "Concessões registradas"
           }
-          note="Uma por nome registrado"
+          note="Cada uma com suas versões"
         />
         <Kpi
           icon="lock_open"
@@ -528,7 +553,14 @@ export function DirectionAccess() {
             aria-label="Concessão selecionada"
           >
             {current ? (
-              <Detail c={current} onNewVersion={() => newVersion(current)} />
+              <Detail
+                c={current}
+                today={hoje}
+                diretoras={dados.diretoras}
+                eu={dados.eu}
+                onNewVersion={() => newVersion(current)}
+                onChange={leitura.recarregar}
+              />
             ) : (
               <div className="dg-empty dg-empty--detail">
                 <Icon name="touch_app" size={28} />
@@ -572,23 +604,36 @@ export function DirectionAccess() {
           </span>
           <label className="da-who">
             <span>Destinatário</span>
-            <input
-              value={who}
-              onChange={(e) => setWho(e.target.value)}
-              placeholder="Nome registrado da pessoa"
-            />
+            {alvo ? (
+              <input value={alvo.name} readOnly />
+            ) : (
+              <select value={who} onChange={(e) => setWho(e.target.value)}>
+                <option value="">Escolha o profissional</option>
+                {destinatarios.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nome}
+                  </option>
+                ))}
+              </select>
+            )}
             <small>
-              Identificado só pelo nome: o Portal não tem cadastro docente nem
-              identificador da pessoa (AUD-20). Nomes iguais formam o mesmo
-              registro.
+              Profissional com conta no Portal, pelo identificador (homônimos
+              separados, DI-07). A própria diretora não recebe concessão.
             </small>
           </label>
           {existingVersion > 0 && (
             <p className="dg-muted">
               <Icon name="history" size={14} />
               <span>
-                Já existe concessão para este nome. O registro cria a versão{" "}
-                {existingVersion + 1} e preserva as anteriores.
+                Nova versão desta concessão: o registro cria a versão{" "}
+                {existingVersion + 1} e preserva as anteriores.{" "}
+                <button
+                  type="button"
+                  className="lq-link"
+                  onClick={() => setWho("")}
+                >
+                  Registrar outra concessão
+                </button>
               </span>
             </p>
           )}
@@ -596,10 +641,10 @@ export function DirectionAccess() {
         <RecordForm
           variant="stitch"
           sections={SECTIONS}
-          key={"access:" + name + ":" + existingVersion}
+          key={"access:" + who + ":" + existingVersion}
           id={
             "institutional:access:" +
-            name +
+            (alvo ? alvo.servidor.id : who) +
             ":" +
             str((existing as RecordData | undefined)?.version)
           }
@@ -621,14 +666,32 @@ export function DirectionAccess() {
               ),
             ),
           }}
-          onSave={(s, v) => {
-            if (v.Expiração < v.Início)
-              throw Error("A expiração deve ocorrer após o início.");
-            if (!name) throw Error("Informe o destinatário da concessão.");
-            // CT-15: nova versão de concessão existente é decisão; a
-            // diretora impedida recebe E-PERM (a consulta continua).
-            if (existing) assertCanDecide(s, accessSubject(name), author);
-            return saveRecord(s, "access:" + name, v, author, existing);
+          validate={(v) =>
+            (v["Expiração"] ?? "") < (v["Início"] ?? "")
+              ? "A expiração deve ocorrer após o início."
+              : !name
+                ? "Informe o destinatário da concessão."
+                : ""
+          }
+          onSubmit={async (v) => {
+            // CT-15: nova versão é decisão; o servidor recusa a impedida.
+            if (alvo)
+              await enviarApi(`/api/direcao/concessoes/${alvo.servidor.id}/versao/`, {
+                chaveOperacao: chave.current,
+                versaoEsperada: alvo.servidor.versao,
+                ...concessaoParaEnvio(v),
+              });
+            else
+              await enviarApi("/api/direcao/concessoes/", {
+                chaveOperacao: chave.current,
+                beneficiarioId: who,
+                ...concessaoParaEnvio(v),
+              });
+            chave.current = novaChave();
+          }}
+          onSaved={() => {
+            setWho("");
+            leitura.recarregar();
           }}
         />
         <p className="dv-form-foot">
@@ -642,20 +705,24 @@ export function DirectionAccess() {
 
 function Detail({
   c,
+  today,
+  diretoras,
+  eu,
   onNewVersion,
+  onChange,
 }: {
   c: Concession;
+  /** Hoje do servidor. */
+  today: string;
+  diretoras: { id: string; nome: string }[];
+  eu: string;
   onNewVersion: () => void;
+  onChange: () => void;
 }) {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
   const r = c.record;
-  const p = concessionPhase(r);
-  const subject = accessSubject(c.name);
+  const p = phaseOn(r, today);
+  const alvo = { ...c.servidor, diretoras, eu };
   const registered = str(r["Situação"]) || "Não informada";
-  const related = allTransitions(state).filter(
-    (t) => str(t.teacher) === c.name || str(t.previous) === c.name,
-  );
   const history = c.versions.slice(1);
   const papel = str(r.Papel);
   const versions = [r, ...history];
@@ -673,7 +740,11 @@ function Detail({
             {p}
           </span>
           <span className="au-tl-kind">{papel || "Papel não informado"}</span>
-          <ImpedimentChips subject={subject} />
+          <ChipsImpedimento
+            impedidas={alvo.impedimentos.length}
+            situacaoInstitucional={alvo.situacaoInstitucional}
+            total={diretoras.length}
+          />
         </p>
       </header>
 
@@ -708,8 +779,8 @@ function Detail({
         <p className="au-note">
           <Icon name="info" size={14} />
           <span>
-            Destinatário identificado pelo nome registrado, sem cadastro
-            docente. Sem renovação automática.
+            Destinatário identificado pelo profissional com conta no Portal.
+            Sem renovação automática.
             {noEnd(r)
               ? " Sem término registrado: não é considerada permanente."
               : ""}
@@ -735,33 +806,11 @@ function Detail({
           <p className="au-note">
             <Icon name="info" size={14} />
             <span>
-              Texto descritivo. O Portal não tem matriz de permissões por módulo
-              e não aplica este escopo tecnicamente.
+              Texto registrado como decisão. A matriz de escopos e operações da
+              DI-07 ainda não foi definida; um texto livre não amplia acesso.
             </span>
           </p>
         </div>
-        {related.length > 0 && (
-          <div className="au-links">
-            {related.map((t) => {
-              const j = personById(str(t.pid));
-              return (
-                <PortalLink
-                  key={str(t.id)}
-                  screen="C-14"
-                  params={{ j: str(t.pid) }}
-                  className="au-link"
-                >
-                  <Icon name="swap_horiz" size={18} />
-                  <span>
-                    {kindLabel(str(t.type))} em {screenName("C-14")}
-                    {j ? " · " + j.name + " · " + j.instrument : ""}
-                  </span>
-                  <small>Registro da Coordenação, não alterado</small>
-                </PortalLink>
-              );
-            })}
-          </div>
-        )}
       </section>
 
       <section className="au-block" aria-label="Responsabilidade e histórico">
@@ -804,18 +853,22 @@ function Detail({
             <small>Cada versão também aparece na consulta</small>
           </PortalLink>
         </div>
-        <ImpededActionNotice
-          subject={subject}
-          action="Nova versão da concessão"
-        />
-        {canDecide(state, subject, author) && (
+        <DecisaoIndisponivel sit={alvo} action="Nova versão da concessão" />
+        {alvo.podeDecidir && (
           <button type="button" className="da-secondary" onClick={onNewVersion}>
             <Icon name="edit_calendar" size={18} />
             Registrar nova versão (vigência, escopo ou situação)
           </button>
         )}
       </section>
-      <ImpedimentPanel subject={subject} n={5} numbered="always" />
+      <PainelImpedimento
+        sit={alvo}
+        rota={`/api/direcao/concessoes/${c.servidor.id}/impedimento/`}
+        id={"access:" + c.servidor.id}
+        n={5}
+        numbered="always"
+        onDone={onChange}
+      />
     </article>
   );
 }
