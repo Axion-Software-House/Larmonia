@@ -22,6 +22,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Avatar, Segmented } from "@/components/molecules/ds";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustButton, AdjustPanel, adjustGroups } from "@/components/molecules/adjust-filters";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { lessonAttention } from "@/components/organisms/agenda-list";
@@ -246,17 +247,11 @@ export function Students() {
                   onChange={(e) => save({ ...value, search: e.target.value, page: 1 })}
                 />
               </label>
-              <button
-                type="button"
-                className="ts-filter-toggle m-only"
-                aria-expanded={showFilters}
-                aria-controls="roster-filters"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <Icon name="tune" size={18} />
-                <span className="visually-hidden">Filtros</span>
-                {activeFilters > 0 && <span className="ts-filter-count">{activeFilters}</span>}
-              </button>
+              <AdjustButton
+                open={showFilters}
+                controls="roster-filters"
+                onToggle={() => setShowFilters(!showFilters)}
+              />
               <div className="ts-controls-tools">
                 <Segmented
                   label="Período"
@@ -290,7 +285,11 @@ export function Students() {
                 </div>
               </div>
             </div>
-            <div className={`ts-filters ${showFilters ? "is-open" : ""}`} id="roster-filters">
+            <AdjustPanel
+              id="roster-filters"
+              open={showFilters}
+              groups={adjustGroups(
+                <>
               <Dropdown
                 label="Formato"
                 icon="category"
@@ -310,13 +309,17 @@ export function Students() {
                 allValue="Todos os mapas"
                 onChange={(map) => save({ ...value, map, page: 1 })}
               />
-              {anyFilter && (
+                </>,
+              )}
+            />
+            {anyFilter && (
+              <div className="ts-adjust-clear">
                 <button type="button" className="ts-clear" onClick={clear}>
                   <Icon name="close" size={16} />
                   Limpar filtros
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </section>
 
           {error && <p role="alert">{error}</p>}

@@ -21,6 +21,7 @@
  * numerados. Mesmas informações e regras de antes.
  */
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
 import { useRef, useState, type ReactNode } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -458,7 +459,7 @@ export function DirectionAudit() {
               countLabel="registros"
             />
           </div>
-          <div className="au-tools">
+          <div className="au-tools ct-adjust-host">
             <label className="dg-search au-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">
@@ -471,28 +472,30 @@ export function DirectionAudit() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <Dropdown
-              label="Fonte"
-              icon="tune"
-              value={source}
-              allValue=""
-              onChange={(k) => setSource(k as Source)}
-              options={SOURCES.map(([k, label]) => ({
-                value: k,
-                label: `${label} (${count(k)})`,
-              }))}
-            />
-            <Dropdown
-              label="Tipo"
-              icon="filter_list"
-              value={kind}
-              allValue=""
-              onChange={setKind}
-              options={[
-                { value: "", label: "Todos os tipos" },
-                ...kinds.map((x) => ({ value: x, label: x })),
-              ]}
-            />
+            <AdjustFilters id="dau-adjust">
+              <Dropdown
+                label="Fonte"
+                icon="tune"
+                value={source}
+                allValue=""
+                onChange={(k) => setSource(k as Source)}
+                options={SOURCES.map(([k, label]) => ({
+                  value: k,
+                  label: `${label} (${count(k)})`,
+                }))}
+              />
+              <Dropdown
+                label="Tipo"
+                icon="filter_list"
+                value={kind}
+                allValue=""
+                onChange={setKind}
+                options={[
+                  { value: "", label: "Todos os tipos" },
+                  ...kinds.map((x) => ({ value: x, label: x })),
+                ]}
+              />
+            </AdjustFilters>
             <div className="au-dates" role="group" aria-label="Período">
               <label>
                 <span>De</span>
@@ -619,7 +622,6 @@ export function DirectionAudit() {
     </div>
   );
 }
-
 
 /**
  * Conteúdo registrado como prévia: categoria em etiqueta, título em

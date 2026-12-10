@@ -4,15 +4,15 @@
  * filtro em pílula, seção recolhível no mobile e paginação. Só apresentação;
  * escopo de estilo `.lr-*` em `src/styles/c04-c05.css`.
  */
-import {
-  Children,
-  Fragment,
-  isValidElement,
-  useState,
-  type ReactNode,
-} from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
+import {
+  AdjustButton,
+  AdjustFilters,
+  AdjustPanel,
+} from "@/components/molecules/adjust-filters";
+export { AdjustButton, AdjustPanel };
 
 export function Pill({
   label,
@@ -39,143 +39,9 @@ export function Pill({
   );
 }
 
-/** Um filtro do painel de ajustes: título e a lista das opções. */
-export type AdjustGroup = {
-  key: string;
-  title: string;
-  icon: string;
-  /** Opção "Todas"/"Todos" no topo da lista (vazia: sem ela). */
-  all?: string;
-  value: string;
-  options: readonly string[];
-  pick: (v: string) => void;
-};
-
-/** Botão "Ajustes", ao lado da busca: abre e fecha o painel de filtros. */
-export function AdjustButton({
-  open,
-  controls,
-  onToggle,
-}: {
-  open: boolean;
-  controls: string;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="ct-adjust"
-      aria-expanded={open}
-      aria-controls={controls}
-      title="Ajustes: filtros e ordem"
-      onClick={onToggle}
-    >
-      <Icon name="tune" size={20} />
-      <span className="visually-hidden">Ajustes</span>
-    </button>
-  );
-}
-
-/**
- * Painel de ajustes: cada filtro com a sua lista de opções, a escolhida
- * marcada. Fica no HTML mesmo fechado (`hidden`).
- */
-export function AdjustPanel({
-  id,
-  open,
-  groups,
-}: {
-  id: string;
-  open: boolean;
-  groups: readonly AdjustGroup[];
-}) {
-  return (
-    <div className="ct-adjust-panel" id={id} hidden={!open}>
-      {groups.map((g) => (
-        <fieldset key={g.key} className="ct-adjust-group">
-          <legend>
-            <Icon name={g.icon} size={16} />
-            {g.title}
-          </legend>
-          <ul>
-            {[...(g.all ? [g.all] : []), ...g.options].map((o) => (
-              <li key={o}>
-                <button
-                  type="button"
-                  aria-pressed={g.value === o}
-                  onClick={() => g.pick(o)}
-                >
-                  <span>{o}</span>
-                  {g.value === o && <Icon name="check" size={18} />}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </fieldset>
-      ))}
-    </div>
-  );
-}
-
-/** Ícone de cada filtro no painel, pelo rótulo (só aparência). */
-const ADJUST_ICONS: [RegExp, string][] = [
-  [/núcleo|etapa/i, "school"],
-  [/modalidade|instrumento/i, "music_note"],
-  [/professor/i, "person"],
-  [/ordenar/i, "sort_by_alpha"],
-  [/situa|estado|status/i, "flag"],
-  [/tipo|categoria|formato/i, "category"],
-  [/ciclo|período|semestre|data|mês/i, "event"],
-  [/prioridade/i, "priority_high"],
-  [/nível/i, "stairs"],
-];
-const adjustIcon = (label: string) =>
-  ADJUST_ICONS.find(([re]) => re.test(label))?.[1] || "filter_list";
-
-type PillProps = Parameters<typeof Pill>[0];
-/** Os `<Pill>` dados (inclusive em fragmentos e condicionais), na ordem. */
-function pillsOf(children: ReactNode): PillProps[] {
-  const out: PillProps[] = [];
-  Children.forEach(children, (c) => {
-    if (!isValidElement(c)) return;
-    if (c.type === Fragment)
-      out.push(...pillsOf((c.props as { children?: ReactNode }).children));
-    else if (c.type === Pill) out.push(c.props as PillProps);
-  });
-  return out;
-}
-
-/**
- * Filtros da página atrás do botão "Ajustes": recebe os mesmos `<Pill>` e
- * mostra cada um como lista no painel. O contêiner (com a busca) leva
- * `ct-adjust-host`, que põe busca e botão na mesma linha e o painel abaixo.
- */
-export function AdjustPills({
-  id,
-  children,
-}: {
-  id: string;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const groups: AdjustGroup[] = pillsOf(children).map((p) => ({
-    key: p.label,
-    title: p.label,
-    icon: adjustIcon(p.label),
-    value: p.value,
-    options: p.options,
-    pick: p.onChange,
-  }));
-  return (
-    <>
-      <AdjustButton
-        open={open}
-        controls={id}
-        onToggle={() => setOpen((o) => !o)}
-      />
-      <AdjustPanel id={id} open={open} groups={groups} />
-    </>
-  );
+/** Filtros atrás do botão "Ajustes" (molécula compartilhada). */
+export function AdjustPills(props: { id: string; children: ReactNode }) {
+  return <AdjustFilters {...props} />;
 }
 
 /** Seção do painel de detalhe. No mobile pode iniciar recolhida. */
