@@ -93,6 +93,10 @@ export function TeachersView() {
   const draft = useDraft("collection:teachers", initial);
   const v = { ...initial, ...draft.value };
   const f = v.filters || {};
+  // Filtros atrás do botão "Ajustes", ao lado da busca.
+  const [adjust, setAdjust] = useState(false);
+  const adjusted =
+    Object.values(f).filter(Boolean).length + (v.sort !== initial.sort ? 1 : 0);
   // Registros de teste ficam fora da experiência institucional (só com
   // `?registros=teste`, para demonstração e QA).
   const tests = q.get("registros") === "teste";
@@ -249,17 +253,38 @@ export function TeachersView() {
             role="group"
             aria-label="Filtros de professores"
           >
-            <label className="lq-search lr-search ct-search">
-              <Icon name="search" size={20} />
-              <input
-                type="search"
-                aria-label="Buscar professor"
-                placeholder="Buscar professor por nome..."
-                value={v.query}
-                onChange={(e) => set({ query: e.target.value })}
-              />
-            </label>
-            <div className="lr-pills">
+            <div className="ct-search-row">
+              <label className="lq-search lr-search ct-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar professor"
+                  placeholder="Buscar professor..."
+                  value={v.query}
+                  onChange={(e) => set({ query: e.target.value })}
+                />
+              </label>
+              <button
+                type="button"
+                className="ct-adjust"
+                aria-expanded={adjust}
+                aria-controls="ct-adjust-panel"
+                title="Ajustes: filtros e ordem"
+                onClick={() => setAdjust((o) => !o)}
+              >
+                <Icon name="tune" size={20} />
+                <span className="visually-hidden">Ajustes</span>
+                {adjusted > 0 && (
+                  <span
+                    className="ct-adjust-count"
+                    aria-label={`${adjusted} ${adjusted === 1 ? "ajuste ativo" : "ajustes ativos"}`}
+                  >
+                    {adjusted}
+                  </span>
+                )}
+              </button>
+            </div>
+            <div className="lr-pills" id="ct-adjust-panel" hidden={!adjust}>
               <Pill
                 label="Modalidade"
                 shown="Modalidade"
