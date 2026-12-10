@@ -42,7 +42,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -171,10 +171,10 @@ export function ExperiencesView() {
       />
 
       <section
-        className="lr-filters lx-filters"
+        className="lr-filters lx-filters ct-adjust-host"
         aria-label="Filtros de experiências"
       >
-        <div className="lr-pills">
+        <AdjustPills id="lx-adjust">
           <Pill
             label="Experiência"
             value={v.type}
@@ -225,7 +225,7 @@ export function ExperiencesView() {
             ]}
             onChange={(x) => set({ teacher: x })}
           />
-        </div>
+        </AdjustPills>
         <label className="lq-search lr-search">
           <Icon name="search" size={20} />
           <input

@@ -64,7 +64,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -273,8 +273,8 @@ export function LevelingsView({
             </button>
           ))}
         </div>
-        <div className="ln-filter-row">
-          <div className="lr-pills">
+        <div className="ln-filter-row ct-adjust-host">
+          <AdjustPills id="ln-adjust">
             {!misaTab && (
               <Pill
                 label="Ciclo"
@@ -309,7 +309,7 @@ export function LevelingsView({
                 onChange={(x) => set({ situation: x })}
               />
             )}
-          </div>
+          </AdjustPills>
           <label className="lq-search lr-search">
             <Icon name="search" size={20} />
             <input

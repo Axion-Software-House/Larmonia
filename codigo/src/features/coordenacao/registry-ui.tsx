@@ -7,6 +7,12 @@
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
+import {
+  AdjustButton,
+  AdjustFilters,
+  AdjustPanel,
+} from "@/components/molecules/adjust-filters";
+export { AdjustButton, AdjustPanel };
 
 export function Pill({
   label,
@@ -31,6 +37,11 @@ export function Pill({
       allValue={todos}
     />
   );
+}
+
+/** Filtros atrás do botão "Ajustes" (molécula compartilhada). */
+export function AdjustPills(props: { id: string; children: ReactNode }) {
+  return <AdjustFilters {...props} />;
 }
 
 /** Seção do painel de detalhe. No mobile pode iniciar recolhida. */

@@ -13,19 +13,22 @@
   align-items: start;
 }
 
-/* Barra de busca e filtros na largura toda (a lista tem rolagem própria). */
+/* Busca e botão "Ajustes" na largura toda; os filtros abrem em listas lado a lado. */
 .ca-page .ca-toolbar {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
-.ca-page .ca-toolbar .ct-search {
-  flex: 1 1 18rem;
+.ca-page .ca-toolbar .ct-adjust-panel {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: start;
 }
-.ca-page .ca-toolbar .lr-pills {
-  flex: 2 1 28rem;
+/* Listas longas (professores) rolam dentro do próprio grupo. */
+.ca-page .ca-toolbar .ct-adjust-group ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* Lista: sem a sombra/máscara antigas, dentro do cartão. */
@@ -33,6 +36,40 @@
   padding: 0;
   mask-image: none;
   -webkit-mask-image: none;
+}
+.ca-list-scroll {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ca-page .ca-list-scroll > .lr-row:first-child {
+  border-top: 0;
+}
+.ca-page .ca-list-scroll > .lr-empty {
+  padding: var(--space-3) var(--space-4);
+}
+/* No computador o cartão fica fixo e só as linhas rolam, com a barra por dentro. */
+@media (min-width: 1151px) {
+  .ca-page .ca-board {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ca-list-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--brand-logo-blue) 35%, var(--line)) transparent;
+  }
+  .ca-page .ca-board > .lr-pages {
+    flex: none;
+  }
+  .ca-list-top {
+    position: static;
+    flex: none;
+  }
 }
 /* ---------- Linha do aluno: linha inteira clicável, Jornadas em selos ---------- */
 .ca-page .ca-row {
@@ -167,58 +204,14 @@
   inset: 0;
 }
 
-/* ---------- Índice de letras (centenas de alunos) ---------- */
+/* ---------- Topo da lista ---------- */
 .ca-list-top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
   background: var(--surface-lowest);
 }
 .ca-list-top .lr-list-head {
   border-bottom: 0;
-}
-.ca-letters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  padding-inline: var(--space-4);
-}
-.ca-letter {
-  display: grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
-  color: var(--primary);
-  font: var(--type-label-md);
-  font-weight: 800;
-  cursor: pointer;
-}
-.ca-letter.is-all {
-  padding-inline: var(--space-3);
-}
-.ca-letter:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
-}
-.ca-letter[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.ca-letter:disabled {
-  background: none;
-  color: var(--outline-variant);
-  cursor: default;
-}
-.ca-letter:focus-visible {
-  outline: 2px solid var(--brand-logo-blue);
-  outline-offset: 1px;
 }
 
 /* ---------- Ficha do aluno ---------- */
@@ -690,32 +683,6 @@
 @media (max-width: 850px) {
   .ca-detail-wrap {
     order: -1;
-  }
-  .ca-page .ca-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .ca-page .ca-toolbar .ct-search,
-  .ca-page .ca-toolbar .lr-pills {
-    flex: none;
-  }
-  .ca-page .ca-toolbar .lr-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  .ca-page .ca-toolbar .ds-dropdown {
-    flex: 1 1 auto;
-  }
-  .ca-page .ca-toolbar .ds-dropdown-button {
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .ca-page .ca-toolbar .ds-dropdown-caret {
-    margin-inline-start: auto;
   }
   .ca-journey-grid {
     grid-template-columns: minmax(0, 1fr);

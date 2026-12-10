@@ -53,7 +53,7 @@ import {
   RingGauge,
   type ToneDatum,
 } from "@/components/organisms/charts";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustButton, AdjustPanel, Pages } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -92,14 +92,6 @@ const shares = (values: string[], other: string): ToneDatum[] => {
     ? [...top, { key: "outros", label: other, value: rest, tone: "neutral" }]
     : top;
 };
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-/** Inicial do nome, sem acento (Ítalo → I). */
-const letterOf = (name: string) =>
-  name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .charAt(0)
-    .toUpperCase();
 const journeysLabel = (n: number) =>
   n + (n === 1 ? " Jornada" : " Jornadas") + " Musica" + (n === 1 ? "l" : "is");
 
@@ -111,6 +103,8 @@ export function StudentsView() {
   const f = v.filters || {};
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
+  // Filtros atrás do botão "Ajustes", ao lado da busca.
+  const [adjust, setAdjust] = useState(false);
   const setFilter = (key: string, value: string) =>
     set({
       filters: {
@@ -133,11 +127,8 @@ export function StudentsView() {
     (!f.nucleus || nucleusOf(p) === f.nucleus) &&
     (!f.instrument || p.instrument === f.instrument) &&
     (!f.teacher || journeyTeacher(state, p) === f.teacher);
-  // Índice de letras: com centenas de alunos, pula direto para a inicial.
-  const found = groups.filter((g) => g.journeys.some(match));
-  const present = new Set(found.map((g) => letterOf(g.name)));
-  const rows = found
-    .filter((g) => !f.letter || letterOf(g.name) === f.letter)
+  const rows = groups
+    .filter((g) => g.journeys.some(match))
     // Registros de teste da demonstração ficam depois das matrículas da base.
     .sort(
       (a, b) =>
@@ -311,48 +302,66 @@ export function StudentsView() {
         className="lr-filters ct-filters ca-toolbar"
         aria-label="Filtros de alunos"
       >
-        <label className="lq-search lr-search ct-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar aluno, modalidade ou professor"
-            placeholder="Buscar aluno por nome..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div className="lr-pills">
-          <Pill
-            label="Núcleo"
-            value={f.nucleus || "Todos"}
-            options={["Todos", ...uniq(base.map(nucleusOf)).sort()]}
-            onChange={(x) => setFilter("nucleus", x)}
-          />
-          <Pill
-            label="Modalidade"
-            value={f.instrument || "Todas"}
-            options={["Todas", ...uniq(base.map((p) => p.instrument)).sort()]}
-            onChange={(x) => setFilter("instrument", x)}
-          />
-          <Pill
-            label="Professor"
-            value={f.teacher || "Todos"}
-            options={[
-              "Todos",
-              ...uniq(base.map((p) => journeyTeacher(state, p)))
-                .filter(Boolean)
-                .sort((a, b) => a.localeCompare(b, "pt-BR")),
-            ]}
-            onChange={(x) => setFilter("teacher", x)}
-          />
-          <Pill
-            label="Ordenar por"
-            shown="Ordenar"
-            value={v.sort}
-            options={["Nome (A–Z)", "Nome (Z–A)"]}
-            onChange={(x) => set({ sort: x })}
+        <div className="ct-search-row">
+          <label className="lq-search lr-search ct-search">
+            <Icon name="search" size={20} />
+            <input
+              type="search"
+              aria-label="Buscar aluno, modalidade ou professor"
+              placeholder="Buscar aluno por nome..."
+              value={v.query}
+              onChange={(e) => set({ query: e.target.value })}
+            />
+          </label>
+          <AdjustButton
+            open={adjust}
+            controls="ca-adjust-panel"
+            onToggle={() => setAdjust((o) => !o)}
           />
         </div>
+        <AdjustPanel
+          id="ca-adjust-panel"
+          open={adjust}
+          groups={[
+            {
+              key: "instrument",
+              title: "Modalidade",
+              icon: "music_note",
+              all: "Todas",
+              value: f.instrument || "Todas",
+              options: uniq(base.map((p) => p.instrument)).sort(),
+              pick: (x) => setFilter("instrument", x),
+            },
+            {
+              key: "teacher",
+              title: "Professor",
+              icon: "person",
+              all: "Todos",
+              value: f.teacher || "Todos",
+              options: uniq(base.map((p) => journeyTeacher(state, p)))
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b, "pt-BR")),
+              pick: (x) => setFilter("teacher", x),
+            },
+            {
+              key: "nucleus",
+              title: "Núcleo",
+              icon: "school",
+              all: "Todos",
+              value: f.nucleus || "Todos",
+              options: uniq(base.map(nucleusOf)).sort(),
+              pick: (x) => setFilter("nucleus", x),
+            },
+            {
+              key: "sort",
+              title: "Ordenar por",
+              icon: "sort_by_alpha",
+              value: v.sort,
+              options: ["Nome (A–Z)", "Nome (Z–A)"],
+              pick: (x) => set({ sort: x }),
+            },
+          ]}
+        />
       </section>
 
       <div className="lr-layout">
@@ -370,121 +379,97 @@ export function StudentsView() {
                 Exibindo {slice.rows.length} de {slice.total}
               </span>
             </p>
-            <div
-              className="ca-letters"
-              role="group"
-              aria-label="Ir para a inicial do nome"
-            >
-              <button
-                type="button"
-                className="ca-letter is-all"
-                aria-pressed={!f.letter}
-                onClick={() => set({ filters: { ...f, letter: "" } })}
-              >
-                Todos
-              </button>
-              {LETTERS.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className="ca-letter"
-                  aria-pressed={f.letter === l}
-                  aria-label={"Alunos com inicial " + l}
-                  disabled={!present.has(l)}
-                  onClick={() =>
-                    set({
-                      filters: { ...f, letter: f.letter === l ? "" : l },
-                    })
-                  }
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
           </div>
-          {slice.rows.map((g) => {
-            const isSel = g.key === selected?.key;
-            const open = g.journeys.flatMap((p) => followUps(state, p));
-            return (
-              <article
-                key={g.key}
-                className={`lr-row ca-row ${isSel ? "is-selected" : ""}`}
-                data-person={g.key}
-              >
-                <span
-                  className={`lr-avatar ca-avatar tone-${journeyTone(g.journeys[0])}`}
-                  aria-hidden
+          {/* Só as linhas rolam: a barra fica dentro do cartão. */}
+          <div className="ca-list-scroll">
+            {slice.rows.map((g) => {
+              const isSel = g.key === selected?.key;
+              const open = g.journeys.flatMap((p) => followUps(state, p));
+              return (
+                <article
+                  key={g.key}
+                  className={`lr-row ca-row ${isSel ? "is-selected" : ""}`}
+                  data-person={g.key}
                 >
-                  {initials(g.name)}
-                </span>
-                <div className="lr-row-main">
-                  <h2>
-                    {g.name}
-                    {g.journeys.every(isTestRecord) && (
-                      <span className="lr-tag lr-test">Registro de teste</span>
-                    )}
-                  </h2>
-                  <p className="ca-row-chips">
-                    {g.journeys.map((p) => (
-                      <span
-                        key={p.id}
-                        className={`ca-chip tone-${journeyTone(p)}`}
-                        title={p.nucleus}
-                      >
-                        <Icon name={modalityIcon(p)} size={14} />
-                        {p.instrument}
-                      </span>
-                    ))}
-                  </p>
-                  <p className="ca-row-teacher">
-                    <Icon name="person" size={14} />
-                    <span>
-                      {uniq(
-                        g.journeys.map(
-                          (p) =>
-                            journeyTeacher(state, p) ||
-                            "professor não informado",
-                        ),
-                      ).join(" · ")}
-                    </span>
-                  </p>
-                  {open.length > 0 && (
-                    <p className="lr-row-tags">
-                      <span className="lr-tag tone-secondary">
-                        <Icon name="flag" size={14} />
-                        {open.length}{" "}
-                        {open.length === 1
-                          ? "acompanhamento"
-                          : "acompanhamentos"}
+                  <span
+                    className={`lr-avatar ca-avatar tone-${journeyTone(g.journeys[0])}`}
+                    aria-hidden
+                  >
+                    {initials(g.name)}
+                  </span>
+                  <div className="lr-row-main">
+                    <h2>
+                      {g.name}
+                      {g.journeys.every(isTestRecord) && (
+                        <span className="lr-tag lr-test">
+                          Registro de teste
+                        </span>
+                      )}
+                    </h2>
+                    <p className="ca-row-chips">
+                      {g.journeys.map((p) => (
+                        <span
+                          key={p.id}
+                          className={`ca-chip tone-${journeyTone(p)}`}
+                          title={p.nucleus}
+                        >
+                          <Icon name={modalityIcon(p)} size={14} />
+                          {p.instrument}
+                        </span>
+                      ))}
+                    </p>
+                    <p className="ca-row-teacher">
+                      <Icon name="person" size={14} />
+                      <span>
+                        {uniq(
+                          g.journeys.map(
+                            (p) =>
+                              journeyTeacher(state, p) ||
+                              "professor não informado",
+                          ),
+                        ).join(" · ")}
                       </span>
                     </p>
+                    {open.length > 0 && (
+                      <p className="lr-row-tags">
+                        <span className="lr-tag tone-secondary">
+                          <Icon name="flag" size={14} />
+                          {open.length}{" "}
+                          {open.length === 1
+                            ? "acompanhamento"
+                            : "acompanhamentos"}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  {isSel ? (
+                    <span
+                      className="lr-selected ca-selected"
+                      aria-current="true"
+                      title="Selecionado"
+                    >
+                      <Icon name="check" size={16} />
+                      <span className="visually-hidden">Selecionado</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="lr-open ca-row-link"
+                      onClick={() => pick(g.key)}
+                    >
+                      <span className="visually-hidden">
+                        Ver aluno {g.name}
+                      </span>
+                      <Icon name="chevron_right" size={20} />
+                    </button>
                   )}
-                </div>
-                {isSel ? (
-                  <span
-                    className="lr-selected ca-selected"
-                    aria-current="true"
-                    title="Selecionado"
-                  >
-                    <Icon name="check" size={16} />
-                    <span className="visually-hidden">Selecionado</span>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="lr-open ca-row-link"
-                    onClick={() => pick(g.key)}
-                  >
-                    <span className="visually-hidden">Ver aluno {g.name}</span>
-                    <Icon name="chevron_right" size={20} />
-                  </button>
-                )}
-              </article>
-            );
-          })}
-          {!slice.total && (
-            <p className="lr-empty">Nenhum resultado para esta busca.</p>
-          )}
+                </article>
+              );
+            })}
+            {!slice.total && (
+              <p className="lr-empty">Nenhum resultado para esta busca.</p>
+            )}
+          </div>
           <Pages
             {...slice}
             label="pessoas"

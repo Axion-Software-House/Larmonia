@@ -1,0 +1,171 @@
+/*
+ * Botão "Ajustes" e painel de filtros em listas (09/12/2026), molécula
+ * `src/components/molecules/adjust-filters.tsx`. Usado na Coordenação, na
+ * Direção e no Professor: os filtros ficam atrás do botão, ao lado da busca.
+ * Somente tokens.
+ */
+/* Busca e botão "Ajustes" na mesma linha; os filtros abrem logo abaixo. */
+.ct-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ct-page .ct-search-row .ct-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ct-adjust {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease);
+}
+.ct-adjust:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 10%, var(--surface-lowest));
+}
+.ct-adjust[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ct-adjust:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+/*
+ * Barras de filtros de outras telas com o botão "Ajustes" (`AdjustPills`):
+ * busca e botão na mesma linha; o painel abre embaixo, na largura toda, com
+ * as listas lado a lado. Seletor repetido para vencer o arranjo antigo.
+ */
+.ct-adjust-host.ct-adjust-host.ct-adjust-host {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ct-adjust-host.ct-adjust-host > :is(.lr-search, label:has(input[type="search"])) {
+  flex: 1 1 14rem;
+  order: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ct-adjust-host.ct-adjust-host > :is(.lr-search, label:has(input[type="search"])):focus-within {
+  border-color: var(--primary);
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust {
+  order: 2;
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust-panel {
+  order: 3;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: start;
+  margin-top: var(--space-1);
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust-panel[hidden] {
+  display: none;
+}
+.ct-adjust-host .ct-adjust-group ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Painel de ajustes: cada filtro com a sua lista de opções. */
+.ct-adjust-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+.ct-adjust-panel[hidden] {
+  display: none;
+}
+.ct-adjust-group {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.ct-adjust-group legend {
+  display: flex;
+  float: left;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.ct-adjust-group legend > .ds-icon {
+  color: var(--primary);
+}
+.ct-adjust-group ul {
+  display: grid;
+  clear: both;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-adjust-group button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.ct-adjust-group button:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+}
+.ct-adjust-group button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+  font-weight: 800;
+}
+.ct-adjust-group button:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: -2px;
+}
+
+/* Painel aberto: a área dos filtros ocupa a linha toda da barra em que está. */
+.ct-adjust-host:has(> .ct-adjust-panel:not([hidden])) {
+  flex-basis: 100%;
+}

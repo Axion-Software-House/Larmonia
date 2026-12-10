@@ -45,7 +45,7 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { DonutChart, type ToneDatum } from "@/components/organisms/charts";
-import { Fold, Pages, Pill } from "./registry-ui";
+import { AdjustButton, AdjustPanel, Fold, Pages } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -93,6 +93,8 @@ export function TeachersView() {
   const draft = useDraft("collection:teachers", initial);
   const v = { ...initial, ...draft.value };
   const f = v.filters || {};
+  // Filtros atrás do botão "Ajustes", ao lado da busca.
+  const [adjust, setAdjust] = useState(false);
   // Registros de teste ficam fora da experiência institucional (só com
   // `?registros=teste`, para demonstração e QA).
   const tests = q.get("registros") === "teste";
@@ -249,41 +251,56 @@ export function TeachersView() {
             role="group"
             aria-label="Filtros de professores"
           >
-            <label className="lq-search lr-search ct-search">
-              <Icon name="search" size={20} />
-              <input
-                type="search"
-                aria-label="Buscar professor"
-                placeholder="Buscar professor por nome..."
-                value={v.query}
-                onChange={(e) => set({ query: e.target.value })}
-              />
-            </label>
-            <div className="lr-pills">
-              <Pill
-                label="Modalidade"
-                shown="Modalidade"
-                value={f.instrument || "Todas"}
-                options={[
-                  "Todas",
-                  ...uniq(active.map((p) => p.instrument)).sort(),
-                ]}
-                onChange={(x) => setFilter("instrument", x)}
-              />
-              <Pill
-                label="Núcleo"
-                value={f.nucleus || "Todos"}
-                options={["Todos", ...uniq(active.map(nucleusOf)).sort()]}
-                onChange={(x) => setFilter("nucleus", x)}
-              />
-              <Pill
-                label="Ordenar por"
-                shown="Ordenar"
-                value={v.sort}
-                options={["Nome (A–Z)", "Nome (Z–A)"]}
-                onChange={(x) => set({ sort: x })}
+            <div className="ct-search-row">
+              <label className="lq-search lr-search ct-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar professor"
+                  placeholder="Buscar professor..."
+                  value={v.query}
+                  onChange={(e) => set({ query: e.target.value })}
+                />
+              </label>
+              <AdjustButton
+                open={adjust}
+                controls="ct-adjust-panel"
+                onToggle={() => setAdjust((o) => !o)}
               />
             </div>
+            <AdjustPanel
+              id="ct-adjust-panel"
+              open={adjust}
+              groups={[
+                {
+                  key: "instrument",
+                  title: "Modalidade",
+                  icon: "music_note",
+                  all: "Todas",
+                  value: f.instrument || "Todas",
+                  options: uniq(active.map((p) => p.instrument)).sort(),
+                  pick: (x: string) => setFilter("instrument", x),
+                },
+                {
+                  key: "nucleus",
+                  title: "Núcleo",
+                  icon: "school",
+                  all: "Todos",
+                  value: f.nucleus || "Todos",
+                  options: uniq(active.map(nucleusOf)).sort(),
+                  pick: (x: string) => setFilter("nucleus", x),
+                },
+                {
+                  key: "sort",
+                  title: "Ordenar por",
+                  icon: "sort_by_alpha",
+                  all: "",
+                  value: v.sort,
+                  options: ["Nome (A–Z)", "Nome (Z–A)"],
+                  pick: (x: string) => set({ sort: x }),
+                },
+              ]}
+            />
           </div>
           <p className="lr-list-head">
             <span id="lr-list-title" className="d-only">

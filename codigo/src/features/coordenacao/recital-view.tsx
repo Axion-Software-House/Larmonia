@@ -51,7 +51,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { exportCsv } from "@/infrastructure/export-csv";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm } from "@/components/organisms/record-form";
 import {
@@ -318,7 +318,7 @@ export function RecitalView() {
       <EditionManager edition={info} />
 
       <section
-        className="lr-filters lt-filters"
+        className="lr-filters lt-filters ct-adjust-host"
         aria-label="Filtros do Recital"
       >
         <label className="lq-search lr-search">
@@ -331,7 +331,7 @@ export function RecitalView() {
             onChange={(e) => set({ query: e.target.value })}
           />
         </label>
-        <div className="lr-pills">
+        <AdjustPills id="lt-adjust">
           <Pill
             label="Núcleo"
             value={v.nucleus}
@@ -375,7 +375,7 @@ export function RecitalView() {
               onChange={(x) => set({ date: x })}
             />
           )}
-        </div>
+        </AdjustPills>
         <div
           className="lk-tabs"
           role="group"

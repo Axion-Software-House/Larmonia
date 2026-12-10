@@ -1,0 +1,343 @@
+/*
+ * C-05 · Jornada completa no padrão leve (09/12/2026), irmã da lista de
+ * alunos: painel com a logo e os selos da Jornada, quatro números de relance,
+ * cartão da Jornada colorido pelo núcleo (as mesmas classes `ca-*` da ficha do
+ * aluno) e lateral com o aluno, os atalhos de acompanhamento em cores e os
+ * avisos. Reaproveita `.dv`, `.ch`, `.ct-page` e `.ca-page`; aqui fica só o
+ * que é desta vista. Somente tokens.
+ */
+.lj-page.dv {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+}
+
+/* ---------- Painel ---------- */
+/* O seletor de Jornada abre por cima do conteúdo: o painel não corta o que
+   passa das bordas (a faixa colorida ganha cantos próprios), como na Agenda. */
+.lj-page .lj-hero.tv-welcome {
+  z-index: 6;
+  overflow: visible;
+}
+.lj-page .lj-hero.tv-welcome::before {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+.lj-page .lj-select .ds-dropdown-list {
+  z-index: 7;
+}
+.lj-hero-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.lj-page .lj-select {
+  display: flex;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.lj-page .lj-select .lr-pill {
+  max-width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+
+/* ---------- Grade ---------- */
+.lj-page .lj-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  gap: var(--space-5);
+}
+.lj-page .lj-main {
+  gap: var(--space-5);
+}
+.lj-page .lj-side {
+  gap: var(--space-4);
+}
+.lj-page .lj-side .lr-card {
+  padding: var(--space-5);
+}
+
+/* ---------- Cartão da Jornada ---------- */
+.lj-page .lj-journey-title {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.lj-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--line);
+}
+.lj-facts > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+}
+.lj-facts > p + p {
+  border-left: 1px solid var(--line);
+}
+.lj-fact-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.lj-facts small {
+  display: block;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.lj-facts strong {
+  display: block;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.lj-page .ca-panel .lr-flag small + small {
+  margin-top: var(--space-1);
+}
+
+/* ---------- Orientações e blocos de registro ---------- */
+.lj-page .lj-text {
+  font: var(--type-body-sm);
+  color: var(--on-surface);
+}
+.lj-reference {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 7%, var(--surface-lowest));
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lj-reference > .ds-icon {
+  flex: none;
+  color: var(--primary);
+}
+.lj-reference strong {
+  color: var(--on-surface);
+}
+.lj-page .lj-publish {
+  align-self: flex-start;
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.lj-page .lj-embed {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.lj-page .lj-embed.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 20%, var(--surface-lowest));
+}
+.lj-page .lj-embed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.lj-page .lj-embed > .surface,
+.lj-page .lj-embed > .disclosure {
+  border: 0;
+  border-radius: unset;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 7%, var(--surface-lowest)), var(--surface-lowest) 40%);
+  box-shadow: none;
+}
+.lj-page .lj-embed > .surface {
+  padding: var(--space-5);
+}
+.lj-page .lj-embed .section-head h2 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.lj-page .lj-embed .timeline-entry {
+  border-radius: var(--radius-md);
+}
+
+/* ---------- Lateral ---------- */
+.lj-page .lj-person {
+  gap: var(--space-4);
+}
+.lj-person-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.lj-person-id p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.lj-page .lj-person .lr-profile-name {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.lj-page .lj-avatar {
+  --tone: var(--brand-logo-blue);
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--tone);
+  color: var(--surface-lowest);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.lj-page .lj-avatar.tone-coral {
+  --tone: var(--brand-logo-coral);
+}
+.lj-page .lj-avatar.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  color: var(--on-tertiary-fixed);
+}
+.lj-page .lj-avatar.tone-green {
+  --tone: var(--success);
+}
+.lj-admin {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 6%, var(--surface-lowest));
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.lj-admin > .ds-icon {
+  flex: none;
+  color: var(--primary);
+}
+.lj-admin strong {
+  display: block;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+
+/* Atalhos de acompanhamento: um por linha, cada um com a sua cor. */
+.lj-page .lj-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.lj-action {
+  --tone: var(--brand-logo-blue);
+  --tone-ink: var(--primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--line));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface-lowest));
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+  transition: background var(--duration-fast) var(--ease);
+}
+.lj-action.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-ink: var(--on-error-container);
+}
+.lj-action.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.lj-action.tone-green {
+  --tone: var(--success);
+  --tone-ink: var(--success);
+}
+.lj-action:hover {
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-lowest));
+}
+.lj-action:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.lj-action > .ds-icon {
+  color: var(--tone-ink);
+}
+.lj-action-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.lj-action.tone-yellow .lj-action-icon {
+  color: var(--on-tertiary-fixed);
+}
+
+/* Nota do Emusys na lateral: em coluna. */
+.lj-page .lj-note {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.lj-page .lj-note .lr-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .lj-page .lj-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .lj-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lj-facts > p + p {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .lj-page .lj-select,
+  .lj-page .lj-select .lr-pill {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .lj-page .lj-select .lr-pill select {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .lj-page.dv {
+    gap: var(--space-4);
+  }
+  .lj-facts > p {
+    padding-inline: var(--space-4);
+  }
+  .lj-page .lj-side .lr-card,
+  .lj-page .lj-embed > .surface {
+    padding: var(--space-4);
+  }
+}

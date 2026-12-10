@@ -55,7 +55,7 @@ import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 
 const labels = pedagogy.reportLabels;
 const initial = {
@@ -178,7 +178,7 @@ export function ReportsView({
       </ScreenHero>
 
       <section
-        className="lr-filters lk-report-filters"
+        className="lr-filters lk-report-filters ct-adjust-host"
         aria-label="Filtros de relatórios"
       >
         <label className="lq-search lr-search">
@@ -191,7 +191,7 @@ export function ReportsView({
             onChange={(e) => set({ query: e.target.value })}
           />
         </label>
-        <div className="lr-pills">
+        <AdjustPills id="lkr-adjust">
           <Pill
             label="Ciclo"
             value={cycle ? cycleName(cycle) : "Todos"}
@@ -220,7 +220,7 @@ export function ReportsView({
             ]}
             onChange={(x) => set({ teacher: x })}
           />
-        </div>
+        </AdjustPills>
         <div
           className="lk-tabs"
           role="group"

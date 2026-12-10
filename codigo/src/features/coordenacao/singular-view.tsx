@@ -80,7 +80,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -202,10 +202,10 @@ export function SingularView({
       </p>
 
       <section
-        className="lr-filters lg-filters"
+        className="lr-filters lg-filters ct-adjust-host"
         aria-label="Filtros do Núcleo Singular"
       >
-        <div className="lr-pills">
+        <AdjustPills id="lg-adjust">
           <Pill
             label="Situação"
             value={v.situation}
@@ -257,7 +257,7 @@ export function SingularView({
             ]}
             onChange={(x) => set({ nucleus: x })}
           />
-        </div>
+        </AdjustPills>
         <label className="lq-search lr-search">
           <Icon name="search" size={20} />
           <input

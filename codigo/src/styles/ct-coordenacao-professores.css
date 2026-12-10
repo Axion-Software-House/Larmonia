@@ -74,6 +74,10 @@
   margin: 0;
   padding: 0;
 }
+.ct-page .ct-filters .lr-pills[hidden] {
+  display: none;
+}
+
 .ct-page .ct-filters .lr-pill {
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-full);
