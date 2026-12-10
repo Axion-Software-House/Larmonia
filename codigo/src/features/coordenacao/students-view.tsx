@@ -92,14 +92,6 @@ const shares = (values: string[], other: string): ToneDatum[] => {
     ? [...top, { key: "outros", label: other, value: rest, tone: "neutral" }]
     : top;
 };
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-/** Inicial do nome, sem acento (Ítalo → I). */
-const letterOf = (name: string) =>
-  name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .charAt(0)
-    .toUpperCase();
 const journeysLabel = (n: number) =>
   n + (n === 1 ? " Jornada" : " Jornadas") + " Musica" + (n === 1 ? "l" : "is");
 
@@ -133,11 +125,8 @@ export function StudentsView() {
     (!f.nucleus || nucleusOf(p) === f.nucleus) &&
     (!f.instrument || p.instrument === f.instrument) &&
     (!f.teacher || journeyTeacher(state, p) === f.teacher);
-  // Índice de letras: com centenas de alunos, pula direto para a inicial.
-  const found = groups.filter((g) => g.journeys.some(match));
-  const present = new Set(found.map((g) => letterOf(g.name)));
-  const rows = found
-    .filter((g) => !f.letter || letterOf(g.name) === f.letter)
+  const rows = groups
+    .filter((g) => g.journeys.some(match))
     // Registros de teste da demonstração ficam depois das matrículas da base.
     .sort(
       (a, b) =>
@@ -370,37 +359,6 @@ export function StudentsView() {
                 Exibindo {slice.rows.length} de {slice.total}
               </span>
             </p>
-            <div
-              className="ca-letters"
-              role="group"
-              aria-label="Ir para a inicial do nome"
-            >
-              <button
-                type="button"
-                className="ca-letter is-all"
-                aria-pressed={!f.letter}
-                onClick={() => set({ filters: { ...f, letter: "" } })}
-              >
-                Todos
-              </button>
-              {LETTERS.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className="ca-letter"
-                  aria-pressed={f.letter === l}
-                  aria-label={"Alunos com inicial " + l}
-                  disabled={!present.has(l)}
-                  onClick={() =>
-                    set({
-                      filters: { ...f, letter: f.letter === l ? "" : l },
-                    })
-                  }
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
           </div>
           {/* Só as linhas rolam: a barra fica dentro do cartão. */}
           <div className="ca-list-scroll">

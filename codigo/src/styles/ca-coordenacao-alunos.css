@@ -201,58 +201,14 @@
   inset: 0;
 }
 
-/* ---------- Índice de letras (centenas de alunos) ---------- */
+/* ---------- Topo da lista ---------- */
 .ca-list-top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   display: grid;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
   background: var(--surface-lowest);
 }
 .ca-list-top .lr-list-head {
   border-bottom: 0;
-}
-.ca-letters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  padding-inline: var(--space-4);
-}
-.ca-letter {
-  display: grid;
-  place-items: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
-  color: var(--primary);
-  font: var(--type-label-md);
-  font-weight: 800;
-  cursor: pointer;
-}
-.ca-letter.is-all {
-  padding-inline: var(--space-3);
-}
-.ca-letter:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
-}
-.ca-letter[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.ca-letter:disabled {
-  background: none;
-  color: var(--outline-variant);
-  cursor: default;
-}
-.ca-letter:focus-visible {
-  outline: 2px solid var(--brand-logo-blue);
-  outline-offset: 1px;
 }
 
 /* ---------- Ficha do aluno ---------- */
