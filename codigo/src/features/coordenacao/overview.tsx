@@ -39,6 +39,7 @@ import { teacherOf } from "@/features/coordenacao/directory";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import {
   ChartCard,
@@ -225,7 +226,6 @@ export function SupportQueue() {
   const { state } = usePortal();
   const { value, save, error } = useDraft("coordination-queue", initial);
   const v = { ...initial, ...value };
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const now = currentDate();
   const owners = [
     "Todos",
@@ -623,7 +623,7 @@ export function SupportQueue() {
             </div>
 
             <div
-              className="cn-filters"
+              className="cn-filters ct-adjust-host"
               aria-label="Filtros dos pedidos"
               role="group"
             >
@@ -637,28 +637,17 @@ export function SupportQueue() {
                   onChange={(e) => set({ search: e.target.value })}
                 />
               </label>
-              <div className="cn-filter-bar m-only">
+              {activeFilters > 0 && (
                 <button
                   type="button"
-                  className="cn-filter-toggle"
-                  aria-expanded={filtersOpen}
-                  onClick={() => setFiltersOpen(!filtersOpen)}
+                  className="cn-clear"
+                  onClick={() => save({ ...initial, tab: v.tab })}
                 >
-                  <Icon name="tune" size={18} />
-                  Filtros
-                  {activeFilters > 0 && (
-                    <span className="cn-badge">{activeFilters}</span>
-                  )}
+                  <Icon name="filter_alt_off" size={16} />
+                  Limpar filtros
                 </button>
-                {pill(
-                  "Ordenar por",
-                  v.sort,
-                  ["Prioridade", "Prazo", "Mais antigos"],
-                  "sort",
-                  "Ordenar",
-                )}
-              </div>
-              <div className={`cn-pills ${filtersOpen ? "is-open" : ""}`}>
+              )}
+              <AdjustFilters id="cn-adjust">
                 {pill("Situação", v.situation, situations, "situation")}
                 {pill(
                   "Assunto",
@@ -680,27 +669,13 @@ export function SupportQueue() {
                   ["Todos", "Vencidos", "Sem prazo"],
                   "deadline",
                 )}
-                <span className="d-only cn-pill-sep" aria-hidden />
-                <span className="d-only">
-                  {pill(
-                    "Ordenar por",
-                    v.sort,
-                    ["Prioridade", "Prazo", "Mais antigos"],
-                    "sort",
-                    "Ordenar",
-                  )}
-                </span>
-                {activeFilters > 0 && (
-                  <button
-                    type="button"
-                    className="cn-clear"
-                    onClick={() => save({ ...initial, tab: v.tab })}
-                  >
-                    <Icon name="filter_alt_off" size={16} />
-                    Limpar filtros
-                  </button>
+                {pill(
+                  "Ordenar por",
+                  v.sort,
+                  ["Prioridade", "Prazo", "Mais antigos"],
+                  "sort",
                 )}
-              </div>
+              </AdjustFilters>
             </div>
             {error && <p role="alert">{error}</p>}
 

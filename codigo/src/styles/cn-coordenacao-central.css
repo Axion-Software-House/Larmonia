@@ -205,17 +205,8 @@
   color: var(--on-surface);
   font: var(--type-body-sm);
 }
-.cn-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-.cn-pill-sep {
-  width: 1px;
-  height: 1.5rem;
-  margin-inline: var(--space-1);
-  background: var(--line);
+.cn-filters > .cn-clear {
+  order: 2;
 }
 .cn-clear {
   display: inline-flex;
@@ -230,35 +221,6 @@
   font: var(--type-body-sm);
   font-weight: 800;
   cursor: pointer;
-}
-.cn-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.cn-filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.5rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface);
-  font: var(--type-body-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-.cn-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  color: var(--on-primary);
-  font: var(--type-label-md);
 }
 .cn-list {
   border: 0;
@@ -462,15 +424,6 @@
   }
 }
 @media (max-width: 850px) {
-  .cn-pills {
-    display: none;
-  }
-  .cn-pills.is-open {
-    display: flex;
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--surface-low);
-  }
   .cn-tabs {
     gap: var(--space-2);
     padding: var(--space-3);
