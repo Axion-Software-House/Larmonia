@@ -71,6 +71,7 @@ import "@/styles/cn-coordenacao-central.css";
 import "@/styles/cd-coordenacao-pedido.css";
 import "@/styles/ct-coordenacao-professores.css";
 import "@/styles/ca-coordenacao-alunos.css";
+import "@/styles/cj-coordenacao-jornada.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";
 import "@/styles/ds-responsive.css";
