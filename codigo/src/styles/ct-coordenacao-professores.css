@@ -3,7 +3,7 @@
  * painel com a logo, números da equipe, roscas de Jornadas por núcleo e
  * modalidade, lista com busca num cartão e detalhe do professor em cartões
  * com faixa de cor. Reaproveita `.dv` e `.ch`; aqui ficam os ajustes das
- * `lr-*` dentro de `.ct-page`. Somente tokens.
+ * `lr-*` dentro de `.ct-page` (também usados pela C-05 · Alunos). Somente tokens.
  */
 .ct-page.dv {
   display: grid;
