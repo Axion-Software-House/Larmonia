@@ -81,6 +81,7 @@ import "@/styles/sg-coordenacao-singular.css";
 import "@/styles/rc-coordenacao-recital.css";
 import "@/styles/ev-coordenacao-encontros.css";
 import "@/styles/sw-coordenacao-trocas.css";
+import "@/styles/gf-formacao-gestao.css";
 import "@/styles/ds-adjust-filters.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";
