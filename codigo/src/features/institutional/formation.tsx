@@ -1,5 +1,4 @@
 "use client";
-import { uid } from "@/domain/records";
 import { Evidence } from "./evidence";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -33,8 +32,6 @@ export function Formation({ screen }: { screen: string }) {
   const { state } = usePortal();
   const q = useSearchParams();
   const [filter, setFilter] = useState("Todas");
-  const [creating, setCreating] = useState(false);
-  const [offerId, setOfferId] = useState("nova");
   const records = data(state);
   const offers = [
     ...baseOffers,
@@ -375,90 +372,7 @@ export function Formation({ screen }: { screen: string }) {
         />
       </>
     );
-  if (screen === "F-11")
-    return (
-      <>
-        <Section title="Formações externas para validar">
-          <Evidence recordKey="external:marina" readOnly />
-          {records["external:marina"] ? (
-            <History record={records["external:marina"]} />
-          ) : (
-            <p>Nenhuma formação externa enviada.</p>
-          )}
-        </Section>
-        {records["external:marina"] ? (
-          <SavedForm
-            recordKey="external-review:marina"
-            title="Validação da formação externa"
-            fields={[
-              choice("Situação", [
-                "Solicitar complemento",
-                "Reconhecida",
-                "Não reconhecida",
-              ]),
-              field("Justificativa"),
-            ]}
-            initial={{ Situação: "Solicitar complemento" }}
-          />
-        ) : null}
-        <Section title="Ofertas e acompanhamento">
-          <button
-            className="button secondary"
-            onClick={() => {
-              if (!creating) setOfferId(uid());
-              setCreating(!creating);
-            }}
-            aria-expanded={creating}
-          >
-            Preparar oferta
-          </button>
-          {offers.map((o) => (
-            <div className="list-row" key={o.id}>
-              <div>
-                <strong>{o.name}</strong>
-                <small>{o.type}</small>
-              </div>
-            </div>
-          ))}
-        </Section>
-        {creating && (
-          <SavedForm
-            recordKey={"offer:" + offerId}
-            title="Nova oferta"
-            fields={[
-              field("Título", "text"),
-              choice("Tipo", ["Formação", "LPM", "Protocolo"]),
-              field("Objetivo"),
-              field("Público", "text"),
-              field("Datas e carga horária", "text"),
-              field("Ministrante", "text"),
-              field("Critérios de conclusão"),
-              field("Aplicação esperada"),
-            ]}
-            initial={{ Tipo: "Formação" }}
-          />
-        )}
-        <SavedForm
-          recordKey={"referral:" + id}
-          title={"Encaminhamento · " + offer.name}
-          fields={[
-            field("Necessidade"),
-            choice("Caráter", ["Recomendado", "Combinado no acompanhamento"]),
-            field("Aplicação esperada"),
-            field("Responsável", "text"),
-            field("Prazo", "date"),
-          ]}
-          initial={{ Caráter: "Recomendado" }}
-        />
-        <Links
-          items={[
-            ["F-10", "Síntese do desenvolvimento"],
-            ["F-02", "Formação externa para conferir"],
-            ["D-01", "Necessidades institucionais"],
-          ]}
-        />
-      </>
-    );
+  // F-11 (Gestão da formação) tem tela própria: `formation-management.tsx`.
   // A Área do ministrante (F-12) foi retirada por decisão da Direção (09/12/2026).
   return null;
 }
