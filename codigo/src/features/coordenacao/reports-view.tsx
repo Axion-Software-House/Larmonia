@@ -53,6 +53,7 @@ import { RecordForm } from "@/components/organisms/record-form";
 import { RecordTopics } from "@/components/organisms/journey-history";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { AdjustPills, Pages, Pill } from "./registry-ui";
@@ -192,6 +193,18 @@ export function ReportsView({
           />
         </label>
         <AdjustPills id="lkr-adjust">
+          <Dropdown
+            label="Situação do relatório"
+            icon="flag"
+            value={v.tab}
+            options={STATUS_TABS.map(([key, label]) => ({
+              value: key,
+              label,
+              count: filtered.filter((p) => statusMatches(status(p), key))
+                .length,
+            }))}
+            onChange={(x) => set({ tab: x })}
+          />
           <Pill
             label="Ciclo"
             value={cycle ? cycleName(cycle) : "Todos"}
@@ -221,25 +234,6 @@ export function ReportsView({
             onChange={(x) => set({ teacher: x })}
           />
         </AdjustPills>
-        <div
-          className="lk-tabs"
-          role="group"
-          aria-label="Situação do relatório"
-        >
-          {STATUS_TABS.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={v.tab === key}
-              onClick={() => set({ tab: key })}
-            >
-              {label}
-              <span className="tab-count">
-                {filtered.filter((p) => statusMatches(status(p), key)).length}
-              </span>
-            </button>
-          ))}
-        </div>
         {fromCycle && cycle && (
           <PortalLink
             screen="C-06"

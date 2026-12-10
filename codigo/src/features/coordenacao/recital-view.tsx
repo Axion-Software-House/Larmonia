@@ -49,6 +49,7 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { exportCsv } from "@/infrastructure/export-csv";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { AdjustPills, Pages, Pill } from "./registry-ui";
@@ -332,6 +333,19 @@ export function RecitalView() {
           />
         </label>
         <AdjustPills id="lt-adjust">
+          <Dropdown
+            label="Leitura pedagógica do professor"
+            icon="menu_book"
+            value={v.reading}
+            options={(["Todos", ...READING_STATES] as string[]).map((key) => ({
+              value: key,
+              label: key,
+              count: filtered.filter(
+                (i) => key === "Todos" || readingOf(i) === key,
+              ).length,
+            }))}
+            onChange={(x) => set({ reading: x })}
+          />
           <Pill
             label="Núcleo"
             value={v.nucleus}
@@ -376,29 +390,6 @@ export function RecitalView() {
             />
           )}
         </AdjustPills>
-        <div
-          className="lk-tabs"
-          role="group"
-          aria-label="Leitura pedagógica do professor"
-        >
-          {(["Todos", ...READING_STATES] as string[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={v.reading === key}
-              onClick={() => set({ reading: key })}
-            >
-              {key}
-              <span className="tab-count">
-                {
-                  filtered.filter(
-                    (i) => key === "Todos" || readingOf(i) === key,
-                  ).length
-                }
-              </span>
-            </button>
-          ))}
-        </div>
       </section>
 
       <div className="lt-review">

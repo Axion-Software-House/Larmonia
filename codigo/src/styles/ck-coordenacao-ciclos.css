@@ -426,27 +426,6 @@
 .ck-mural-tools .lr-search {
   flex: 1 1 16rem;
 }
-.ck-mural-status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.ck-mural-status button {
-  min-height: 2.25rem;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-full);
-  background: var(--surface-lowest);
-  color: var(--on-surface-variant);
-  font: var(--type-label-md);
-  font-weight: 700;
-  cursor: pointer;
-}
-.ck-mural-status button[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
-}
 .ck-mural-note {
   margin: 0;
   color: var(--on-surface-variant);
@@ -561,10 +540,6 @@
   background: var(--tone-soft);
 }
 .ck-pub-edit:focus-visible,
-.ck-mural-status button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
 
 /* Formulários em modal: campos na largura toda. */
 .ck-form-modal .ds-field,

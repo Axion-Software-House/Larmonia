@@ -6,6 +6,8 @@ import { str, author } from "@/domain/records";
 import { people } from "@/data/catalog";
 import { SavedForm } from "@/features/institutional/shared";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 
 /**
  * Formulário da publicação institucional. Sem "Texto da ação" e "Destino da
@@ -128,7 +130,7 @@ export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
   const statuses = [...new Set(all.map((p) => str(p.status)).filter(Boolean))];
   return (
     <div className="ck-mural">
-      <div className="ck-mural-tools">
+      <div className="ck-mural-tools ct-adjust-host">
         <label className="lq-search lr-search">
           <Icon name="search" size={20} />
           <input
@@ -139,18 +141,19 @@ export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <div className="ck-mural-status" role="group" aria-label="Situação">
-          {["Todas", ...statuses].map((o) => (
-            <button
-              key={o}
-              type="button"
-              aria-pressed={status === o}
-              onClick={() => setStatus(o)}
-            >
-              {o}
-            </button>
-          ))}
-        </div>
+        <AdjustFilters id="ck-mural-adjust">
+          <Dropdown
+            label="Situação"
+            value={status}
+            options={["Todas", ...statuses].map((o) => ({
+              value: o,
+              label: o,
+              count: all.filter((p) => o === "Todas" || str(p.status) === o)
+                .length,
+            }))}
+            onChange={setStatus}
+          />
+        </AdjustFilters>
       </div>
       <p className="ck-mural-note">
         Destaques aparecem primeiro; a menor ordem vem antes. Retirar preserva o
