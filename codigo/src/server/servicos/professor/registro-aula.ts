@@ -33,7 +33,9 @@ import {
 import { transacao } from "../../db/conexao.ts";
 import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
-import { singularAtivo } from "../coordenacao/singular.ts";
+import { NIVEIS_SUPORTE, singularAtivo } from "../coordenacao/singular.ts";
+
+const rotuloNivel = (n: number | null) => (n ? (NIVEIS_SUPORTE[n - 1] ?? "") : "");
 import {
   comChaveOperacao,
   dataValida,
@@ -41,6 +43,7 @@ import {
   lerOcorrencia,
   papelNaOcorrencia,
   registrarEvento,
+  responsavelNaData,
   textoObrigatorio,
   type OcorrenciaLida,
 } from "./comum.ts";
@@ -145,6 +148,8 @@ export interface ParticipacaoAula {
   observacao: string;
   natureza: "aula" | "atendimento_singular";
   nivelSuporte: number | null;
+  /** Rótulo oficial do nível (`NIVEIS_SUPORTE`), vazio sem Singular. */
+  nivelSuporteRotulo: string;
 }
 
 export interface VersaoRegistroAula {
@@ -162,6 +167,19 @@ export interface LeituraRegistroAula {
   ocorrencia: OcorrenciaLida;
   /** Papel de quem consulta como responsável pela aula na data. */
   meuPapel: "titular" | "substituicao" | null;
+  /** Docente responsável pela aula na data (titular ou substituto). */
+  responsavelNome: string | null;
+  /**
+   * Continuidade (P-04, P-10): vigente do registro mais recente de outra aula
+   * anterior ou do mesmo dia com algum participante em comum. Só para quem é
+   * responsável pela aula.
+   */
+  anterior: { data: string; foco: string; trabalho: string; retomar: string } | null;
+  /**
+   * CT-09: participantes com acompanhamento Singular ativo e o nível, lidos
+   * no servidor (só para o titular; a substituição não leva a natureza).
+   */
+  singular: { jornadaId: string; nivel: number; rotulo: string }[];
   registro: {
     id: string;
     autorId: string;
@@ -200,12 +218,15 @@ async function versoes(db: pg.Pool, registroId: string): Promise<VersaoRegistroA
   );
   const out: VersaoRegistroAula[] = [];
   for (const { id, ...x } of v.rows) {
-    const p = await db.query<ParticipacaoAula>(
+    const p = await db.query<Omit<ParticipacaoAula, "nivelSuporteRotulo">>(
       `SELECT jornada_id AS "jornadaId", presenca, observacao, natureza, nivel_suporte AS "nivelSuporte"
          FROM registro_aula_participacao WHERE versao_id = $1 ORDER BY jornada_id`,
       [id],
     );
-    out.push({ ...x, participacoes: p.rows });
+    out.push({
+      ...x,
+      participacoes: p.rows.map((y) => ({ ...y, nivelSuporteRotulo: rotuloNivel(y.nivelSuporte) })),
+    });
   }
   return out;
 }
@@ -223,9 +244,39 @@ export async function lerRegistroAula(
       [ocorrenciaId],
     )
   ).rows[0];
-  if (!r) return { ocorrencia: o, meuPapel: papel, registro: null };
+  const resp = await responsavelNaData(db, o.participantes[0].jornadaId, o.data);
+  const responsavelNome = resp
+    ? ((
+        await db.query<{ nome: string }>(`SELECT nome_exibicao AS nome FROM profissional WHERE id = $1`, [
+          resp.profissionalId,
+        ])
+      ).rows[0]?.nome ?? null)
+    : null;
+  const anterior = papel
+    ? ((
+        await db.query<{ data: string; foco: string; trabalho: string; retomar: string }>(
+          `SELECT o.data::text AS data, v.foco, v.trabalho, v.retomar
+             FROM registro_aula ra
+             JOIN ocorrencia_aula o ON o.id = ra.ocorrencia_id
+             JOIN registro_aula_versao v ON v.registro_id = ra.id AND v.versao = ra.versao
+            WHERE ra.ocorrencia_id <> $1 AND o.data <= $2::date
+              AND EXISTS (SELECT 1 FROM ocorrencia_participante op
+                           WHERE op.ocorrencia_id = o.id AND op.jornada_id = ANY($3::uuid[]))
+            ORDER BY o.data DESC, o.hora_inicio DESC, o.id LIMIT 1`,
+          [o.id, o.data, o.participantes.map((x) => x.jornadaId)],
+        )
+      ).rows[0] ?? null)
+    : null;
+  const singular: { jornadaId: string; nivel: number; rotulo: string }[] = [];
+  if (papel === "titular")
+    for (const x of o.participantes) {
+      const sg = await singularAtivo(db, x.jornadaId);
+      if (sg) singular.push({ jornadaId: x.jornadaId, nivel: sg.nivel, rotulo: rotuloNivel(sg.nivel) });
+    }
+  const base = { ocorrencia: o, meuPapel: papel, responsavelNome, anterior, singular };
+  if (!r) return { ...base, registro: null };
   const [vigente, ...historico] = await versoes(db, r.id);
-  return { ocorrencia: o, meuPapel: papel, registro: { ...r, vigente, historico } };
+  return { ...base, registro: { ...r, vigente, historico } };
 }
 
 // ---------------------------------------------------------------------------

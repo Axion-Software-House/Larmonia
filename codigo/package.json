@@ -17,6 +17,7 @@
     "start": "next start -p 3000",
     "db:migrar": "node --env-file-if-exists=.env tools/migracoes.mjs",
     "db:carga-ficticia": "node --env-file-if-exists=.env tools/carga-ficticia.mjs",
+    "db:agenda-ficticia": "node --env-file-if-exists=.env tools/carga-agenda-ficticia.mjs",
     "test:fase1": "node --env-file-if-exists=.env --experimental-strip-types --test tests/fase1/*.test.ts",
     "test:visual": "node tools/regressao-visual.cjs"
   },

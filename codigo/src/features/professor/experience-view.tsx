@@ -10,42 +10,24 @@ import { ScreenHero } from "@/features/institutional/screen-hero";
 import { SideCard, TeacherHead } from "./teacher-head";
 import { Modal } from "@/components/organisms/modal";
 import { Dropdown } from "@/components/molecules/dropdown";
-import { useState } from "react";
-import { personById, calendarOffers } from "@/data/catalog";
+import { useRef, useState } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import {
-  author,
-  list,
-  obj,
-  str,
-  strings,
-  type RecordData,
-} from "@/domain/records";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { list, str, type RecordData } from "@/domain/records";
 import type { Person } from "@/domain/models";
 import { dateLabel } from "@/domain/selectors";
 import {
   RecordForm,
   type FormField,
   type FormSection,
+  type Values,
 } from "@/components/organisms/record-form";
 import { Empty } from "@/components/molecules/section";
+import { PageLoading } from "@/components/molecules/page-loading";
 import { Icon } from "@/components/atoms/icon";
-import { presentationMatches } from "@/domain/recital";
-import { withoutInternalNote } from "@/domain/experience-internal-note";
-import { setAvailability } from "@/domain/shared-rules";
-import {
-  participationLabel,
-  reachesNucleus,
-  staffRecord,
-  staffStatus,
-} from "@/domain/encounter-flow";
-import {
-  indicationFields,
-  indicationInitial,
-  saveIndication,
-  PresentationForm,
-} from "./experiences";
+import { indicationFields, indicationInitial, PresentationForm } from "./experiences";
+import { usePessoaDaJornada } from "./servidor";
 
 interface Available {
   key: string;
@@ -59,6 +41,8 @@ interface Available {
   initial: Record<string, string>;
   draftKey: string;
   offerId?: string;
+  /** Recital: edição do servidor. */
+  edicaoId?: string;
 }
 
 const RECITAL = "Recital / apresentação";
@@ -78,10 +62,15 @@ function IndicationForm({
   person,
   item,
   onClose,
+  onSubmit,
+  docente,
 }: {
   person: Person;
   item: Available;
   onClose: () => void;
+  /** F2: POST /api/professor/indicacoes/ (ESC-14). */
+  onSubmit: (v: Values) => Promise<void>;
+  docente: string;
 }) {
   const { notice } = usePortal();
   const fields: FormField[] = indicationFields.map((f) => {
@@ -131,7 +120,8 @@ function IndicationForm({
           <Icon name="link" size={16} />
           <span>
             Vinculada a <strong>{person.name}</strong> · {person.instrument} ·{" "}
-            {person.nucleus} · {author}
+            {person.nucleus}
+            {docente ? " · " + docente : ""}
           </span>
         </p>
       ),
@@ -157,7 +147,7 @@ function IndicationForm({
         id={item.draftKey}
         fields={fields}
         initial={item.initial}
-        onSave={saveIndication(person.id)}
+        onSubmit={onSubmit}
         onSaved={() => {
           notice("Indicação enviada para análise da Coordenação.");
           onClose();
@@ -178,90 +168,208 @@ function IndicationForm({
   );
 }
 
+/** Leituras do servidor da P-07 (F2). */
+interface IndicacaoP07 {
+  id: string;
+  jornadaId: string;
+  pessoaNome: string;
+  tipo: string;
+  outra: string | null;
+  referencia: string | null;
+  edicaoId: string | null;
+  edicaoNome: string | null;
+  leitura: string | null;
+  contribuicao: string;
+  evidencias: string;
+  cuidados: string | null;
+  funcaoBanda: string | null;
+  data: string;
+  participacao: string;
+  devolutiva: string | null;
+  ofertaId: string | null;
+  ofertaTitulo: string | null;
+  presenca: string | null;
+  observacaoPresenca: string | null;
+  situacao: string;
+  historico: { acao: string; texto: string | null }[];
+}
+interface OfertaP07 {
+  id: string;
+  tipo: string;
+  titulo: string;
+  objetivo: string;
+  publico: string;
+  condicao: string;
+  detalheCondicao: string;
+  grupo: string;
+  situacao: string;
+  nucleosPublicados: string[];
+  datas: { ofertaDataId: string; data: string; hora: string; resposta: string | null; situacao: string; versao: number }[];
+}
+interface EdicaoP07 {
+  id: string;
+  nome: string;
+  periodo: string;
+  local: string;
+  situacao: string;
+}
+interface ApresentacaoP07 {
+  id: string;
+  edicaoId: string;
+  edicaoNome: string;
+  musica: string;
+  autoria: string;
+  arranjo: string | null;
+  duracao: number;
+  formacao: string;
+  dataApresentacao: string | null;
+  preparacao: string;
+  acompanhamento: string | null;
+  cuidados: string | null;
+  participantes: { jornadaId: string; pessoaNome: string; funcao: string }[];
+  versao: number;
+}
+
+/** Indicação do servidor no registro lido pela tela (mesmos campos de antes). */
+const indicacaoComoRegistro = (i: IndicacaoP07): RecordData => ({
+  id: i.id,
+  person: i.jornadaId,
+  type: i.tipo,
+  edition: i.edicaoNome || i.referencia || "",
+  edicaoId: i.edicaoId ?? "",
+  offerId: i.ofertaId ?? "",
+  offerTitle: i.ofertaTitulo ?? "",
+  state: i.situacao,
+  participation: i.participacao,
+  reading: i.leitura ?? "",
+  other: i.outra ?? "",
+  contribution: i.contribuicao,
+  evidence: i.evidencias,
+  care: i.cuidados ?? "",
+  attendance: i.presenca ?? "",
+  attendanceNote: i.observacaoPresenca ?? "",
+  response: i.devolutiva ?? "",
+  date: i.data,
+  history: i.historico.map((h) => ({ state: h.acao, participation: "", response: h.texto ?? "" })),
+});
+
+/** Apresentação do servidor no registro da preparação (mesmos campos de antes). */
+const apresentacaoComoRegistro = (x: ApresentacaoP07): RecordData => ({
+  id: x.id,
+  edition: x.edicaoNome,
+  edicaoId: x.edicaoId,
+  song: x.musica,
+  composer: x.autoria,
+  arrangement: x.arranjo ?? "",
+  duration: String(x.duracao),
+  formation: x.formacao,
+  eventDate: x.dataApresentacao ?? "",
+  preparation: x.preparacao,
+  accompaniment: x.acompanhamento ?? "",
+  care: x.cuidados ?? "",
+  members: x.participantes.map((m) => m.jornadaId),
+  roles: Object.fromEntries(x.participantes.map((m) => [m.jornadaId, m.funcao])),
+  version: x.versao,
+});
+
+/**
+ * P-07 ligada ao servidor (F2, 09/12/2026): edições do Recital
+ * (/api/professor/recital-edicoes/), ofertas publicadas para o núcleo da
+ * Jornada (/api/professor/ofertas/), indicações do professor
+ * (/api/professor/indicacoes/, sem justificativa interna) e apresentações
+ * (/api/recital/apresentacoes/). Gravações no servidor: indicação (ESC-14),
+ * disponibilidade por data de oferta (CT-03) e preparação da apresentação
+ * (ESC-16). A Coordenação continua decidindo e confirmando.
+ */
 export function TeacherExperiences({ personId }: { personId: string }) {
-  const { state, update, notice } = usePortal();
-  const p = personById(personId);
+  const { notice } = usePortal();
+  const pessoa = usePessoaDaJornada(personId || undefined);
+  const edicoes = useLeitura<EdicaoP07[]>("/api/professor/recital-edicoes/");
+  const ofertasLidas = useLeitura<OfertaP07[]>("/api/professor/ofertas/");
+  const indicacoesLidas = useLeitura<IndicacaoP07[]>("/api/professor/indicacoes/");
+  const apresentacoesLidas = useLeitura<ApresentacaoP07[]>("/api/recital/apresentacoes/");
+  const chave = useRef(novaChave());
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<RecordData | null>(null);
   const view = useDraft("experience-view:" + personId, { type: "Todos" });
-  if (!p)
+  const p = pessoa.person;
+  if (!personId || pessoa.leitura.codigo === "E-PERM")
     return (
       <div className="lp-rec ds-scope">
         <ScreenHero title="Experiências Musicais" />
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );
+  if (!p || !indicacoesLidas.dados || !ofertasLidas.dados || !edicoes.dados)
+    return (
+      <div className="lp-rec ds-scope">
+        <ScreenHero title="Experiências Musicais" />
+        {indicacoesLidas.erro || ofertasLidas.erro || edicoes.erro ? (
+          <Empty>{indicacoesLidas.erro || ofertasLidas.erro || edicoes.erro}</Empty>
+        ) : (
+          <PageLoading label="Abrindo as experiências…" />
+        )}
+      </div>
+    );
   const first = p.name.split(" ")[0];
   // CT-02: o professor vê a oferta só depois de publicada para o núcleo da
-  // Jornada (ofertas antigas, sem núcleos, continuam como estavam).
-  const offers = list(obj(state.coordination).offers).filter((o) =>
-    reachesNucleus(o, p.nucleus),
+  // Jornada (filtro do servidor pelos núcleos do professor; aqui, a Jornada).
+  const ofertas = ofertasLidas.dados.filter(
+    (o) => !pessoa.nucleoId || o.nucleosPublicados.includes(pessoa.nucleoId),
   );
-  // CT-01: a P-07 lê a indicação sem a justificativa interna (C1).
-  const indications = list(state.indications)
-    .filter((i) => i.person === p.id)
-    .map(withoutInternalNote);
-  const presentations = list(state.presentations).filter((x) =>
-    strings(x.members).includes(p.id),
-  );
+  // CT-01: o servidor não envia a justificativa interna (C1).
+  const todas = indicacoesLidas.dados;
+  const indications = todas.filter((i) => i.jornadaId === p.id).map(indicacaoComoRegistro);
+  const presentations = (apresentacoesLidas.dados ?? [])
+    .filter((x) => x.participantes.some((m) => m.jornadaId === p.id))
+    .map(apresentacaoComoRegistro);
+  const reler = () => {
+    chave.current = novaChave();
+    indicacoesLidas.recarregar();
+    apresentacoesLidas.recarregar();
+    ofertasLidas.recarregar();
+  };
   const available: Available[] = [
-    {
-      key: "recital",
-      type: RECITAL,
-      title: "Recital Larmonia 2026",
-      when: "9 a 11 de outubro",
-      where: "Sesc Cajuína",
-      details: [
-        [
-          "Datas de apresentação",
-          "09/10, 10/10 ou 11/10 — definidas pela Coordenação",
-        ],
-      ],
-      open: true,
-      initial: indicationInitial,
-      draftKey: "experience:" + p.id,
-    },
-    ...offers.map(
+    ...edicoes.dados
+      .filter((e) => e.situacao === "Em preparação")
+      .map(
+        (e): Available => ({
+          key: "recital-" + e.id,
+          type: RECITAL,
+          title: e.nome,
+          when: e.periodo,
+          where: e.local,
+          details: [["Datas de apresentação", "Definidas pela Coordenação"]],
+          open: true,
+          initial: { ...indicationInitial, edition: e.nome },
+          draftKey: "experience:" + p.id + ":recital:" + e.id,
+          edicaoId: e.id,
+        }),
+      ),
+    ...ofertas.map(
       (o): Available => ({
-        key: "offer-" + str(o.id),
-        type: str(o.type),
-        title: str(o.title),
-        when: [
-          /^\d{4}-\d{2}-\d{2}$/.test(str(o.date))
-            ? dateLabel(str(o.date))
-            : str(o.date),
-          str(o.time),
-        ]
-          .filter(Boolean)
+        key: "offer-" + o.id,
+        type: o.tipo,
+        title: o.titulo,
+        when: o.datas
+          .map((d) => dateLabel(d.data) + (d.hora ? " · " + d.hora : ""))
           .join(" · "),
-        where: str(o.group),
+        where: o.grupo,
         details: [
-          ["Objetivo", str(o.objective)],
-          ["Público e critérios", str(o.audience)],
-          [
-            "Condição de participação",
-            [participationLabel(o), str(o.conditions)]
-              .filter(Boolean)
-              .join(" · "),
-          ],
+          ["Objetivo", o.objetivo],
+          ["Público e critérios", o.publico],
+          ["Condição de participação", [o.condicao, o.detalheCondicao].filter(Boolean).join(" · ")],
           [
             "Vagas",
-            list(state.indications).filter(
-              (i) => i.offerId === o.id && i.participation === "Confirmada",
-            ).length +
-              " de " +
-              str(o.capacity) +
+            todas.filter((i) => i.ofertaId === o.id && i.participacao === "Confirmada").length +
               " confirmadas pela Coordenação",
           ],
         ],
-        state: str(o.state),
-        open: o.state === "Aberta",
-        initial: {
-          type: str(o.type),
-          edition: str(o.title) + " · " + str(o.date),
-        },
-        draftKey: "experience:" + p.id + ":" + str(o.id),
-        offerId: str(o.id),
+        state: o.situacao,
+        open: o.situacao === "Aberta",
+        initial: { type: o.tipo, edition: o.titulo },
+        draftKey: "experience:" + p.id + ":" + o.id,
+        offerId: o.id,
       }),
     ),
     {
@@ -280,6 +388,24 @@ export function TeacherExperiences({ personId }: { personId: string }) {
       draftKey: "experience:" + p.id + ":outra",
     },
   ];
+  const indicar = (item: Available) => async (v: Values) => {
+    const recital = v.type === RECITAL;
+    if (v.type === "Outra experiência" && !v.other?.trim()) throw Error("Descreva a outra experiência.");
+    await enviarApi("/api/professor/indicacoes/", {
+      jornadaId: p.id,
+      chaveOperacao: chave.current,
+      tipo: v.type,
+      ...(recital ? { edicaoId: item.edicaoId } : { referencia: v.edition || undefined }),
+      // Sem leitura escolhida, a indicação fica "Não avaliado" (sem presumir aptidão).
+      leitura: recital && v.reading && v.reading !== "Não avaliado" ? v.reading : undefined,
+      outra: v.other || undefined,
+      contribuicao: v.contribution,
+      evidencias: v.evidence,
+      cuidados: v.care || undefined,
+      funcaoBanda: v.bandRole || undefined,
+    });
+    reler();
+  };
   const types = [
     "Todos",
     ...new Set(available.map((a) => (a.type === RECITAL ? "Recital" : a.type))),
@@ -298,14 +424,9 @@ export function TeacherExperiences({ personId }: { personId: string }) {
         (a.offerId
           ? i.offerId === a.offerId ||
             (i.type === a.type && i.edition === a.initial.edition)
-          : a.type === RECITAL && i.type === RECITAL),
+          : a.type === RECITAL && i.type === RECITAL && (!a.edicaoId || i.edicaoId === a.edicaoId)),
     );
-  const offerTitle = (i: RecordData) =>
-    str(offers.find((o) => o.id === i.offerId)?.title) ||
-    (i.type !== RECITAL && i.edition === "Recital Larmonia 2026"
-      ? ""
-      : str(i.edition)) ||
-    "Não vinculada";
+  const offerTitle = (i: RecordData) => str(i.offerTitle) || str(i.edition) || "Não vinculada";
   const confirmed = indications.filter((i) => i.participation === "Confirmada").length;
   return (
     <div className="pz pz-xp ds-scope">
@@ -483,8 +604,9 @@ export function TeacherExperiences({ personId }: { personId: string }) {
                         aria-haspopup="dialog"
                         onClick={() =>
                           setEditing(
-                            presentations.find((x) => presentationMatches(x, i)) || {
+                            presentations.find((x) => x.edicaoId === i.edicaoId) || {
                               edition: str(i.edition),
+                              edicaoId: str(i.edicaoId),
                             },
                           )
                         }
@@ -526,36 +648,48 @@ export function TeacherExperiences({ personId }: { personId: string }) {
           </SideCard>
 
           <SideCard icon="event" title="Programação institucional" tone="blue">
-            <p className="pz-muted">Encontros Musicais · sua disponibilidade para a escala</p>
+            <p className="pz-muted">Ofertas com data · sua disponibilidade para a escala</p>
             <ol className="pz-items">
-              {calendarOffers.map((o) => (
-                <li className="pz-item" key={o.id}>
-                  <strong>{o.title}</strong>
-                  <p className="pz-muted">
-                    {o.date} · {o.time} · {staffStatus(staffRecord(state, String(o.id), author))}
-                  </p>
-                  <div className="pz-toggle" role="group" aria-label={"Disponibilidade · " + o.title}>
-                    {["Disponível", "Indisponível"].map((a, n) => (
-                      <button
-                        type="button"
-                        key={a}
-                        aria-pressed={state.availability[o.id] === a}
-                        onClick={() => {
-                          try {
-                            // CT-03: resposta por professor; após a confirmação, vira sinalização.
-                            update((s) => setAvailability(s, String(o.id), a));
-                            notice("Disponibilidade registrada.");
-                          } catch {}
-                        }}
-                      >
-                        <Icon name={n ? "event_busy" : "event_available"} size={18} />
-                        {n ? "Não posso" : "Posso participar"}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
+              {ofertas.flatMap((o) =>
+                o.datas.map((d) => (
+                  <li className="pz-item" key={d.ofertaDataId}>
+                    <strong>{o.titulo}</strong>
+                    <p className="pz-muted">
+                      {dateLabel(d.data)} · {d.hora} · {d.situacao}
+                    </p>
+                    <div className="pz-toggle" role="group" aria-label={"Disponibilidade · " + o.titulo}>
+                      {(["Posso participar", "Não posso"] as const).map((a, n) => (
+                        <button
+                          type="button"
+                          key={a}
+                          aria-pressed={d.resposta === a}
+                          onClick={async () => {
+                            try {
+                              // CT-03: resposta por professor; após a confirmação, vira sinalização (servidor).
+                              await enviarApi(`/api/professor/ofertas/datas/${d.ofertaDataId}/disponibilidade/`, {
+                                chaveOperacao: novaChave(),
+                                versaoEsperada: d.versao,
+                                resposta: a,
+                              });
+                              ofertasLidas.recarregar();
+                              notice("Disponibilidade registrada.");
+                            } catch (e) {
+                              notice(e instanceof Error ? e.message : "Não foi possível registrar.", "error");
+                            }
+                          }}
+                        >
+                          <Icon name={n ? "event_busy" : "event_available"} size={18} />
+                          {a}
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                )),
+              )}
             </ol>
+            {!ofertas.some((o) => o.datas.length) && (
+              <p className="pz-muted">Nenhuma oferta com data publicada para este núcleo.</p>
+            )}
             <p className="pz-note">
               <Icon name="info" size={16} />
               A Coordenação confirma a escala após receber as respostas.
@@ -574,7 +708,13 @@ export function TeacherExperiences({ personId }: { personId: string }) {
           lead="A indicação é pedagógica; a Coordenação analisa e confirma a participação."
           onClose={() => setSelected(null)}
         >
-          <IndicationForm person={p} item={current} onClose={() => setSelected(null)} />
+          <IndicationForm
+            person={p}
+            item={current}
+            onClose={() => setSelected(null)}
+            onSubmit={indicar(current)}
+            docente={pessoa.titular}
+          />
         </Modal>
       )}
       {editing && (
@@ -592,6 +732,13 @@ export function TeacherExperiences({ personId }: { personId: string }) {
               personId={p.id}
               old={editing}
               onDone={() => setEditing(null)}
+              confirmados={todas
+                .filter((i) => i.tipo === RECITAL && i.participacao === "Confirmada" && i.edicaoId === str(editing.edicaoId))
+                .map((i) => ({ id: i.jornadaId, name: i.pessoaNome }))}
+              onSubmit={async (corpo) => {
+                await enviarApi("/api/recital/apresentacoes/", { ...corpo, chaveOperacao: chave.current });
+                reler();
+              }}
             />
           </div>
         </Modal>

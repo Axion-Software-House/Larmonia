@@ -1,7 +1,5 @@
 "use client";
 import { useLessonModal, usePlanModal } from "./lesson-modal";
-import { currentTeacher, registeredMoment } from "@/domain/people";
-import { ownsJourney } from "@/domain/responsibility";
 import { ROLE_CONDUCTOR, singularTeacherRole } from "@/domain/journey-view";
 import {
   applicableGuidance,
@@ -11,29 +9,31 @@ import {
 import { Button } from "@/components/atoms/button";
 import { Icon } from "@/components/atoms/icon";
 import { useEffect, useState } from "react";
+import { lerApi } from "@/infrastructure/api-portal";
+import {
+  aulaDaJornadaComoLesson,
+  pessoasDasJornadas,
+  type AulaDaJornadaServidor,
+} from "@/domain/professor-servidor";
+import { EsperaServidor } from "./servidor";
+import { GuidanceCardServidor, registrosDaJornada, useJornadaServidor } from "./jornada-servidor";
 import { BookOpenText } from "lucide-react";
-import { planFor, plannable } from "@/features/professor/planning";
-import { demoDate, occurrences, personById } from "@/data/catalog";
-import { dateLabel, dayLabel, schedule } from "@/domain/selectors";
+import { occurrences } from "@/data/catalog";
+import { dateLabel, dayLabel } from "@/domain/selectors";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { Disclosure, Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
-import type { Person } from "@/domain/models";
+import type { Lesson, Person } from "@/domain/models";
 import {
   versions,
   str,
-  strings,
-  list,
-  approved,
-  author,
 } from "@/domain/records";
-import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
 import { Avatar } from "@/components/molecules/ds";
 import { JourneyTimeline } from "./journey-timeline";
 import { MomentReview } from "./records";
-import { GroupFacts, GroupMembers, GroupTimeline } from "./group-journey";
+import { GroupFacts, GroupMembers, GroupTimeline, GrupoServidor } from "./group-journey";
 /** Referência institucional da orientação pedagógica (P-03 e C-05). */
 export function institutionalReference(person: Person) {
   const im = /IM[123]/.test(person.nucleus);
@@ -317,6 +317,39 @@ function JourneyTop({
   );
 }
 
+/** Aulas registradas de várias Jornadas (participantes de uma dupla/turma). */
+function useAulasDasJornadas(ids: string[]) {
+  const [dados, setDados] = useState<Record<string, AulaDaJornadaServidor[]>>({});
+  const chave = ids.join("|");
+  useEffect(() => {
+    if (!chave) return;
+    let ativo = true;
+    Promise.all(
+      chave.split("|").map(async (id) => [id, await lerApi<AulaDaJornadaServidor[]>(`/api/professor/jornadas/${id}/aulas/`).catch(() => [])] as const),
+    ).then((r) => ativo && setDados(Object.fromEntries(r)));
+    return () => {
+      ativo = false;
+    };
+  }, [chave]);
+  // Um registro por ocorrência, com a presença de cada participante.
+  const records = new Map<string, Lesson>();
+  for (const [id, aulas] of Object.entries(dados))
+    for (const a of aulas) {
+      const l = aulaDaJornadaComoLesson(a, id);
+      const cur = records.get(a.ocorrenciaId);
+      if (cur) cur.members.push(...l.members);
+      else records.set(a.ocorrenciaId, l);
+    }
+  return records;
+}
+
+/**
+ * P-03 ligada ao servidor (F2, 09/12/2026): todas as leituras vêm de
+ * jornada-servidor.tsx (detalhe, aulas, Momento Atual, Singular, apoios,
+ * indicações, mapa ou MISA, relatório, marcos, orientações e agenda). Os ids
+ * são os do servidor (Jornada e ocorrência); o grupo (`g`) é a ocorrência
+ * aberta pela Agenda.
+ */
 export function Journey({
   personId,
   occurrenceId,
@@ -326,23 +359,34 @@ export function Journey({
   occurrenceId?: string;
   groupId?: string;
 }) {
-  const { state } = usePortal();
-  const lessonModal = useLessonModal();
-  const planModal = usePlanModal();
+  const j = useJornadaServidor(personId);
+  const lessonModal = useLessonModal({ onChanged: j.reler });
+  const planModal = usePlanModal({ onChanged: j.reler });
   const [choosing, setChoosing] = useState(false);
   // Data do cabeçalho lida do servidor (mesma regra das telas renovadas).
   const hoje = useHojeServidor();
   const hojeRotulo =
-    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate));
-  const p = personById(personId);
-  if (!p)
-    return <Empty>Jornada não encontrada. Volte à lista de alunos.</Empty>;
-  const rows = schedule(state, occurrences);
+    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? (j.ref ? dayLabel(j.ref) : ""));
+  const rows = j.rows;
   const group = groupId
-    ? rows.find((o) => o.id === groupId && o.members.includes(p.id))
+    ? rows.find((o) => o.id === groupId && o.members.includes(personId))
     : undefined;
+  const groupRecords = useAulasDasJornadas(group ? group.members : []);
+  if (j.detalhe.codigo === "E-PERM")
+    return <Empty>Jornada não encontrada. Volte à lista de alunos.</Empty>;
+  const espera = EsperaServidor({
+    leituras: j.essenciais,
+    title: "Jornada do aluno",
+    label: "Abrindo a jornada…",
+  });
+  if (espera || !j.person) return espera;
+  const p = j.person;
+  const pessoas = pessoasDasJornadas([], j.agenda.dados?.aulas ?? []);
+  const titularNome = j.detalhe.dados?.titular?.nome ?? "";
+  const ref = institutionalReference(p);
   if (group)
     return (
+      <GrupoServidor.Provider value={{ records: groupRecords, pessoas, ref: j.ref, onChanged: j.reler }}>
       <div className="lp-journey tj-journey ds-scope is-group">
         <header className="tv-welcome tj-head" aria-label="Grupo">
           <div className="tv-welcome-text">
@@ -420,41 +464,32 @@ export function Journey({
           </div>
           <aside className="lp-journey-side" aria-label="Contexto do grupo">
             <GroupMembers group={group} rows={rows} />
-            <Guidance person={p} variant="card" />
+            <GuidanceCardServidor jornadaId={p.id} orientacoes={j.orientacoes} referencia={{ im: ref.im, nucleus: ref.nucleus, text: ref.text }} />
           </aside>
         </div>
       </div>
+      </GrupoServidor.Provider>
     );
-  const latest = [...state.lessons]
-    .filter((l) => l.members.some((m) => m.id === p.id))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.version - a.version)[0];
-  const singular = state.professor.singular[p.id];
-  const teacherRole = singularTeacherRole(singular, currentTeacher(state, p));
-  const moment = registeredMoment(state, p.id);
+  const latest = j.lessons[0];
+  const singular = j.singular;
+  const teacherRole = singularTeacherRole(
+    singular ? { level: singular.nivel, specialist: singular.especialista } : undefined,
+    titularNome,
+  );
+  const moment = j.moment;
   const choices = rows
     .filter((o) => o.members.includes(p.id) && o.state !== "Cancelada")
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const im = /IM[123]/.test(p.nucleus);
-  const supports = state.supports.filter(
-    (r) =>
-      (r.person === p.id || r.members.includes(p.id)) &&
-      actor(r) !== "Encerrados",
-  );
+    .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  const im = ref.im;
+  const supports = j.apoios;
   // O retorno pedido pela Coordenação é do titular atual (AUD-01).
-  const mine = ownsJourney(state, p.id, author);
-  const indications = list(state.indications).filter((r) => r.person === p.id);
-  const map = state.maps[p.id];
-  const evolutions = list(approved(state).evolution)
-    .filter((r) => r.person === p.id)
-    .sort((a, b) => str(b.date).localeCompare(str(a.date)));
+  const mine = j.detalhe.dados?.meuPapel === "titular";
+  const indications = j.indicacoes;
+  const map = j.mapa;
+  const evolutions = j.observacoes;
   const firstName = p.name.split(" ")[0];
-  // Aulas com registro (uma por ocorrência, qualquer versão).
-  const lessonCount = new Set(
-    state.lessons
-      .filter((l) => l.members.some((m) => m.id === p.id))
-      .map((l) => l.occurrence),
-  ).size;
-  const next = plannable(state, p.id)[0];
+  const lessonCount = j.lessons.length;
+  const next = j.next;
   const momentBlocks = moment
     ? ["Direção da jornada", "Trabalho em desenvolvimento", "Continuidade"].map(
         (label, i) => ({
@@ -499,11 +534,7 @@ export function Journey({
           <p className="tj-meta">
             <span>
               <Icon name="person" size={16} />
-              {currentTeacher(state, p) || "Professor não informado nesta base"}
-            </span>
-            <span>
-              <Icon name="cake" size={16} />
-              {p.age} anos
+              {titularNome || "Professor não informado nesta base"}
             </span>
           </p>
           <div
@@ -671,7 +702,7 @@ export function Journey({
               {supports.length === 1 ? "Pedido de apoio" : "Pedidos de apoio"}
             </span>
             <span className="tv-kpi-note">
-              {actor(supports[0]) === "Aguardando professor"
+              {supports[0].ator === "Aguardando professor"
                 ? mine
                   ? "Há um retorno para você"
                   : "Aguardando o professor titular"
@@ -709,7 +740,7 @@ export function Journey({
             type="button"
             className="tv-kpi tone-soft"
             aria-haspopup="dialog"
-            onClick={() => planModal.open({ j: p.id, o: next.id, g: next.group })}
+            onClick={() => planModal.open({ j: p.id, o: next.id })}
           >
             <span className="tv-kpi-icon" aria-hidden>
               <Icon name="event_note" size={22} />
@@ -720,7 +751,7 @@ export function Journey({
             <span className="tv-kpi-label">Próxima aula</span>
             <span className="tv-kpi-note">
               {next.time} ·{" "}
-              {planFor(state, next.id) ? "Planejada" : "Sem planejamento"}
+              {next.planned ? "Planejada" : "Sem planejamento"}
             </span>
           </button>
         ) : (
@@ -741,11 +772,16 @@ export function Journey({
             personId={p.id}
             firstName={p.name.split(" ")[0]}
             latest={latest}
+            records={registrosDaJornada(j, p.id)}
+            marcos={j.milestones}
+            next={next}
+            plan={next?.planned ? { objective: "" } : undefined}
+            onChanged={j.reler}
           />
         </div>
 
         <aside className="lp-journey-side" aria-label="Contexto da jornada">
-          {singular?.active && (
+          {singular && (
             <section className="lp-journey-card lp-side-card lp-singular">
               <div className="lp-side-row">
                 <span className="lp-side-eyebrow is-green">
@@ -756,12 +792,12 @@ export function Journey({
               </div>
               <h2>Acompanhamento Singular</h2>
               <p className="lp-side-meta">
-                {ROLE_CONDUCTOR}: {singular.responsible} · próxima revisão{" "}
-                {dateLabel(singular.review)}
+                {ROLE_CONDUCTOR}: {singular.responsavel} · próxima revisão{" "}
+                {singular.revisao ? dateLabel(singular.revisao) : "—"}
               </p>
               <p className="lp-singular-focus lp-clamp-2">
                 <span className="lp-box-label">Foco</span>
-                {singular.focus}
+                {singular.foco}
               </p>
               <details className="lp-more">
                 <summary>
@@ -769,11 +805,11 @@ export function Journey({
                   <Icon name="expand_more" size={18} />
                 </summary>
                 <div className="lp-side-body">
-                  {singular.level && (
+                  {singular.nivel && (
                     <div className="lp-side-box">
                       <span className="lp-box-label">Nível de suporte</span>
                       <p>
-                        {singular.level}
+                        {singular.nivel}
                         {/* VC-08 (SIN-F): no Nível 3 há um só titular, depois
                             da troca pela C-14; nos Níveis 1 e 2, o professor
                             especializado orienta o titular. */}
@@ -787,40 +823,14 @@ export function Journey({
                       Orientações para a aula
                     </span>
                     <ul>
-                      {(Array.isArray(singular.plan)
-                        ? singular.plan
-                        : String(singular.plan).split("\n")
-                      ).map((line, i) => (
+                      {singular.estrategias.map((line, i) => (
                         <li key={i}>{line}</li>
                       ))}
                     </ul>
                   </div>
-                  {/* B2.7: só pelo identificador do pedido vinculado; sem
-                      vínculo gravado, nenhum pedido é escolhido por coincidência. */}
-                  {singular.supportId && (
-                    <PortalLink
-                      screen="P-06"
-                      params={{ j: p.id, s: singular.supportId }}
-                      className="lp-link"
-                    >
-                      Conversa com a coordenação
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  )}
-                  <Disclosure title="Histórico das orientações">
-                    {versions(singular).map((v, i) => (
-                      <div key={i} className="topic">
-                        <strong>
-                          Versão {str(v.version)} · {str(v.responsible)}
-                        </strong>
-                        <p>
-                          {Array.isArray(v.plan)
-                            ? strings(v.plan).join("\n")
-                            : str(v.plan)}
-                        </p>
-                      </div>
-                    ))}
-                  </Disclosure>
+                  {/* F2: o servidor expõe ao professor só a versão vigente
+                      compartilhada (sem campos restritos nem pedido vinculado). */}
+                  <p className="lp-side-note">{singular.situacao}</p>
                 </div>
               </details>
             </section>
@@ -833,6 +843,7 @@ export function Journey({
             author={moment?.author}
             blocks={momentBlocks}
             canReview={mine}
+            onChanged={j.reler}
           />
           <section className="lp-journey-card lp-side-card lp-map-card">
             <span className="lp-side-eyebrow is-blue">
@@ -851,21 +862,21 @@ export function Journey({
                   <>
                     <span className="lp-box-label">Última observação</span>
                     <p>
-                      {str(evolutions[0].reference)} ·{" "}
-                      {dateLabel(str(evolutions[0].date))}
+                      {evolutions[0].referencia} ·{" "}
+                      {dateLabel(evolutions[0].data)}
                     </p>
                   </>
                 ) : (
                   <p>Ainda sem observação registrada.</p>
                 )
-              ) : map?.contents ? (
+              ) : map && map.versao > 0 ? (
                 <>
                   <span className="lp-box-label">
                     Última leitura registrada
                   </span>
                   <p>
-                    Versão {str(map.version) || "1"}
-                    {map.date ? " · " + dateLabel(str(map.date)) : ""}
+                    Versão {map.versaoConteudo}
+                    {map.data ? " · " + dateLabel(map.data) : ""}
                   </p>
                 </>
               ) : (
@@ -884,7 +895,11 @@ export function Journey({
             </PortalLink>
           </section>
 
-          <Guidance person={p} variant="card" />
+          <GuidanceCardServidor
+            jornadaId={p.id}
+            orientacoes={j.orientacoes}
+            referencia={{ im: ref.im, nucleus: ref.nucleus, text: ref.text }}
+          />
 
           {supports.length > 0 && (
             <section className="lp-journey-card lp-side-card lp-support-card d-only">
@@ -895,20 +910,20 @@ export function Journey({
                 </span>
               </div>
               {supports.map((r) => {
-                const last = r.log.filter((l) => !l.internal).at(-1);
+                const last = r.historico.at(-1);
                 return (
                   <article className="lp-side-box" key={r.id}>
                     <div className="lp-side-row">
-                      <strong className="lp-support-kind">{r.kind}</strong>
-                      <span className="lp-new-tag is-soft">{r.state}</span>
+                      <strong className="lp-support-kind">{r.assunto}</strong>
+                      <span className="lp-new-tag is-soft">{r.situacao}</span>
                     </div>
-                    {last && <p>{last.text}</p>}
+                    {last && <p>{last.texto}</p>}
                     <div className="lp-side-row lp-side-foot">
                       <span>
-                        {last ? "Atualizado em " + dateLabel(last.at) : ""}
+                        {last ? "Atualizado em " + dateLabel(last.registradoEm) : ""}
                       </span>
                       <span className="is-orange">
-                        {actor(r) === "Aguardando professor"
+                        {r.ator === "Aguardando professor"
                           ? mine
                             ? "Aguarda seu retorno"
                             : "Aguarda o professor titular"
@@ -937,18 +952,18 @@ export function Journey({
               </span>
               <h2>Experiências indicadas</h2>
               {indications.map((r) => (
-                <article className="lp-side-box lp-exp-item" key={str(r.id)}>
+                <article className="lp-side-box lp-exp-item" key={r.id}>
                   <span className="lp-exp-icon" aria-hidden>
                     <Icon name="theater_comedy" size={20} />
                   </span>
                   <span>
-                    <strong>{str(r.type)}</strong>
+                    <strong>{r.tipo}</strong>
                     <small>
-                      Indicação de {str(r.author) || "autoria não informada"}
+                      Indicação de {r.autorNome || "autoria não informada"}
                     </small>
-                    {str(r.participation) && (
+                    {r.situacao && (
                       <span className="lp-exp-state">
-                        {str(r.participation)}
+                        {r.situacao}
                       </span>
                     )}
                   </span>
@@ -979,6 +994,7 @@ function MomentCard({
   author,
   blocks,
   canReview,
+  onChanged,
 }: {
   personId: string;
   version?: number;
@@ -987,6 +1003,7 @@ function MomentCard({
   blocks: { label: string; values: string[] }[];
   /** Titular da jornada: revisa aqui mesmo, em modal (a P-05 segue aberta). */
   canReview: boolean;
+  onChanged?: () => void;
 }) {
   // Aberto no computador; recolhido no celular (referência mobile).
   const [open, setOpen] = useState(true);
@@ -1091,7 +1108,7 @@ function MomentCard({
         </div>
       )}
       {reviewing && (
-        <MomentReview personId={personId} onClose={() => setReviewing(false)} />
+        <MomentReview personId={personId} onClose={() => setReviewing(false)} onChanged={onChanged} />
       )}
     </section>
   );

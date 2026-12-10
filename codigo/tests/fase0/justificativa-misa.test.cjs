@@ -84,10 +84,27 @@ test("CT-01 · justificativa interna gravada separada, sem cópia, versionada e 
 test("CT-01 · C1 não aparece nas telas P; a C-09 mostra a justificativa à Coordenação", () => {
   const { h, id } = setup();
   h.state = decisionForm(h, id).onSave(h.state, { ...base, text: DEVOLUTIVA, internalNote: INTERNA });
-  const p07 = h.render("P-07", "helena-v");
+  // F2 (09/12/2026, migração autorizada pelo responsável): as telas P leem do
+  // servidor, que nunca envia a justificativa interna (tests/fase1/
+  // coordenacao-experiencias.test.ts). A P-07 mostra a devolutiva do servidor.
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  const rota = h.stubJornada(J);
+  h.api[rota + "relatorio/"] = { jornadaId: J, situacao: "Em elaboração", situacaoNaFila: "", etapaRetificacao: null, versao: 0, versaoConteudo: 0, blocos: [], ajuste: null, mensagem: null, versoes: [], decisoes: [], retificacoes: [], entregas: [] };
+  h.api["/api/professor/recital-edicoes/"] = [];
+  h.api["/api/professor/ofertas/"] = [];
+  h.api["/api/recital/apresentacoes/"] = [];
+  h.api["/api/professor/pendencias/"] = { dataReferencia: "2026-12-09", itens: [] };
+  h.api["/api/professor/mural/"] = [];
+  h.api["/api/professor/indicacoes/"] = [{
+    id: id, jornadaId: J, pessoaNome: "Helena", tipo: "Recital / apresentação", outra: null, referencia: null,
+    edicaoId: "ed-1", edicaoNome: "Recital Larmonia 2026", leitura: null, contribuicao: "c", evidencias: "e", cuidados: null,
+    funcaoBanda: null, data: "2026-09-14", participacao: "Confirmada", devolutiva: DEVOLUTIVA, ofertaId: null,
+    ofertaTitulo: null, presenca: null, observacaoPresenca: null, situacao: "Confirmada", historico: [],
+  }];
+  const p07 = h.render("P-07", J);
   assert.ok(p07.includes(DEVOLUTIVA), "P-07 mostra a devolutiva");
   for (const screen of ["P-07", "P-03", "P-09", "P-13", "P-01"])
-    assert.ok(!h.render(screen, "helena-v").includes(INTERNA), screen + " sem a justificativa interna");
+    assert.ok(!h.render(screen, J).includes(INTERNA), screen + " sem a justificativa interna");
   const c09 = h.render("C-09", "", undefined, { "item-experiences": id });
   assert.ok(c09.includes(INTERNA), "C-09 mostra a justificativa interna");
 });
@@ -104,8 +121,12 @@ test("CT-01 · leitura para telas P remove o campo C1", () => {
 
 test("VC-12 (MISA-C, CT-13) · a P-08 de Jornada IM só consulta e leva à P-16", () => {
   const h = createHarness();
-  const child = h.fixture.people.find((p) => /IM[123]/.test(p.nucleus));
-  const html = h.render("P-08", child.id);
+  // F2 (migração autorizada): a P-08 lê o mapa do servidor; Jornada IM vem
+  // com `misa: true` e só consulta a Evolução da criança.
+  const J = "00000000-0000-4000-8000-0000000000a9";
+  const base = h.stubJornada(J, { etapa: "IM1", nucleoNome: "KIDS" });
+  h.api[base + "mapa/"] = { jornadaId: J, misa: true, matriz: null, versao: 0, versaoConteudo: 0, conteudos: {}, notas: {}, revisados: {}, autorNome: null, data: null, excecoes: [] };
+  const html = h.render("P-08", J);
   assert.ok(!h.forms.some((x) => String(x.id).startsWith("evolution:")), "sem formulário MISA na P-08");
   assert.match(html, /P-16/, "ligação contextual para a P-16");
 });

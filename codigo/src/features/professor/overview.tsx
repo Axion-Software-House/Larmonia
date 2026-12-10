@@ -1,10 +1,22 @@
 "use client";
-import { people, occurrences, demoDate } from "@/data/catalog";
-import { dayLabel, schedule } from "@/domain/selectors";
-import { author } from "@/domain/records";
-import { teacherAgenda, teacherAttention } from "@/domain/responsibility";
-import { usePortal } from "@/infrastructure/portal-provider";
+/**
+ * P-01 · Início do Professor.
+ *
+ * F2 (09/12/2026): aulas da semana, pendências e mural vêm do servidor
+ * (`/api/professor/agenda/`, `/api/professor/pendencias/` e
+ * `/api/professor/mural/`), só do professor da sessão e com a data de
+ * referência do servidor.
+ */
+import { dayLabel } from "@/domain/selectors";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { atencaoDaAula, pessoasDasJornadas, semanaDe } from "@/domain/professor-servidor";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  useMuralProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Mural } from "@/components/organisms/mural";
@@ -90,35 +102,40 @@ function weekOf(date: string) {
   });
 }
 export function ProfessorHome({ title }: { title: string }) {
-  const { state } = usePortal();
   const hojeReal = useHojeServidor();
-  // Só o que é do professor: aulas que ele conduz e Jornadas sob a
-  // titularidade dele (AUD-01; regra única em domain/responsibility.ts).
-  const scheduled = schedule(state, occurrences);
-  const rows = teacherAgenda(state, scheduled, author);
-  const items = teacherAttention(state, people, scheduled, author);
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  const mural = useMuralProfessor();
+  const referencia = hojeReal?.iso || pend.dados?.dataReferencia || "";
+  const agenda = useAgendaProfessor(referencia ? semanaDe(referencia) : null);
+  // Só o que é do professor (AUD-01): o servidor filtra as aulas que ele
+  // conduz e as pendências das Jornadas sob a titularidade dele.
+  const dataReferencia = agenda.dados?.dataReferencia || referencia;
+  const rows = agenda.aulas;
+  const items = pend.itens;
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
   const pendingItems = items.filter((a) => a.pending);
   const shown = [...pendingItems.slice(0, 4), ...items.filter((a) => !a.pending).slice(0, 1)];
-  const today = rows.filter((o) => o.date === demoDate);
+  const today = rows.filter((o) => o.date === dataReferencia);
   const active = today.filter((o) => o.state !== "Cancelada");
   const lessonsToday = active.length;
   const pendingCount = pendingItems.length;
   const guidanceCount = items.length - pendingCount;
   const studentsToday = new Set(active.flatMap((o) => o.members)).size;
   const firstLesson = active[0]?.time;
-  const day = dayLabel(demoDate);
+  const day = dataReferencia ? dayLabel(dataReferencia) : "";
   // O primeiro item é a próxima ação; a lista mostra os demais.
   const next = shown[0];
   const rest = shown.slice(1);
   const [nextName, ...nextMeta] = (next?.note || "").split(" · ");
-  const week = weekOf(demoDate).map((d) => {
+  const week = weekOf(dataReferencia || "2026-01-05").map((d) => {
     const all = rows.filter((o) => o.date === d.date);
     const value = all.filter((o) => o.state !== "Cancelada").length;
     const cancelled = all.length - value;
     return {
       label: d.label,
       value,
-      emphasis: d.date === demoDate,
+      emphasis: d.date === dataReferencia,
       hint: `${d.label} ${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${plural(value, "aula", "aulas")}${
         cancelled ? `, ${plural(cancelled, "cancelada", "canceladas")}` : ""
       }`,
@@ -136,6 +153,12 @@ export function ProfessorHome({ title }: { title: string }) {
     plural(lessonsToday, "aula", "aulas"),
     plural(pendingCount, "pendência", "pendências"),
   ].join(" e ");
+  const espera = EsperaServidor({
+    leituras: [agenda, pend, jornadas, mural],
+    title,
+    label: "Abrindo o seu início…",
+  });
+  if (espera) return espera;
   return (
     <div className="tv-home">
       <header className="tv-welcome">
@@ -209,20 +232,18 @@ export function ProfessorHome({ title }: { title: string }) {
           <div className="tv-card-head">
             <div>
               <h2 id="today-title">Sua agenda do dia</h2>
-              {/* Os dados fictícios ficam na data de referência da demonstração
-                  (DEMO_REFERENCE_DATE); avisar quando ela não é hoje. */}
-              <p className="tv-card-sub">
-                {hojeReal && hojeReal.iso !== demoDate
-                  ? `Agenda de demonstração · ${day}`
-                  : day}
-              </p>
+              <p className="tv-card-sub">{day}</p>
             </div>
             <PortalLink screen="P-18" className="tv-link">
               Ver agenda
               <Icon name="chevron_right" size={16} />
             </PortalLink>
           </div>
-          <DayTimeline rows={today} />
+          <DayTimeline
+            rows={today}
+            attention={(o) => atencaoDaAula(items, o)}
+            personOf={(id) => pessoas.get(id)}
+          />
         </section>
 
         <div className="tv-stack">
@@ -344,7 +365,17 @@ export function ProfessorHome({ title }: { title: string }) {
         </section>
       </div>
 
-      <Mural />
+      <Mural
+        rows={(mural.dados ?? []).map((p) => ({
+          key: p.id,
+          category: p.categoria,
+          title: p.titulo,
+          description: p.descricao,
+          priority: p.prioridade,
+          cta: p.acaoTexto,
+          destination: p.acaoDestino,
+        }))}
+      />
     </div>
   );
 }

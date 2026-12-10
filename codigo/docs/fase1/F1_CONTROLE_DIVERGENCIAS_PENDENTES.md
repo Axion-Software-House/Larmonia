@@ -11,7 +11,7 @@ Data: 20/11/2026. Origem: Fase 0 (`592f6ad`), preservada sem alteração. Este c
 | DV-13 | ESC-17 realização do Recital | Normal | F1.5 | Aberta | Versão esperada na gravação da realização |
 | DV-02 | ESC-61 auditoria | Alta | F1.5 | Aberta | Auditoria referencial, respeitando a categoria original |
 | DV-08 | ESC-26 abertura de ciclo | Normal | F1.5 | Aberta | Chave de operação (E-DUP), preservando o contrato |
-| DV-09 | ESC-18 obrigatórios só na interface | Normal | F1.2 a F1.5 | Aberta | Validação no servidor, com os mesmos campos obrigatórios |
+| DV-09 | ESC-18 obrigatórios só na interface | Normal | F1.2 a F1.5 | Resolvida (09/12/2026, F2) | O servidor exige os mesmos campos (`informarInconsistencia`, E-VAL) e a P-14 passou a gravar por ele (`POST /api/professor/inconsistencias/`) |
 | DV-10 | ESC-04 reenvio de relatório aprovado | Depende de ratificação | Após a ratificação | **Bloqueada para o código** | Ver `DV10_RATIFICACAO.md`. P-09 inalterada |
 | DV-12 | ESC-08 MISA na P-08 e na P-16 | Depende de validação pedagógica | Após a validação | **Bloqueada para o código** | Ver `DV12_QUADRO_MISA.md`. Observações MISA inalteradas |
 

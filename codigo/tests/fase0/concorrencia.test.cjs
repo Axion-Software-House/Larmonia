@@ -152,13 +152,26 @@ test("DIVERGÊNCIA DV-03 · ESC-36 substituição gravada com tela antiga após 
 test.todo("ESPERADO DV-03 · ESC-36 a gravação da C-14 confere a versão da Jornada (titular e transições lidas) e recusa com E-VER quando mudou (camada de serviços, Fase 1)");
 test.todo("ESPERADO DV-03 · ESC-36 a conferência e a gravação ocorrem na mesma transação do servidor (sem janela entre ler o titular e gravar a transição)");
 
-test("Idempotência · ESC-18 e ESC-21 envio repetido cria dois registros (sem chave de operação)", () => {
+test("Idempotência · ESC-18 e ESC-21 envio repetido cria dois registros (sem chave de operação)", async () => {
   const h = createHarness();
-  h.render("P-14", "helena-v");
-  const issue = h.form("issue:helena-v");
+  // F2 (09/12/2026, migração autorizada pelo responsável): a P-14 grava no
+  // servidor com chave de operação. Dois envios conferidos são dois registros
+  // (chaves diferentes); a nova tentativa depois de uma falha repete a mesma
+  // chave, e o servidor devolve o resultado anterior sem gravar de novo
+  // (tests/fase1/professor-inconsistencia-orientacao.test.ts).
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  h.api["/api/professor/inconsistencias/"] = { inconsistencias: [] };
+  h.render("P-14", J);
+  const issue = h.form("issue:" + J);
   const vi = { kind: "Horário", name: "Helena", description: "Conferir horário", relatedDate: "" };
-  const s1 = issue.onSave(issue.onSave(h.state, vi), vi);
-  assert.equal(s1.inconsistencies.filter((x) => x.text === "Conferir horário").length, 2, "comportamento atual (ESC-18)");
+  h.apiErrors["/api/professor/inconsistencias/"] = { codigo: "E-TMP", mensagem: "Falha temporária." };
+  await assert.rejects(issue.onSubmit(vi));
+  delete h.apiErrors["/api/professor/inconsistencias/"];
+  await issue.onSubmit(vi);
+  await issue.onSubmit(vi);
+  const chaves = h.sent.map((x) => x.corpo.chaveOperacao);
+  assert.equal(chaves[0], chaves[1], "nova tentativa depois da falha usa a mesma chave");
+  assert.notEqual(chaves[1], chaves[2], "segundo envio conferido: outra chave, outro registro (ESC-18)");
   h.render("S-11");
   const tech = h.form("technical-new:");
   const vt = { kind: "Navegação ou botão", screen: "P-04", occurredAt: "2026-09-14", text: "Botão sem resposta" };

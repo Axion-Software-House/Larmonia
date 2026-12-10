@@ -106,6 +106,45 @@ function StateFacts({ children }: { children: ReactNode }) {
   return <dl className="au-facts sx-facts">{children}</dl>;
 }
 
+/**
+ * Falha ao ler dados do servidor dentro de uma tela (F2): mesma composição
+ * da S-03 (E-PERM) e da S-07 (demais), com "Tentar novamente" refazendo a
+ * leitura no lugar, sem sair da tela.
+ */
+export function FalhaLeitura({
+  mensagem,
+  codigo,
+  profile,
+  onRetry,
+}: {
+  mensagem: string;
+  codigo?: string;
+  profile: Profile;
+  onRetry: () => void;
+}) {
+  const negado = codigo === "E-PERM";
+  return (
+    <StateCard
+      icon={negado ? "lock" : "error"}
+      tone={negado ? "yellow" : "coral"}
+      kicker={negado ? "Acesso" : "Falha temporária"}
+      title={negado ? "Acesso não autorizado" : "Não foi possível carregar agora"}
+      lead={mensagem}
+      code={codigo || undefined}
+      actions={
+        <>
+          {!negado && (
+            <button type="button" className="tv-btn tv-btn-primary" onClick={onRetry}>
+              <Icon name="refresh" size={18} />
+              Tentar novamente
+            </button>
+          )}
+          <SupportLink profile={profile} />
+        </>
+      }
+    />
+  );
+}
 function SupportLink({ profile }: { profile: Profile }) {
   return (
     <PortalLink

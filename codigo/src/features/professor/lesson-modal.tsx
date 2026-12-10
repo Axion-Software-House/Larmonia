@@ -19,7 +19,7 @@ export type LessonTarget = {
   substitution?: boolean;
 };
 
-export function useLessonModal(): {
+export function useLessonModal(opts: { onChanged?: () => void } = {}): {
   open: (target: LessonTarget) => void;
   modal: ReactNode;
 } {
@@ -34,13 +34,14 @@ export function useLessonModal(): {
         groupId={target.g}
         substitution={!!target.substitution}
         onClose={() => setTarget(null)}
+        onChanged={opts.onChanged}
       />
     ) : null,
   };
 }
 
 /** Planejar aula (P-19) em modal; trocar de aula troca o conteúdo no lugar. */
-export function usePlanModal(): {
+export function usePlanModal(opts: { onChanged?: () => void } = {}): {
   open: (target: { j: string; o?: string; g?: string }) => void;
   modal: ReactNode;
 } {
@@ -54,6 +55,7 @@ export function usePlanModal(): {
         occurrenceId={target.o}
         groupId={target.g}
         onClose={() => setTarget(null)}
+        onChanged={opts.onChanged}
         onSelect={(o) => setTarget({ ...target, o })}
       />
     ) : null,

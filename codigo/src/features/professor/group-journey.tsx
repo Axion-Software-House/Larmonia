@@ -14,17 +14,33 @@
  * - Participantes em cartões: instrumento, presença na última aula
  *   registrada do grupo e acesso à Jornada individual.
  * Sem nota, nível ou escore; sem observações individuais do registro.
+ *
+ * F2 (09/12/2026): aulas da agenda do servidor e registros pelas aulas de
+ * cada Jornada participante (GrupoServidor, fornecido pela P-03). O grupo
+ * são as aulas com os mesmos participantes (o servidor não tem identificador
+ * de grupo).
  */
+import { createContext, useContext } from "react";
 import { useLessonModal, usePlanModal } from "./lesson-modal";
 import type { Lesson, Occurrence } from "@/domain/models";
-import { str, today } from "@/domain/records";
+import { str } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Avatar } from "@/components/molecules/ds";
-import { personById } from "@/data/catalog";
-import { planFor } from "@/features/professor/planning";
+import type { PessoaDaJornada } from "@/domain/professor-servidor";
+
+/** Dados do grupo lidos do servidor (P-03). */
+export const GrupoServidor = createContext<{
+  /** Registro vigente por ocorrência, com a presença de cada participante. */
+  records: Map<string, Lesson>;
+  pessoas: Map<string, PessoaDaJornada>;
+  /** Data de referência do servidor. */
+  ref: string;
+  onChanged?: () => void;
+}>({ records: new Map(), pessoas: new Map(), ref: "" });
+const mesmoGrupo = (a: Occurrence, b: Occurrence) =>
+  a.members.length === b.members.length && a.members.every((m) => b.members.includes(m));
 
 const MONTHS = "jan fev mar abr mai jun jul ago set out nov dez".split(" ");
 function dateParts(date: string) {
@@ -32,32 +48,21 @@ function dateParts(date: string) {
   if (!m) return { day: "—", rest: "sem data" };
   return { day: m[3], rest: `${MONTHS[Number(m[2]) - 1]} ${m[1]}` };
 }
-const firstName = (id: string) => (personById(id)?.name || id).split(" ")[0];
-
-/** Versão vigente do registro de cada aula. */
-function recordsByOccurrence(lessons: Lesson[]) {
-  const map = new Map<string, Lesson>();
-  for (const l of lessons) {
-    const cur = map.get(l.occurrence);
-    if (!cur || l.version > cur.version) map.set(l.occurrence, l);
-  }
-  return map;
-}
 
 export function useGroupLessons(group: Occurrence, rows: Occurrence[]) {
-  const { state } = usePortal();
+  const { records: todos, ref } = useContext(GrupoServidor);
   const lessons = rows
-    .filter((o) => o.group === group.group)
+    .filter((o) => mesmoGrupo(o, group))
     .sort(
       (a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time),
     );
-  const records = recordsByOccurrence(
-    state.lessons.filter((l) => lessons.some((o) => o.id === l.occurrence)),
+  const records = new Map(
+    lessons.filter((o) => todos.has(o.id)).map((o) => [o.id, todos.get(o.id)!] as const),
   );
   const upcoming = lessons
     .filter(
       (o) =>
-        o.state !== "Cancelada" && o.state !== "Realizada" && o.date >= today,
+        o.state !== "Cancelada" && o.state !== "Realizada" && o.date >= ref,
     )
     .sort(
       (a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time),
@@ -73,10 +78,10 @@ const LEGEND: [Tone, string][] = [
   ["orange", "Aguardando registro"],
   ["soft", "Cancelada"],
 ];
-function toneOf(o: Occurrence, recorded: boolean): Tone {
+function toneOf(o: Occurrence, recorded: boolean, ref: string): Tone {
   if (o.state === "Cancelada") return "soft";
   if (recorded) return "blue";
-  if (o.state !== "Realizada" && o.date >= today) return "future";
+  if (o.state !== "Realizada" && o.date >= ref) return "future";
   return "orange";
 }
 
@@ -87,13 +92,13 @@ export function GroupFacts({
   group: Occurrence;
   rows: Occurrence[];
 }) {
-  const { state } = usePortal();
+  const { ref } = useContext(GrupoServidor);
   const { next, recorded, lessons } = useGroupLessons(group, rows);
   const waiting = lessons.filter(
     (o) =>
       o.state !== "Cancelada" &&
       !recorded.includes(o) &&
-      (o.state === "Realizada" || o.date < today),
+      (o.state === "Realizada" || o.date < ref),
   ).length;
   return (
     <ul className="trw-facts" aria-label="Sobre o grupo">
@@ -110,7 +115,7 @@ export function GroupFacts({
           <span>
             Próxima aula <strong>{dateLabel(next.date).slice(0, 5)}</strong> ·{" "}
             {next.time}
-            {planFor(state, next.id) ? " · planejada" : ""}
+            {next.planned ? " · planejada" : ""}
           </span>
         </li>
       )}
@@ -145,13 +150,14 @@ export function GroupTimeline({
   rows: Occurrence[];
   personId: string;
 }) {
-  const { state } = usePortal();
+  const { ref, pessoas, onChanged } = useContext(GrupoServidor);
+  const firstName = (id: string) => (pessoas.get(id)?.name || id).split(" ")[0];
   const { lessons, records, next, recorded } = useGroupLessons(group, rows);
   const latest = recorded[0];
   const params = (o: Occurrence) => ({ j: personId, o: o.id, g: group.id });
-  const lessonModal = useLessonModal();
-  const planModal = usePlanModal();
-  const tones = new Set(lessons.map((o) => toneOf(o, records.has(o.id))));
+  const lessonModal = useLessonModal({ onChanged });
+  const planModal = usePlanModal({ onChanged });
+  const tones = new Set(lessons.map((o) => toneOf(o, records.has(o.id), ref)));
   return (
     <section
       className="tjt tjg"
@@ -186,12 +192,13 @@ export function GroupTimeline({
           const rec = records.get(o.id);
           const cancelled = o.state === "Cancelada";
           const future =
-            !cancelled && !rec && o.state !== "Realizada" && o.date >= today;
+            !cancelled && !rec && o.state !== "Realizada" && o.date >= ref;
           const waiting = !cancelled && !rec && !future;
-          const plan = future ? planFor(state, o.id) : undefined;
+          // O conteúdo do plano é privado e fica na P-19; aqui só a marca.
+          const plan = future && o.planned ? { objective: "" } : undefined;
           const isNext = next?.id === o.id;
           const isLatest = latest?.id === o.id;
-          const tone = toneOf(o, !!rec);
+          const tone = toneOf(o, !!rec, ref);
           const d = dateParts(o.date);
           const present = rec?.members.filter((m) => m.presence === "Presente");
           return (
@@ -390,6 +397,7 @@ export function GroupMembers({
   group: Occurrence;
   rows: Occurrence[];
 }) {
+  const { pessoas } = useContext(GrupoServidor);
   const { records, recorded } = useGroupLessons(group, rows);
   const last = recorded[0] ? records.get(recorded[0].id) : undefined;
   return (
@@ -400,7 +408,7 @@ export function GroupMembers({
       </h2>
       <ul>
         {group.members.map((id, i) => {
-          const person = personById(id);
+          const person = pessoas.get(id);
           const presence = last?.members.find((m) => m.id === id)?.presence;
           const tally = recorded
             .map((o) => records.get(o.id)?.members.find((m) => m.id === id))

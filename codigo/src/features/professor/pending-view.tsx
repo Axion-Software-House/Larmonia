@@ -5,19 +5,24 @@
  * gráfico de pendências por tipo e cartões padronizados com as ações lado a
  * lado. Composição anterior: Stitch. Desde 07/12/2026 abre em lista por
  * padrão, com opção de cartões (mesmo seletor da P-02).
- * Lista derivada de attention(): a mesma fonte de estado da P-01 e dos fluxos
+ * F2 (09/12/2026): lista de GET /api/professor/pendencias/, a mesma fonte da
+ * P-01, P-02 e P-18, com as regras de attention() no servidor; aulas da
+ * agenda do servidor para data, horário e participantes. A mesma fonte dos fluxos
  * de origem. Não há "marcar como resolvido": a pendência some quando o fluxo
  * original é concluído (registro salvo, relatório reenviado, etc.).
  * As duas referências mobile do Stitch são estados da mesma tela (lista
  * completa e lista filtrada), não rotas separadas.
  */
-import { useState } from "react";
-import { people, personById, occurrences } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { createContext, useContext, useState } from "react";
 import { useDraft } from "@/infrastructure/use-draft";
-import { dateLabel, schedule } from "@/domain/selectors";
-import { author } from "@/domain/records";
-import { teacherAttention } from "@/domain/responsibility";
+import { dateLabel, moveDay } from "@/domain/selectors";
+import { pessoasDasJornadas, type PessoaDaJornada } from "@/domain/professor-servidor";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 import { pageSlice, searchText } from "@/domain/collections";
 import type { Attention, Occurrence } from "@/domain/models";
 import { Pagination } from "@/components/molecules/pagination";
@@ -25,7 +30,6 @@ import { Empty } from "@/components/molecules/section";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { RankedBars } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
-import { demoDate } from "@/data/catalog";
 import { dayLabel } from "@/domain/selectors";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { useLessonModal, type LessonTarget } from "./lesson-modal";
@@ -148,10 +152,13 @@ function PendingAction({
   );
 }
 
+/** Nome, instrumento e núcleo por Jornada (servidor). */
+const Pessoas = createContext<Map<string, PessoaDaJornada>>(new Map());
+
 /** Informações comuns a cartão e linha. */
-function describe(a: Attention, o?: Occurrence) {
+function describe(a: Attention, o: Occurrence | undefined, pessoas: Map<string, PessoaDaJornada>) {
   const cat = categories[categoryOf(a)];
-  const person = a.person ? personById(a.person) : undefined;
+  const person = a.person ? pessoas.get(a.person) : undefined;
   const [name, ...rest] = a.note.split(" · ");
   const meta = o
     ? [
@@ -180,7 +187,7 @@ function PendingCard({
   index?: number;
   openLesson: OpenLesson;
 }) {
-  const { cat, name, meta, journey } = describe(a, o);
+  const { cat, name, meta, journey } = describe(a, o, useContext(Pessoas));
   return (
     <article
       className={`tp-card tone-${TONE[cat.tone] || "blue"}`}
@@ -227,7 +234,7 @@ function PendingRow({
   index?: number;
   openLesson: OpenLesson;
 }) {
-  const { cat, name, meta, journey } = describe(a, o);
+  const { cat, name, meta, journey } = describe(a, o, useContext(Pessoas));
   return (
     <li
       className={`tp-row tone-${TONE[cat.tone] || "blue"}`}
@@ -287,11 +294,22 @@ function PendingItems({
 }
 
 export function PendingView() {
-  const { state } = usePortal();
-  const lessonModal = useLessonModal();
-  const rows = schedule(state, occurrences);
-  // Pendências do professor: aula pela aula, demais pela titularidade atual.
-  const all = teacherAttention(state, people, rows, author);
+  const hoje = useHojeServidor();
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  const ref = hoje?.iso || pend.dados?.dataReferencia || "";
+  // Aulas recentes (até 8 semanas) para data, horário e participantes.
+  const agenda = useAgendaProfessor(ref ? { de: moveDay(ref, -55), ate: moveDay(ref, 6) } : null);
+  const reler = () => {
+    pend.recarregar();
+    agenda.recarregar();
+  };
+  const lessonModal = useLessonModal({ onChanged: reler });
+  const rows = agenda.aulas;
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
+  // Pendências do professor: aula pela aula, demais pela titularidade atual
+  // (regra do servidor).
+  const all = pend.itens;
   const items = all.filter((a) => a.pending);
   const allNews = all.filter((a) => !a.pending);
   // Mesma chave de filtros da lista anterior (rascunho de filtros preservado).
@@ -321,17 +339,23 @@ export function PendingView() {
     .filter(([, list]) => list.length);
   const set = (patch: Partial<typeof view.value>) =>
     view.save({ ...view.value, page: 1, ...patch });
-  const hoje = useHojeServidor();
   const byType = counts.map(([k, n]) => ({ label: categories[k].label, value: n }));
   const countOf = (k: string) => items.filter((a) => categoryOf(a) === k).length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const espera = EsperaServidor({
+    leituras: [pend, jornadas, agenda],
+    title: "Pendências",
+    label: "Abrindo suas pendências…",
+  });
+  if (espera) return espera;
   return (
+    <Pessoas.Provider value={pessoas}>
     <div className="tp-pending ds-scope">
       <header className="tv-welcome tp-head">
         <div className="tv-welcome-text">
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate))}
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(ref))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             Pendências
@@ -533,12 +557,13 @@ export function PendingView() {
                 <p className="tv-card-sub">Retomar abre exatamente o mesmo registro.</p>
               </div>
             </div>
-            <DraftRows openLesson={lessonModal.open} />
+            <DraftRows openLesson={lessonModal.open} rows={rows} />
           </section>
         </aside>
       </div>
       {lessonModal.modal}
     </div>
+    </Pessoas.Provider>
   );
 }
 
@@ -552,7 +577,8 @@ const draftRoutes: Record<string, [string, string]> = {
   experience: ["P-07", "Experiência"],
 };
 /** Mesma regra da lista anterior de rascunhos (chaves da sessão). */
-function DraftRows({ openLesson }: { openLesson: OpenLesson }) {
+function DraftRows({ openLesson, rows }: { openLesson: OpenLesson; rows: Occurrence[] }) {
+  const pessoas = useContext(Pessoas);
   const [keys] = useState(() =>
     typeof window === "undefined"
       ? []
@@ -571,12 +597,12 @@ function DraftRows({ openLesson }: { openLesson: OpenLesson }) {
       {keys.map((k) => {
         const parts = k.replace("larmonia-next-draft:", "").split(":");
         const [route, label] = draftRoutes[parts[0]] || ["P-03", "Registro"];
-        const o = occurrences.find((o) => o.id === parts[1]);
+        const o = rows.find((o) => o.id === parts[1]);
         return (
           <li key={k}>
             <span>
               <strong>{label}</strong> ·{" "}
-              {personById(o?.members[0] || parts[1])?.name}
+              {pessoas.get(o?.members[0] || parts[1])?.name}
             </span>
             {route === "P-04" && o ? (
               <button

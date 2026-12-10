@@ -56,10 +56,31 @@ test("ESC-29 · C-08 validar exceção Não aplicável exige justificativa e rev
   assert.equal(f2.onSave(h.state, { decision: "Validado", note: "ok" }).maps["helena-v"].contents[key].validation.state, "Validado");
 });
 
-test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem e conferência; histórico com de/para", () => {
+test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem e conferência; histórico com de/para", async () => {
   const h = createHarness();
-  h.render("P-14", "helena-v");
-  h.state = h.form("issue:helena-v").onSave(h.state, { kind: "Horário", name: "Helena", description: "Conferir horário", relatedDate: "" });
+  // F2 (09/12/2026, migração autorizada pelo responsável): a P-14 envia ao
+  // servidor; a C-10 e a A-01 seguem no estado de demonstração, então a
+  // inconsistência fictícia entra direto no estado, como a P-14 a gravava.
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  h.api["/api/professor/inconsistencias/"] = { inconsistencias: [] };
+  h.api[`/api/professor/jornadas/${J}/`] = {
+    id: J, versao: 1, pessoaId: "x", pessoaNome: "Helena", nucleoId: "base-musical", nucleoNome: "Base Musical",
+    descricao: "Violino", etapa: null, titular: { profissionalId: "t", nome: "Prof(a) Marina Alves", desde: "2026-02-01" }, meuPapel: "titular",
+  };
+  h.render("P-14", J);
+  await h.form("issue:" + J).onSubmit({ kind: "Horário", name: "Helena", description: "Conferir horário", relatedDate: "" });
+  assert.deepEqual(
+    { ...h.sent[0].corpo, chaveOperacao: undefined },
+    { chaveOperacao: undefined, tipo: "Horário", jornadaId: J, nomeInformado: null, dataRelacionada: null, descricao: "Conferir horário" },
+  );
+  h.state.inconsistencies = [
+    {
+      id: "issue-teste-p14", person: "helena-v", kind: "Horário", issue: "Horário", name: "Helena",
+      description: "Conferir horário", text: "Conferir horário", state: "Aguardando conferência",
+      destination: "Equipe administrativa", author: "Prof(a) Marina Alves", date: "2026-09-14", at: "2026-09-14T10:00:00.000Z",
+    },
+    ...(h.state.inconsistencies || []),
+  ];
   const i = h.state.inconsistencies[0];
   assert.equal(i.state, "Aguardando conferência");
   assert.equal(i.person, "helena-v");
@@ -88,13 +109,18 @@ test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem 
   assert.equal(cur.state, "Encerrada");
 });
 
-test("ESC-18 · DIVERGÊNCIA DV-09: campos obrigatórios da P-14 só são exigidos pela interface", () => {
+test("ESC-18 · DIVERGÊNCIA DV-09: campos obrigatórios da P-14 só são exigidos pela interface", async () => {
+  // F2 (09/12/2026, migração autorizada pelo responsável): DV-09 resolvida.
+  // O servidor também exige os campos (tests/fase1/professor-inconsistencia-
+  // orientacao.test.ts, E-VAL sem descrição); a tela mostra a recusa.
   const h = createHarness();
-  h.render("P-14", "helena-v");
-  const f = h.form("issue:helena-v");
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  h.api["/api/professor/inconsistencias/"] = { inconsistencias: [] };
+  h.render("P-14", J);
+  const f = h.form("issue:" + J);
   assert.ok(f.fields.some((x) => x.name === "description" && x.required), "a interface exige a descrição");
-  const s1 = f.onSave(h.state, { kind: "Horário" });
-  assert.equal(s1.inconsistencies[0].text, undefined, "a regra aceita gravar sem descrição: validação deve ir ao servidor");
+  h.apiErrors["/api/professor/inconsistencias/"] = { codigo: "E-VAL", mensagem: "Descreva brevemente a inconsistência." };
+  await assert.rejects(f.onSubmit({ kind: "Horário" }), /Descreva/, "o servidor recusa sem descrição");
 });
 
 test("ESC-61 · saveRecord: versão, autoria, anterior preservado e conflito; auditoria demonstrativa", () => {

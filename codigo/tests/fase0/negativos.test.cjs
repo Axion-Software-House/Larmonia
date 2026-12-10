@@ -123,12 +123,18 @@ test("NEG Designação · C-14 não transfere a Jornada para o próprio titular"
 });
 
 test("DIVERGÊNCIA DV-11 · rota direta para Jornada de outro professor renderiza a tela e oferece o formulário (sem autorização no servidor)", () => {
+  // F2 (09/12/2026, migração autorizada pelo responsável): DV-11 resolvida na
+  // P-09. A tela lê do servidor, que recusa Jornada fora da carteira com
+  // E-PERM, sem revelar se existe (RQ-30; tests/fase1/relatorio-ciclos.test.ts
+  // e autorizacao.test.ts). Sem leitura, a tela não oferece o formulário.
   const h = createHarness();
-  h.render("P-09", "helena-c");
-  const f = h.forms.find((x) => String(x.id).startsWith("report:helena-c"));
-  assert.ok(f, "comportamento atual: P-09 oferece envio de relatório para Jornada que não é da carteira");
-  const s = f.onSave(h.state, { r0: "texto fictício" });
-  assert.equal(s.professor.reports["helena-c"].state, "Em análise", "e a gravação é aceita no navegador");
+  const J = "00000000-0000-4000-8000-0000000000c1";
+  const recusa = { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+  h.api[`/api/professor/jornadas/${J}/`] = recusa;
+  h.api[`/api/professor/jornadas/${J}/relatorio/`] = recusa;
+  const html = h.render("P-09", J);
+  assert.ok(!h.forms.some((x) => String(x.id).startsWith("report:")), "sem formulário para Jornada fora da carteira");
+  assert.match(html, /Jornada não encontrada/, "mesma mensagem de Jornada inexistente");
 });
 
 // Casos que dependem de servidor, identidade autenticada ou dados que o protótipo não possui.

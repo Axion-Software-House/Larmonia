@@ -52,9 +52,12 @@ export function RecordTopics({
 export function LessonVersionTopics({
   record,
   personId,
+  nameOf,
 }: {
   record: unknown;
   personId?: string;
+  /** Nome por Jornada quando os ids vêm do servidor (F2). */
+  nameOf?: (id: string) => string | undefined;
 }) {
   const r = obj(record);
   const members = list(r.members).filter((m) => !personId || m.id === personId);
@@ -74,7 +77,7 @@ export function LessonVersionTopics({
       )}
       {members.map((m) => (
         <div key={str(m.id)}>
-          <h3>{personById(str(m.id))?.name || "Aluno"}</h3>
+          <h3>{nameOf?.(str(m.id)) || personById(str(m.id))?.name || "Aluno"}</h3>
           <p>Participação: {str(m.presence)}</p>
           {str(m.nature) && (
             <p>

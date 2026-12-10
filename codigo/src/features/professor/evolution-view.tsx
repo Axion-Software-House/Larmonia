@@ -12,20 +12,19 @@
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { useEffect, useState } from "react";
 import pedagogy from "@/data/pedagogy.json";
-import { personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
+import { list, str, type RecordData } from "@/domain/records";
+import { useRef } from "react";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import {
-  approved,
-  author,
-  list,
-  str,
-  today,
-  type RecordData,
-} from "@/domain/records";
+  observacaoComoRegistro,
+  type LeituraMomentoServidor,
+  type ObservacaoMisaServidor,
+} from "@/domain/professor-servidor";
+import { PageLoading } from "@/components/molecules/page-loading";
+import { usePessoaDaJornada } from "./servidor";
 import { dateLabel } from "@/domain/selectors";
-import { saveMisaObservation } from "@/domain/shared-rules";
-import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
 import { SoftChip } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
@@ -121,9 +120,19 @@ export function EvolutionView({
   personId: string;
   readOnly?: boolean;
 }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const stage = p?.nucleus.match(/IM[123]/)?.[0];
+  // F2 (09/12/2026): Jornada, observações (ESC-08) e Momento Atual do
+  // servidor; gravação por POST /api/professor/jornadas/{j}/misa/, com versão
+  // esperada e chave de operação. O uso definitivo da MISA depende da
+  // homologação da Coordenação (regra 10): sem ela, o servidor recusa.
+  const pessoa = usePessoaDaJornada(personId || undefined);
+  const obs = useLeitura<ObservacaoMisaServidor[]>(personId ? `/api/professor/jornadas/${personId}/misa/` : null);
+  const momento = useLeitura<LeituraMomentoServidor>(personId ? `/api/professor/jornadas/${personId}/momento-atual/` : null);
+  const hoje = useHojeServidor();
+  const chave = useRef(novaChave());
+  const p = pessoa.person;
+  const stage = pessoa.etapa?.match(/IM[123]/)?.[0];
+  const today = hoje?.iso || momento.dados?.dataReferencia || "";
+  const titular = pessoa.titular;
   const [editing, setEditing] = useState<string | null>(null);
   const view = useDraft("evolution-view:" + personId, { dim: "Todas" });
   // Celular: dimensões recolhidas (toque para ver), como na referência.
@@ -135,13 +144,22 @@ export function EvolutionView({
           .forEach((d) => (d.open = false));
     } catch {}
   }, []);
-  if (!p)
+  if (!personId || pessoa.leitura.codigo === "E-PERM")
     return (
       <div className="lp-rec ds-scope">
         <h1 id="page-title" tabIndex={-1}>
           Evolução da criança
         </h1>
         <Empty>Jornada não encontrada.</Empty>
+      </div>
+    );
+  if (!p || (stage && !obs.dados && !obs.erro))
+    return (
+      <div className="lp-rec ds-scope">
+        <h1 id="page-title" tabIndex={-1}>
+          Evolução da criança
+        </h1>
+        <PageLoading label="Abrindo a evolução da criança…" />
       </div>
     );
   if (!stage)
@@ -165,7 +183,7 @@ export function EvolutionView({
       </div>
     );
   const info = im[stage];
-  const all = list(approved(state).evolution).filter((r) => r.person === p.id);
+  const all = (obs.dados ?? []).map((o) => observacaoComoRegistro(o, p.id)) as RecordData[];
   const current = all.filter((r) => r.stage === stage).sort(sortRecent);
   const earlier = all.filter((r) => r.stage !== stage).sort(sortRecent);
   const old = all.find((r) => r.id === editing);
@@ -179,7 +197,8 @@ export function EvolutionView({
   const history = current.filter(
     (r) => dim === "Todas" || dimsOf(r).includes(dim),
   );
-  const moment = state.moments[p.id];
+  const mv = momento.dados?.vigente;
+  const moment = mv ? { values: [mv.objetivo, mv.focoAtual] } : undefined;
   const observedRefs = info.refs.filter((ref) =>
     current.some((r) => r.reference === ref),
   ).length;
@@ -218,7 +237,7 @@ export function EvolutionView({
         meta={
           <span>
             <Icon name="person" size={16} />
-            {teacherOf(state, p)}
+            {titular}
           </span>
         }
       />
@@ -514,21 +533,26 @@ export function EvolutionView({
                         Cancelar
                       </button>
                     }
-                    onSave={(s, v) =>
-                      // Regra única (DV-04): src/domain/shared-rules.ts.
-                      saveMisaObservation(s, v, {
-                        personId: p.id,
-                        stage,
-                        reference,
-                        old,
-                        author,
-                        today,
-                        dimensions: String(v.dimensions || "")
+                    onSubmit={async (v) => {
+                      // ESC-08 no servidor (mesmas regras de saveMisaObservation:
+                      // data até hoje, autoria própria, versões preservadas).
+                      await enviarApi(`/api/professor/jornadas/${p.id}/misa/`, {
+                        ...(old?.id ? { observacaoId: str(old.id) } : {}),
+                        chaveOperacao: chave.current,
+                        versaoEsperada: old ? Number(old.version) : 0,
+                        data: v.date,
+                        referencia: reference,
+                        descricao: v.text,
+                        mediacao: v.support || "",
+                        proximoConvite: v.next || "",
+                        dimensoes: String(v.dimensions || "")
                           .split(",")
                           .map((x) => x.trim())
                           .filter((x) => misa.some((m) => m.key === x)),
-                      })
-                    }
+                      });
+                      chave.current = novaChave();
+                      obs.recarregar();
+                    }}
                   />
                 </>
               )}
@@ -621,7 +645,7 @@ export function EvolutionView({
                           ))}
                         </details>
                       )}
-                      {r.author === author && !readOnly && (
+                      {r.author === titular && !readOnly && (
                         <a
                           href="#evo-registrar"
                           className="lp-link"
