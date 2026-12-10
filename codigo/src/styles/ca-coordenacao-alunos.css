@@ -13,19 +13,22 @@
   align-items: start;
 }
 
-/* Barra de busca e filtros na largura toda (a lista tem rolagem própria). */
+/* Busca e botão "Ajustes" na largura toda; os filtros abrem em listas lado a lado. */
 .ca-page .ca-toolbar {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
-.ca-page .ca-toolbar .ct-search {
-  flex: 1 1 18rem;
+.ca-page .ca-toolbar .ct-adjust-panel {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: start;
 }
-.ca-page .ca-toolbar .lr-pills {
-  flex: 2 1 28rem;
+/* Listas longas (professores) rolam dentro do próprio grupo. */
+.ca-page .ca-toolbar .ct-adjust-group ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 /* Lista: sem a sombra/máscara antigas, dentro do cartão. */
@@ -680,32 +683,6 @@
 @media (max-width: 850px) {
   .ca-detail-wrap {
     order: -1;
-  }
-  .ca-page .ca-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .ca-page .ca-toolbar .ct-search,
-  .ca-page .ca-toolbar .lr-pills {
-    flex: none;
-  }
-  .ca-page .ca-toolbar .lr-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  .ca-page .ca-toolbar .ds-dropdown {
-    flex: 1 1 auto;
-  }
-  .ca-page .ca-toolbar .ds-dropdown-button {
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .ca-page .ca-toolbar .ds-dropdown-caret {
-    margin-inline-start: auto;
   }
   .ca-journey-grid {
     grid-template-columns: minmax(0, 1fr);

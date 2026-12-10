@@ -33,6 +33,84 @@ export function Pill({
   );
 }
 
+/** Um filtro do painel de ajustes: título e a lista das opções. */
+export type AdjustGroup = {
+  key: string;
+  title: string;
+  icon: string;
+  /** Opção "Todas"/"Todos" no topo da lista (vazia: sem ela). */
+  all?: string;
+  value: string;
+  options: readonly string[];
+  pick: (v: string) => void;
+};
+
+/** Botão "Ajustes", ao lado da busca: abre e fecha o painel de filtros. */
+export function AdjustButton({
+  open,
+  controls,
+  onToggle,
+}: {
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="ct-adjust"
+      aria-expanded={open}
+      aria-controls={controls}
+      title="Ajustes: filtros e ordem"
+      onClick={onToggle}
+    >
+      <Icon name="tune" size={20} />
+      <span className="visually-hidden">Ajustes</span>
+    </button>
+  );
+}
+
+/**
+ * Painel de ajustes: cada filtro com a sua lista de opções, a escolhida
+ * marcada. Fica no HTML mesmo fechado (`hidden`).
+ */
+export function AdjustPanel({
+  id,
+  open,
+  groups,
+}: {
+  id: string;
+  open: boolean;
+  groups: readonly AdjustGroup[];
+}) {
+  return (
+    <div className="ct-adjust-panel" id={id} hidden={!open}>
+      {groups.map((g) => (
+        <fieldset key={g.key} className="ct-adjust-group">
+          <legend>
+            <Icon name={g.icon} size={16} />
+            {g.title}
+          </legend>
+          <ul>
+            {[...(g.all ? [g.all] : []), ...g.options].map((o) => (
+              <li key={o}>
+                <button
+                  type="button"
+                  aria-pressed={g.value === o}
+                  onClick={() => g.pick(o)}
+                >
+                  <span>{o}</span>
+                  {g.value === o && <Icon name="check" size={18} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
 /** Seção do painel de detalhe. No mobile pode iniciar recolhida. */
 export function Fold({
   id,

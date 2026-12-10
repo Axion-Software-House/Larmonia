@@ -45,7 +45,7 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { DonutChart, type ToneDatum } from "@/components/organisms/charts";
-import { Fold, Pages } from "./registry-ui";
+import { AdjustButton, AdjustPanel, Fold, Pages } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -262,76 +262,45 @@ export function TeachersView() {
                   onChange={(e) => set({ query: e.target.value })}
                 />
               </label>
-              <button
-                type="button"
-                className="ct-adjust"
-                aria-expanded={adjust}
-                aria-controls="ct-adjust-panel"
-                title="Ajustes: filtros e ordem"
-                onClick={() => setAdjust((o) => !o)}
-              >
-                <Icon name="tune" size={20} />
-                <span className="visually-hidden">Ajustes</span>
-              </button>
+              <AdjustButton
+                open={adjust}
+                controls="ct-adjust-panel"
+                onToggle={() => setAdjust((o) => !o)}
+              />
             </div>
-            <div
-              className="ct-adjust-panel"
+            <AdjustPanel
               id="ct-adjust-panel"
-              hidden={!adjust}
-            >
-              {(
-                [
-                  {
-                    key: "instrument",
-                    title: "Modalidade",
-                    icon: "music_note",
-                    all: "Todas",
-                    value: f.instrument || "Todas",
-                    options: uniq(active.map((p) => p.instrument)).sort(),
-                    pick: (x: string) => setFilter("instrument", x),
-                  },
-                  {
-                    key: "nucleus",
-                    title: "Núcleo",
-                    icon: "school",
-                    all: "Todos",
-                    value: f.nucleus || "Todos",
-                    options: uniq(active.map(nucleusOf)).sort(),
-                    pick: (x: string) => setFilter("nucleus", x),
-                  },
-                  {
-                    key: "sort",
-                    title: "Ordenar por",
-                    icon: "sort_by_alpha",
-                    all: "",
-                    value: v.sort,
-                    options: ["Nome (A–Z)", "Nome (Z–A)"],
-                    pick: (x: string) => set({ sort: x }),
-                  },
-                ] as const
-              ).map((g) => (
-                <fieldset key={g.key} className="ct-adjust-group">
-                  <legend>
-                    <Icon name={g.icon} size={16} />
-                    {g.title}
-                  </legend>
-                  <ul>
-                    {[...(g.all ? [g.all] : []), ...g.options].map((o) => (
-                      <li key={o}>
-                        <button
-                          type="button"
-                          aria-pressed={g.value === o}
-                          onClick={() => g.pick(o)}
-                        >
-                          <span>{o}</span>
-                          {g.value === o && <Icon name="check" size={18} />}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </fieldset>
-              ))}
-            </div>
+              open={adjust}
+              groups={[
+                {
+                  key: "instrument",
+                  title: "Modalidade",
+                  icon: "music_note",
+                  all: "Todas",
+                  value: f.instrument || "Todas",
+                  options: uniq(active.map((p) => p.instrument)).sort(),
+                  pick: (x: string) => setFilter("instrument", x),
+                },
+                {
+                  key: "nucleus",
+                  title: "Núcleo",
+                  icon: "school",
+                  all: "Todos",
+                  value: f.nucleus || "Todos",
+                  options: uniq(active.map(nucleusOf)).sort(),
+                  pick: (x: string) => setFilter("nucleus", x),
+                },
+                {
+                  key: "sort",
+                  title: "Ordenar por",
+                  icon: "sort_by_alpha",
+                  all: "",
+                  value: v.sort,
+                  options: ["Nome (A–Z)", "Nome (Z–A)"],
+                  pick: (x: string) => set({ sort: x }),
+                },
+              ]}
+            />
           </div>
           <p className="lr-list-head">
             <span id="lr-list-title" className="d-only">

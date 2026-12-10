@@ -53,7 +53,7 @@ import {
   RingGauge,
   type ToneDatum,
 } from "@/components/organisms/charts";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustButton, AdjustPanel, Pages } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -103,6 +103,8 @@ export function StudentsView() {
   const f = v.filters || {};
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
+  // Filtros atrás do botão "Ajustes", ao lado da busca.
+  const [adjust, setAdjust] = useState(false);
   const setFilter = (key: string, value: string) =>
     set({
       filters: {
@@ -300,48 +302,66 @@ export function StudentsView() {
         className="lr-filters ct-filters ca-toolbar"
         aria-label="Filtros de alunos"
       >
-        <label className="lq-search lr-search ct-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar aluno, modalidade ou professor"
-            placeholder="Buscar aluno por nome..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div className="lr-pills">
-          <Pill
-            label="Núcleo"
-            value={f.nucleus || "Todos"}
-            options={["Todos", ...uniq(base.map(nucleusOf)).sort()]}
-            onChange={(x) => setFilter("nucleus", x)}
-          />
-          <Pill
-            label="Modalidade"
-            value={f.instrument || "Todas"}
-            options={["Todas", ...uniq(base.map((p) => p.instrument)).sort()]}
-            onChange={(x) => setFilter("instrument", x)}
-          />
-          <Pill
-            label="Professor"
-            value={f.teacher || "Todos"}
-            options={[
-              "Todos",
-              ...uniq(base.map((p) => journeyTeacher(state, p)))
-                .filter(Boolean)
-                .sort((a, b) => a.localeCompare(b, "pt-BR")),
-            ]}
-            onChange={(x) => setFilter("teacher", x)}
-          />
-          <Pill
-            label="Ordenar por"
-            shown="Ordenar"
-            value={v.sort}
-            options={["Nome (A–Z)", "Nome (Z–A)"]}
-            onChange={(x) => set({ sort: x })}
+        <div className="ct-search-row">
+          <label className="lq-search lr-search ct-search">
+            <Icon name="search" size={20} />
+            <input
+              type="search"
+              aria-label="Buscar aluno, modalidade ou professor"
+              placeholder="Buscar aluno por nome..."
+              value={v.query}
+              onChange={(e) => set({ query: e.target.value })}
+            />
+          </label>
+          <AdjustButton
+            open={adjust}
+            controls="ca-adjust-panel"
+            onToggle={() => setAdjust((o) => !o)}
           />
         </div>
+        <AdjustPanel
+          id="ca-adjust-panel"
+          open={adjust}
+          groups={[
+            {
+              key: "instrument",
+              title: "Modalidade",
+              icon: "music_note",
+              all: "Todas",
+              value: f.instrument || "Todas",
+              options: uniq(base.map((p) => p.instrument)).sort(),
+              pick: (x) => setFilter("instrument", x),
+            },
+            {
+              key: "teacher",
+              title: "Professor",
+              icon: "person",
+              all: "Todos",
+              value: f.teacher || "Todos",
+              options: uniq(base.map((p) => journeyTeacher(state, p)))
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b, "pt-BR")),
+              pick: (x) => setFilter("teacher", x),
+            },
+            {
+              key: "nucleus",
+              title: "Núcleo",
+              icon: "school",
+              all: "Todos",
+              value: f.nucleus || "Todos",
+              options: uniq(base.map(nucleusOf)).sort(),
+              pick: (x) => setFilter("nucleus", x),
+            },
+            {
+              key: "sort",
+              title: "Ordenar por",
+              icon: "sort_by_alpha",
+              value: v.sort,
+              options: ["Nome (A–Z)", "Nome (Z–A)"],
+              pick: (x) => set({ sort: x }),
+            },
+          ]}
+        />
       </section>
 
       <div className="lr-layout">
