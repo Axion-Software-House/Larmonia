@@ -77,6 +77,7 @@ import "@/styles/cr-coordenacao-relatorios.css";
 import "@/styles/nv-coordenacao-nivelamentos.css";
 import "@/styles/xp-coordenacao-experiencias.css";
 import "@/styles/iq-coordenacao-inconsistencias.css";
+import "@/styles/sg-coordenacao-singular.css";
 import "@/styles/ds-adjust-filters.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";

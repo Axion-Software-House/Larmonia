@@ -1,0 +1,365 @@
+/*
+ * C-11 · Núcleo Singular no padrão leve (10/12/2026), irmã da C-07 à C-10:
+ * painel com a logo, quatro números, gráficos, busca com "Ajustes", agenda de
+ * revisões (acompanhamentos agrupados pela próxima revisão) e o
+ * acompanhamento aberto em modo de leitura. Reaproveita `.dv`, `.ch`,
+ * `.ct-page`, `.ca-page` e a base `.cr-page`; os blocos do Nível 3 e do
+ * Conselho mantêm as classes `lg-*`. Classes `sg-*`. Somente tokens.
+ */
+.sg-panels {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.sg-queue {
+  display: grid;
+  gap: var(--space-4);
+}
+.sg-principle {
+  margin: 0;
+}
+
+/* ---------- Registrar acompanhamento ---------- */
+.sg-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed color-mix(in srgb, var(--brand-logo-blue) 45%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 6%,
+    var(--surface-lowest)
+  );
+}
+.sg-new-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.sg-new-text {
+  display: grid;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.sg-new-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.sg-new-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.sg-new select {
+  flex: 1 1 16rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.sg-new select:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+
+/* ---------- Agenda de revisões ---------- */
+.sg-agenda {
+  display: grid;
+  gap: var(--space-5);
+}
+.sg-group {
+  display: grid;
+  gap: var(--space-3);
+}
+.sg-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+/* Linha que acompanha o título do grupo, como numa agenda. */
+.sg-group-head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.sg-group.is-late .sg-group-head {
+  color: var(--on-error-container);
+}
+.sg-group-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.sg-items {
+  display: grid;
+  gap: var(--space-3);
+}
+.sg-page .sg-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.sg-page .sg-item:hover {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  transform: translateY(-1px);
+}
+/* Contorno só na navegação por teclado; clique e toque não marcam a linha. */
+.sg-page .sg-item:has(.sg-open:focus-visible) {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+/* Bloco de data, como uma folha de calendário. */
+.sg-date {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  line-height: 1;
+}
+.sg-date strong {
+  font: var(--type-h3);
+  font-weight: 800;
+  line-height: 1;
+}
+.sg-date small {
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.sg-item-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.sg-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+.sg-item-when {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.sg-item-main h4 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-item-sub {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.sg-item-dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.sg-item-dl > div {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.sg-item-dl dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.sg-item-dl dd {
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.sg-pill .ds-icon {
+  flex: none;
+}
+.sg-open {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+.sg-open:focus-visible {
+  outline: none;
+}
+/* O botão cobre a linha inteira. */
+.sg-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Acompanhamento aberto ---------- */
+.sg-page .sg-sheet::before {
+  background: var(--tone);
+}
+.sg-page .sg-block {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 14%,
+    var(--surface-lowest)
+  );
+  --tone-ink: var(--primary);
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.sg-page .sg-block.is-restricted {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-coral) 14%,
+    var(--surface-lowest)
+  );
+  --tone-ink: var(--on-error-container);
+}
+.sg-page .sg-block::before {
+  background: var(--tone);
+}
+.sg-page .sg-block .cr-card-icon {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.sg-block-head {
+  flex-wrap: wrap;
+}
+.sg-block-head h3 {
+  flex: 1 1 0;
+  min-width: 11rem;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+}
+.sg-block-head .lg-vis {
+  margin-left: auto;
+}
+
+/* Resumo da decisão no cartão; o formulário abre no modal. */
+.sg-decision-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.sg-decision-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.sg-decision-facts dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.sg-decision-facts dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.sg-page .sg-decide {
+  justify-content: center;
+  width: 100%;
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .sg-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-page .sg-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .sg-item-dl {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .sg-page .sg-item {
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+  .sg-date {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .sg-item-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-new select {
+    flex-basis: 100%;
+  }
+  .sg-page .dv-kpi-note {
+    display: none;
+  }
+}
