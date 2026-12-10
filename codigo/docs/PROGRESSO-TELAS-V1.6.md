@@ -264,3 +264,35 @@ Testes: Fase 1 com a assinatura GOV-06 no apoio e o perfil; Fase 0 migrada para 
 - Coordenação (C-xx) e Direção (D-xx) seguem no estado de demonstração; os fluxos P → C (pedido de apoio, relatório, indicação, inconsistência) só se encontram quando essas áreas forem ligadas;
 - P-15: modelo de dados para foto, preferências e chamados de suporte técnico;
 - o menu lateral e o sino de notificações ainda usam o nome e os avisos do estado de demonstração.
+
+## Coordenação ligada ao servidor (F2) · 10/12/2026
+
+Pedido do responsável pelo projeto em 10/12/2026, depois da mescla do Professor na `develop` (`73d58d6`). Mesmo modelo do Professor: só servidor, tela a tela, sem recuo para o `sessionStorage`. Branch `feature/coordination-server-reads`. Ordem: primeiro as telas que reencontram fluxos do Professor já ligados (C-02/C-03, depois C-07, C-10, C-06), depois C-08, C-09, C-11, C-12, C-13 e, por último, C-01, C-04, C-05 e C-14 (precisam de leituras novas no servidor). A Direção (D-xx) continua no estado de demonstração.
+
+Autorização do responsável (10/12/2026), válida para todas as telas C: ajustar só os trechos de `tools/verify_*.cjs` que exercitam telas C no estado de demonstração (ensaio numa cópia antes) e migrar os testes da Fase 0 para a API simulada do harness, sem apagar nem desativar nada.
+
+### Entrega 1 · Central de Acompanhamento e Detalhe da Situação (C-02, C-03)
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Fila no servidor com o que a tela mostra: descrição da Jornada, responsável pelo próximo passo, autoria do pedido (AUD-22), situação do encaminhamento aberto da Direção (B2.2), quem pode assumir (CT-06) e o tamanho do histórico | C-02 | `src/server/servicos/coordenacao/pedidos.ts` (`listarFila`) |
+| Pedido completo com o histórico no modelo do domínio (entradas internas C1 e autoria pela assinatura, GOV-06), pessoa, núcleo, encaminhamentos e o que a sessão pode fazer (assumir, transferir/devolver, reatribuir) | C-03 | `pedidos.ts` (`lerPedidoCoordenacao`) |
+| Contratos e conversão para `Support` (funções puras) | — | `src/domain/coordenacao-servidor.ts`, `tests/coordenacao-servidor.test.ts` |
+| Leituras da Coordenação e contexto de atuação (A6.2: só quem tem Coordenação e Direção informa com qual atua) | — | `src/features/coordenacao/servidor.tsx`; `EsperaServidor` aceita o perfil |
+| C-02 lendo a fila do servidor, com a data de hoje do servidor para "Vencidos" | C-02 | `overview.tsx` |
+| C-03 lendo o pedido; "visto" (ESC-24), decisão (ESC-23) e Momento Atual vigente pelo servidor | C-03 | `support-detail.tsx` |
+| Assumir, transferir, devolver e reatribuir (ESC-64 a 66) pelo servidor | C-02, C-03 | `queue-card.tsx` |
+| Encaminhamento da Direção: leitura com o pedido e atos da Coordenação (ESC-39) pelo servidor | C-03 | `forwarding-card.tsx` |
+
+Testes: Fase 1 com os dados novos da fila e do pedido (`tests/fase1/coordenacao-apoio.test.ts`, inclusive que a fundamentação da Direção não chega à Coordenação); Fase 0 migrada para a API simulada (VC-06 em `fila-demandas.test.cjs`; VC-15 em `direcao-controles.test.cjs`; CT-06, CT-07 e CT-18 seguem testando o domínio com o mesmo contexto fictício, agora montado no teste). Verificadores com a autorização: `verify_base_c_final.cjs` e `verify_native_routes.cjs` ganharam uma API simulada que projeta o estado como o servidor (a decisão da C-03 passa pela mesma `decide()`), sem mudar nenhuma asserção; `verify_temporal.cjs` tirou a C-03 da lista de carimbos no navegador (a decisão é carimbada no servidor).
+
+**Decisões de implementação a validar:**
+- a autoria do pedido na C-02 é a do registro do pedido; sem esse registro, "Autoria não informada" (AUD-22), como antes;
+- o destinatário da orientação continua sendo quem fez o pedido ou, sem registro, o titular vigente da Jornada (lido do servidor);
+- a C-02 usa a data de hoje do servidor (sem resposta, a data de referência), como as telas do Professor.
+
+**Pendências desta etapa:**
+- C-01 (Início) ainda conta os pedidos pelo estado de demonstração; entra na última entrega;
+- na entrada "Demanda assumida", a linha de natureza mostra "Natureza não informada": o domínio (`act-nature.ts`) não classifica os atos de fila; é o mesmo comportamento do protótipo, não mudado aqui.
+
+Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `coordenacao@exemplo.invalid` com o núcleo Formação Musical 7+ pelo PROC-01 e dois pedidos do professor fictício): login com a sessão real, C-02 com os dois pedidos ("Novo pedido", "Disponível na fila", "Assumir"), C-03 com pessoa, núcleo e docente; "Assumir" grava e passa a "Em condução · Coordenação Fictícia A" com Transferir e Devolver; "Orientar o professor" (requer resposta) grava a orientação e a justificativa restrita em entradas separadas, e o pedido vai para "Aguardando professor". Sem erros no console.

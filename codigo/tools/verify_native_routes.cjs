@@ -10,9 +10,16 @@ function load(file){file=path.resolve(file);if(file.endsWith('.json'))return JSO
  if(n.includes('infrastructure/portal-provider'))return {usePortal:()=>({state,update:fn=>{state=fn(state)},notice(){}})};
  if(n.includes('organisms/confirm-dialog'))return {ConfirmDialog:p=>{dialogs.push(p);return React.createElement('section',null,p.title,p.children)}};
  if(n.includes('organisms/record-form'))return {RecordForm:p=>{forms.push(p);return React.createElement('form',null,p.fields.map(f=>React.createElement('label',{key:f.name},f.label)));}};
+ /* F2 (10/12/2026, autorizado pelo responsável): a C-02/C-03 lê do servidor; aqui, API simulada que projeta o mesmo estado como a fila do servidor (src/server/servicos/coordenacao/pedidos.ts). Outras rotas: sem resposta, como na renderização sem navegador. */if(n.includes('infrastructure/api-portal'))return apiStub;
  if(n.includes('infrastructure/use-draft'))return {useDraft:(k,initial)=>({value:draftOverrides[k] || (k.startsWith('map:')&&mapDraftOverride?mapDraftOverride:initial),save(){},clear(){},ready:true,error:''})};
  if(n.startsWith('@/')||n.startsWith('.')){let f=n.startsWith('@/')?path.resolve('src',n.slice(2)):path.resolve(path.dirname(file),n);if(!path.extname(f))f=['.ts','.tsx','.json'].map(x=>f+x).find(f=>fs.existsSync(f));return load(f);}return require(n);};
  Function('require','module','exports',js)(req,m,m.exports);return m.exports;}
+const apiStub={
+ useLeitura:p=>({dados:p?apiLer(p):undefined,erro:'',carregando:false,recarregar(){}}),
+ lerApi:async p=>apiLer(p),enviarApi:async()=>({repetida:false}),novaChave:()=>'chave-verificador',ErroApi:Error};
+function apiItem(s){const SP=load('src/domain/support.ts'),Q=load('src/domain/support-queue.ts'),{personById}=load('src/data/catalog.ts');const pe=personById(s.person);
+ return {id:s.id,jornadaId:s.person,pessoaNome:pe?.name||'',descricao:pe?.instrument||'',nucleoId:'',nucleoNome:pe?.nucleus||'',assunto:s.kind,prioridadeProfessor:s.priority,prioridadeCoordenacao:s.coordPriority||null,situacao:s.state,responsavel:s.responsible||null,docente:s.log.find(l=>l.kind==='request')?.author||null,ator:SP.actor(s),fila:Q.queueStatus(s),responsavelPrincipal:s.holder?{id:s.holder.id,nome:s.holder.name}:null,novidade:'',prazo:s.deadline||null,criadoEm:s.log[0]?.at||'',encaminhamento:null,podeAssumir:false,historicoEsperado:s.log.length};}
+function apiLer(p){if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);return undefined;}
 const {ScreenPage}=load('src/components/templates/screen-page.tsx');
 const {screenRoutes}=load('src/domain/navigation.ts');
 function render(screen,j='helena-v',o,extra={}){forms=[];params=new URLSearchParams({...j?{j}:{},...(o?{o}:{}),...extra});pathname=screenRoutes[screen];return renderToStaticMarkup(React.createElement(ScreenPage,{screen}));}

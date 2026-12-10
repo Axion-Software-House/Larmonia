@@ -2,8 +2,10 @@
 /**
  * C-02 · Central de Acompanhamento (composição Stitch final, desktop e mobile).
  *
- * Fonte funcional: os pedidos de apoio (`state.supports`), os mesmos que a
- * C-03 detalha. Nada é copiado: a C-03 abre o mesmo registro pelo `s`.
+ * Fonte funcional (F2): a fila do servidor (`GET /api/coordenacao/apoio/`),
+ * só dos núcleos da sessão (Direção: todos), os mesmos pedidos que a C-03
+ * detalha pelo `s`. Novidade, encaminhamento aberto, autoria do pedido e quem
+ * pode assumir vêm calculados pelo servidor.
  * - VC-06 (CT-06): cada pedido aberto mostra o responsável principal na fila
  *   compartilhada ("Disponível na fila" ou "Em condução · conta") e, quando a
  *   conta em uso tem o núcleo, "Assumir". A coluna "Responsável" continua
@@ -17,21 +19,19 @@
  *   complemento" (estado "Precisa de complemento") e "Prazo vencido" (o mesmo
  *   critério do filtro "Vencidos"). "Próximos do prazo" do Stitch não tem
  *   regra no domínio e não foi criado.
- * - Referência temporal: a Central compara prazos com a data atual, como já
- *   fazia antes da incorporação (filtro "Vencidos"). Ver docs.
+ * - Referência temporal: a Central compara prazos com a data de hoje do
+ *   servidor (filtro "Vencidos"), como as telas do Professor.
  * Os filtros ficam no rascunho "coordination-queue" (preservados ao voltar da
  * C-03). Desktop pagina de 10 em 10; o mobile carrega mais na mesma lista.
  */
 import { useState } from "react";
 import { searchText } from "@/domain/collections";
-import { personById } from "@/data/catalog";
-import { actor, priorities, novelty, closed } from "@/domain/support";
-import { forwardingStatus, openForwardingOf } from "@/domain/forwarding";
+import { actor, priorities, closed } from "@/domain/support";
 import type { Support } from "@/domain/models";
 import { referenceDate } from "@/domain/records";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { useDraft } from "@/infrastructure/use-draft";
-import { teacherOf } from "@/features/coordenacao/directory";
+import { EsperaServidor, useFilaCoordenacao } from "@/features/coordenacao/servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
@@ -81,17 +81,20 @@ const nextDay = (d: string) => {
 };
 export const isLate = (r: Support, now = currentDate()) =>
   !!r.deadline && r.deadline < now && !closed(r);
-/** Professor que fez o pedido (autor do relato original). */
-export const requester = (
-  // Assinatura preservada para os chamadores; o estado não é mais lido.
-  _state: Parameters<typeof teacherOf>[0],
-  r: Support,
-) => {
-  // AUD-22: sem autor registrado no pedido, não presumir o titular atual.
-  return (
-    r.log.find((l) => l.kind === "request")?.author || "Autoria não informada"
-  );
-};
+/**
+ * Professor que fez o pedido (autor do relato original). AUD-22: sem autor
+ * registrado no pedido, não presumir o titular atual. Na fila do servidor o
+ * histórico não vem; a autoria chega calculada em `docente`.
+ */
+export const requester = (_state: unknown, r: Support) =>
+  (typeof r.docente === "string" && r.docente) ||
+  r.log.find((l) => l.kind === "request")?.author ||
+  "Autoria não informada";
+/** Hoje do servidor (sem resposta: a data de referência, como no Professor). */
+export function useHojeCoordenacao() {
+  const hoje = useHojeServidor();
+  return hoje?.iso ?? currentDate();
+}
 export const stateTone = (s: string) =>
   s === "Aguardando orientação" || s === "Reaberto"
     ? "secondary"
@@ -117,8 +120,7 @@ export function PriorityChip({ r }: { r: Support }) {
     );
   return null;
 }
-export function Deadline({ r }: { r: Support }) {
-  const now = currentDate();
+export function Deadline({ r, now = currentDate() }: { r: Support; now?: string }) {
   if (!r.deadline)
     return <span className="lq-deadline is-empty">Sem prazo definido</span>;
   const late = isLate(r, now);
@@ -139,19 +141,27 @@ export function Deadline({ r }: { r: Support }) {
 }
 
 export function SupportQueue() {
-  const { state } = usePortal();
+  const fila = useFilaCoordenacao();
+  const espera = EsperaServidor({
+    leituras: [fila],
+    title: "Central de Acompanhamento",
+    label: "Carregando os pedidos",
+    profile: "coordenacao",
+  });
   const { value, save, error } = useDraft("coordination-queue", initial);
   const v = { ...initial, ...value };
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const now = currentDate();
+  const now = useHojeCoordenacao();
+  if (espera) return espera;
+  const supports = fila.pedidos;
   const owners = [
     "Todos",
     "Sem responsável",
     ...new Set(
-      state.supports.map((s) => s.responsible).filter((s): s is string => !!s),
+      supports.map((s) => s.responsible).filter((s): s is string => !!s),
     ),
   ];
-  const inTab = state.supports.filter((r) => actor(r) === v.tab);
+  const inTab = supports.filter((r) => actor(r) === v.tab);
   const situations = ["Todas", ...new Set(inTab.map((r) => r.state))];
   const query = searchText(v.search);
   const rows = inTab
@@ -166,21 +176,16 @@ export function SupportQueue() {
         (v.owner === "Todos" ||
           (r.responsible || "Sem responsável") === v.owner) &&
         searchText(
-          [
-            personById(r.person)?.name,
-            personById(r.person)?.instrument,
-            r.kind,
-            r.log[0]?.author,
-            requester(state, r),
-            r.id,
-          ].join(" "),
+          [r.pessoaNome, r.descricao, r.kind, requester(null, r), r.id].join(
+            " ",
+          ),
         ).includes(query),
     )
     .sort((a, b) => {
       if (v.sort === "Prazo")
         return (a.deadline || "9999").localeCompare(b.deadline || "9999");
       if (v.sort === "Mais antigos")
-        return (a.log[0]?.at || "").localeCompare(b.log[0]?.at || "");
+        return a.criadoEm.localeCompare(b.criadoEm);
       const rank: Record<string, number> = {
         Urgente: 0,
         Alta: 1,
@@ -197,7 +202,7 @@ export function SupportQueue() {
   const page = Math.min(v.page, pages);
   const set = (patch: Partial<typeof initial>) =>
     save({ ...v, page: 1, ...patch });
-  const coord = state.supports.filter(
+  const coord = supports.filter(
     (s) => actor(s) === "Ação da coordenação",
   );
   const panorama = [
@@ -211,7 +216,7 @@ export function SupportQueue() {
     {
       label: "Em acompanhamento",
       tone: "primary",
-      count: state.supports.filter((s) => s.state === "Em acompanhamento")
+      count: supports.filter((s) => s.state === "Em acompanhamento")
         .length,
       apply: () =>
         set({
@@ -223,7 +228,7 @@ export function SupportQueue() {
     {
       label: "Aguardando complemento",
       tone: "tertiary",
-      count: state.supports.filter((s) => s.state === "Precisa de complemento")
+      count: supports.filter((s) => s.state === "Precisa de complemento")
         .length,
       apply: () =>
         set({
@@ -235,7 +240,7 @@ export function SupportQueue() {
     {
       label: "Prazo vencido",
       tone: "error",
-      count: state.supports.filter((s) => isLate(s, now)).length,
+      count: supports.filter((s) => isLate(s, now)).length,
       apply: () => set({ ...v, deadline: "Vencidos" }),
     },
   ];
@@ -246,7 +251,7 @@ export function SupportQueue() {
     v.owner !== "Todos",
     v.deadline !== "Todos",
   ].filter(Boolean).length;
-  const closedCount = state.supports.filter(
+  const closedCount = supports.filter(
     (s) => actor(s) === "Encerrados",
   ).length;
   const shown = rows.slice(0, page * 10);
@@ -296,7 +301,7 @@ export function SupportQueue() {
 
       <div className="lq-tabs" role="group" aria-label="Quem precisa agir">
         {TABS.map(([t, label, icon]) => {
-          const count = state.supports.filter((s) => actor(s) === t).length;
+          const count = supports.filter((s) => actor(s) === t).length;
           return (
             <button
               key={t}
@@ -349,7 +354,7 @@ export function SupportQueue() {
           {pill(
             "Assunto",
             v.kind,
-            ["Todos", ...new Set(state.supports.map((s) => s.kind))],
+            ["Todos", ...new Set(supports.map((s) => s.kind))],
             "kind",
           )}
           {pill(
@@ -391,11 +396,10 @@ export function SupportQueue() {
 
       <section className="lq-list" aria-label={queueLabel(v.tab)}>
         {shown.map((r, i) => {
-          const p = personById(r.person);
-          const nov = novelty(state, r);
+          const nov = r.novidade;
           // Marca do encaminhamento institucional (B2.2): não substitui
           // "Novo pedido" nem "Novo retorno" nem a situação do pedido.
-          const fw = openForwardingOf(state, r.id);
+          const fw = r.encaminhamento;
           return (
             <article
               key={r.id}
@@ -416,23 +420,23 @@ export function SupportQueue() {
                   {nov && <span className="lq-chip lq-chip--new">{nov}</span>}
                   {fw && (
                     <span className="lq-chip lq-chip--forwarding">
-                      Encaminhamento da Direção · {forwardingStatus(fw)}
+                      Encaminhamento da Direção · {fw}
                     </span>
                   )}
                   {/* VC-06 · CT-06: responsável identificado na fila compartilhada. */}
                   {!closed(r) && <QueueChip r={r} />}
                 </p>
                 <h2>
-                  {p?.name || "Jornada"}
-                  {p && <span> · {p.instrument}</span>}
+                  {r.pessoaNome || "Jornada"}
+                  {r.descricao && <span> · {r.descricao}</span>}
                 </h2>
                 <p className="lq-row-teacher">
                   <Icon name="school" size={16} className="m-only" />
                   <span className="d-only">Docente: </span>
-                  {requester(state, r)}
+                  {requester(null, r)}
                 </p>
                 <p className="lq-row-text">{r.kind}</p>
-                <AssumeButton r={r} />
+                <AssumeButton r={r} onDone={fila.recarregar} />
               </div>
               <div className="lq-row-meta">
                 <span className="d-only">
@@ -451,7 +455,7 @@ export function SupportQueue() {
                 </span>
                 <span className="lq-meta-deadline">
                   <small className="lq-meta-label">Prazo</small>
-                  <Deadline r={r} />
+                  <Deadline r={r} now={now} />
                 </span>
               </div>
               <PortalLink

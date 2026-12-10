@@ -2,7 +2,7 @@
 /**
  * C-03 · Detalhe da Situação (composição Stitch final, desktop e mobile).
  *
- * Lê o MESMO registro da C-02 (`state.supports`, pelo parâmetro `s`). Nada é
+ * Lê o MESMO registro da C-02 (o pedido do servidor, pelo parâmetro `s`). Nada é
  * copiado. Blocos separados, como no domínio:
  * - Pedido original: assunto (`kind`), relato do professor (`context`) e a
  *   prioridade percebida pelo professor;
@@ -17,21 +17,22 @@
  *   entrada própria e restrita; nunca é fundida ao texto compartilhado.
  * As ações são as do domínio (`actions`); os nomes do Stitch foram mapeados
  * para elas ("Concluir caso" = Encerrar pedido; "Encaminhar" = Manter em
- * acompanhamento com responsável definido). Referência temporal: data atual,
- * como a C-02 (ver docs).
+ * acompanhamento com responsável definido). Referência temporal: hoje do
+ * servidor, como a C-02.
+ *
+ * F2: o pedido vem de `GET /api/coordenacao/apoio/{id}/` (histórico completo,
+ * com as entradas internas, no modelo do domínio); o "visto" (ESC-24) e a
+ * decisão (ESC-23) vão ao servidor, que aplica `decide()` com o histórico
+ * esperado. O Momento Atual é o vigente da Jornada no servidor.
  */
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { useEffect, useState } from "react";
-import { personById, momentLabels } from "@/data/catalog";
-import { registeredMoment } from "@/domain/people";
+import { useEffect, useRef, useState } from "react";
+import { momentLabels } from "@/data/catalog";
 import {
   actor,
   REOPEN_REASON,
   actions,
   closed,
-  decide,
   priorities,
-  markCoordSeen,
   PERTINENCE_REQUIRED,
   reopenCandidates,
   type Decision,
@@ -39,6 +40,8 @@ import {
 } from "@/domain/support";
 import type { LogEntry, Support } from "@/domain/models";
 import { dateLabel } from "@/domain/selectors";
+import type { SupportDoPedido } from "@/domain/coordenacao-servidor";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -52,8 +55,15 @@ import {
   requester,
   shortDate,
   stateTone,
+  useHojeCoordenacao,
 } from "@/features/coordenacao/overview";
-import { teacherOf } from "@/features/coordenacao/directory";
+import {
+  EsperaServidor,
+  useAtuacao,
+  useMomentoDaJornada,
+  usePedidoCoordenacao,
+} from "@/features/coordenacao/servidor";
+import { usePessoaDaJornada } from "@/features/professor/servidor";
 import { ForwardingCard } from "@/features/coordenacao/forwarding-card";
 import { QueueCard } from "@/features/coordenacao/queue-card";
 import { ASSIGNMENT_LABEL } from "@/domain/support-queue";
@@ -201,14 +211,15 @@ const queueAfter = (a: string, kept = false) =>
       : "Com a Coordenação";
 
 export function SupportDetail({ supportId }: { supportId?: string }) {
-  const { state, update } = usePortal();
-  const r = state.supports.find((s) => s.id === supportId);
+  const leitura = usePedidoCoordenacao(supportId);
+  const r = leitura.pedido;
+  const { momento: moment } = useMomentoDaJornada(r?.person);
+  const { titular } = usePessoaDaJornada(r?.person);
+  const now = useHojeCoordenacao();
+  // ESC-24: o servidor marca a última entrada pública como vista pela
+  // Coordenação (novidade da C-02); não é confirmação de recebimento.
   useEffect(() => {
-    if (r) {
-      try {
-        update((s) => markCoordSeen(s, r.id));
-      } catch {}
-    }
+    if (r) void enviarApi(`/api/coordenacao/apoio/${r.id}/visto/`, {}).catch(() => {});
   }, [r?.id, r?.log.length]);
   // Só apresentação no mobile: relato resumido, contexto da Jornada e
   // histórico iniciam recolhidos, com botão para abrir. No desktop tudo fica
@@ -216,6 +227,15 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
   const [fullStory, setFullStory] = useState(false);
   const [openJourney, setOpenJourney] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
+  const espera = supportId
+    ? EsperaServidor({
+        leituras: [leitura],
+        title: "Detalhe da Situação",
+        label: "Carregando o pedido",
+        profile: "coordenacao",
+      })
+    : null;
+  if (espera) return espera;
   if (!r)
     return (
       <div className="ls-page">
@@ -228,17 +248,16 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
         </p>
       </div>
     );
-  const person = personById(r.person);
-  const teacher = requester(state, r);
+  const person = r.pessoaNome
+    ? { name: r.pessoaNome, instrument: r.descricao }
+    : undefined;
+  const teacher = requester(null, r);
   // Destinatário da orientação: quem fez o pedido ou, sem esse registro, o
   // titular atual (mesma regra de antes). A autoria exibida acima não presume
   // o titular (AUD-22); o destinatário continua sendo quem recebe.
-  const recipient =
-    r.log.find((l) => l.kind === "request")?.author ||
-    (person ? teacherOf(state, person) : teacher);
+  const recipient = r.docente || titular || teacher;
   const opened = r.log[0]?.at;
   // Fonte única: só o Momento Atual registrado; sem registro, a ausência aparece.
-  const moment = registeredMoment(state, r.person);
   const longStory = r.context.length > 220;
   const last = r.log.at(-1);
   const context = [0, 1, 3, 4].map((i) => ({
@@ -310,7 +329,7 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
           <div className="ls-fact-deadline">
             <dt>Prazo</dt>
             <dd>
-              <Deadline r={r} />
+              <Deadline r={r} now={now} />
             </dd>
           </div>
         </dl>
@@ -319,7 +338,11 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
       <div className="ls-layout">
         <div className="ls-main">
           {/* VC-06 · CT-06/CT-07: responsável pela demanda na fila compartilhada. */}
-          <QueueCard key={r.id + "-" + r.log.length} r={r} />
+          <QueueCard
+            key={r.id + "-" + r.log.length}
+            r={r}
+            onDone={leitura.recarregar}
+          />
           <section className="ls-card" aria-labelledby="ls-original">
             <div className="ls-card-head">
               <span className="ls-card-icon" aria-hidden>
@@ -442,7 +465,13 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
           </section>
 
           {/* VIS-02 (B2.2): no computador, entre o contexto e o histórico. */}
-          <ForwardingCard supportId={r.id} place="d" />
+          <ForwardingCard
+            list={r.encaminhamentos}
+            place="d"
+            closedSupport={closed(r)}
+            today={now}
+            onDone={leitura.recarregar}
+          />
           <section
             className={`ls-card ${openHistory ? "" : "is-collapsed"}`}
             aria-labelledby="ls-history"
@@ -540,12 +569,19 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
             </button>
           </section>
           {/* VIS-02 (B2.2): no celular, depois do histórico e antes da condução. */}
-          <ForwardingCard supportId={r.id} place="m" />
+          <ForwardingCard
+            list={r.encaminhamentos}
+            place="m"
+            closedSupport={closed(r)}
+            today={now}
+            onDone={leitura.recarregar}
+          />
         </div>
         <DecisionForm
           key={r.id + "-" + r.log.length}
           r={r}
           teacher={recipient}
+          onDone={leitura.recarregar}
         />
       </div>
     </div>
@@ -574,9 +610,18 @@ const SUBMIT: Record<Decision, string> = {
   "Reabrir pedido": "Conferir reabertura",
 };
 
-function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
-  const { update, notice } = usePortal();
-  const { author, direction } = useActingAuthor();
+function DecisionForm({
+  r,
+  teacher,
+  onDone,
+}: {
+  r: SupportDoPedido;
+  teacher: string;
+  onDone: () => void;
+}) {
+  const { notice } = usePortal();
+  const { atuacao } = useAtuacao();
+  const chave = useRef(novaChave());
   const id = r.id;
   // A decisão tem duas partes distintas: o que é compartilhado com o professor
   // (orientação, pedido de complemento ou informação) e a justificativa
@@ -607,7 +652,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
   const choices = (v.pertinence || {}) as Record<string, string>;
   const kept = candidates.some((l) => choices[l.id as string] === "mantida");
   const [review, setReview] = useState(false);
-  const [expected, setExpected] = useState(r.log.length);
+  const [expected, setExpected] = useState(r.historicoEsperado);
   const [error, setError] = useState("");
   const justification = v.justification || "";
   const input = {
@@ -684,7 +729,7 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
             setError(PERTINENCE_REQUIRED);
             return;
           }
-          setExpected(r.log.length);
+          setExpected(r.historicoEsperado);
           setReview(true);
         }}
       >
@@ -914,22 +959,30 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
         <ConfirmDialog
           title="Conferir decisão"
           onClose={() => setReview(false)}
-          onConfirm={() => {
-            update((s) =>
-              decide(
-                s,
-                id,
-                input,
-                new Date().toISOString(),
-                author,
-                // Origem explícita pelo contexto de atuação (A6.2), não pelo nome do autor.
-                direction ? "direcao" : "coordenacao",
-              ),
-            );
+          onConfirm={async () => {
+            // ESC-23: o servidor aplica `decide()` com o histórico esperado;
+            // a origem vem do contexto de atuação (A6.2), não do nome.
+            await enviarApi(`/api/coordenacao/apoio/${id}/conducao/`, {
+              chaveOperacao: chave.current,
+              historicoEsperado: input.expectedLogLength,
+              acao: input.action,
+              texto: input.text,
+              justificativa: input.justification,
+              responsavel: input.owner,
+              prioridade: input.priority,
+              prazo: input.deadline,
+              ...(input.purpose ? { finalidade: input.purpose } : {}),
+              ...(input.reason !== undefined ? { motivo: input.reason } : {}),
+              ...(input.requestReply ? { solicitarResposta: true } : {}),
+              ...(input.pertinence ? { pertinencia: input.pertinence } : {}),
+              ...(atuacao ? { atuacao } : {}),
+            });
+            chave.current = novaChave();
             draft.clear();
             notice(
               "Decisão registrada. O conteúdo compartilhado está disponível para o professor.",
             );
+            onDone();
           }}
         >
           <h3>{v.action}</h3>

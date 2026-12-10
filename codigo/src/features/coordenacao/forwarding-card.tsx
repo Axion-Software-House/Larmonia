@@ -15,31 +15,31 @@
  *   mas não confirma nem executa o próprio encaminhamento.
  * - Não é uma ação da condução pedagógica: o formulário "Condução da
  *   situação" não muda.
+ * - F2: os encaminhamentos chegam com o pedido (`GET
+ *   /api/coordenacao/apoio/{id}/`) e cada ato vai ao servidor
+ *   (`/api/coordenacao/encaminhamentos/{id}/ato/`), com os eventos esperados.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import { useAtuacao } from "@/features/coordenacao/servidor";
 import { Icon } from "@/components/atoms/icon";
 import { Button } from "@/components/atoms/button";
 import { TextArea, Select } from "@/components/molecules/field";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
 import { dateLabel } from "@/domain/selectors";
-import { stamp as recordStamp, today } from "@/domain/records";
 import { shortDate } from "@/features/coordenacao/overview";
 import {
-  actOnForwarding,
   allowedActions,
   eventLabel,
   forwardingCurrent,
   forwardingStatus,
-  forwardingsOf,
   isOpen,
   lastEvent,
   type ForwardingAction,
   type ForwardingStatus,
 } from "@/domain/forwarding";
 import type { Forwarding } from "@/domain/models";
-import { closed } from "@/domain/support";
 
 const TZ = "America/Fortaleza";
 /** Data e hora gravadas, no fuso de Fortaleza (sem alterar o dado). */
@@ -95,10 +95,11 @@ const COORD_ACTIONS: Partial<Record<ForwardingAction, [string, string]>> = {
   devolucao: ["Devolver à Direção", "Motivo da devolução"],
 };
 
-function Acts({ f }: { f: Forwarding }) {
-  const { update, notice } = usePortal();
-  const { author, direction } = useActingAuthor();
+function Acts({ f, onDone }: { f: Forwarding; onDone: () => void }) {
+  const { notice } = usePortal();
+  const { atuacao, direcao: direction } = useAtuacao();
   const origin = direction ? "direcao" : "coordenacao";
+  const chave = useRef(novaChave());
   const allowed = allowedActions(f, origin);
   const options = allowed.filter((a) => COORD_ACTIONS[a]);
   const [choice, setChoice] = useState<ForwardingAction | "">("");
@@ -106,16 +107,16 @@ function Acts({ f }: { f: Forwarding }) {
   const [review, setReview] = useState<ForwardingAction | "">("");
   const [expected, setExpected] = useState(f.events.length);
   const current = (choice || options[0]) as ForwardingAction;
-  const confirm = () =>
-    update((s) =>
-      actOnForwarding(s, f.id, review as ForwardingAction, {
-        at: recordStamp(),
-        author,
-        origin,
-        text,
-        expectedEvents: expected,
-      }),
-    );
+  const confirm = async () => {
+    await enviarApi(`/api/coordenacao/encaminhamentos/${f.id}/ato/`, {
+      chaveOperacao: chave.current,
+      eventosEsperados: expected,
+      acao: review,
+      texto: text,
+      ...(atuacao ? { atuacao } : {}),
+    });
+    chave.current = novaChave();
+  };
   if (direction)
     return (
       <p className="ls-muted">
@@ -184,8 +185,8 @@ function Acts({ f }: { f: Forwarding }) {
               : COORD_ACTIONS[review]![0]
           }
           onClose={() => setReview("")}
-          onConfirm={() => {
-            confirm();
+          onConfirm={async () => {
+            await confirm();
             setText("");
             setChoice("");
             notice(
@@ -193,6 +194,7 @@ function Acts({ f }: { f: Forwarding }) {
                 ? "Recebimento confirmado. A Direção acompanha o encaminhamento."
                 : "Registro incluído no encaminhamento.",
             );
+            onDone();
           }}
         >
           {review === "recebimento" ? (
@@ -205,7 +207,6 @@ function Acts({ f }: { f: Forwarding }) {
               <strong>{COORD_ACTIONS[review]![1]}:</strong> {text}
             </p>
           )}
-          <small>Registro demonstrativo, sem autenticação.</small>
         </ConfirmDialog>
       )}
     </>
@@ -217,12 +218,17 @@ function Card({
   place,
   earlier,
   closedSupport = false,
+  today,
+  onDone,
 }: {
   f: Forwarding;
   place: "d" | "m";
   earlier: number;
   /** Pedido pedagógico encerrado (B2.5, VIS-04). */
   closedSupport?: boolean;
+  /** Hoje do servidor, para o prazo vencido. */
+  today: string;
+  onDone: () => void;
 }) {
   const status = forwardingStatus(f);
   const cur = forwardingCurrent(f);
@@ -332,7 +338,7 @@ function Card({
           ; última em {stamp(measures.at(-1)!.at)}.
         </p>
       )}
-      <Acts key={f.events.length} f={f} />
+      <Acts key={f.events.length} f={f} onDone={onDone} />
       {earlier > 0 && (
         <p className="ls-muted">
           {earlier === 1
@@ -367,23 +373,29 @@ function Card({
 
 /** Cartão do encaminhamento mais recente do pedido, se houver. */
 export function ForwardingCard({
-  supportId,
+  list,
   place,
+  closedSupport,
+  today,
+  onDone,
 }: {
-  supportId: string;
+  /** Encaminhamentos do pedido, em ordem (servidor). */
+  list: Forwarding[];
   place: "d" | "m";
+  closedSupport: boolean;
+  today: string;
+  onDone: () => void;
 }) {
-  const { state } = usePortal();
-  const list = forwardingsOf(state, supportId);
   const f = list.at(-1);
   if (!f) return null;
-  const support = state.supports.find((s) => s.id === supportId);
   return (
     <Card
       f={f}
       place={place}
       earlier={list.length - 1}
-      closedSupport={!!support && closed(support)}
+      closedSupport={closedSupport}
+      today={today}
+      onDone={onDone}
     />
   );
 }

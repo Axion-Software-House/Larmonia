@@ -4,52 +4,29 @@
  *
  * Só acrescenta os controles às telas aprovadas: responsável identificado,
  * "Assumir", "Transferir" (escolha de conta), "Devolver à fila" e, para a
- * Direção, "Reatribuir", sempre com justificativa nos três últimos. As regras
- * ficam no domínio (`support-queue.ts`); a tela só as chama. A conferência
- * antes de abrir o diálogo usa a mesma função do domínio (sem regra
- * duplicada). A ausência de um botão não é proteção: o domínio recusa.
+ * Direção, "Reatribuir", sempre com justificativa nos três últimos.
+ *
+ * F2: os atos vão ao servidor (`/api/coordenacao/apoio/{id}/…`), que aplica
+ * as regras do domínio (`support-queue.ts`) com o histórico esperado. Quem
+ * pode assumir, quem é o responsável e as contas de destino vêm do servidor;
+ * a ausência de um botão não é proteção: o servidor recusa.
  */
-import { useState } from "react";
-import { personById } from "@/data/catalog";
-import {
-  COORDINATION_ACCOUNTS,
-  DEMO_COORDINATION_ACCOUNT,
-} from "@/data/coordination-accounts";
-import { nucleusOfJourney } from "@/domain/encounter-flow";
+import { useRef, useState } from "react";
 import { closed } from "@/domain/support";
-import { stamp } from "@/domain/records";
 import {
-  assumeSupport,
-  eligibleAccounts,
-  hasNucleus,
   queueStatus,
   queueStatusLabel,
-  reassignSupport,
-  returnToQueue,
-  transferSupport,
   QUEUE_HELD,
-  type QueueContext,
 } from "@/domain/support-queue";
-import type { PortalState, Support } from "@/domain/models";
+import type { Support } from "@/domain/models";
+import type { SupportDaFila, SupportDoPedido } from "@/domain/coordenacao-servidor";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { useDraft } from "@/infrastructure/use-draft";
 import { Icon } from "@/components/atoms/icon";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
+import { useAtuacao } from "@/features/coordenacao/servidor";
 
-/** Contas e núcleo da Jornada da demanda (demonstração; no servidor, F2). */
-export const queueContext: QueueContext = {
-  accounts: COORDINATION_ACCOUNTS,
-  nucleusOf: (s) => nucleusOfJourney(personById(s.person)?.nucleus || ""),
-};
-/** Quem atua: a Direção (reatribui) ou a conta da Coordenação em uso. */
-export function useQueueActor() {
-  const { direction, author } = useActingAuthor();
-  const account = direction
-    ? undefined
-    : COORDINATION_ACCOUNTS.find((a) => a.id === DEMO_COORDINATION_ACCOUNT);
-  return { direction, author, account };
-}
 export const queueTone = (s: Support) =>
   queueStatus(s) === QUEUE_HELD
     ? "is-held"
@@ -67,29 +44,17 @@ export function QueueChip({ r }: { r: Support }) {
   );
 }
 
+const rota = (id: string, ato: string) => `/api/coordenacao/apoio/${id}/${ato}/`;
+
 /** C-02 · "Assumir" na linha da fila, com conferência. */
-export function AssumeButton({ r }: { r: Support }) {
-  const { update, notice } = usePortal();
-  const { account } = useQueueActor();
+export function AssumeButton({ r, onDone }: { r: SupportDaFila; onDone: () => void }) {
+  const { notice } = usePortal();
   const [open, setOpen] = useState(false);
-  const [expected, setExpected] = useState(r.log.length);
-  if (
-    !account ||
-    r.holder ||
-    closed(r) ||
-    !hasNucleus(account, queueContext.nucleusOf(r))
-  )
-    return null;
+  const chave = useRef(novaChave());
+  if (!r.podeAssumir || r.holder || closed(r)) return null;
   return (
     <>
-      <button
-        type="button"
-        className="cq-assume"
-        onClick={() => {
-          setExpected(r.log.length);
-          setOpen(true);
-        }}
-      >
+      <button type="button" className="cq-assume" onClick={() => setOpen(true)}>
         <Icon name="assignment_ind" size={16} />
         Assumir
       </button>
@@ -97,38 +62,31 @@ export function AssumeButton({ r }: { r: Support }) {
         <ConfirmDialog
           title="Assumir demanda"
           onClose={() => setOpen(false)}
-          onConfirm={() => {
-            update((s) =>
-              assumeSupport(
-                s,
-                r.id,
-                {
-                  account: account.id,
-                  expectedLogLength: expected,
-                  at: stamp(),
-                },
-                queueContext,
-              ),
-            );
-            setOpen(false);
+          onConfirm={async () => {
+            await enviarApi(rota(r.id, "assumir"), {
+              chaveOperacao: chave.current,
+              historicoEsperado: r.historicoEsperado,
+            });
+            chave.current = novaChave();
             notice("Demanda assumida. Você é o responsável atual.");
+            onDone();
           }}
         >
-          <AssumeSummary r={r} name={account.name} />
+          <AssumeSummary pessoa={r.pessoaNome} kind={r.kind} />
         </ConfirmDialog>
       )}
     </>
   );
 }
-function AssumeSummary({ r, name }: { r: Support; name: string }) {
+function AssumeSummary({ pessoa, kind }: { pessoa: string; kind: string }) {
   return (
     <>
       <p>
-        <strong>{personById(r.person)?.name || "Jornada"}</strong> · {r.kind}
+        <strong>{pessoa || "Jornada"}</strong> · {kind}
       </p>
       <p>
-        Responsável depois do registro: <strong>{name}</strong>. A assunção fica
-        no histórico da demanda, com autoria e data.
+        Você passa a ser o responsável depois do registro. A assunção fica no
+        histórico da demanda, com autoria e data.
       </p>
     </>
   );
@@ -152,11 +110,13 @@ const MODE: Record<Mode, { label: string; icon: string; submit: string }> = {
     submit: "Conferir reatribuição",
   },
 };
+const SEM_DESTINO = "Escolha a conta de destino.";
+const SEM_JUSTIFICATIVA = "Registre a justificativa.";
 
 /** C-03 · responsável pela demanda e controles da fila compartilhada. */
-export function QueueCard({ r }: { r: Support }) {
-  const { state, update, notice } = usePortal();
-  const { direction, author, account } = useQueueActor();
+export function QueueCard({ r, onDone }: { r: SupportDoPedido; onDone: () => void }) {
+  const { notice } = usePortal();
+  const { direcao } = useAtuacao();
   const draft = useDraft("queue-" + r.id, {
     mode: "" as Mode | "",
     to: "",
@@ -164,72 +124,36 @@ export function QueueCard({ r }: { r: Support }) {
   });
   const v = draft.value;
   const [review, setReview] = useState(false);
-  const [expected, setExpected] = useState(r.log.length);
   const [error, setError] = useState("");
-  const nucleus = queueContext.nucleusOf(r);
+  const chave = useRef(novaChave());
   const open = !closed(r);
-  const mine = !!account && r.holder?.id === account.id;
-  const canAssume =
-    open && !!account && !r.holder && hasNucleus(account, nucleus);
+  const mine = r.souResponsavel;
+  const canAssume = open && r.podeAssumir && !r.holder;
   const modes: Mode[] = !open
     ? []
-    : direction
-      ? ["reatribuir"]
+    : direcao
+      ? r.podeReatribuir
+        ? ["reatribuir"]
+        : []
       : mine
         ? ["transferir", "devolver"]
         : [];
   const mode = v.mode && modes.includes(v.mode) ? v.mode : "";
-  const destinations = eligibleAccounts(queueContext, r).filter(
-    (a) => a.id !== r.holder?.id,
-  );
-  const at = () => stamp();
-  const apply = (s: PortalState, n: number): PortalState =>
-    mode === "transferir"
-      ? transferSupport(
-          s,
-          r.id,
-          {
-            account: account?.id || "",
-            to: v.to,
-            justification: v.justification,
-            expectedLogLength: n,
-            at: at(),
-          },
-          queueContext,
-        )
-      : mode === "devolver"
-        ? returnToQueue(
-            s,
-            r.id,
-            {
-              account: account?.id || "",
-              justification: v.justification,
-              expectedLogLength: n,
-              at: at(),
-            },
-            queueContext,
-          )
-        : reassignSupport(
-            s,
-            r.id,
-            {
-              profile: direction ? "direcao" : "coordenacao",
-              author,
-              to: v.to,
-              justification: v.justification,
-              expectedLogLength: n,
-              at: at(),
-            },
-            queueContext,
-          );
-  const assume = (s: PortalState, n: number) =>
-    assumeSupport(
-      s,
-      r.id,
-      { account: account?.id || "", expectedLogLength: n, at: at() },
-      queueContext,
-    );
-  const destName = destinations.find((a) => a.id === v.to)?.name;
+  const destinations = r.destinosTransferencia;
+  const destName = destinations.find((a) => a.id === v.to)?.nome;
+  const enviar = async () => {
+    const base = { chaveOperacao: chave.current, historicoEsperado: r.historicoEsperado };
+    if (!mode) await enviarApi(rota(r.id, "assumir"), base);
+    else if (mode === "devolver")
+      await enviarApi(rota(r.id, "devolver"), { ...base, justificativa: v.justification });
+    else
+      await enviarApi(rota(r.id, mode === "transferir" ? "transferir" : "reatribuir"), {
+        ...base,
+        destinoId: v.to,
+        justificativa: v.justification,
+      });
+    chave.current = novaChave();
+  };
   return (
     <section className="ls-card cq-card" aria-labelledby="cq-title">
       <div className="ls-card-head">
@@ -240,7 +164,7 @@ export function QueueCard({ r }: { r: Support }) {
           <h2 id="cq-title">Responsável pela demanda</h2>
           <p>
             Fila compartilhada da Coordenação
-            {nucleus ? " · núcleo " + nucleus : ""}
+            {r.nucleoNome ? " · núcleo " + r.nucleoNome : ""}
           </p>
         </div>
         <QueueChip r={r} />
@@ -254,7 +178,7 @@ export function QueueCard({ r }: { r: Support }) {
           <strong>{queueStatusLabel(r)}</strong>
         )}
       </p>
-      {open && r.holder && !mine && !direction && (
+      {open && r.holder && !mine && !direcao && (
         <p className="ls-muted">
           Só o responsável atual transfere ou devolve esta demanda. A Direção
           reatribui.
@@ -272,7 +196,6 @@ export function QueueCard({ r }: { r: Support }) {
               className="cq-action is-primary"
               onClick={() => {
                 setError("");
-                setExpected(r.log.length);
                 draft.save({ ...v, mode: "" });
                 setReview(true);
               }}
@@ -304,13 +227,16 @@ export function QueueCard({ r }: { r: Support }) {
           onSubmit={(e) => {
             e.preventDefault();
             setError("");
-            try {
-              apply(state, r.log.length);
-            } catch (x) {
-              setError(x instanceof Error ? x.message : String(x));
+            // Só o preenchimento: as regras (núcleo, responsável atual,
+            // destino apto) são conferidas pelo servidor no envio.
+            if (mode !== "devolver" && !v.to) {
+              setError(SEM_DESTINO);
               return;
             }
-            setExpected(r.log.length);
+            if (!v.justification.trim()) {
+              setError(SEM_JUSTIFICATIVA);
+              return;
+            }
             setReview(true);
           }}
         >
@@ -324,7 +250,7 @@ export function QueueCard({ r }: { r: Support }) {
                 <option value="">Escolha a conta</option>
                 {destinations.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {a.nome}
                   </option>
                 ))}
               </select>
@@ -371,10 +297,9 @@ export function QueueCard({ r }: { r: Support }) {
               : "Assumir demanda"
           }
           onClose={() => setReview(false)}
-          onConfirm={() => {
-            update((s) => (mode ? apply(s, expected) : assume(s, expected)));
+          onConfirm={async () => {
+            await enviar();
             draft.clear();
-            setReview(false);
             notice(
               mode === "devolver"
                 ? "Demanda devolvida à fila."
@@ -382,6 +307,7 @@ export function QueueCard({ r }: { r: Support }) {
                   ? "Responsável atualizado."
                   : "Demanda assumida. Você é o responsável atual.",
             );
+            onDone();
           }}
         >
           {mode ? (
@@ -401,7 +327,7 @@ export function QueueCard({ r }: { r: Support }) {
               </p>
             </>
           ) : (
-            <AssumeSummary r={r} name={account?.name || ""} />
+            <AssumeSummary pessoa={r.pessoaNome} kind={r.kind} />
           )}
         </ConfirmDialog>
       )}

@@ -195,7 +195,19 @@ test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome;
   const p06 = h.render("P-06", J, undefined, { s: sup.id });
   assert.ok(p06.includes("Direção Larmonia") && !p06.includes(DIR), "professor vê só a assinatura (P-06)");
   assert.ok(h.render("P-12", J, undefined, { s: sup.id }).includes("Direção Larmonia"), "P-12 com a assinatura");
-  const c03 = h.render("C-03", sup.person, undefined, { s: sup.id });
+  // F2 (10/12/2026, migração autorizada pelo responsável): a C-03 lê do
+  // servidor, que entrega o histórico completo com a autoria exibida pela
+  // assinatura (tests/fase1/direcao-decisoes.test.ts, GOV-06).
+  const registro = h.state.supports[0].log.map((l) => ({ ...l, author: (typeof l.signature === "string" && l.signature) || l.author }));
+  h.api["/api/sessao/"] = { autenticado: true, competencias: ["coordenacao"] };
+  h.api[`/api/coordenacao/apoio/${sup.id}/`] = {
+    id: sup.id, jornadaId: J, nucleoId: "base-musical", assunto: sup.kind, contexto: sup.context, estrategias: sup.strategies,
+    prioridadeProfessor: sup.priority, prioridadeCoordenacao: null, situacao: h.state.supports[0].state, ator: "Ação da coordenação",
+    responsavel: null, prazo: null, fila: "Disponível na fila", responsavelPrincipal: null, destinosTransferencia: [],
+    avaliarNaReabertura: [], historicoEsperado: registro.length, historico: [], registro, pessoaNome: "Helena", descricao: "Violino",
+    nucleoNome: "Base Musical", docente: "Prof(a) Marina Alves", encaminhamentos: [], podeAssumir: false, souResponsavel: false, podeReatribuir: false,
+  };
+  const c03 = h.render("C-03", J, undefined, { s: sup.id });
   assert.ok(c03.includes("Direção Larmonia"), "Coordenação vê a assinatura");
 
   h.render("D-02", "", undefined, { s: sup.id });

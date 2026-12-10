@@ -17,6 +17,11 @@ import {
   transferirDemanda,
 } from "../../src/server/servicos/coordenacao/pedidos.ts";
 import { atribuirNucleo, encerrarAtribuicaoNucleo } from "../../src/server/servicos/atribuicoes.ts";
+import {
+  atuarNoEncaminhamento,
+  registrarDecisaoInstitucional,
+  SOMENTE_EQUIPE,
+} from "../../src/server/servicos/direcao/decisoes.ts";
 
 let db: BancoTeste;
 let P: Record<string, string>;
@@ -383,4 +388,64 @@ test("CT-18 · encerrar a atribuição devolve as demandas abertas; sem outro co
   await assumirDemanda(db.app, coordC(), { pedidoId: PEDIDO, chaveOperacao: chave(), historicoEsperado: c.historicoEsperado });
   c = await lerPedidoCoordenacao(db.app, coordC(), PEDIDO);
   assert.deepEqual([c.fila, c.responsavelPrincipal?.id], ["Em condução", P.coordC]);
+});
+
+test("F2 · C-02 e C-03: dados das telas (autoria, Jornada, encaminhamento, o que a sessão pode fazer)", async () => {
+  // Depois do CT-18, a Coordenação C é quem tem o núcleo; a B volta a tê-lo.
+  await atribuirNucleo(db.app, proc(), { profissionalId: P.coordB, nucleoId: J.nucleo_id });
+  const id = await novoPedido("Postura ao instrumento");
+  const jornada = (
+    await db.admin.query(
+      `SELECT pe.nome, j.descricao, n.nome AS nucleo FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id WHERE j.id = $1`,
+      [J.id],
+    )
+  ).rows[0];
+  const autor = (
+    await db.admin.query(`SELECT nome_exibicao FROM profissional WHERE id = $1`, [P.titular])
+  ).rows[0].nome_exibicao;
+  let item = (await listarFila(db.app, coordC())).find((x) => x.id === id)!;
+  assert.deepEqual(
+    [item.pessoaNome, item.descricao, item.docente, item.responsavel, item.encaminhamento, item.podeAssumir, item.historicoEsperado],
+    [jornada.nome, jornada.descricao, autor, null, null, true, 1],
+  );
+  assert.equal((await listarFila(db.app, direcao())).find((x) => x.id === id)!.podeAssumir, false, "Direção não assume");
+  let c = await lerPedidoCoordenacao(db.app, coordC(), id);
+  assert.deepEqual(
+    [c.pessoaNome, c.descricao, c.nucleoNome, c.docente, c.podeAssumir, c.souResponsavel, c.podeReatribuir],
+    [jornada.nome, jornada.descricao, jornada.nucleo, autor, true, false, false],
+  );
+  assert.equal(c.registro.length, c.historicoEsperado);
+  assert.equal(c.registro[0].kind, "request");
+  await assumirDemanda(db.app, coordC(), { pedidoId: id, chaveOperacao: chave(), historicoEsperado: c.historicoEsperado });
+  c = await lerPedidoCoordenacao(db.app, coordC(), id);
+  assert.deepEqual([c.podeAssumir, c.souResponsavel], [false, true]);
+  assert.equal((await lerPedidoCoordenacao(db.app, coordB(), id)).souResponsavel, false);
+  assert.equal((await lerPedidoCoordenacao(db.app, direcao(), id)).podeReatribuir, true);
+  // Entrada interna (assunção) chega à Coordenação no registro do domínio.
+  assert.ok(c.registro.some((l) => l.internal && l.assignment === "assumir"));
+  // Encaminhamento da Direção: marca na fila e cartão no detalhe.
+  await registrarDecisaoInstitucional(db.app, direcao(), {
+    pedidoId: id,
+    chaveOperacao: chave(),
+    versaoEsperada: 0,
+    fundamentacao: "Fundamentação restrita (fictícia)",
+    responsavel: "Coordenação Pedagógica",
+    proximaRevisao: "2027-01-20",
+    providencia: "Conversar com a família (fictício)",
+    compartilhamento: SOMENTE_EQUIPE,
+  });
+  item = (await listarFila(db.app, coordC())).find((x) => x.id === id)!;
+  assert.equal(item.encaminhamento, "Enviado");
+  c = await lerPedidoCoordenacao(db.app, coordC(), id);
+  assert.equal(c.encaminhamentos.length, 1);
+  assert.ok(!JSON.stringify(c).includes("Fundamentação restrita"), "fundamentação não chega à Coordenação");
+  const f = c.encaminhamentos[0];
+  await atuarNoEncaminhamento(db.app, coordC(), {
+    encaminhamentoId: f.id,
+    chaveOperacao: chave(),
+    eventosEsperados: f.events.length,
+    acao: "recebimento",
+  });
+  assert.equal((await listarFila(db.app, coordC())).find((x) => x.id === id)!.encaminhamento, "Recebido");
 });
