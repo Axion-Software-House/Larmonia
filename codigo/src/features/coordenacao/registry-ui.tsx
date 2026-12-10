@@ -84,6 +84,18 @@ export function Fold({
   );
 }
 
+/** Páginas visíveis: a primeira, a última e as vizinhas da atual (0 = reticências). */
+function pageList(page: number, pages: number): number[] {
+  const want = new Set([1, pages, page - 1, page, page + 1]);
+  const out: number[] = [];
+  for (let n = 1; n <= pages; n++) {
+    if (!want.has(n)) continue;
+    if (out.length && n - out[out.length - 1] > 1) out.push(0);
+    out.push(n);
+  }
+  return out;
+}
+
 export function Pages({
   page,
   pages,
@@ -116,6 +128,24 @@ export function Pages({
             <Icon name="chevron_left" size={18} />
             Anterior
           </button>
+          {pageList(page, pages).map((n, i) =>
+            n === 0 ? (
+              <span key={"gap" + i} className="lr-pages-gap" aria-hidden>
+                …
+              </span>
+            ) : (
+              <button
+                key={n}
+                type="button"
+                className="lr-pages-num"
+                aria-current={n === page ? "page" : undefined}
+                aria-label={"Página " + n}
+                onClick={() => onPage(n)}
+              >
+                {n}
+              </button>
+            ),
+          )}
           <button
             type="button"
             disabled={page === pages}
