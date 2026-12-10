@@ -10,27 +10,32 @@
  * (orientação vigente + próximo passo); pedido original e histórico sob
  * demanda. O retorno do professor usa o mesmo formulário da P-06.
  * Não há notas pedagógicas nem anotação interna.
+ *
+ * F2 (09/12/2026): os mesmos pedidos da P-06, lidos do servidor
+ * (GET /api/professor/apoio/, só das Jornadas em que o professor é vigente,
+ * sem entradas internas); "nova" pela marca de leitura do servidor (ESC-12);
+ * o retorno usa o TeacherReply da P-06 (POST /apoio/{id}/retorno/).
  */
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { PageLoading } from "@/components/molecules/page-loading";
 import { useDraft } from "@/infrastructure/use-draft";
-import { actor, closed, originName, publicLog, unread } from "@/domain/support";
+import { actor, closed, originName, publicLog } from "@/domain/support";
 import { searchText } from "@/domain/collections";
 import { dateLabel, dayLabel as dayLabelLong } from "@/domain/selectors";
-import { author } from "@/domain/records";
-import { supportVisibleTo } from "@/domain/responsibility";
 import type { Support } from "@/domain/models";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
-import { demoDate } from "@/data/catalog";
 import { Avatar } from "@/components/molecules/ds";
 import { SupportTimeline } from "@/components/organisms/support-timeline";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { TeacherReply, replyMode } from "./support";
+import { ApoioServidor, TeacherReply, replyMode, useApoioServidor } from "./support";
+import type { SupportDoServidor } from "@/domain/professor-servidor";
+
+/** Novidade: orientação que o professor ainda não viu (servidor, ESC-12). */
+const isNew = (r: Support) => !!(r as SupportDoServidor).novaOrientacao;
 import {
   dayLabel,
   complementSituation,
@@ -152,8 +157,8 @@ function Tags({ r, isNew }: { r: Support; isNew: boolean }) {
 }
 
 function Detail({ r }: { r: Support }) {
-  const { state } = usePortal();
-  const p = personById(r.person);
+  const { pessoaOf } = useContext(ApoioServidor);
+  const p = pessoaOf(r.person);
   const log = publicLog(r);
   const request = log.find((l) => l.kind === "request");
   const latest = latestOrientation(r);
@@ -201,7 +206,7 @@ function Detail({ r }: { r: Support }) {
       className="lp-rec-card lp-ori-detail"
       aria-labelledby={"ori-detail-" + r.id}
     >
-      <Tags r={r} isNew={unread(state, r)} />
+      <Tags r={r} isNew={isNew(r)} />
       <div className="lp-ori-detail-id">
         <Avatar name={p?.name} tone="blue" size="lg" />
         <div>
@@ -357,16 +362,33 @@ function Detail({ r }: { r: Support }) {
 }
 
 export function OrientationsView() {
-  const { state } = usePortal();
+  const { ctx, pedidos } = useApoioServidor();
+  if (!pedidos.dados)
+    return (
+      <div className="lp-rec ds-scope">
+        <h1 id="page-title" tabIndex={-1}>
+          Orientações
+        </h1>
+        {pedidos.erro ? <p role="alert">{pedidos.erro}</p> : <PageLoading label="Abrindo as orientações…" />}
+      </div>
+    );
+  return (
+    <ApoioServidor.Provider value={ctx}>
+      <OrientationsList />
+    </ApoioServidor.Provider>
+  );
+}
+
+function OrientationsList() {
+  const { supports, pessoaOf, ref } = useContext(ApoioServidor);
   const q = useSearchParams();
-  // Orientações das Jornadas sob a titularidade do professor; encerradas de
-  // que ele participou ficam como histórico (AUD-01).
-  const rows = state.supports.filter(
+  // Orientações das Jornadas em que o professor é vigente (escopo do
+  // servidor), com as encerradas como histórico.
+  const rows = supports.filter(
     (r) =>
-      (r.log.some((l) => l.kind === "orientation" && !l.internal) ||
-        // B2.5.1 · DB25-01: pedidos de complemento com devolutiva própria.
-        complementsOf(r).length > 0) &&
-      supportVisibleTo(state, r, author),
+      r.log.some((l) => l.kind === "orientation" && !l.internal) ||
+      // B2.5.1 · DB25-01: pedidos de complemento com devolutiva própria.
+      complementsOf(r).length > 0,
   );
   const view = useDraft("orientations-view", {
     id: "",
@@ -376,12 +398,12 @@ export function OrientationsView() {
   const { query, filter } = view.value;
   const match = (r: Support, f: string) =>
     f === "Todas" ||
-    (f === "Novas" && unread(state, r)) ||
+    (f === "Novas" && isNew(r)) ||
     (f === "Com você" && actor(r) === "Aguardando professor") ||
     (f === "Com a Coordenação" && actor(r) === "Ação da coordenação") ||
     (f === "Encerradas" && actor(r) === "Encerrados");
   const found = rows.filter((r) => {
-    const p = personById(r.person);
+    const p = pessoaOf(r.person);
     return searchText([p?.name, p?.instrument, r.kind].join(" ")).includes(
       searchText(query),
     );
@@ -403,7 +425,7 @@ export function OrientationsView() {
   const hoje = useHojeServidor();
   const comVoce = rows.filter((r) => actor(r) === "Aguardando professor").length;
   const comCoord = rows.filter((r) => actor(r) === "Ação da coordenação").length;
-  const novas = rows.filter((r) => unread(state, r)).length;
+  const novas = rows.filter((r) => isNew(r)).length;
   const porSituacao = [
     { key: "comvoce", label: "Com você", value: comVoce },
     { key: "coordenacao", label: "Com a Coordenação", value: comCoord },
@@ -415,7 +437,7 @@ export function OrientationsView() {
         <div className="tv-welcome-text">
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabelLong(demoDate))}
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? (ref ? dayLabelLong(ref) : ""))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             Orientações
@@ -507,7 +529,7 @@ export function OrientationsView() {
           }
         >
           {shown.map((r, i) => {
-            const p = personById(r.person);
+            const p = pessoaOf(r.person);
             const latest =
               latestOrientation(r) ||
               // B2.5.1: pedido só com complemento.
@@ -523,7 +545,7 @@ export function OrientationsView() {
                 aria-controls="ori-detail"
                 onClick={() => view.save({ ...view.value, id: r.id })}
               >
-                <Tags r={r} isNew={unread(state, r)} />
+                <Tags r={r} isNew={isNew(r)} />
                 <span className="lp-ori-item-name">
                   <strong>{p?.name || "Jornada"}</strong>
                   <Icon name="chevron_right" size={20} />

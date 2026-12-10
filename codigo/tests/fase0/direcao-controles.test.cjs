@@ -171,9 +171,30 @@ test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome;
   assert.equal(entry.signature, "Direção Larmonia");
   assert.equal(sg.shownAuthor(entry), "Direção Larmonia");
   assert.ok(!JSON.stringify(entry).includes(IDENTIFY), "a escolha não vaza como campo do formulário");
-  const p06 = h.render("P-06", sup.person);
+  // F2 (09/12/2026, migração autorizada pelo responsável): P-06 e P-12 leem
+  // do servidor, que já entrega a assinatura no lugar da autoria interna
+  // (tests/fase1/professor-apoio.test.ts, GOV-06). Aqui, a tela exibe o que o
+  // servidor entrega, sem recompor o nome.
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  const publico = h.state.supports[0].log
+    .filter((l) => !l.internal)
+    .map((l) => ({ ...l, author: sg.shownAuthor(l) }));
+  h.api["/api/professor/apoio/"] = [{
+    id: sup.id, jornadaId: J, assunto: sup.kind, contexto: sup.context, estrategias: sup.strategies,
+    prioridade: sup.priority, situacao: h.state.supports[0].state, ator: "Ação da coordenação", responsavel: null,
+    prazo: null, historicoEsperado: publico.length, novaOrientacao: false, historico: [], registro: publico,
+  }];
+  h.api["/api/professor/jornadas/"] = { dataReferencia: "2026-12-09", jornadas: [{
+    id: J, versao: 1, pessoaId: "x", pessoaNome: "Helena", nucleoId: "base-musical", nucleoNome: "Base Musical",
+    descricao: "Violino", etapa: null, papel: "titular", momentoVersao: 0, proximaRevisao: null, revisaoPendente: false,
+  }] };
+  h.api[`/api/professor/jornadas/${J}/`] = {
+    id: J, versao: 1, pessoaId: "x", pessoaNome: "Helena", nucleoId: "base-musical", nucleoNome: "Base Musical",
+    descricao: "Violino", etapa: null, titular: { profissionalId: "t", nome: "Prof(a) Marina Alves", desde: "2026-02-01" }, meuPapel: "titular",
+  };
+  const p06 = h.render("P-06", J, undefined, { s: sup.id });
   assert.ok(p06.includes("Direção Larmonia") && !p06.includes(DIR), "professor vê só a assinatura (P-06)");
-  assert.ok(h.render("P-12", sup.person).includes("Direção Larmonia"), "P-12 com a assinatura");
+  assert.ok(h.render("P-12", J, undefined, { s: sup.id }).includes("Direção Larmonia"), "P-12 com a assinatura");
   const c03 = h.render("C-03", sup.person, undefined, { s: sup.id });
   assert.ok(c03.includes("Direção Larmonia"), "Coordenação vê a assinatura");
 

@@ -51,6 +51,7 @@ export function RecordForm({
   initial = {},
   submit = "Conferir registro",
   onSave,
+  onSubmit,
   onSaved,
   children,
   variant,
@@ -68,7 +69,14 @@ export function RecordForm({
   fields: FormField[];
   initial?: Values;
   submit?: string;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** Gravação no estado de demonstração (telas ainda não ligadas ao servidor). */
+  onSave?: (s: PortalState, v: Values) => PortalState;
+  /**
+   * F2 · Gravação no servidor. Com ela, `onSave` não é usado: o rascunho só é
+   * apagado depois da confirmação do servidor; em erro, a conferência mostra
+   * a mensagem e o rascunho continua.
+   */
+  onSubmit?: (v: Values) => Promise<void>;
   onSaved?: () => void;
   children?: ReactNode;
   /** "stitch": seções numeradas e barra de ações das telas finais (opt-in). */
@@ -410,7 +418,15 @@ export function RecordForm({
         <ConfirmDialog
           title={reviewTitle}
           onClose={() => setReview(false)}
-          onConfirm={() => {
+          onConfirm={async () => {
+            if (onSubmit) {
+              await onSubmit(payload());
+              d.clear(false);
+              setDone(true);
+              onSaved?.();
+              return;
+            }
+            if (!onSave) throw new Error("Gravação indisponível nesta tela.");
             update((s) => {
               const next = onSave(s, payload());
               return {

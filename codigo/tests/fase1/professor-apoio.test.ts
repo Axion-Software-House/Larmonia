@@ -153,3 +153,30 @@ test("ESC-12 · leitura marca só a novidade; linha do tempo e auditoria sem o t
   await assert.rejects(db.app.query(`DELETE FROM pedido_apoio`), /permission denied|permissão negada/);
   await assert.rejects(db.app.query(`UPDATE pedido_apoio SET assunto = 'x', versao = versao + 1`), /não muda/);
 });
+
+test("GOV-06 · P-06/P-12: o professor vê só a assinatura da Direção; o registro completo nunca traz o nome interno nem entradas internas", async () => {
+  const { pedidoId } = await criarPedido(db.app, sessao(P.titular), novo({ assunto: "Assinatura GOV-06" }));
+  const nomeDirecao = (
+    await db.admin.query<{ nome: string }>(`SELECT nome_exibicao AS nome FROM profissional WHERE id = $1`, [P.direcao])
+  ).rows[0].nome;
+  await db.admin.query(
+    `INSERT INTO pedido_apoio_entrada (pedido_id, ordem, tipo, texto, autor_id, origem, identificar_diretora, assinatura)
+     VALUES ($1, (SELECT max(ordem) + 1 FROM pedido_apoio_entrada WHERE pedido_id = $1), 'orientation',
+       'Orientação assinada fictícia', $2, 'direcao', 'Não', 'Direção Larmonia')`,
+    [pedidoId, P.direcao],
+  );
+  await db.admin.query(
+    `INSERT INTO pedido_apoio_entrada (pedido_id, ordem, tipo, texto, autor_id, interna, origem)
+     VALUES ($1, (SELECT max(ordem) + 1 FROM pedido_apoio_entrada WHERE pedido_id = $1), 'note',
+       'NOTA INTERNA FICTICIA', $2, true, 'coordenacao')`,
+    [pedidoId, P.coordenacao],
+  );
+  const p = (await listarPedidos(db.app, sessao(P.titular), J)).find((x) => x.id === pedidoId)!;
+  const assinada = p.registro.find((l) => l.text === "Orientação assinada fictícia");
+  assert.equal(assinada?.author, "Direção Larmonia");
+  assert.equal(p.historico.find((h) => h.texto === "Orientação assinada fictícia")?.autorNome, "Direção Larmonia");
+  const json = JSON.stringify(p);
+  assert.ok(!json.includes("NOTA INTERNA FICTICIA"), "sem entradas internas (C1)");
+  assert.ok(!p.registro.some((l) => l.author === nomeDirecao), "autoria interna não exibida");
+  assert.equal(p.registro.length, p.historicoEsperado, "registro e histórico visto são as mesmas entradas");
+});

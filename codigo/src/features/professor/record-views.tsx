@@ -5,7 +5,7 @@
  * aqui só se organiza a leitura da tela.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { demoDate, personById, momentLabels } from "@/data/catalog";
+import { momentLabels } from "@/data/catalog";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { Avatar } from "@/components/molecules/ds";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -14,12 +14,10 @@ import type {
   Moment,
   Occurrence,
   Person,
-  PortalState,
 } from "@/domain/models";
 import type { RouteParams } from "@/domain/navigation";
 import { dateLabel, dayLabel } from "@/domain/selectors";
-import { author, list, str, versions } from "@/domain/records";
-import { closed } from "@/domain/support";
+import { str, versions } from "@/domain/records";
 import {
   RecordForm,
   type FormField,
@@ -46,7 +44,8 @@ import {
   useRecordWizard,
   type RecordStep,
 } from "./record-steps";
-import { planFor, PlanTopics } from "@/features/professor/planning";
+import { PlanTopics } from "@/features/professor/planning";
+import type { RecordData } from "@/domain/records";
 
 function Note({
   children,
@@ -74,10 +73,14 @@ export function LessonRecordView({
   prior,
   fields,
   initial,
-  onSave,
+  onSubmit,
   journeyParams,
   grouped,
   onClose,
+  plan,
+  supports,
+  docente,
+  nameOf,
 }: {
   person: Person;
   occurrence: Occurrence;
@@ -85,23 +88,27 @@ export function LessonRecordView({
   prior?: Lesson;
   fields: FormField[];
   initial: Values;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** F2: gravação no servidor (POST /api/professor/aulas/{id}/registro/). */
+  onSubmit: (v: Values) => Promise<void>;
   journeyParams: RouteParams;
   grouped: boolean;
   /** Abre o registro em modal (Agenda, Jornada); fechar volta à tela de origem. */
   onClose?: () => void;
+  /** Planejamento do próprio professor para a aula (P-19), só consulta. */
+  plan?: Record<string, unknown>;
+  /** Pedidos de apoio em acompanhamento da Jornada (P-06). */
+  supports: { id: string; kind: string; state: string }[];
+  /** Docente responsável pela aula na data (servidor). */
+  docente: string;
+  nameOf: (id: string) => string | undefined;
 }) {
-  const { state, notice } = usePortal();
-  const plan = planFor(state, o.id);
+  const { notice } = usePortal();
   const collective = o.members.length > 1;
-  const supports = state.supports.filter(
-    (s) => (s.person === p.id || s.members.includes(p.id)) && !closed(s),
-  );
   // Mesmos campos e nomes; muda só o agrupamento visual e as ajudas.
   const shown: FormField[] = fields
     .map((f): FormField => {
       const member = f.name.replace(/^(presence|note|singular|level)-/, "");
-      const memberName = collective ? personById(member)?.name : undefined;
+      const memberName = collective ? nameOf(member) : undefined;
       if (f.name === "realized")
         return {
           ...f,
@@ -259,7 +266,7 @@ export function LessonRecordView({
   const backTo = useRecordBack(journeyParams);
   const hoje = useHojeServidor();
   const hojeRotulo =
-    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate));
+    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(o.date));
   const continuity =
     str(o.orientation) ||
     prior?.next ||
@@ -323,7 +330,7 @@ export function LessonRecordView({
                     <Icon name="expand_more" size={18} />
                   </summary>
                   <div className="lp-rec-topics">
-                    <PlanTopics plan={plan} />
+                    <PlanTopics plan={plan as RecordData} />
                   </div>
                 </details>
                 <Note>
@@ -394,7 +401,7 @@ export function LessonRecordView({
                     {versions(old).map((v, i) => (
                       <div className="topic" key={i}>
                         <h3>Versão {str(v.version)}</h3>
-                        <LessonVersionTopics record={v} />
+                        <LessonVersionTopics record={v} nameOf={nameOf} />
                       </div>
                     ))}
                   </div>
@@ -420,7 +427,7 @@ export function LessonRecordView({
             id={"lesson:" + o.id}
             initial={initial}
             fields={shown}
-            onSave={onSave}
+            onSubmit={onSubmit}
             onSaved={onSaved}
             variant="stitch"
             sections={sections}
@@ -554,7 +561,7 @@ export function LessonRecordView({
             </li>
             <li>
               <Icon name="person" size={18} />
-              <span>Docente responsável: {author}</span>
+              <span>Docente responsável: {docente}</span>
             </li>
           </ul>
         </div>
@@ -662,7 +669,7 @@ export function MomentReviewModal({
   version,
   fields,
   initial,
-  onSave,
+  onSubmit,
   onClose,
 }: {
   person: Person;
@@ -670,7 +677,8 @@ export function MomentReviewModal({
   version: number;
   fields: FormField[];
   initial: Values;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** F2: POST /api/professor/jornadas/{id}/momento-atual/. */
+  onSubmit: (v: Values) => Promise<void>;
   onClose: () => void;
 }) {
   const { notice } = usePortal();
@@ -698,7 +706,7 @@ export function MomentReviewModal({
         id={"moment:" + p.id}
         initial={initial}
         fields={fields}
-        onSave={onSave}
+        onSubmit={onSubmit}
         onSaved={() => {
           onClose();
           notice("Momento Atual salvo como nova versão.");
@@ -724,7 +732,9 @@ export function MomentRecordView({
   pending,
   fields,
   initial,
-  onSave,
+  onSubmit,
+  history,
+  recent,
 }: {
   person: Person;
   old?: Moment;
@@ -732,9 +742,13 @@ export function MomentRecordView({
   pending: boolean;
   fields: FormField[];
   initial: Values;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** F2: POST /api/professor/jornadas/{id}/momento-atual/. */
+  onSubmit: (v: Values) => Promise<void>;
+  /** Versões anteriores (servidor), da mais recente para a mais antiga. */
+  history: Moment[];
+  /** Aulas registradas desde a última revisão (servidor), mais recentes primeiro. */
+  recent: Lesson[];
 }) {
-  const { state } = usePortal();
   const draftKey = "larmonia-next-draft:moment:" + p.id;
   const [revising, setRevising] = useState(false);
   useEffect(() => {
@@ -743,19 +757,6 @@ export function MomentRecordView({
       if (sessionStorage.getItem(draftKey)) setRevising(true);
     } catch {}
   }, [draftKey]);
-  const since = m.date || "";
-  const recent = state.lessons
-    .filter(
-      (l) => l.members.some((x) => x.id === p.id) && (!since || l.date > since),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const history = [
-    ...list(state.momentHistory).filter(
-      (h) => (h as { person?: string }).person === p.id,
-    ),
-  ]
-    .map((h) => h as unknown as Moment)
-    .sort((a, b) => b.version - a.version);
   const hasValues = m.values.some(Boolean);
   const nextReview = m.values[5];
   const action = old || hasValues ? "Revisar Momento Atual" : "Registrar Momento Atual";
@@ -981,7 +982,7 @@ export function MomentRecordView({
           version={m.version}
           fields={fields}
           initial={initial}
-          onSave={onSave}
+          onSubmit={onSubmit}
           onClose={() => setRevising(false)}
         />
       )}

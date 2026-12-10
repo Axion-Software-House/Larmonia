@@ -105,6 +105,8 @@ ok(!fs.readFileSync("src/features/professor/journey.tsx", "utf8").includes('|| "
 ok(!fs.readFileSync("src/features/institutional/technical-support.tsx", "utf8").includes('str(t.author) || "Prof(a) Marina Alves"'), "chamado sem nome fixo");
 ok(!fs.readFileSync("src/features/coordenacao/levelings-view.tsx", "utf8").includes("author || teacherOf(state, p)"), "C-08 sem titular como reserva de autoria");
 const subst = fs.readFileSync("src/features/professor/substitution-view.tsx", "utf8");
-ok(subst.includes("str(o.substituteTeacher) || author") && subst.includes("(você)"), "P-10: substituto registrado ou a identidade atuante (você), regra inalterada (ponto 7)");
+// F2 (09/12/2026, autorizado pelo responsável): o substituto vem do servidor (responsável pela aula na data).
+const lessonSrc = fs.readFileSync("src/features/professor/records.tsx", "utf8");
+ok(/substitute=\{r\.responsavelNome/.test(lessonSrc) && !/(^|[^.\w])author\b/m.test(subst.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")) && subst.includes("(você)"), "P-10: substituto registrado pelo servidor e identidade atuante (você), sem nome fixo (ponto 7)");
 state = s0;
 console.log(`D-04: ${n} verificações (fontes, versões, alterações, autoria, restritos, formação, sem exportação e AUD-22).`);

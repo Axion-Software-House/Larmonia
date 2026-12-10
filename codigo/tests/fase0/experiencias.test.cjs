@@ -113,20 +113,48 @@ test("ESC-32 e ESC-33 · C-13 presença só após a data; vagas não inferiores 
   assert.ok(done.history.length >= 1, "histórico da oferta");
 });
 
-test("ESC-16 e ESC-17 · Recital: apresentação só com confirmados na edição; duração 1 a 180 s; realização única", () => {
+test("ESC-16 e ESC-17 · Recital: apresentação só com confirmados na edição; duração 1 a 180 s; realização única", async () => {
   const h = createHarness();
   const { saveIndication, PresentationForm, PerformanceForm } = h.load("src/features/professor/experiences.tsx");
   h.state = saveIndication("helena-v")(h.state, { type: "Recital / apresentação", edition: "Recital Larmonia 2026", reading: "" });
   const i = h.state.indications.at(-1);
   h.state = decisionForm(h, i, { recital: true }).onSave(h.state, { decision: "Favorável", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok", accompanimentPlan: "" });
-  h.renderComponent(PresentationForm, { personId: "helena-v", old: { edition: "Recital Larmonia 2026" }, onDone() {} });
+  // F2 (09/12/2026, migração autorizada pelo responsável): a P-07 envia a
+  // preparação ao servidor (ESC-16), que exige duração de 1 a 180 s, formação
+  // coerente e participantes confirmados na edição
+  // (tests/fase1/coordenacao-recital.test.ts). Aqui, só os confirmados são
+  // oferecidos e o corpo enviado; a recusa do servidor chega à tela.
+  const enviados = [];
+  let recusa = null;
+  h.renderComponent(PresentationForm, {
+    personId: "helena-v",
+    old: { edition: "Recital Larmonia 2026", edicaoId: "ed-1" },
+    onDone() {},
+    confirmados: [{ id: "helena-v", name: "Helena" }],
+    onSubmit: async (corpo) => {
+      if (recusa) throw new Error(recusa);
+      enviados.push(corpo);
+    },
+  });
   const f = h.forms.find((x) => String(x.id).startsWith("presentation:helena-v"));
   assert.ok(f, "formulário de apresentação");
-  const base = { song: "Canção", composer: "Autor", arrangement: "", formation: "Solo", eventDate: "A definir", preparation: "Em preparação", "member-helena-v": "Participa", "role-helena-v": "Violino", accompaniment: "", care: "" };
-  assert.throws(() => f.onSave(h.state, { ...base, duration: "181" }), /1 a 180/);
-  assert.throws(() => f.onSave(h.state, { ...base, duration: "60", formation: "Dupla" }), /formação/);
-  h.state = f.onSave(h.state, { ...base, duration: "90" });
-  const p = h.state.presentations.at(-1);
+  assert.deepEqual(f.fields.filter((x) => x.name.startsWith("member-")).map((x) => x.name), ["member-helena-v"], "só confirmados na edição");
+  const base = { song: "Canção", composer: "Autor", arrangement: "", formation: "Solo", eventDate: "", preparation: "Em preparação", "member-helena-v": "Participa", "role-helena-v": "Violino", accompaniment: "", care: "" };
+  recusa = "Informe participantes e duração de 1 a 180 segundos.";
+  await assert.rejects(f.onSubmit({ ...base, duration: "181" }), /1 a 180/);
+  recusa = null;
+  await f.onSubmit({ ...base, duration: "90" });
+  assert.deepEqual(
+    { edicaoId: enviados[0].edicaoId, duracao: enviados[0].duracao, versaoEsperada: enviados[0].versaoEsperada, participantes: enviados[0].participantes, dataApresentacao: enviados[0].dataApresentacao },
+    { edicaoId: "ed-1", duracao: 90, versaoEsperada: 0, participantes: [{ jornadaId: "helena-v", funcao: "Violino" }], dataApresentacao: null },
+  );
+  // A C-12 (realização) segue no estado de demonstração: a apresentação
+  // preparada entra direto no estado, como a P-07 a gravava.
+  h.state.presentations = [
+    { id: "ap-1", edition: "Recital Larmonia 2026", song: "Canção", composer: "Autor", duration: 90, members: ["helena-v"], roles: { "helena-v": "Violino" }, formation: "Solo", eventDate: "A definir", preparation: "Em preparação", version: 1 },
+    ...(h.state.presentations || []),
+  ];
+  const p = h.state.presentations[0];
   assert.equal(p.version, 1);
   assert.deepEqual(p.members, ["helena-v"]);
   h.renderComponent(PerformanceForm, { p });

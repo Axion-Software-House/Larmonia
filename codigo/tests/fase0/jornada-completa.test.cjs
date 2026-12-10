@@ -12,6 +12,31 @@ const { createHarness } = require("./harness.cjs");
 const main = (html) => html.split("<main")[1].split("</main>")[0];
 const text = (html) => main(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const LEVEL3 = "Nível 3 — Atendimento especializado";
+// F2 (09/12/2026, migração autorizada pelo responsável): a P-03 lê do
+// servidor; aqui, com respostas fictícias da API (harness). A C-05 continua
+// no estado de demonstração até a Coordenação ser ligada.
+const JH = "00000000-0000-4000-8000-0000000000a1";
+const p03Api = (h, { titular, nivel, especialista }) => {
+  h.hoje = { iso: "2026-12-09", rotulo: "Quarta-feira, 9 de dezembro" };
+  const base = `/api/professor/jornadas/${JH}/`;
+  h.api[base + "aulas/"] = [];
+  h.api[base + "momento-atual/"] = { vigente: null, historico: [], revisaoPendente: false, dataReferencia: "2026-12-09" };
+  h.api[base + "singular/"] = {
+    ativo: true, foco: "Foco fictício", nivel, especialista, estrategias: ["Estratégia fictícia"],
+    responsavel: "Coordenação de demonstração", revisao: "2026-12-30", situacao: "Em acompanhamento",
+  };
+  h.api[base + "orientacoes/"] = { orientacoes: [] };
+  h.api[base + "relatorio/"] = { situacao: "Em elaboração", versoes: [] };
+  h.api[base + "marcos/"] = [];
+  h.api[base + "mapa/"] = { misa: false, versao: 0, versaoConteudo: 0, autorNome: null, data: null };
+  h.api["/api/professor/apoio/"] = [];
+  h.api["/api/professor/indicacoes/"] = [];
+  h.api["/api/professor/agenda/"] = { dataReferencia: "2026-12-09", aulas: [] };
+  h.api[base] = {
+    id: JH, versao: 1, pessoaId: "x", pessoaNome: "Helena", nucleoId: "base-musical", nucleoNome: "Base Musical",
+    descricao: "Violino", etapa: null, titular: { profissionalId: "t", nome: titular, desde: "2026-02-01" }, meuPapel: "titular",
+  };
+};
 const SPECIALIST = "Profª Especialista Fictícia";
 const singular = (level) => ({
   active: true,
@@ -78,7 +103,8 @@ test("SIN-F · papéis do Singular: Nível 3 com um só titular; Níveis 1 e 2 c
 test("VC-08 · P-03 no Nível 3 exibe um só titular, antes e depois da troca pela C-14", () => {
   const h = createHarness();
   h.state.professor.singular["helena-v"] = singular(LEVEL3);
-  let t = text(h.render("P-03", "helena-v"));
+  p03Api(h, { titular: "Prof(a) Marina Alves", nivel: LEVEL3, especialista: SPECIALIST });
+  let t = text(h.render("P-03", JH));
   assert.ok(t.includes("Responsável pelo acompanhamento: Coordenação de demonstração"));
   assert.ok(t.includes(LEVEL3 + " · Professor titular: Prof(a) Marina Alves"));
   assert.ok(!t.includes(SPECIALIST), "sem titular e especializado separados");
@@ -88,7 +114,9 @@ test("VC-08 · P-03 no Nível 3 exibe um só titular, antes e depois da troca pe
     ...(h.state.coordination.transitions || []),
     { id: "t-nivel3", pid: "helena-v", type: "Troca definitiva", teacher: SPECIALIST, previous: "Prof(a) Marina Alves", start: "2026-09-10", at: "2026-09-10T10:00:00Z" },
   ];
-  t = text(h.render("P-03", "helena-v"));
+  // No servidor, a troca definitiva muda o titular vigente da Jornada.
+  p03Api(h, { titular: SPECIALIST, nivel: LEVEL3, especialista: SPECIALIST });
+  t = text(h.render("P-03", JH));
   assert.ok(t.includes(LEVEL3 + " · Professor titular: " + SPECIALIST));
   assert.doesNotMatch(t, /Especialista:|Professor especializado/);
   const c05 = text(h.render("C-05", "helena-v"));
@@ -100,7 +128,8 @@ test("VC-08 · P-03 no Nível 3 exibe um só titular, antes e depois da troca pe
 test("CF-10 · Níveis 1 e 2: titular mantido e professor especializado identificado (P-03 e C-05)", () => {
   const h = createHarness();
   h.state.professor.singular["helena-v"] = singular("Nível 2 — Adaptação pedagógica integrada");
-  const p03 = text(h.render("P-03", "helena-v"));
+  p03Api(h, { titular: "Prof(a) Marina Alves", nivel: "Nível 2 — Adaptação pedagógica integrada", especialista: SPECIALIST });
+  const p03 = text(h.render("P-03", JH));
   assert.ok(p03.includes("Professor especializado: " + SPECIALIST));
   assert.ok(!p03.includes("Especialista:"));
   const c05 = text(h.render("C-05", "helena-v"));

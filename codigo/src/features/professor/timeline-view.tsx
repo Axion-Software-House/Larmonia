@@ -6,30 +6,25 @@
  * leva ao seu fluxo de origem (P-04/P-10, P-05, P-06/P-12, P-07, P-08, P-09,
  * P-16). Fontes: as mesmas da lista anterior (useJourneyRecords). Não há nível
  * geral, notas privadas nem categorias além das já existentes.
+ *
+ * F2 (09/12/2026): eventos montados com as leituras do servidor da Jornada
+ * (jornada-servidor.tsx): aulas (versão vigente, só a participação desta
+ * Jornada), Momento Atual e histórico, pedidos de apoio sem entradas
+ * internas, mapa vigente, marcos, relatório, observações MISA e indicações.
  */
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { personById, occurrences, momentLabels } from "@/data/catalog";
+import { momentLabels } from "@/data/catalog";
 import pedagogy from "@/data/pedagogy.json";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useJornadaServidor, type JornadaServidor } from "./jornada-servidor";
+import { EsperaServidor } from "./servidor";
 import { useDraft } from "@/infrastructure/use-draft";
-import {
-  approved,
-  author,
-  list,
-  obj,
-  str,
-  strings,
-  versions,
-} from "@/domain/records";
-import { supportVisibleTo } from "@/domain/responsibility";
-import { otherJourneys } from "@/domain/transitions";
-import { dateLabel, schedule } from "@/domain/selectors";
+import { list, obj, str, strings, versions } from "@/domain/records";
+import { dateLabel } from "@/domain/selectors";
 import { actor, closed, originName, publicLog } from "@/domain/support";
 import { hrefFor, type RouteParams } from "@/domain/navigation";
 import type { LogEntry, Person, Support } from "@/domain/models";
 import { NO_AUTHOR, actOf } from "@/domain/act-nature";
-import { teacherOf } from "@/features/coordenacao/directory";
 import {
   LessonVersionTopics,
   RecordTopics,
@@ -55,7 +50,6 @@ import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { mapStates } from "./map-view";
-import { consolidatedMilestones } from "@/domain/milestones";
 import { reportStateLabel } from "@/domain/report-rectification";
 
 /** Tipos: os mesmos filtros da lista anterior da P-13 (sem categorias novas). */
@@ -132,23 +126,19 @@ const roleOf = (who: string, titular: string, substitute = false) =>
         : "";
 
 /** Eventos reais da Jornada (mesmas fontes da lista anterior). */
-function useTimeline(p: Person): TimelineEvent[] {
-  const { state } = usePortal();
-  const titular = teacherOf(state, p);
-  const substitutions = obj(approved(state).substitution);
-  const rows = schedule(state, occurrences);
+function timelineEvents(p: Person, j: JornadaServidor): TimelineEvent[] {
+  const titular = j.detalhe.dados?.titular?.nome ?? "";
   const out: TimelineEvent[] = [];
 
-  state.lessons
-    .filter((l) => l.members.some((m) => m.id === p.id))
+  j.lessons
     .forEach((l) => {
       const m = l.members.find((m) => m.id === p.id);
-      const o = rows.find((o) => o.id === l.occurrence);
-      const sub =
-        !!substitutions[l.occurrence] || l.focus === "Aula de substituição";
+      // Formato, data e horário da própria aula (servidor).
+      const o = { kind: str(l.kind), date: l.date, time: str(l.time), name: str(l.name) };
+      const sub = l.substitution === true;
       const present = m?.presence === "Presente";
       const all = versions(l);
-      const group = l.members.length > 1;
+      const group = o.kind !== "" && o.kind !== "Individual";
       out.push({
         id: "lesson-" + l.id,
         type: "Aulas",
@@ -156,12 +146,12 @@ function useTimeline(p: Person): TimelineEvent[] {
           ? "Aula de substituição"
           : m?.nature === "Atendimento Singular"
             ? "Atendimento Singular"
-            : o?.kind === "Individual" || !group
+            : !group
               ? "Aula individual"
-              : "Aula em " + (o?.kind || "grupo").toLowerCase(),
+              : "Aula em " + (o.kind || "grupo").toLowerCase(),
         tone: sub ? "amber" : "blue",
         date: l.date,
-        when: o ? weekday(o.date) + " · " + o.time : undefined,
+        when: o.time ? weekday(o.date) + " · " + o.time : undefined,
         author: l.author,
         role: roleOf(l.author, titular, sub),
         icon: sub ? "swap_horiz" : "edit_note",
@@ -215,9 +205,7 @@ function useTimeline(p: Person): TimelineEvent[] {
               {group && (
                 <div>
                   <dt>Registro coletivo</dt>
-                  <dd>
-                    {o?.name || "Grupo"} · {l.members.length} participantes
-                  </dd>
+                  <dd>{o.name || "Grupo"}</dd>
                 </div>
               )}
             </dl>
@@ -273,10 +261,7 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  const moments = [
-    ...list(state.momentHistory).filter((m) => m.person === p.id),
-    ...(state.moments[p.id] ? [state.moments[p.id]] : []),
-  ]
+  const moments = [...j.momentHistory, ...(j.moment ? [j.moment] : [])]
     .map((m) => obj(m))
     .filter((m, i, a) => a.findIndex((x) => x.version === m.version) === i)
     .sort((a, b) => Number(a.version) - Number(b.version));
@@ -326,8 +311,7 @@ function useTimeline(p: Person): TimelineEvent[] {
     });
   });
 
-  state.supports
-    .filter((r) => r.person === p.id || r.members.includes(p.id))
+  j.supports
     .forEach((r) => {
       const log = publicLog(r);
       const orientation = log.filter((l) => l.kind === "orientation").at(-1);
@@ -430,7 +414,8 @@ function useTimeline(p: Person): TimelineEvent[] {
         links: [
           // A P-12 só lista as orientações das Jornadas do professor (AUD-01):
           // sem titularidade, o evento fica como histórico, sem levar à P-12.
-          ...(orientation && supportVisibleTo(state, r, author)
+          // Os pedidos lidos aqui já são só os das Jornadas vigentes (servidor).
+          ...(orientation
             ? [
                 {
                   screen: "P-12",
@@ -450,8 +435,10 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  versions(state.maps[p.id])
-    .filter((m) => m.contents)
+  (j.mapa && j.mapa.versao > 0
+    ? [{ version: j.mapa.versaoConteudo, date: j.mapa.data ?? "", author: j.mapa.autorNome ?? "", contents: j.mapa.conteudos }]
+    : []
+  )
     .forEach((m) => {
       const contents = obj(m.contents);
       const counts = (axis: number) => {
@@ -505,7 +492,7 @@ function useTimeline(p: Person): TimelineEvent[] {
 
   // CT-12 (VT-13): um marco por validação da C-08, só com os conteúdos cujo
   // nível mudou (anterior → novo, por dimensão). Sem nível geral do aluno.
-  consolidatedMilestones(state, p).forEach((m) =>
+  j.milestones.forEach((m) =>
     out.push({
       id: "milestone-" + m.id,
       type: "Nivelamento",
@@ -557,11 +544,27 @@ function useTimeline(p: Person): TimelineEvent[] {
     }),
   );
 
-  const report = obj(state.professor.reports[p.id]);
-  versions(report)
-    .filter((r) => Number(r.version) > 0)
+  // Versões do relatório (servidor): a mais recente leva a situação, o pedido
+  // de ajuste e as decisões da Coordenação dela.
+  const rel = j.relatorio;
+  const reportVersions = [...(rel?.versoes ?? [])]
+    .sort((a, b) => b.versaoConteudo - a.versaoConteudo)
+    .map((v, i) => ({
+      version: v.versaoConteudo,
+      date: v.data,
+      author: v.autorNome,
+      values: v.blocos,
+      state: i === 0 ? (rel?.situacao ?? "") : "",
+      request: i === 0 ? (rel?.ajuste?.pedido ?? "") : "",
+    }));
+  reportVersions
     .forEach((r, i) => {
-      const decisions = i === 0 ? list(report.decisions) : [];
+      const decisions =
+        i === 0
+          ? (rel?.decisoes ?? [])
+              .filter((d) => d.versaoConteudo === r.version)
+              .map((d) => ({ action: d.acao, author: d.autorNome, comment: d.comentario ?? "" }))
+          : [];
       out.push({
         id: "report-" + str(r.version),
         type: "Relatórios",
@@ -611,8 +614,8 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  list(approved(state).evolution)
-    .filter((r) => r.person === p.id)
+  j.observacoes
+    .map((o) => ({ id: o.id, date: o.data, at: "", author: o.autorNome, reference: o.referencia, text: o.descricao, support: o.mediacao ?? "" }))
     .forEach((r) =>
       out.push({
         id: "evolution-" + str(r.id),
@@ -639,9 +642,22 @@ function useTimeline(p: Person): TimelineEvent[] {
     );
 
   // CT-01: a linha do tempo (tela P) não recebe a justificativa interna (C1).
-  list(state.indications)
-    .filter((r) => r.person === p.id)
-    .map(withoutInternalNote)
+  // A justificativa interna nunca chega ao professor: o servidor não a envia.
+  j.indicacoes
+    .map((i) =>
+      withoutInternalNote({
+        id: i.id,
+        date: i.data,
+        author: i.autorNome,
+        type: i.tipo,
+        edition: i.edicaoNome ?? "",
+        state: i.situacao,
+        contribution: i.contribuicao,
+        evidence: i.evidencias,
+        care: i.cuidados ?? "",
+        participation: i.participacao,
+      }),
+    )
     .forEach((r) =>
       out.push({
         id: "experience-" + str(r.id),
@@ -814,10 +830,10 @@ function EventCard({ e, latest }: { e: TimelineEvent; latest: boolean }) {
 }
 
 export function TimelineView({ personId }: { personId: string }) {
-  const { state } = usePortal();
   const router = useRouter();
-  const p = personById(personId);
-  const events = useTimeline(p || ({ id: personId } as Person));
+  const j = useJornadaServidor(personId);
+  const p = j.person;
+  const events = p ? timelineEvents(p, j) : [];
   const view = useDraft("timeline:" + personId, {
     type: "Todos",
     period: "",
@@ -846,7 +862,7 @@ export function TimelineView({ personId }: { personId: string }) {
     } catch {}
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [personId]);
-  if (!p)
+  if (!personId || j.detalhe.codigo === "E-PERM")
     return (
       <div className="lp-rec ds-scope">
         <h1 id="page-title" tabIndex={-1}>
@@ -855,11 +871,18 @@ export function TimelineView({ personId }: { personId: string }) {
         <Empty>Escolha uma jornada em Meus alunos.</Empty>
       </div>
     );
-  const titular = teacherOf(state, p);
+  const espera = EsperaServidor({
+    leituras: j.essenciais,
+    title: "Linha do tempo",
+    label: "Abrindo a linha do tempo…",
+  });
+  if (espera || !p) return espera;
+  const titular = j.detalhe.dados?.titular?.nome ?? "";
   // Outras Jornadas da mesma pessoa pelo identificador explícito, nunca pelo
-  // nome (AUD-06). Jornadas de outra carteira (`other`) continuam fora, como
-  // antes.
-  const siblings = otherJourneys(p).filter((x) => !x.other);
+  // nome (AUD-06), só as da carteira do professor (servidor).
+  const siblings = j.jornadasDaPessoa
+    .filter((x) => x.id !== p.id)
+    .map((x) => ({ id: x.id, instrument: x.descricao, nucleus: x.nucleoNome + (x.etapa ? " · " + x.etapa : "") }));
   const substitutes = [
     ...new Set(
       events

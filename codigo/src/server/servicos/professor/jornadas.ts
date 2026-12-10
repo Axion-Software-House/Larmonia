@@ -154,3 +154,53 @@ export async function listarLinhaDoTempo(
   );
   return r.rows;
 }
+
+export interface AulaDaJornada {
+  ocorrenciaId: string;
+  data: string;
+  horaInicio: string;
+  tipo: string;
+  descricao: string;
+  registroId: string;
+  versao: number;
+  autorNome: string;
+  substituicao: boolean;
+  foco: string;
+  trabalho: string;
+  apoios: string;
+  retomar: string;
+  /** Participação e observação só desta Jornada (nunca as dos colegas). */
+  presenca: "presente" | "ausente";
+  observacao: string;
+  natureza: "aula" | "atendimento_singular";
+  registradoEm: string;
+}
+
+/**
+ * Aulas registradas da Jornada (P-03, P-05, P-13): versão vigente de cada
+ * registro, da mais recente para a mais antiga, opcionalmente a partir de uma
+ * data. Leitura da categoria B, como a linha do tempo.
+ */
+export async function listarAulasDaJornada(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  jornadaId: string,
+  desde?: string,
+): Promise<AulaDaJornada[]> {
+  await autorizarLeituraCategoria(db, sessao, { categoria: "B", jornadaId });
+  const r = await db.query<AulaDaJornada>(
+    `SELECT o.id AS "ocorrenciaId", o.data::text AS data, to_char(o.hora_inicio, 'HH24:MI') AS "horaInicio",
+            o.tipo, o.descricao, ra.id AS "registroId", ra.versao, p.nome_exibicao AS "autorNome",
+            ra.substituicao, v.foco, v.trabalho, v.apoios, v.retomar, rp.presenca, rp.observacao, rp.natureza,
+            to_char(v.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
+       FROM registro_aula ra
+       JOIN ocorrencia_aula o ON o.id = ra.ocorrencia_id
+       JOIN profissional p ON p.id = ra.autor_id
+       JOIN registro_aula_versao v ON v.registro_id = ra.id AND v.versao = ra.versao
+       JOIN registro_aula_participacao rp ON rp.versao_id = v.id AND rp.jornada_id = $1
+      WHERE ($2::date IS NULL OR o.data > $2::date)
+      ORDER BY o.data DESC, o.hora_inicio DESC, o.id`,
+    [jornadaId, desde && /^\d{4}-\d{2}-\d{2}$/.test(desde) ? desde : null],
+  );
+  return r.rows;
+}

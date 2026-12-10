@@ -1,31 +1,38 @@
 "use client";
-import { registeredMoment } from "@/domain/people";
 /**
  * P-06 · Pedido de apoio pedagógico (composição Stitch).
  * Mesmo fluxo de antes: lista por jornada, pedido em duas etapas com
  * conferência, acompanhamento com conversa pública e retorno do professor.
  * Sem SLA, protocolo ou severidade; regra de pedido duplicado no domínio.
+ *
+ * F2 (09/12/2026): pedidos de GET /api/professor/apoio/ (só os das Jornadas
+ * em que o professor é vigente, sem entradas internas), reconstruídos no
+ * modelo `Support` para as regras de exibição de `domain/support.ts`.
+ * Gravações no servidor, que aplica as mesmas regras do domínio: pedido novo
+ * (ESC-10, POST /api/professor/apoio/), retorno (ESC-11, POST
+ * /apoio/{id}/retorno/, com o histórico visto) e leitura (ESC-12).
  */
-import { author, uid } from "@/domain/records";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  demoDate,
-  momentLabels,
-  personById,
-  supportKinds,
-} from "@/data/catalog";
+import { momentLabels, supportKinds } from "@/data/catalog";
 import {
   closed,
   publicLog,
-  markRead,
-  unread,
-  reply,
-  createSupport,
   teacherPriorities,
   actor,
   originName,
 } from "@/domain/support";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import {
+  pedidoComoSupport,
+  pessoasDasJornadas,
+  type AulaDaJornadaServidor,
+  type LeituraMomentoServidor,
+  type PedidoVisivelServidor,
+  type PessoaDaJornada,
+  type SupportDoServidor,
+} from "@/domain/professor-servidor";
+import { useJornadasProfessor, usePessoaDaJornada } from "./servidor";
 import { hrefFor } from "@/domain/navigation";
 import { dateLabel } from "@/domain/selectors";
 import type { Person, Support } from "@/domain/models";
@@ -51,7 +58,59 @@ import { shownAuthor } from "@/domain/direction-signature";
 import { ContextPanel } from "@/components/molecules/record-layout";
 import { Avatar } from "@/components/molecules/ds";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { PageLoading } from "@/components/molecules/page-loading";
 import { dayLabel as dayLabelOf } from "@/domain/selectors";
+
+/** Pedidos de apoio e contexto lidos do servidor (P-06 e P-12). */
+interface ApoioCtx {
+  supports: SupportDoServidor[];
+  /** Nome do aluno por Jornada. */
+  nameOf: (id: string) => string | undefined;
+  /** Nome, instrumento e núcleo por Jornada (carteira do servidor). */
+  pessoaOf: (id: string) => PessoaDaJornada | undefined;
+  /** Docente exibido no contexto (titular da Jornada, pelo servidor). */
+  docente: string;
+  /** Foco atual do Momento Atual e data da última aula registrada. */
+  focoAtual?: string;
+  ultimaAula?: string;
+  ref: string;
+  recarregar: () => void;
+}
+export const ApoioServidor = createContext<ApoioCtx>({
+  supports: [],
+  nameOf: () => undefined,
+  pessoaOf: () => undefined,
+  docente: "",
+  ref: "",
+  recarregar: () => {},
+});
+
+/** Leitura dos pedidos (todos ou de uma Jornada) e do contexto da Jornada. */
+export function useApoioServidor(jornadaId?: string) {
+  const pedidos = useLeitura<PedidoVisivelServidor[]>(
+    "/api/professor/apoio/" + (jornadaId ? `?jornada=${jornadaId}` : ""),
+  );
+  const jornadas = useJornadasProfessor();
+  const pessoa = usePessoaDaJornada(jornadaId);
+  const momento = useLeitura<LeituraMomentoServidor>(
+    jornadaId ? `/api/professor/jornadas/${jornadaId}/momento-atual/` : null,
+  );
+  const aulas = useLeitura<AulaDaJornadaServidor[]>(
+    jornadaId ? `/api/professor/jornadas/${jornadaId}/aulas/` : null,
+  );
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? []);
+  const ctx: ApoioCtx = {
+    supports: (pedidos.dados ?? []).map(pedidoComoSupport),
+    nameOf: (id) => pessoas.get(id)?.name ?? (id === jornadaId ? pessoa.person?.name : undefined),
+    pessoaOf: (id) => pessoas.get(id),
+    docente: pessoa.titular,
+    focoAtual: momento.dados?.vigente?.focoAtual,
+    ultimaAula: aulas.dados?.[0]?.data,
+    ref: jornadas.dados?.dataReferencia ?? "",
+    recarregar: pedidos.recarregar,
+  };
+  return { ctx, pedidos, jornadas, pessoa };
+}
 
 const nextStep = (r: Support) =>
   actor(r) === "Encerrados"
@@ -77,8 +136,8 @@ const toneOf = (r: Support) =>
 
 /** Números dos pedidos da jornada (informativos; sem prazo nem desempenho). */
 function SupportNumbers({ person }: { person: Person }) {
-  const { state } = usePortal();
-  const related = state.supports.filter(
+  const { supports } = useContext(ApoioServidor);
+  const related = supports.filter(
     (s) => s.person === person.id || s.members.includes(person.id),
   );
   const open = related.filter((r) => !closed(r));
@@ -141,6 +200,7 @@ function SupportFrame({
   children: ReactNode;
 }) {
   const hoje = useHojeServidor();
+  const { docente, ref } = useContext(ApoioServidor);
   return (
     <div className="lp-rec lp-rec-support-page tr-record tsp-support ds-scope">
       <header className="tv-welcome tsp-head">
@@ -151,7 +211,7 @@ function SupportFrame({
             <span className="tv-eyebrow-dot" aria-hidden />
             {hoje === undefined
               ? "\u00a0"
-              : (hoje?.rotulo ?? dayLabelOf(demoDate))}
+              : (hoje?.rotulo ?? (ref ? dayLabelOf(ref) : ""))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             {title}
@@ -169,11 +229,11 @@ function SupportFrame({
               </div>
             </div>
           )}
-          {person && (
+          {person && docente && (
             <p className="tj-meta">
               <span>
                 <Icon name="person" size={16} />
-                {author}
+                {docente}
               </span>
             </p>
           )}
@@ -211,11 +271,7 @@ function SupportFrame({
 
 /** Contexto lateral: Momento Atual, só para consulta (a Linha do tempo fica no Histórico de apoios). */
 function JourneyContext({ person }: { person: Person }) {
-  const { state } = usePortal();
-  const moment = registeredMoment(state, person.id);
-  const lastLesson = state.lessons
-    .filter((l) => l.members.some((m) => m.id === person.id))
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const { focoAtual, ultimaAula } = useContext(ApoioServidor);
   return (
     <ContextPanel
       icon="psychology"
@@ -223,18 +279,18 @@ function JourneyContext({ person }: { person: Person }) {
       className="tr-tone-yellow"
       meta="Consulta da jornada"
     >
-      {moment?.values[1] ? (
+      {focoAtual ? (
         <div className="lp-rec-quote is-neutral">
           <span className="ds-label">{momentLabels[1]}</span>
-          <p>{moment.values[1]}</p>
+          <p>{focoAtual}</p>
         </div>
       ) : (
         <p className="lp-rec-muted">Momento Atual ainda não registrado.</p>
       )}
-      {lastLesson && (
+      {ultimaAula && (
         <p className="lp-rec-meta">
           <Icon name="event_available" size={16} />
-          Última aula registrada: {dateLabel(lastLesson.date)}
+          Última aula registrada: {dateLabel(ultimaAula)}
         </p>
       )}
       <PortalLink screen="P-05" params={{ j: person.id }} className="lp-link">
@@ -245,30 +301,55 @@ function JourneyContext({ person }: { person: Person }) {
   );
 }
 
-export function TeacherSupport({
-  personId,
-  supportId,
-  isNew,
-}: {
+export function TeacherSupport(props: {
   personId: string;
   supportId?: string;
   isNew?: boolean;
 }) {
-  const { state, update } = usePortal();
+  const { ctx, pedidos, pessoa } = useApoioServidor(props.personId);
+  const carregando = !pedidos.dados || (!pessoa.person && !pessoa.leitura.erro);
+  return (
+    <ApoioServidor.Provider value={ctx}>
+      {pedidos.erro && !pedidos.dados ? (
+        <SupportFrame>
+          <Empty>{pedidos.erro}</Empty>
+        </SupportFrame>
+      ) : carregando ? (
+        <SupportFrame>
+          <PageLoading label="Abrindo os pedidos de apoio…" />
+        </SupportFrame>
+      ) : (
+        <TeacherSupportView {...props} person={pessoa.person} />
+      )}
+    </ApoioServidor.Provider>
+  );
+}
+
+function TeacherSupportView({
+  personId,
+  supportId,
+  isNew,
+  person: p,
+}: {
+  personId: string;
+  supportId?: string;
+  isNew?: boolean;
+  person: Person | undefined;
+}) {
+  const { supports, recarregar } = useContext(ApoioServidor);
   const router = useRouter();
-  const p = personById(personId);
-  const request = state.supports.find(
+  const request = supports.find(
     (s) =>
       s.id === supportId &&
       (s.person === personId || s.members.includes(personId)),
   );
-  const isUnread = !!request && unread(state, request);
+  const isUnread = !!request && request.novaOrientacao;
+  // ESC-12: abrir o acompanhamento com orientação nova registra a leitura.
   useEffect(() => {
-    if (request && isUnread) {
-      try {
-        update((s) => markRead(s, request.id));
-      } catch {}
-    }
+    if (request && isUnread)
+      enviarApi(`/api/professor/apoio/${request.id}/leitura/`, {})
+        .then(recarregar)
+        .catch(() => {});
   }, [request?.id, isUnread]);
   if (!p)
     return (
@@ -287,7 +368,7 @@ export function TeacherSupport({
         </Empty>
       </SupportFrame>
     );
-  const related = state.supports.filter(
+  const related = supports.filter(
     (s) => s.person === personId || s.members.includes(personId),
   );
   const open = related.filter((r) => !closed(r));
@@ -540,10 +621,13 @@ export function replyMode(r: Support): "reply" | "update" {
     : "reply";
 }
 export function TeacherReply({ id }: { id: string }) {
-  const { state, update, notice } = usePortal();
+  const { notice } = usePortal();
+  const { supports, recarregar } = useContext(ApoioServidor);
   const draft = useDraft("reply-" + id, { text: "", outcome: "", target: "" });
   const [error, setError] = useState("");
-  const r = state.supports.find((s) => s.id === id)!;
+  const [busy, setBusy] = useState(false);
+  const chave = useRef(novaChave());
+  const r = supports.find((s) => s.id === id)!;
   const oriented = publicLog(r).some((l) => l.kind === "orientation");
   const mode = replyMode(r);
   // B2.4 · solicitações que aguardam resposta, em ordem cronológica
@@ -567,28 +651,29 @@ export function TeacherReply({ id }: { id: string }) {
     <form
       className="record-form lp-form lp-sup-form"
       aria-labelledby={"reply-" + id}
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (pending.length && !target) {
           setError(REPLY_CHOICE);
           return;
         }
+        if (busy) return;
+        setBusy(true);
         try {
-          update((s) =>
-            reply(
-              s,
-              id,
-              draft.value.text,
-              draft.value.outcome,
-              new Date().toISOString(),
-              // Conferência do histórico exibido ao professor (B2.1).
-              r.log.length,
-              // B2.4: vínculo com a orientação respondida; nunca inventado.
-              pending.length ? target : undefined,
-              // B2.6.1 · DB26-03-a: natureza gravada só no modo de atualização.
-              spontaneous ? "atualizacao" : undefined,
-            ),
-          );
+          // ESC-11 no servidor, com as mesmas regras de `reply` do domínio.
+          await enviarApi(`/api/professor/apoio/${id}/retorno/`, {
+            chaveOperacao: chave.current,
+            // Conferência do histórico exibido ao professor (B2.1).
+            historicoEsperado: r.historicoEsperado,
+            texto: draft.value.text,
+            resultado: draft.value.outcome,
+            // B2.4: vínculo com a orientação respondida; nunca inventado.
+            emRespostaA: pending.length ? target : undefined,
+            // B2.6.1 · DB26-03-a: natureza gravada só no modo de atualização.
+            tipoRetorno: spontaneous ? "atualizacao" : undefined,
+          });
+          chave.current = novaChave();
+          recarregar();
           draft.clear();
           setError("");
           notice(
@@ -608,6 +693,8 @@ export function TeacherReply({ id }: { id: string }) {
           setError(
             e instanceof Error ? e.message : "Não foi possível registrar.",
           );
+        } finally {
+          setBusy(false);
         }
       }}
     >
@@ -696,7 +783,7 @@ export function TeacherReply({ id }: { id: string }) {
             ? "Rascunho não salvo"
             : "Rascunho guardado nesta sessão"}
         </span>
-        <Button type="submit" variant="primary">
+        <Button type="submit" variant="primary" disabled={busy}>
           <Icon name="send" size={20} />
           {mode === "update"
             ? "Enviar atualização"
@@ -718,7 +805,10 @@ function NewRequest({
   /** Fecha o modal e volta à lista (o rascunho continua guardado). */
   onClose: () => void;
 }) {
-  const { update, notice } = usePortal();
+  const { notice } = usePortal();
+  const { nameOf, docente, recarregar } = useContext(ApoioServidor);
+  const pessoa = usePessoaDaJornada(personId);
+  const chave = useRef(novaChave());
   const router = useRouter();
   const [review, setReview] = useState(false);
   const [error, setError] = useState("");
@@ -750,7 +840,7 @@ function NewRequest({
     ),
     priority: v.priority,
   };
-  const person = personById(personId);
+  const person = pessoa.person ?? { name: nameOf(personId) ?? "", instrument: "", nucleus: "" };
   return (
     <>
       <ol className="lp-steps" aria-label="Etapas do pedido">
@@ -818,8 +908,7 @@ function NewRequest({
               <div className="lp-sup-context" aria-label="Contexto vinculado">
                 <span className="ds-label">Vinculado a</span>
                 <span>
-                  {person?.name} · {person?.instrument} · {person?.nucleus} ·{" "}
-                  {author}
+                  {[person.name, person.instrument, person.nucleus, docente].filter(Boolean).join(" · ")}
                 </span>
               </div>
               <Select
@@ -953,11 +1042,18 @@ function NewRequest({
         <ConfirmDialog
           title="Conferir pedido de apoio"
           onClose={() => setReview(false)}
-          onConfirm={() => {
-            const id = uid();
-            update((s) =>
-              createSupport(s, input, id, new Date().toISOString()),
-            );
+          onConfirm={async () => {
+            // ESC-10 no servidor (mesmas regras de `createSupport`).
+            const { pedidoId: id } = await enviarApi<{ pedidoId: string }>("/api/professor/apoio/", {
+              jornadaId: personId,
+              chaveOperacao: chave.current,
+              assunto: input.kind,
+              contexto: input.context,
+              estrategias: input.strategies,
+              prioridade: input.priority,
+            });
+            chave.current = novaChave();
+            recarregar();
             draft.clear();
             notice("Pedido registrado para análise da coordenação.");
             // Troca o modal do pedido novo pelo acompanhamento do pedido.

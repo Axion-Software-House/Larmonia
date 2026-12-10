@@ -91,6 +91,13 @@ export interface PedidoVisivel {
   /** Há orientação que o professor ainda não viu (ESC-12). */
   novaOrientacao: boolean;
   historico: EntradaVisivel[];
+  /**
+   * F2 (P-06, P-12): as mesmas entradas públicas no modelo do domínio
+   * (`LogEntry`), para as telas aplicarem as regras já validadas de
+   * `domain/support.ts`. Sem entradas internas (C1); autoria exibida pela
+   * assinatura (GOV-06).
+   */
+  registro: Support["log"];
 }
 
 const chaveLeitura = (s: Support) =>
@@ -127,6 +134,10 @@ function visivel(s: Support, lidaChave: string | null): PedidoVisivel {
       emRespostaA: l.inReplyTo ?? null,
       resultado: (l.outcome as string | undefined) || null,
       aguardaResposta: awaitingReply(s, l),
+    })),
+    registro: pub.map((l) => ({
+      ...l,
+      author: (typeof l.signature === "string" && l.signature) || l.author,
     })),
   };
 }

@@ -19,20 +19,14 @@
  */
 import { usePlanModal } from "./lesson-modal";
 import { useState } from "react";
-import type { Lesson } from "@/domain/models";
+import type { Lesson, Occurrence } from "@/domain/models";
 import { str } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Dropdown } from "@/components/molecules/dropdown";
-import {
-  useJourneyRecords,
-  type JourneyRecord,
-} from "@/components/organisms/journey-history";
-import { personById } from "@/data/catalog";
-import { consolidatedMilestones } from "@/domain/milestones";
-import { planFor, plannable } from "@/features/professor/planning";
+import { type JourneyRecord } from "@/components/organisms/journey-history";
+import type { MarcoDaJornada } from "./jornada-servidor";
 
 type Tone = "blue" | "coral" | "yellow" | "green" | "orange" | "soft";
 const TYPES: Record<string, { icon: string; tone: Tone; label: string }> = {
@@ -68,18 +62,27 @@ export function JourneyTimeline({
   personId,
   firstName,
   latest,
+  records,
+  marcos,
+  next,
+  plan,
+  onChanged,
 }: {
   personId: string;
   firstName: string;
   latest?: Lesson;
+  /** F2: registros da Jornada lidos do servidor (jornada-servidor.tsx). */
+  records: JourneyRecord[];
+  /** CT-12: marcos consolidados (servidor). */
+  marcos: MarcoDaJornada[];
+  /** Próxima aula planejável e o próprio plano, quando houver. */
+  next?: Occurrence;
+  plan?: { objective: string };
+  onChanged?: () => void;
 }) {
-  const { state } = usePortal();
-  const planModal = usePlanModal();
-  const records = useJourneyRecords(personId);
-  const person = personById(personId);
+  const planModal = usePlanModal({ onChanged });
   // CT-12: marcos consolidados, como na P-13.
-  const milestones: JourneyRecord[] = person
-    ? consolidatedMilestones(state, person).map((m) => ({
+  const milestones: JourneyRecord[] = marcos.map((m) => ({
         id: "milestone-" + m.id,
         type: MILESTONE,
         date: m.date,
@@ -116,8 +119,7 @@ export function JourneyTimeline({
             </ul>
           </>
         ),
-      }))
-    : [];
+      }));
   const all = [...records, ...milestones].sort((a, b) =>
     b.date.localeCompare(a.date),
   );
@@ -126,8 +128,6 @@ export function JourneyTimeline({
   const present = [...new Set(all.map((r) => r.type))];
   const rows = filter === "Todos" ? all : all.filter((r) => r.type === filter);
   const shown = rows.slice(0, limit);
-  const next = plannable(state, personId)[0];
-  const plan = next ? planFor(state, next.id) : undefined;
   const oldest = all[all.length - 1];
   return (
     <section

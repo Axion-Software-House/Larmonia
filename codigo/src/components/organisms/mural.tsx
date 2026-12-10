@@ -6,7 +6,6 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { Button } from "@/components/atoms/button";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Section } from "@/components/molecules/section";
-import { publications, activePublication } from "@/domain/mural";
 import { author } from "@/domain/records";
 import { Icon } from "@/components/atoms/icon";
 import { presentationMatches } from "@/domain/recital";
@@ -24,29 +23,33 @@ function muralKind(category: string) {
   if (/comunicad|aviso|institucional/i.test(category)) return { kind: "comunicado", icon: "campaign" };
   return { kind: "outro", icon: "campaign" };
 }
-function MuralCta({ p }: { p: Record<string, unknown> }) {
-  return p.cta && p.destination ? (
-    <a className="tv-mural-cta" href={str(p.destination)}>
-      <span>{str(p.cta)}</span>
+/** Só caminho interno do Portal ou endereço https (nunca `javascript:`). */
+const destinoSeguro = (d: string) => (/^\/(?!\/)/.test(d) || /^https:\/\//i.test(d) ? d : "");
+function MuralCta({ p }: { p: MuralItem }) {
+  const destino = destinoSeguro(p.destination ?? "");
+  return p.cta && destino ? (
+    <a className="tv-mural-cta" href={destino}>
+      <span>{p.cta}</span>
       <Icon name="arrow_forward" size={16} />
     </a>
   ) : null;
 }
+/** Publicação do mural pronta para exibir (vigência, público e ordem já aplicados). */
+export interface MuralItem {
+  key: string;
+  category: string;
+  title: string;
+  description: string;
+  priority: string;
+  cta?: string | null;
+  destination?: string | null;
+}
 /**
  * P-01 · Mural Larmonia (ESC-38): o que está acontecendo na escola, publicado
- * pela Coordenação ou pela Direção. Vigência, público e ordem pelas regras de
- * `domain/mural.ts`; a primeira publicação ganha mais espaço.
+ * pela Coordenação ou pela Direção. Vigência, público e ordem vêm do servidor
+ * (`GET /api/professor/mural/`); a primeira publicação ganha mais espaço.
  */
-export function Mural() {
-  const { state } = usePortal();
-  const rows = publications(state)
-    .filter((p) => activePublication(p, author))
-    .sort(
-      (a, b) =>
-        Number(b.priority === "Destaque") - Number(a.priority === "Destaque") ||
-        Number(a.order || 0) - Number(b.order || 0) ||
-        a.key.localeCompare(b.key),
-    );
+export function Mural({ rows }: { rows: MuralItem[] }) {
   return (
     <section className="tv-mural" aria-labelledby="mural-title">
       <div className="tv-card-head">
@@ -76,7 +79,7 @@ export function Mural() {
       ) : (
         <div className="tv-mural-grid">
           {rows.map((p, i) => {
-            const k = muralKind(str(p.category));
+            const k = muralKind(p.category);
             const featured = i === 0;
             return (
               <article
@@ -88,7 +91,7 @@ export function Mural() {
                   <span className="tv-mural-icon" aria-hidden>
                     <Icon name={k.icon} size={featured ? 26 : 20} />
                   </span>
-                  <span className="tv-mural-tag">{str(p.category)}</span>
+                  <span className="tv-mural-tag">{p.category}</span>
                   {p.priority === "Destaque" && (
                     <span className="tv-mural-star">
                       <Icon name="star" size={14} />
@@ -96,8 +99,8 @@ export function Mural() {
                     </span>
                   )}
                 </div>
-                <h3>{str(p.title)}</h3>
-                <p>{str(p.description)}</p>
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
                 <MuralCta p={p} />
               </article>
             );

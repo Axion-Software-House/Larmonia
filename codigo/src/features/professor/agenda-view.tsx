@@ -4,22 +4,27 @@
  * aprovado pela Direção): cartão de cabeçalho, semana como gráfico de aulas
  * por dia, números do dia, linha do tempo com a situação padronizada da P-02
  * e ações lado a lado. Composição anterior: Stitch ("p09_agenda" = P-18).
- * Organiza a rotina de segunda a sábado; não mede produtividade. Ocorrências e estados vêm de schedule(); pendências de
- * lessonAttention() (a mesma fonte da P-01/P-11); substituição leva à P-10 da
- * ocorrência; planejamento opcional leva à P-19 da ocorrência futura.
- * O dia escolhido continua em state.professor.date (mesma regra de antes).
+ * Organiza a rotina de segunda a sábado; não mede produtividade.
+ *
+ * F2 (09/12/2026): aulas e pendências vêm do servidor
+ * (`GET /api/professor/agenda/` da semana e `GET /api/professor/pendencias/`),
+ * só as do professor da sessão, com a data de referência do servidor.
+ * Substituição leva à P-10 da ocorrência; planejamento opcional leva à P-19
+ * (aula de hoje em diante, sem registro, só do titular: regra do servidor).
+ * O dia escolhido fica no rascunho da tela (só navegação).
  */
 import { useEffect } from "react";
-import { people, occurrences, demoDate, personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { dayLabel, moveDay, schedule, weekdays } from "@/domain/selectors";
-import { author, str } from "@/domain/records";
-import { teacherAgenda } from "@/domain/responsibility";
-import type { Occurrence } from "@/domain/models";
-import { lessonAttention } from "@/components/organisms/agenda-list";
-import { teacherOf } from "@/features/coordenacao/directory";
-import { plannable, planFor } from "./planning";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { dayLabel, moveDay, weekdays } from "@/domain/selectors";
+import type { Attention, Occurrence } from "@/domain/models";
+import {
+  atencaoDaAula,
+  pessoasDasJornadas,
+  semanaDe,
+  type DetalheJornadaServidor,
+  type PessoaDaJornada,
+} from "@/domain/professor-servidor";
 import { Empty } from "@/components/molecules/section";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { DatePicker } from "@/components/molecules/date-picker";
@@ -28,6 +33,12 @@ import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { Icon } from "@/components/atoms/icon";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 
 const kinds = [
   ["Todas", "Todas"],
@@ -57,23 +68,45 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const monthName = (d: string) =>
   new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { month: "long" });
 
-function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number }) {
-  const { state } = usePortal();
-  const lessonModal = useLessonModal();
-  const planModal = usePlanModal();
-  const p = personById(o.members[0]);
+/** Titular da Jornada numa aula de substituição (leitura do servidor). */
+function useTitular(o: Occurrence) {
+  const d = useLeitura<DetalheJornadaServidor>(
+    o.substitute && o.state !== "Cancelada" ? `/api/professor/jornadas/${o.members[0]}/` : null,
+  );
+  return d.dados?.titular?.nome;
+}
+
+function Lesson({
+  o,
+  sit,
+  index,
+  itens,
+  pessoas,
+  dataReferencia,
+  onChanged,
+}: {
+  o: Occurrence;
+  sit: Situacao;
+  index: number;
+  itens: Attention[];
+  pessoas: Map<string, PessoaDaJornada>;
+  dataReferencia: string;
+  onChanged: () => void;
+}) {
+  const lessonModal = useLessonModal({ onChanged });
+  const planModal = usePlanModal({ onChanged });
+  const p = pessoas.get(o.members[0]);
+  const titular = useTitular(o);
   const individual = o.kind === "Individual";
   const title = individual ? p?.name : o.name;
   const cancelled = o.state === "Cancelada";
-  const relevant = cancelled ? [] : lessonAttention(state, o);
+  const relevant = cancelled ? [] : atencaoDaAula(itens, o);
   const pending = relevant.filter((a) => a.pending);
   const news = relevant.filter((a) => !a.pending);
-  const lesson = state.lessons.find((l) => l.occurrence === o.id);
-  const canPlan =
-    !cancelled &&
-    !o.substitute &&
-    plannable(state, o.members[0]).some((x) => x.id === o.id);
-  const plan = planFor(state, o.id);
+  const lesson = o.registered === true;
+  // Regra do servidor (ESC-09): de hoje em diante, sem registro, só o titular.
+  const canPlan = !cancelled && !o.substitute && !lesson && o.date >= dataReferencia;
+  const plan = o.planned === true;
   const journey = {
     j: o.members[0],
     o: o.id,
@@ -125,10 +158,11 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
           <div className="ta-lesson-id">
             <h3>{title}</h3>
             <p>
-              {p?.instrument} · {o.kind}
+              {p?.instrument ? p.instrument + " · " : ""}
+              {o.kind}
               {o.room ? " · " + o.room : ""}
-              {o.substitute && !cancelled ? (
-                <span className="ta-titular"> (aluno de {teacherOf(state, p || people[0])})</span>
+              {o.substitute && !cancelled && titular ? (
+                <span className="ta-titular"> (aluno de {titular})</span>
               ) : null}
             </p>
           </div>
@@ -185,7 +219,7 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
             <div className="ta-more-list">
               {o.members.map((id) => (
                 <PortalLink key={id} screen="P-03" params={{ j: id }} className="tv-link">
-                  {personById(id)?.name}
+                  {pessoas.get(id)?.name}
                 </PortalLink>
               ))}
             </div>
@@ -263,20 +297,26 @@ function Lesson({ o, sit, index }: { o: Occurrence; sit: Situacao; index: number
 }
 
 export function AgendaView() {
-  const { state, update } = usePortal();
-  const lessonModal = useLessonModal();
-  const date = state.professor.date || demoDate;
+  const hoje = useHojeServidor();
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  // Data de referência do servidor (nunca o relógio do navegador: AUD-04/05).
+  const referencia = hoje?.iso || pend.dados?.dataReferencia || "";
+  const escolhida = useDraft("agenda-data", { date: "" });
+  const date = escolhida.value.date || referencia;
   const view = useDraft("agenda-view", { kind: "Todas" });
+  const agenda = useAgendaProfessor(date ? semanaDe(date) : null);
+  // Depois de registrar ou planejar no modal: relê aulas e pendências.
+  const reler = () => {
+    agenda.recarregar();
+    pend.recarregar();
+  };
+  const lessonModal = useLessonModal({ onChanged: reler });
   const setDate = (next: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
     const normalized =
       new Date(next + "T12:00:00Z").getUTCDay() === 0 ? moveDay(next, 1) : next;
-    try {
-      update((s) => ({
-        ...s,
-        professor: { ...s.professor, date: normalized },
-      }));
-    } catch {}
+    escolhida.save({ date: normalized });
   };
   // Retorno de um fluxo contextual: mesma posição da lista.
   useEffect(() => {
@@ -291,9 +331,13 @@ export function AgendaView() {
     } catch {}
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, []);
-  // Aulas que o professor conduz (titular na data da aula ou substituto).
-  const rows = teacherAgenda(state, schedule(state, occurrences), author);
-  const week = weekdays(date);
+  // Aulas que o professor conduz (titular na data da aula ou substituto):
+  // filtro do servidor.
+  const dataReferencia = agenda.dados?.dataReferencia || referencia;
+  const rows = agenda.aulas;
+  const itens = pend.itens;
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
+  const week = weekdays(date || dataReferencia || "2026-01-05");
   const kind = view.value.kind;
   const matchKind = (o: Occurrence) =>
     kind === "Todas" ||
@@ -305,22 +349,19 @@ export function AgendaView() {
     rows.filter((o) => o.date === d && matchKind(o)).length;
   const subs = day.filter((o) => o.substitute && o.state !== "Cancelada");
   const pendingToday = day.flatMap((o) =>
-    o.state === "Cancelada"
-      ? []
-      : lessonAttention(state, o).filter((a) => a.pending),
+    o.state === "Cancelada" ? [] : atencaoDaAula(itens, o).filter((a) => a.pending),
   );
   const cancelledCount = day.filter((o) => o.state === "Cancelada").length;
-  const hoje = useHojeServidor();
-  // "Próxima aula": a primeira aula agendada a partir do dia da agenda (data
-  // de referência do Portal), sem relógio do navegador (AUD-04/05).
+  // "Próxima aula": a primeira aula agendada a partir da data de referência
+  // do servidor, sem relógio do navegador (AUD-04/05).
   const nextId = [...rows]
-    .filter((o) => o.date >= demoDate)
+    .filter((o) => o.date >= dataReferencia)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .find((o) => o.state === "Agendada")?.id;
   const situacao = (o: Occurrence): Situacao =>
     o.state === "Cancelada"
       ? "cancelada"
-      : o.state === "Realizada" || state.lessons.some((l) => l.occurrence === o.id)
+      : o.state === "Realizada"
         ? "realizada"
         : o.id === nextId
           ? "proxima"
@@ -331,13 +372,15 @@ export function AgendaView() {
   const weekTotal = week.reduce((n, d) => n + count(d), 0);
   const maxDay = Math.max(1, ...week.map(count));
   const range = `${Number(week[0].slice(8))}${week[0].slice(5, 7) !== week[5].slice(5, 7) ? " de " + monthName(week[0]) : ""} a ${Number(week[5].slice(8))} de ${monthName(week[5])}`;
+  const espera = EsperaServidor({ leituras: [agenda, pend, jornadas], title: "Agenda", label: "Abrindo a agenda…" });
+  if (espera) return espera;
   return (
     <div className="ta-agenda ds-scope">
       <header className="tv-welcome ta-head">
         <div className="tv-welcome-text">
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate))}
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(dataReferencia))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             Agenda
@@ -388,7 +431,7 @@ export function AgendaView() {
               label="Consultar data"
               value={date}
               onChange={setDate}
-              reference={demoDate}
+              reference={dataReferencia}
               marks={count}
               isDisabled={(d) => new Date(d + "T12:00:00Z").getUTCDay() === 0}
             />
@@ -407,7 +450,7 @@ export function AgendaView() {
               style={{ ["--h" as string]: `${(count(d) / maxDay) * 100}%`, ["--i" as string]: i }}
               title={`${dayLabel(d)}: ${count(d) === 1 ? "1 aula" : count(d) + " aulas"}`}
             >
-              {d === demoDate && <span className="ta-day-badge">Dia da agenda</span>}
+              {d === dataReferencia && <span className="ta-day-badge">Dia da agenda</span>}
               <span className="ta-day-wd d-only">{long(d)}</span>
               <span className="ta-day-wd m-only">{short(d)}</span>
               <strong>{Number(d.slice(8))}</strong>
@@ -485,7 +528,16 @@ export function AgendaView() {
           {day.length ? (
             <ol className="ta-timeline">
               {day.map((o, i) => (
-                <Lesson key={o.id} o={o} sit={situacao(o)} index={i} />
+                <Lesson
+                  key={o.id}
+                  o={o}
+                  sit={situacao(o)}
+                  index={i}
+                  itens={itens}
+                  pessoas={pessoas}
+                  dataReferencia={dataReferencia}
+                  onChanged={reler}
+                />
               ))}
             </ol>
           ) : (
@@ -529,55 +581,59 @@ export function AgendaView() {
               <Icon name="chevron_right" size={16} />
             </PortalLink>
           </section>
-          {subs.map((o) => {
-            const p = personById(o.members[0]);
-            return (
-              <section className="tv-card ta-sub" key={o.id} aria-label="Substituição do dia">
-                <div className="ta-sub-head">
-                  <span className="tv-chip is-muted">
-                    <Icon name="swap_horiz" size={14} />
-                    Substituição do dia
-                  </span>
-                  <span className="tv-card-sub">
-                    {o.time}
-                    {o.end ? " — " + o.end : ""}
-                  </span>
-                </div>
-                <h2>Contexto da substituição</h2>
-                <div className="ta-sub-person">
-                  <strong>{p?.name}</strong>
-                  <span>
-                    {p?.instrument} · {p?.nucleus}
-                  </span>
-                  <small>Titular: {teacherOf(state, p || people[0])}</small>
-                </div>
-                {str(o.orientation) && (
-                  <div className="ta-sub-block">
-                    <p className="ta-sub-label">
-                      <Icon name="lightbulb" size={16} />
-                      Orientação da Coordenação
-                    </p>
-                    <p>{str(o.orientation)}</p>
-                  </div>
-                )}
-                <p className="tv-card-sub">
-                  A continuidade autorizada fica na P-10; o planejamento do titular é privado.
-                </p>
-                <button
-                  type="button"
-                  className="tv-btn tv-btn-primary"
-                  aria-haspopup="dialog"
-                  onClick={() => lessonModal.open({ j: o.members[0], o: o.id, substitution: true })}
-                >
-                  <Icon name="swap_horiz" size={18} />
-                  Consultar substituição
-                </button>
-              </section>
-            );
-          })}
+          {subs.map((o) => (
+            <SubstitutionCard
+              key={o.id}
+              o={o}
+              p={pessoas.get(o.members[0])}
+              onOpen={() => lessonModal.open({ j: o.members[0], o: o.id, substitution: true })}
+            />
+          ))}
         </aside>
       </div>
       {lessonModal.modal}
     </div>
+  );
+}
+
+/** Contexto da substituição do dia: aluno, titular (servidor) e acesso à P-10. */
+function SubstitutionCard({
+  o,
+  p,
+  onOpen,
+}: {
+  o: Occurrence;
+  p: PessoaDaJornada | undefined;
+  onOpen: () => void;
+}) {
+  const titular = useTitular(o);
+  return (
+    <section className="tv-card ta-sub" aria-label="Substituição do dia">
+      <div className="ta-sub-head">
+        <span className="tv-chip is-muted">
+          <Icon name="swap_horiz" size={14} />
+          Substituição do dia
+        </span>
+        <span className="tv-card-sub">
+          {o.time}
+          {o.end ? " — " + o.end : ""}
+        </span>
+      </div>
+      <h2>Contexto da substituição</h2>
+      <div className="ta-sub-person">
+        <strong>{p?.name}</strong>
+        {(p?.instrument || p?.nucleus) && (
+          <span>{[p?.instrument, p?.nucleus].filter(Boolean).join(" · ")}</span>
+        )}
+        {titular && <small>Titular: {titular}</small>}
+      </div>
+      <p className="tv-card-sub">
+        A continuidade autorizada fica na P-10; o planejamento do titular é privado.
+      </p>
+      <button type="button" className="tv-btn tv-btn-primary" aria-haspopup="dialog" onClick={onOpen}>
+        <Icon name="swap_horiz" size={18} />
+        Consultar substituição
+      </button>
+    </section>
   );
 }

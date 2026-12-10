@@ -1,5 +1,4 @@
 "use client";
-import { registeredMoment } from "@/domain/people";
 /**
  * P-09 · Relatório semestral (composição Stitch).
  * O relatório é escrito pelo professor: os cinco blocos começam com o texto
@@ -9,10 +8,9 @@ import { registeredMoment } from "@/domain/people";
 import type { ReactNode } from "react";
 import pedagogy from "@/data/pedagogy.json";
 import { momentLabels } from "@/data/catalog";
-import type { Person, PortalState } from "@/domain/models";
-import { approved, list, str, versions, author } from "@/domain/records";
+import type { Lesson, Person, PortalState } from "@/domain/models";
+import { list, str, versions } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
-import { usePortal } from "@/infrastructure/portal-provider";
 import {
   RecordForm,
   type FormField,
@@ -111,7 +109,8 @@ function RectificationNotice({
   onRequest,
 }: {
   report?: Report;
-  onRequest?: (s: PortalState, v: Values) => PortalState;
+  /** F2: POST /api/professor/jornadas/{id}/relatorio/retificacao/. */
+  onRequest?: (v: Values) => Promise<void>;
 }) {
   if (!report) return null;
   const pending = pendingRectification(report);
@@ -219,7 +218,7 @@ function RectificationNotice({
               ]}
               submit="Conferir solicitação"
               reviewTitle="Conferir solicitação de retificação"
-              onSave={onRequest}
+              onSubmit={onRequest}
             />
           </section>
         )
@@ -229,14 +228,20 @@ function RectificationNotice({
 }
 
 /** Dados do período para consulta (não viram texto do relatório). */
-function SupportData({ person }: { person: Person }) {
-  const { state } = usePortal();
+/** Dados de apoio do período, lidos do servidor (jornada-servidor.tsx). */
+export interface ApoioDoRelatorio {
+  lessons: Lesson[];
+  moment?: { date?: string; values: string[] };
+  map?: { date?: string; contents: Record<string, unknown> };
+  evolution: { date: string }[];
+  indications: { id: string; type: string; state: string; participation: string }[];
+}
+
+function SupportData({ person, apoio }: { person: Person; apoio: ApoioDoRelatorio }) {
   const im = /IM[123]/.test(person.nucleus);
-  const lessons = state.lessons
-    .filter((l) => l.members.some((m) => m.id === person.id))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const moment = registeredMoment(state, person.id);
-  const map = state.maps[person.id];
+  const lessons = apoio.lessons;
+  const moment = apoio.moment;
+  const map = apoio.map;
   const count = (axis: number) => {
     const out: Record<string, number> = {};
     Object.entries(map?.contents || {}).forEach(([k, c]) => {
@@ -246,12 +251,8 @@ function SupportData({ person }: { person: Person }) {
     });
     return Object.entries(out);
   };
-  const evolution = list(approved(state).evolution).filter(
-    (r) => r.person === person.id,
-  );
-  const indications = list(state.indications).filter(
-    (i) => i.person === person.id,
-  );
+  const evolution = apoio.evolution;
+  const indications = apoio.indications;
   return (
     <ContextPanel
       icon="menu_book"
@@ -391,19 +392,25 @@ export function ReportView({
   report: old,
   values,
   currentVersion,
-  onSave,
+  onSubmit,
   onRequestRectification,
   steps,
+  apoio,
+  docente,
 }: {
   person: Person;
   report?: Report;
   values: string[];
   currentVersion: number;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** F2: POST /api/professor/jornadas/{id}/relatorio/ (ESC-04, também na retificação). */
+  onSubmit: (v: Values) => Promise<void>;
   /** ESC-77: solicitar retificação de versão Aprovada ou Retificada. */
-  onRequestRectification?: (s: PortalState, v: Values) => PortalState;
+  onRequestRectification?: (v: Values) => Promise<void>;
   /** Etapas do relatório (componente existente). */
   steps?: ReactNode;
+  apoio: ApoioDoRelatorio;
+  /** Autoria exibida (titular da Jornada, pelo servidor). */
+  docente: string;
 }) {
   const returned =
     old?.state === "Devolvido para ajuste" ||
@@ -559,7 +566,7 @@ export function ReportView({
         meta={
           <span>
             <Icon name="person" size={16} />
-            {author} (autoria)
+            {docente} (autoria)
           </span>
         }
       />
@@ -597,7 +604,7 @@ export function ReportView({
       )}
       <div className="lp-rec-grid">
         <aside className="lp-rec-side" aria-label="Dados de apoio e versões">
-          <SupportData person={p} />
+          <SupportData person={p} apoio={apoio} />
           {history}
         </aside>
         <div className="lp-rec-main">
@@ -635,7 +642,7 @@ export function ReportView({
                     : "Conferir e enviar à Coordenação"
               }
               reviewTitle="Conferir envio do relatório"
-              onSave={onSave}
+              onSubmit={onSubmit}
             />
           )}
           <p className="lp-rec-footnote lp-report-foot">

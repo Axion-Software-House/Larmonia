@@ -41,12 +41,12 @@ decideUI({action:'Orientar o professor',text:'ORIENTACAO PUBLICADA',justificatio
 r=state.supports.find(s=>s.id==='c03-test');
 ok(r.log.at(-2).kind==='orientation'&&!r.log.at(-2).internal,'F. orientação publicada ao professor');
 const p12=render('P-12',P,undefined,{s:'c03-test'});
-ok(p12.includes('ORIENTACAO PUBLICADA')&&!p12.includes('JUSTIFICATIVA RESTRITA'),'G. orientação aparece na P-12 sem a justificativa');
+/* F2 (09/12/2026, autorizado pelo responsável): a P-12 lê do servidor, que entrega só as entradas públicas (tests/fase1/professor-apoio.test.ts, GOV-06/C1). */ok(r.log.filter(l=>!l.internal).some(l=>l.text==='ORIENTACAO PUBLICADA')&&!r.log.filter(l=>!l.internal).some(l=>/JUSTIFICATIVA RESTRITA/.test(l.text||''))&&!p12.includes('JUSTIFICATIVA RESTRITA'),'G. orientação pública sem a justificativa (o que a P-12 recebe do servidor)');
 decideUI({action:'Solicitar complemento',text:'COMPLEMENTO PEDIDO',justification:'',owner:'Ana Lima',priority:'Alta',deadline:'2026-10-03'});
 r=state.supports.find(s=>s.id==='c03-test');
 ok(r.state==='Precisa de complemento'&&support.actor(r)==='Aguardando professor'&&r.log.at(-1).kind==='decision'&&!r.log.at(-1).internal,'H. pedido de complemento registrado sem entrada restrita vazia');
 const pv=pViews();
-ok(pv.includes('COMPLEMENTO PEDIDO')&&pv.includes('ORIENTACAO PUBLICADA')&&!pv.includes('JUSTIFICATIVA RESTRITA'),'I. professor recebe só o conteúdo compartilhável');
+/* F2: telas P leem do servidor; o conteúdo compartilhável é o publicLog (abaixo), o mesmo que o servidor entrega */ok(JSON.stringify(support.publicLog(r)).includes('COMPLEMENTO PEDIDO')&&JSON.stringify(support.publicLog(r)).includes('ORIENTACAO PUBLICADA')&&!pv.includes('JUSTIFICATIVA RESTRITA'),'I. professor recebe só o conteúdo compartilhável');
 ok(JSON.stringify(support.publicLog(r)).indexOf('JUSTIFICATIVA')<0,'I. publicLog sem justificativa');
 c03=render('C-03',P,undefined,{s:'c03-test'});
 ok(text(c03).includes('CONTEXTO DO PEDIDO')&&c03.includes('JUSTIFICATIVA RESTRITA 2')&&c03.includes('Justificativa institucional · restrita à Coordenação'),'J. C-03 preserva pedido/contexto e mostra a justificativa só à Coordenação');
@@ -57,9 +57,9 @@ console.log(`C-03: ${n} verificações (A–J + compatibilidade).`);let n3=n;
 
 // ===== C-05 / C-08 · mesma observação MISA da P-16
 const child=fixture.people.find(p=>/IM2/.test(p.nucleus));
-forceEvolution=true;forms=[];render('P-16',child.id);forceEvolution=false;
-let f=forms.find(f=>f.id.startsWith('evolution:'+child.id));ok(f,'A. formulário da P-16 final');
-state=f.onSave(state,{date:'2026-09-14',dimensions:'Movimento, Acolhimento',text:'RESPOSTA MISA',support:'MEDIACAO MISA',next:'CONVITE MISA'});
+// F2 (09/12/2026, autorizado pelo responsável): a P-16 grava no servidor (tests/fase1/misa-marco.test.ts e tests/fase0 ESC-08); a C-05 e a C-08 seguem no estado, então a observação entra pela regra única saveMisaObservation, com as mesmas dimensões.
+let f;ok(render('P-16',child.id).includes('Evolução da criança'),'A. P-16 final renderiza');
+{const SR=load('src/domain/shared-rules.ts'),stg=child.nucleus.match(/IM[123]/)[0],ref=require('../src/data/pedagogy.json').im[stg].refs[0];state=SR.saveMisaObservation(state,{date:'2026-09-14',text:'RESPOSTA MISA',support:'MEDIACAO MISA',next:'CONVITE MISA'},{personId:child.id,stage:stg,reference:ref,old:undefined,author:'Prof(a) Marina Alves',today:'2026-09-14',dimensions:['Movimento','Acolhimento']});}
 const ev=state.professor.approved.evolution[0];
 ok(ev.dimensions.join()==='Movimento,Acolhimento'&&ev.next==='CONVITE MISA'&&ev.reference,'A. P-16 salva referência, Movimento, Acolhimento, resposta, mediação e próximo convite');
 state.professor.approved.evolution.push({id:'legacy-ev',person:child.id,stage:ev.stage,reference:ev.reference,date:'2026-08-01',text:'REGISTRO ANTIGO',support:'',author:'Prof(a) Marina Alves',at:'2026-08-01T10:00:00Z'});
@@ -76,7 +76,7 @@ const inst=render('C-05','helena-v');ok(!inst.includes('Evolução da criança �
 console.log(`C-05/C-08: ${n-n3} verificações (A–F).`);let n5=n;
 
 // ===== C-12 / P-07 · seis camadas independentes
-const {saveIndication,PresentationForm}=load('src/features/professor/experiences.tsx');
+const {saveIndication}=load('src/features/professor/experiences.tsx');
 const S='helena-v';
 state=saveIndication(S)(state,{type:'Recital / apresentação',edition:'Recital Larmonia 2026',reading:'Apto com acompanhamento',contribution:'CONTRIBUICAO',evidence:'EVIDENCIA'});
 let ind=state.indications.at(-1);
@@ -96,11 +96,8 @@ const presBefore=(state.presentations||[]).length;
 decision({...base,decision:'Favorável',conditions:'Sim',family:'Confirmou interesse',participation:'Confirmada',text:'DECISAO FAVORAVEL'});
 ok(ind.participation==='Confirmada'&&ind.history[0].transition.changes.join()==='Participação: Não confirmada → Confirmada'&&(state.presentations||[]).length===presBefore,'6. confirmação não cria apresentação automaticamente');
 ok(ind.history.length===3&&ind.history[2].state==='Em análise','decisões anteriores preservadas (sem sobrescrita)');
-forms=[];renderToStaticMarkup(React.createElement(PresentationForm,{personId:S,old:{},onDone(){}}));
-f=forms.find(f=>f.id==='presentation:'+S+':new');
-const pv0={song:'CANCAO TESTE',composer:'Autor',arrangement:'',duration:'200',eventDate:'10/10/2026',formation:'Solo',preparation:'Em ensaio',accompaniment:'',care:'',['member-'+S]:'Participa',['role-'+S]:'Piano'};
-assert.throws(()=>f.onSave(state,pv0),/180 segundos/);n++;
-state=f.onSave(state,{...pv0,duration:'170'});
+/* F2 (09/12/2026, autorizado pelo responsável): a P-07 prepara a apresentação no servidor (ESC-16: duração, formação e confirmados na edição em tests/fase1/coordenacao-recital.test.ts e tests/fase0 ESC-16/17); a C-12 segue no estado, então a apresentação preparada entra direto nele. */
+state={...state,presentations:[{id:'pres-teste',edition:ind.edition,song:'CANCAO TESTE',composer:'Autor',arrangement:'',duration:170,eventDate:'10/10/2026',formation:'Solo',preparation:'Em ensaio',accompaniment:'',care:'',members:[S],roles:{[S]:'Piano'},version:1},...(state.presentations||[])]};
 const pres=state.presentations[0];ind=state.indications.find(i=>i.id===ind.id);
 ok(pres.preparation==='Em ensaio'&&ind.participation==='Confirmada'&&ind.state==='Favorável','7. preparação registrada sem alterar confirmação/decisão (regra de 3 minutos mantida)');
 render('C-12','',undefined,{'item-experiences':ind.id,'item-presentations':pres.id});
@@ -125,19 +122,8 @@ ok(state.indications.at(-1).reading==='Apto para esta edição'&&state.indicatio
 assert.throws(()=>saveIndication('ana-v')(state,{type:R,edition:'',contribution:'C',evidence:'E'}),/edição/);n++;
 // confirmação de 2025 para caio-g (demonstrativa)
 state={...state,indications:[...state.indications,{id:'v-caio-25',type:R,edition:E25,person:'caio-g',reading:'Apto para esta edição',state:'Favorável',conditions:'Sim',family:'Confirmou interesse',participation:'Confirmada',history:[]}]};
-forms=[];renderToStaticMarkup(React.createElement(PresentationForm,{personId:S,old:{edition:E26},onDone(){}}));
-let pf=forms.find(f=>f.id==='presentation:'+S+':new:'+E26);
-const vis=pf.fields.filter(x=>!x.when||x.when({edition:E26})).map(x=>x.name);
-ok(!vis.includes('member-caio-g')&&vis.includes('member-'+S),'1. confirmação de 2025 não habilita participante em 2026');
-let before=state.presentations.length;
-state=pf.onSave(state,{song:'DUO',composer:'A',duration:'100',eventDate:'A definir',formation:'Grupo',preparation:'Em ensaio',['member-'+S]:'Participa',['role-'+S]:'Violino','member-caio-g':'Participa','role-caio-g':'Guitarra'});
-let np=state.presentations[0];
-ok(np.edition===E26&&np.members.join()===S&&state.presentations.length===before+1,'2. apresentação grava a edição da confirmação e só participantes confirmados nela');
-forms=[];renderToStaticMarkup(React.createElement(PresentationForm,{personId:'caio-g',old:{edition:E25},onDone(){}}));
-pf=forms.find(f=>f.id==='presentation:caio-g:new:'+E25);
-assert.throws(()=>pf.onSave(state,{song:'X',composer:'A',duration:'100',eventDate:'A definir',formation:'Dupla',preparation:'Em ensaio','member-caio-g':'Participa',['member-'+S]:'Participa'}),/formação/);n++;
-state=pf.onSave(state,{song:'CANCAO 2025',composer:'A',duration:'100',eventDate:'A definir',formation:'Solo',preparation:'Em ensaio','member-caio-g':'Participa','role-caio-g':'Guitarra'});
-ok(state.presentations[0].edition===E25,'3. apresentação de 2025 preserva sua edição');
+/* F2 (09/12/2026, autorizado pelo responsável): a P-07 prepara a apresentação no servidor (ESC-16: duração, formação e confirmados na edição em tests/fase1/coordenacao-recital.test.ts e tests/fase0 ESC-16/17); a C-12 segue no estado, então a apresentação preparada entra direto nele. */
+state={...state,presentations:[{id:'pres-25',edition:E25,song:'CANCAO 2025',composer:'A',duration:100,eventDate:'A definir',formation:'Solo',preparation:'Em ensaio',members:['caio-g'],roles:{'caio-g':'Guitarra'},version:1},{id:'pres-26',edition:E26,song:'DUO',composer:'A',duration:100,eventDate:'A definir',formation:'Grupo',preparation:'Em ensaio',members:[S],roles:{[S]:'Violino'},version:1},...state.presentations]};
 const {presentationsOf}=load('src/domain/recital.ts');
 const i25=state.indications.find(i=>i.id==='v-caio-25');
 ok(presentationsOf(state,i25).map(p=>p.song).join()==='CANCAO 2025'&&!presentationsOf(state,{person:'caio-g',edition:E26}).length,'4. repertório por edição, sem misturar 2025 e 2026');

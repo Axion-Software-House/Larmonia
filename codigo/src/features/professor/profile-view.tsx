@@ -12,12 +12,12 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { people, personById } from "@/data/catalog";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { useJornadasProfessor } from "./servidor";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { author, list, obj, str } from "@/domain/records";
+import { list, obj, str } from "@/domain/records";
 import type { PortalState } from "@/domain/models";
-import { teacherOf } from "@/features/coordenacao/directory";
 import { TechnicalSupport } from "@/features/institutional/technical-support";
 import { SoftChip } from "@/components/molecules/record-layout";
 import { Avatar } from "@/components/molecules/ds";
@@ -33,19 +33,28 @@ const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-/** Carteira derivada dos registros (mesma regra de antes; nada é editável aqui). */
+/**
+ * Carteira pelo servidor (F2, 09/12/2026): Jornadas de titularidade vigente
+ * e substituições vigentes do professor da sessão (GET /api/professor/jornadas/);
+ * nada é editável aqui.
+ */
 function useCarteira() {
-  const { state } = usePortal();
-  const mine = people.filter((p) => !p.other && teacherOf(state, p) === author);
+  const jornadas = useJornadasProfessor().dados?.jornadas ?? [];
+  const mine = jornadas
+    .filter((j) => j.papel === "titular")
+    .map((j) => ({ id: j.id, name: j.pessoaNome, instrument: j.descricao, nucleus: j.nucleoNome }));
   return {
     mine,
     instruments: [...new Set(mine.map((p) => p.instrument))],
     nuclei: [...new Set(mine.map((p) => p.nucleus))],
-    transitions: list(obj(state.coordination).transitions).filter(
-      (t) => str(t.teacher) === author,
-    ),
+    transitions: jornadas
+      .filter((j) => j.papel === "substituicao")
+      .map((j) => ({ id: j.id, type: "Substituição pontual", pid: j.id, name: j.pessoaNome })),
   };
 }
+
+/** Nome e e-mail da própria conta (GET /api/professor/perfil/). */
+const usePerfil = () => useLeitura<{ nome: string; email: string }>("/api/professor/perfil/").dados;
 
 /** Chamados técnicos do próprio professor e os que aguardam o retorno dele. */
 function myTickets(state: PortalState) {
@@ -63,6 +72,7 @@ function myTickets(state: PortalState) {
 /** Cabeçalho com a identidade: foto opcional, nome e perfil (da instituição). */
 function ProfileHead() {
   const { state, update } = usePortal();
+  const author = usePerfil()?.nome ?? "";
   const photo = str(obj(state.professor.profile).photo);
   const setPhoto = (value: unknown) =>
     update((s) => ({
@@ -270,7 +280,7 @@ function Links() {
               <ul>
                 {transitions.map((t, i) => (
                   <li key={str(t.id) || i}>
-                    {str(t.type)} · {personById(str(t.pid))?.name || "Jornada"}
+                    {t.type} · {t.name || "Jornada"}
                   </li>
                 ))}
               </ul>

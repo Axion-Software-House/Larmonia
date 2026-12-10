@@ -1,5 +1,4 @@
 "use client";
-import { registeredMoment } from "@/domain/people";
 /**
  * P-10 · Aula de substituição (composição Stitch).
  * Substituição pontual autorizada: contexto da ocorrência, síntese de
@@ -8,12 +7,11 @@ import { registeredMoment } from "@/domain/people";
  * (LessonRecord com substitution). O planejamento do titular (P-19) é privado
  * e não aparece aqui.
  */
-import { personById } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
-import type { Lesson, Occurrence, Person, PortalState } from "@/domain/models";
+import type { Lesson, Occurrence, Person } from "@/domain/models";
 import type { RouteParams } from "@/domain/navigation";
 import { dateLabel } from "@/domain/selectors";
-import { author, list, obj, str, versions } from "@/domain/records";
+import { str, versions } from "@/domain/records";
 import {
   RecordForm,
   type FormField,
@@ -34,7 +32,6 @@ import { LessonStrip } from "./teacher-head";
 import { LessonVersionTopics } from "@/components/organisms/journey-history";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { teacherOf } from "@/features/coordenacao/directory";
 
 const order = ["presenca", "aula", "continuidade"];
 const STEP_INFO: Record<string, { title: string; short: string }> = {
@@ -51,10 +48,15 @@ export function SubstitutionView({
   prior,
   fields,
   initial,
-  onSave,
+  onSubmit,
   journeyParams,
   grouped,
   onClose,
+  titular,
+  substitute,
+  moment,
+  transition,
+  nameOf,
 }: {
   person: Person;
   occurrence: Occurrence;
@@ -62,25 +64,29 @@ export function SubstitutionView({
   prior?: Lesson;
   fields: FormField[];
   initial: Values;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** F2: gravação no servidor (POST /api/professor/aulas/{id}/registro/). */
+  onSubmit: (v: Values) => Promise<void>;
   journeyParams: RouteParams;
   grouped: boolean;
   /** Abre o registro em modal (Agenda, Jornada); fechar volta à tela de origem. */
   onClose?: () => void;
+  /** Titular vigente da Jornada (servidor). */
+  titular: string;
+  /** Substituto responsável pela aula na data (servidor). */
+  substitute: string;
+  /** Momento Atual vigente da Jornada, quando o substituto pode ler. */
+  moment?: { values: string[] };
+  /** Período e orientação da substituição, quando o servidor os fornecer. */
+  transition?: Record<string, unknown>;
+  nameOf: (id: string) => string | undefined;
 }) {
-  const { state, notice } = usePortal();
+  const { notice } = usePortal();
   const collective = o.members.length > 1;
-  const transition = list(obj(state.coordination).transitions)
-    .filter((t) => (t.occurrences as string[] | undefined)?.includes(o.id))
-    .at(-1);
-  const titular = teacherOf(state, p);
-  const substitute = str(o.substituteTeacher) || author;
-  const moment = registeredMoment(state, p.id);
   const continuity = prior?.next;
   const shown: FormField[] = fields
     .map((f): FormField => {
       const member = f.name.replace(/^(presence|note)-/, "");
-      const memberName = collective ? personById(member)?.name : undefined;
+      const memberName = collective ? nameOf(member) : undefined;
       if (f.name.startsWith("presence-"))
         return {
           ...f,
@@ -234,7 +240,7 @@ export function SubstitutionView({
                   {versions(old).map((v, n) => (
                     <div className="topic" key={n}>
                       <h3>Versão {str(v.version)}</h3>
-                      <LessonVersionTopics record={v} />
+                      <LessonVersionTopics record={v} nameOf={nameOf} />
                     </div>
                   ))}
                 </div>
@@ -268,7 +274,7 @@ export function SubstitutionView({
             id={"lesson:" + o.id}
             initial={initial}
             fields={shown}
-            onSave={onSave}
+            onSubmit={onSubmit}
             onSaved={onSaved}
             variant="stitch"
             sections={sections}

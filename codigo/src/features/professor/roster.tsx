@@ -8,14 +8,17 @@
  * Mesmos dados, filtros, paginação, agrupamento por dia e destinos da versão
  * anterior; a carteira continua organizada por atendimento (ocorrência), e cada
  * participante de dupla/turma mantém o acesso à própria Jornada.
+ *
+ * F2 (09/12/2026): carteira, aulas e pendências vêm do servidor
+ * (`/api/professor/jornadas/`, `/api/professor/agenda/` e
+ * `/api/professor/pendencias/`), só do professor da sessão. Período das
+ * aulas: da data de referência do servidor até o sábado da semana seguinte.
+ * "Vínculos encerrados" aguarda leitura própria no servidor.
  */
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { pageSlice, searchText } from "@/domain/collections";
 import { Pagination } from "@/components/molecules/pagination";
-import { people, occurrences, demoDate } from "@/data/catalog";
-import { dayLabel, schedule } from "@/domain/selectors";
-import { teacherAttention } from "@/domain/responsibility";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { dayLabel, moveDay } from "@/domain/selectors";
 import { useDraft } from "@/infrastructure/use-draft";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -24,10 +27,19 @@ import { Avatar, Segmented } from "@/components/molecules/ds";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
-import { lessonAttention } from "@/components/organisms/agenda-list";
-import type { Occurrence } from "@/domain/models";
-import { author } from "@/domain/records";
-import { closedLinks, inActiveRoster } from "@/domain/people";
+import type { Attention, Occurrence } from "@/domain/models";
+import {
+  atencaoDaAula,
+  pessoasDasJornadas,
+  semanaDe,
+  type PessoaDaJornada,
+} from "@/domain/professor-servidor";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 
 type Situacao = "proxima" | "agendada" | "realizada" | "cancelada";
 /** Situação da aula: cor e texto padronizados em cartões, lista e gráfico. */
@@ -40,11 +52,22 @@ const SITUACAO: Record<Situacao, { label: string; icon: string }> = {
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const person = (id: string) => people.find((p) => p.id === id);
 const span = (o: Occurrence) => o.time + (o.end ? " – " + o.end : "");
 
+/** Dados do servidor compartilhados pelos cartões e linhas da carteira. */
+const Carteira = createContext<{ itens: Attention[]; pessoas: Map<string, PessoaDaJornada> }>({
+  itens: [],
+  pessoas: new Map(),
+});
+
 export function Students() {
-  const { state } = usePortal();
+  const hoje = useHojeServidor();
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  const referencia = hoje?.iso || pend.dados?.dataReferencia || "";
+  const agenda = useAgendaProfessor(
+    referencia ? { de: referencia, ate: semanaDe(moveDay(referencia, 7)).ate } : null,
+  );
   const [showFilters, setShowFilters] = useState(false);
   const { value, save, error } = useDraft("roster", {
     search: "",
@@ -55,74 +78,54 @@ export function Students() {
     layout: "list",
   });
   const layout = value.layout === "cards" ? "cards" : "list";
-  // Carteira ativa = titularidade atual (mesma regra da C-04, C-05 e Jornada
-  // completa). Jornadas transferidas por troca definitiva saem da carteira;
-  // participantes de dupla/turma continuam apenas os que são do professor.
-  const active = (id: string) => {
-    const p = person(id);
-    return !!p && inActiveRoster(state, p, author);
-  };
-  const all = schedule(state, occurrences)
-    .filter((o) => o.date >= demoDate)
-    .map((o) =>
-      o.members.every(active) ? o : { ...o, members: o.members.filter(active) },
-    )
-    .filter((o) => o.members.length > 0);
-  const closed = closedLinks(state, author);
+  const dataReferencia = agenda.dados?.dataReferencia || referencia;
+  const itens = pend.itens;
+  // Carteira ativa = titularidade vigente (servidor); as aulas que conduzo
+  // na data (titular ou substituto) também vêm filtradas pelo servidor.
+  const carteira = (jornadas.dados?.jornadas ?? []).filter((j) => j.papel === "titular");
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
+  const nome = (id: string) => pessoas.get(id)?.name ?? "";
+  const all = agenda.aulas.filter((o) => o.date >= dataReferencia);
   // Mesmos critérios da versão anterior; o período é aplicado por último para
   // que as contagens de Hoje/Todos reflitam os demais filtros.
+  const mapaPendente = (id: string) => itens.some((a) => a.pending && a.screen === "P-08" && a.person === id);
   const matching = all.filter(
     (o) =>
       (value.format === "Todos os formatos" || o.kind === value.format) &&
-      searchText(
-        o.name + " " + o.members.map((id) => person(id)?.name).join(" "),
-      ).includes(searchText(value.search)) &&
-      (value.map === "Todos os mapas" ||
-        o.members.some((id) => {
-          const p = person(id);
-          return p && !/IM[123]/.test(p.nucleus) && !state.maps[id]?.contents;
-        })),
+      searchText(o.name + " " + o.members.map(nome).join(" ")).includes(searchText(value.search)) &&
+      (value.map === "Todos os mapas" || o.members.some(mapaPendente)),
   );
-  const todayCount = matching.filter((o) => o.date === demoDate).length;
+  const todayCount = matching.filter((o) => o.date === dataReferencia).length;
   const rows = matching.filter(
-    (o) => value.view === "Todos" || o.date === demoDate,
+    (o) => value.view === "Todos" || o.date === dataReferencia,
   );
   const paged = pageSlice(
     [...rows].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     value.page,
   );
-  const pendingTotal = teacherAttention(
-    state,
-    people.filter((p) => active(p.id)),
-    all,
-    author,
-  ).filter((a) => a.pending).length;
-  const duplas = new Set(
-    all.filter((o) => o.kind === "Dupla").map((o) => o.group),
-  ).size;
-  const turmas = new Set(
-    all.filter((o) => o.kind === "Turma").map((o) => o.group),
-  ).size;
-  const journeys = people.filter((p) => active(p.id)).length;
+  const pendingTotal = itens.filter((a) => a.pending).length;
+  // Grupo = mesmos participantes (o servidor não tem identificador de grupo).
+  const grupos = (k: string) =>
+    new Set(all.filter((o) => o.kind === k).map((o) => [...o.members].sort().join("|"))).size;
+  const duplas = grupos("Dupla");
+  const turmas = grupos("Turma");
+  const journeys = carteira.length;
   const activeFilters =
     Number(value.format !== "Todos os formatos") +
     Number(value.map !== "Todos os mapas");
   const anyFilter =
     !!value.search || value.view !== "Todos" || activeFilters > 0;
-  const hoje = useHojeServidor();
   // Alunos da carteira por instrumento (informativo; sem meta nem desempenho).
   const byInstrument = Object.entries(
-    people
-      .filter((p) => active(p.id))
-      .reduce<Record<string, number>>((acc, p) => {
-        const k = p.instrument || "Outro";
-        acc[k] = (acc[k] || 0) + 1;
-        return acc;
-      }, {}),
+    carteira.reduce<Record<string, number>>((acc, j) => {
+      const k = j.descricao || "Outro";
+      acc[k] = (acc[k] || 0) + 1;
+      return acc;
+    }, {}),
   ).map(([label, value]) => ({ label, value }));
   const studentsShown = new Set(rows.flatMap((o) => o.members)).size;
-  // "Próxima aula": a primeira aula agendada a partir do dia da agenda (data
-  // de referência do Portal), sem relógio do navegador (AUD-04/05).
+  // "Próxima aula": a primeira aula agendada a partir da data de referência
+  // do servidor, sem relógio do navegador (AUD-04/05).
   const nextId = [...all]
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .find((o) => o.state === "Agendada")?.id;
@@ -152,13 +155,16 @@ export function Students() {
     count: all.filter((o) => f === "Todos os formatos" || o.kind === f).length,
   }));
   const days = [...new Set(paged.rows.map((o) => o.date))].sort();
+  const espera = EsperaServidor({ leituras: [agenda, pend, jornadas], title: "Meus alunos", label: "Abrindo seus alunos…" });
+  if (espera) return espera;
   return (
+    <Carteira.Provider value={{ itens, pessoas }}>
     <div className={`ts-students ds-scope layout-${layout}`}>
       <header className="tv-welcome ts-head">
         <div className="tv-welcome-text">
           <p className="tv-eyebrow">
             <span className="tv-eyebrow-dot" aria-hidden />
-            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(demoDate))}
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(dataReferencia))}
           </p>
           <h1 id="page-title" tabIndex={-1}>
             Meus alunos
@@ -340,7 +346,7 @@ export function Students() {
               <h2 className="ts-day-title">
                 <span className="ts-day-dot" aria-hidden />
                 {capital(dayLabel(d))}
-                {d === demoDate && <span className="tv-chip is-blue">Dia da agenda</span>}
+                {d === dataReferencia && <span className="tv-chip is-blue">Dia da agenda</span>}
               </h2>
               {layout === "cards" ? (
                 <div className="ts-cards">
@@ -379,43 +385,19 @@ export function Students() {
               <Empty>Nenhum aluno na carteira.</Empty>
             )}
           </section>
-          {closed.length > 0 && (
-            <section className="tv-card ts-closed" aria-labelledby="roster-closed">
-              <div className="tv-card-head">
-                <h2 id="roster-closed">Vínculos encerrados</h2>
-              </div>
-              <p className="tv-card-sub">Por troca definitiva · registros e histórico preservados</p>
-              <ul>
-                {closed.map((c) => (
-                  <li key={c.person.id}>
-                    <span>
-                      <strong>
-                        {c.person.name} · {c.person.instrument}
-                      </strong>
-                      <small>
-                        Transferida para {c.to} em {c.start.split("-").reverse().join("/")}
-                      </small>
-                    </span>
-                    <PortalLink screen="P-13" params={{ j: c.person.id }} className="tv-link">
-                      Consultar histórico
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </aside>
       </div>
     </div>
+    </Carteira.Provider>
   );
 }
 
 /** Informações comuns a cartão e linha (mesma regra de alertas da P-01). */
 function useLesson(o: Occurrence) {
-  const { state } = usePortal();
-  const first = person(o.members[0]);
+  const { itens, pessoas } = useContext(Carteira);
+  const first = pessoas.get(o.members[0]);
   const individual = o.kind === "Individual";
-  const relevant = lessonAttention(state, o);
+  const relevant = o.state === "Cancelada" ? [] : atencaoDaAula(itens, o);
   const pending = relevant.filter((a) => a.pending).length;
   return {
     first,
@@ -426,6 +408,7 @@ function useLesson(o: Occurrence) {
     title: individual ? first?.name : o.name,
     kind: individual ? "individual" : o.kind === "Turma" ? "turma" : "dupla",
     target: { j: o.members[0], o: o.id, g: individual ? undefined : o.id },
+    person: (id: string) => pessoas.get(id),
   };
 }
 
@@ -482,7 +465,8 @@ function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situ
         <div className="ts-card-id">
           <h3>{l.title}</h3>
           <p>
-            {l.first?.instrument} · {o.kind}
+            {l.first?.instrument ? l.first.instrument + " · " : ""}
+            {o.kind}
             {!l.individual && ` (${o.members.length})`}
           </p>
         </div>
@@ -499,7 +483,7 @@ function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situ
       {o.kind === "Dupla" && (
         <ul className="ts-members" aria-label="Participantes">
           {o.members.map((id) => {
-            const p = person(id);
+            const p = l.person(id);
             const n = l.memberPending(id);
             return (
               <li key={id}>
@@ -507,7 +491,7 @@ function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situ
                 <span className="ts-member-text">
                   <strong>{p?.name}</strong>
                   <small className={n ? "is-pending" : ""}>
-                    {n ? plural(n, "pendência na jornada", "pendências na jornada") : `${p?.instrument} · ${p?.nucleus}`}
+                    {n ? plural(n, "pendência na jornada", "pendências na jornada") : [p?.instrument, p?.nucleus].filter(Boolean).join(" · ")}
                   </small>
                 </span>
                 <PortalLink screen="P-03" params={{ j: id }} className="tv-link">
@@ -526,7 +510,7 @@ function RosterCard({ o, index, sit }: { o: Occurrence; index: number; sit: Situ
           <span className="ts-class-names">
             {o.members.map((id) => (
               <PortalLink key={id} screen="P-03" params={{ j: id }}>
-                {person(id)?.name}
+                {l.person(id)?.name}
               </PortalLink>
             ))}
           </span>
@@ -565,7 +549,8 @@ function RosterRow({ o, index, sit }: { o: Occurrence; index: number; sit: Situa
           {l.title}
         </PortalLink>
         <span className="ts-row-sub">
-          {l.first?.instrument} · {o.kind}
+          {l.first?.instrument ? l.first.instrument + " · " : ""}
+          {o.kind}
           {!l.individual && ` (${o.members.length})`}
           {o.room ? ` · ${o.room}` : ""}
         </span>
@@ -573,7 +558,7 @@ function RosterRow({ o, index, sit }: { o: Occurrence; index: number; sit: Situa
           <span className="ts-row-members">
             {o.members.map((id) => (
               <PortalLink key={id} screen="P-03" params={{ j: id }}>
-                {person(id)?.name}
+                {l.person(id)?.name}
                 {l.memberPending(id) > 0 && <span className="visually-hidden"> (com pendência)</span>}
               </PortalLink>
             ))}

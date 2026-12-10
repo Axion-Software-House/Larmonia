@@ -24,6 +24,11 @@ function load(file) {
     if (n === "next/link") return { __esModule: true, default: ({ children, ...p }) => React.createElement("a", p, children) };
     if (n.includes("infrastructure/portal-provider")) return { usePortal: () => ({ state, update: (fn) => { state = fn(state); }, notice() {} }) };
     if (n.includes("infrastructure/use-draft")) return { useDraft: (k, initial) => ({ value: initial, save() {}, clear() {}, ready: true, error: "" }) };
+    // F2 (09/12/2026, autorizado pelo responsável): a P-13 lê do servidor. Aqui o
+    // servidor é simulado com as mesmas Jornadas fictícias: carteira = Jornadas
+    // que não são de outra carteira; identificador da pessoa = personRef (ou a
+    // própria Jornada, sem personRef). Nada de nome na comparação.
+    if (n.includes("infrastructure/api-portal")) return { useLeitura: (p) => ({ dados: p ? apiSimulada(p) : undefined, erro: "", carregando: false, recarregar() {} }), lerApi: async (p) => apiSimulada(p), enviarApi: async () => ({}), novaChave: () => "chave" };
     if (n.startsWith("@/") || n.startsWith(".")) {
       let f = n.startsWith("@/") ? path.resolve("src", n.slice(2)) : path.resolve(path.dirname(file), n);
       if (!path.extname(f)) f = [".ts", ".tsx", ".json"].map((x) => f + x).find((x) => fs.existsSync(x));
@@ -40,6 +45,23 @@ function load(file) {
     m.exports.personById = (id) => extraPeople.find((p) => p.id === id) || realById(id);
   }
   return m.exports;
+}
+function apiSimulada(p) {
+  const todas = [...load("src/data/catalog.ts").people];
+  const comoJornada = (x) => ({
+    id: x.id, versao: 1, pessoaId: x.personRef || "jornada:" + x.id, pessoaNome: x.name, nucleoId: "n",
+    nucleoNome: x.nucleus, descricao: x.instrument, etapa: null, papel: "titular", momentoVersao: 0,
+    proximaRevisao: null, revisaoPendente: false,
+  });
+  if (p === "/api/professor/jornadas/") return { dataReferencia: "2026-12-09", jornadas: todas.filter((x) => !x.other).map(comoJornada) };
+  const m = /^\/api\/professor\/jornadas\/([^/]+)\/(.*)$/.exec(p);
+  if (!m) return undefined;
+  const x = todas.find((y) => y.id === m[1]);
+  if (!x) return undefined;
+  if (m[2] === "") return { ...comoJornada(x), titular: { profissionalId: "t", nome: x.teacher || "Prof(a) Marina Alves", desde: "2026-02-01" }, meuPapel: "titular" };
+  if (m[2] === "aulas/") return [];
+  if (m[2] === "momento-atual/") return { vigente: null, historico: [], revisaoPendente: false, dataReferencia: "2026-12-09" };
+  return undefined;
 }
 let n = 0;
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
@@ -59,7 +81,9 @@ const switchOptions = (html) => {
 // Fonte: a P-13 não compara nomes
 {
   const src = fs.readFileSync("src/features/professor/timeline-view.tsx", "utf8");
-  ok(!/x\.name === p\.name/.test(src) && /otherJourneys\(p\)/.test(src), "P-13 usa otherJourneys (identificador), sem comparar nomes");
+  // F2 (09/12/2026, autorizado pelo responsável): a P-13 lê do servidor; as outras Jornadas vêm pelo identificador da pessoa (pessoaId), nunca pelo nome.
+  const srv = fs.readFileSync("src/features/professor/jornada-servidor.tsx", "utf8");
+  ok(!/\.name === p\.name|pessoaNome === /.test(src + srv) && /jornadasDaPessoa/.test(src) && /x\.pessoaId === d\.pessoaId/.test(srv), "P-13 usa o identificador da pessoa (servidor), sem comparar nomes");
 }
 // Base de demonstração: Helena · Violino e Helena · Canto (personRef comum; Canto é de outra carteira)
 {

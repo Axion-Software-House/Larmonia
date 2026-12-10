@@ -181,3 +181,86 @@ Os indicadores do Emusys na T-01 aparecem como "Ainda não disponível" até a l
 - A regressão visual (`npm run test:visual`) não roda nesta máquina, porque o Playwright não está instalado. Com o login obrigatório, ela vai precisar de uma sessão de teste.
 
 **Próximas:** Coordenação (C-01 a C-14, F-10 e F-11) no padrão leve.
+
+## Professor ligado ao servidor (F2) · 09/12/2026
+
+Autorização da Direção para o perfil Professor informada pelo responsável pelo projeto. Decisões: só servidor, tela a tela, sem recuo para o `sessionStorage`; fluxos cruzados com C/D ficam quebrados até essas áreas serem ligadas. Branch `feature/teacher-server-reads`.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Pendências e novidades no servidor, mesmas regras de `attention()`/`teacherAttention()`: registro de aula (P-04/P-10), retorno ou complemento de apoio, relatório devolvido, mapa sem avaliação ou com exceção devolvida/vencida, Momento Atual, repertório do Recital, tarefas de ciclo; orientações novas como novidade | P-01, P-02, P-18 (P-11 na próxima entrega) | `src/server/servicos/professor/pendencias.ts`, `src/app/api/professor/pendencias/route.ts`, `tests/fase1/professor-pendencias.test.ts` |
+| Contratos das respostas e conversão para `Occurrence`/`Attention` (funções puras) | — | `src/domain/professor-servidor.ts`, `tests/professor-servidor.test.ts` |
+| Leitura autenticada (sem cache; 401 volta ao `/login/`), carregamento na composição da S-06 e falha na da S-07/S-03 | — | `src/infrastructure/api-portal.ts`, `src/features/professor/servidor.tsx`, `FalhaLeitura` em `system-screens.tsx` |
+| Início, Meus alunos e Agenda lendo do servidor, com a mesma composição aprovada | P-01, P-02, P-18 | `overview.tsx`, `roster.tsx`, `agenda-view.tsx`, `day-timeline.tsx`, `mural.tsx` |
+| Agenda fictícia de desenvolvimento (5 semanas em torno de hoje, origem `portal`, só banco local) | — | `tools/carga-agenda-ficticia.mjs`, `npm run db:agenda-ficticia` |
+
+Verificador: `tools/verify_native_routes.cjs` ajustado com autorização do responsável (duas asserções da P-02 que dependiam do estado de demonstração).
+
+**Decisões de implementação a validar:**
+- registro de aula fica pendente a partir do dia da aula (`data <= current_date`, mesma regra que o servidor usa para aceitar o registro), sem considerar o horário;
+- "Revisar Momento Atual" usa a regra do servidor (sem Momento Atual ou revisão vencida), que inclui Jornada sem Momento registrado; o protótipo só listava Momentos existentes;
+- P-02 mostra as aulas da data de referência até o sábado da semana seguinte;
+- "duplas" e "turmas" contadas por conjunto de participantes (o servidor não tem identificador de grupo);
+- destino do botão do mural aceito só como caminho interno ou `https://`.
+
+### Entrega 2 · ciclo da aula (P-19, P-04, P-10)
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Leitura do registro ampliada: docente responsável na data, continuidade da aula anterior com participante em comum e Singular ativo com o rótulo oficial do nível (só para o titular) | P-04, P-10, P-19 | `src/server/servicos/professor/registro-aula.ts`, `tests/fase1/professor-ciclo-aula.test.ts` |
+| Registrar aula e Aula de substituição leem e gravam no servidor (versão esperada, chave de operação, motivo da correção); recusas do servidor aparecem na conferência sem perder o rascunho | P-04, P-10 | `records.tsx` (`LessonRecord`), `record-views.tsx`, `substitution-view.tsx` |
+| Planejar aula: aulas planejáveis pela agenda, plano privado e versões pelo servidor; Momento Atual, continuidade e Singular das rotas da Jornada | P-19 | `plan-view.tsx` |
+| Formulário comum com gravação assíncrona (`onSubmit`) e conferência que espera o servidor; envio `enviarApi` e chave `novaChave` | todas as telas ligadas | `record-form.tsx`, `confirm-dialog.tsx`, `api-portal.ts` |
+| Agenda relê aulas e pendências depois de registrar ou planejar no modal | P-18 | `agenda-view.tsx`, `lesson-modal.tsx` |
+
+Verificadores e testes ajustados com autorização do responsável: `tools/verify_native_routes.cjs` (P-04→C-05, C-14→P-10, P-04 por modalidade, P-19), `tools/verify_direction_audit.cjs` (ponto 7 da P-10: substituto vindo do servidor, sem nome fixo) e os 7 testes de `tests/fase0/registros-professor.test.cjs` (ESC-01, CT-09, ESC-02, ESC-09), migrados para o harness com API simulada (`tests/fase0/harness.cjs`), com os mesmos nomes e critérios.
+
+**Pendências desta etapa:**
+- P-03, P-05, P-11, P-14 e as demais telas P ainda leem o estado de demonstração; o modal de registro e o de planejamento abertos a partir delas recebem ids do protótipo e mostram "Selecione uma aula na Agenda" até serem ligadas;
+- o fluxo P-04 → C-05 (aula registrada aparecendo na Coordenação) deixou de ser verificado até a Coordenação ser ligada;
+- período e orientação da substituição (C-14) não aparecem na P-10: o servidor ainda não os fornece ao substituto;
+- "Vínculos encerrados" da P-02 e a orientação da Coordenação na substituição da P-18 aguardam leitura própria no servidor;
+- o servidor não valida o esquema de `acaoDestino` do mural (ver `mural-configuracoes.ts`);
+- `npm run test:visual` não roda neste ambiente (Playwright ausente).
+
+### Entrega 3 · Pendências, Momento Atual e Jornada (P-11, P-05, P-03)
+
+Branch atualizada com a `develop` em `6115a24` (46 commits; conflitos resolvidos em `confirm-dialog.tsx`, que ficou com a versão da `develop` e já trata as recusas do servidor como S-03/S-07 a S-10, em `system-screens.tsx` e neste documento).
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Pendências da P-11 pela mesma rota da P-01, P-02 e P-18; aulas recentes pela agenda do servidor | P-11 | `pending-view.tsx` |
+| Momento Atual lido e gravado no servidor (P-05 e modal da P-03), com histórico de versões e aulas desde a última revisão | P-05, P-03 | `records.tsx` (`useMomentReview`), `record-views.tsx` |
+| Nova leitura `GET /api/professor/jornadas/{id}/aulas/` (versão vigente de cada aula, só a participação e a observação desta Jornada) | P-03, P-05, P-13 | `jornadas.ts` (`listarAulasDaJornada`), rota `jornadas/[id]/aulas` |
+| Jornada individual e de dupla/turma pelo servidor: detalhe e titular, aulas, Momento Atual, Singular compartilhado, apoios, indicações, mapa ou MISA, relatório, marcos, orientações (com "Marcar como consultada") e agenda | P-03 | `jornada-servidor.tsx`, `journey.tsx`, `journey-timeline.tsx`, `group-journey.tsx` |
+
+Testes: `tests/fase1/professor-pendencias.test.ts` (ciclo aberto e encerrado, orientação nova e leitura) e `tests/fase1/professor-ciclo-aula.test.ts` (aulas da Jornada). Com a autorização geral do responsável para as telas P desta rodada: `verify_native_routes.cjs` (P-03, P-11 e P-17 nos fluxos C-06/C-08/C-11 → P) e a Fase 0 (VC-08 e CF-10 na P-03; ESC-03 na P-05) migrada para a API simulada; o harness passou a escolher a rota de prefixo mais longo.
+
+**Decisões de implementação a validar:** na P-03 sumiu a idade do aluno (o servidor não a guarda) e o histórico das versões do Singular (o professor só recebe a versão vigente compartilhada); grupo de dupla/turma = aulas com os mesmos participantes.
+
+**Faltam ligar:** P-06, P-07, P-08, P-09, P-12, P-13, P-14, P-15 e P-16 (ver entrega 4).
+
+### Entrega 4 · demais telas do Professor (P-06 a P-16)
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Inconsistência: lista e envio pelo servidor (ESC-18); DV-09 resolvida | P-14 | `issue-view.tsx`, `docs/fase1/F1_CONTROLE_DIVERGENCIAS_PENDENTES.md` |
+| Pedidos de apoio e Orientações: pedidos do servidor reconstruídos no modelo `Support` (o servidor passou a enviar `registro`, as mesmas entradas públicas, com a assinatura no lugar da autoria interna, GOV-06); pedido novo, retorno e leitura pelo servidor | P-06, P-12 | `apoio.ts` (`registro`), `support.tsx` (`ApoioServidor`), `orientations-view.tsx` |
+| Linha do tempo: eventos com as leituras da Jornada no servidor; "Outra jornada" pelo identificador da pessoa | P-13 | `timeline-view.tsx`, `jornada-servidor.tsx` |
+| Relatório: leitura, envio (também na retificação autorizada) e pedido de retificação pelo servidor; a C-07 segue no protótipo | P-09 | `records.tsx` (`TeacherReport`), `report-view.tsx`, `relatorioComoReport` |
+| Mapa: matriz publicada, mapa e exceções do servidor; "Não observado" não é gravado; a C-08 segue no protótipo | P-08 | `learning.tsx` (`TeacherLearningMap`, `MapaEditor`) |
+| Evolução da criança: observações MISA lidas e gravadas no servidor (recusadas até a homologação, regra 10) | P-16, P-08 (IM) | `evolution-view.tsx`, `learning.tsx` (`Evolution servidor`) |
+| Experiências: edições do Recital, ofertas do núcleo, indicações, disponibilidade por data e preparação da apresentação pelo servidor | P-07 | `experience-view.tsx`, `experiences.tsx` (`PresentationForm`) |
+| Perfil: nova leitura `GET /api/professor/perfil/` (nome e e-mail da própria conta) e carteira pelo servidor | P-15 | `perfil.ts`, `profile-view.tsx` |
+
+Testes: Fase 1 com a assinatura GOV-06 no apoio e o perfil; Fase 0 migrada para a API simulada (ESC-04, DV-10, ESC-05, ESC-07, ESC-08, ESC-16/17, DV-04 ×3, CT-01, VC-12, DV-11 resolvida na P-09, ESC-18 ×2, VC-15); verificadores com a autorização geral: `verify_native_routes.cjs`, `verify_base_c_final.cjs`, `verify_identity.cjs` (seletor da P-13 com servidor simulado nos 8 cenários) e `verify_temporal.cjs` (a P-06 deixou de carimbar data no navegador). O harness ganhou `stubJornada`.
+
+**Decisões de implementação a validar:**
+- P-07: as edições do Recital vêm do servidor (só "Em preparação" abrem indicação); a data da apresentação virou campo de data (vazio = "A definir"), no lugar das três datas fixas do protótipo; a "Programação institucional" passou a listar as datas das ofertas publicadas para o núcleo, com "Posso participar"/"Não posso";
+- P-13 e P-03: sem idade do aluno e só a versão vigente de cada aula e do Singular (o professor não recebe as anteriores);
+- P-15: foto, preferências e chamados de suporte técnico continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração, regras 1 e 7).
+
+**Pendências desta etapa:**
+- Coordenação (C-xx) e Direção (D-xx) seguem no estado de demonstração; os fluxos P → C (pedido de apoio, relatório, indicação, inconsistência) só se encontram quando essas áreas forem ligadas;
+- P-15: modelo de dados para foto, preferências e chamados de suporte técnico;
+- o menu lateral e o sino de notificações ainda usam o nome e os avisos do estado de demonstração.

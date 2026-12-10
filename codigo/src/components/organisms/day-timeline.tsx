@@ -1,26 +1,31 @@
 "use client";
-import type { Occurrence } from "@/domain/models";
-import { people } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
+import type { Attention, Occurrence } from "@/domain/models";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Empty } from "@/components/molecules/section";
-import { lessonAttention } from "@/components/organisms/agenda-list";
 
 /**
  * P-01 · Linha do tempo das aulas do dia (mesmos dados e alertas da
  * `TodayLessons`). O ponto mostra a situação com cor E texto: aula prevista,
  * com pendência ou cancelada. Cada aula abre a jornada do aluno ou da turma.
  */
-export function DayTimeline({ rows }: { rows: Occurrence[] }) {
-  const { state } = usePortal();
+export function DayTimeline({
+  rows,
+  attention,
+  personOf,
+}: {
+  rows: Occurrence[];
+  /** Itens de atenção da aula (mesma fonte da P-11). */
+  attention: (o: Occurrence) => Attention[];
+  personOf: (id: string) => { name: string; instrument?: string } | undefined;
+}) {
   if (!rows.length) return <Empty>Nenhuma aula prevista para este dia.</Empty>;
   return (
     <ol className="tv-timeline">
       {rows.map((o, i) => {
-        const p = people.find((x) => x.id === o.members[0]);
+        const p = personOf(o.members[0]);
         const title = o.kind === "Individual" ? p?.name : o.name;
-        const relevant = lessonAttention(state, o);
+        const relevant = attention(o);
         const pending = relevant.filter((x) => x.pending).length;
         const cancelled = o.state === "Cancelada";
         const status = cancelled ? "cancelled" : pending ? "pending" : "ok";
