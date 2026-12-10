@@ -45,7 +45,7 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { DonutChart, type ToneDatum } from "@/components/organisms/charts";
-import { Fold, Pages, Pill } from "./registry-ui";
+import { Fold, Pages } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -95,8 +95,6 @@ export function TeachersView() {
   const f = v.filters || {};
   // Filtros atrás do botão "Ajustes", ao lado da busca.
   const [adjust, setAdjust] = useState(false);
-  const adjusted =
-    Object.values(f).filter(Boolean).length + (v.sort !== initial.sort ? 1 : 0);
   // Registros de teste ficam fora da experiência institucional (só com
   // `?registros=teste`, para demonstração e QA).
   const tests = q.get("registros") === "teste";
@@ -274,40 +272,65 @@ export function TeachersView() {
               >
                 <Icon name="tune" size={20} />
                 <span className="visually-hidden">Ajustes</span>
-                {adjusted > 0 && (
-                  <span
-                    className="ct-adjust-count"
-                    aria-label={`${adjusted} ${adjusted === 1 ? "ajuste ativo" : "ajustes ativos"}`}
-                  >
-                    {adjusted}
-                  </span>
-                )}
               </button>
             </div>
-            <div className="lr-pills" id="ct-adjust-panel" hidden={!adjust}>
-              <Pill
-                label="Modalidade"
-                shown="Modalidade"
-                value={f.instrument || "Todas"}
-                options={[
-                  "Todas",
-                  ...uniq(active.map((p) => p.instrument)).sort(),
-                ]}
-                onChange={(x) => setFilter("instrument", x)}
-              />
-              <Pill
-                label="Núcleo"
-                value={f.nucleus || "Todos"}
-                options={["Todos", ...uniq(active.map(nucleusOf)).sort()]}
-                onChange={(x) => setFilter("nucleus", x)}
-              />
-              <Pill
-                label="Ordenar por"
-                shown="Ordenar"
-                value={v.sort}
-                options={["Nome (A–Z)", "Nome (Z–A)"]}
-                onChange={(x) => set({ sort: x })}
-              />
+            <div
+              className="ct-adjust-panel"
+              id="ct-adjust-panel"
+              hidden={!adjust}
+            >
+              {(
+                [
+                  {
+                    key: "instrument",
+                    title: "Modalidade",
+                    icon: "music_note",
+                    all: "Todas",
+                    value: f.instrument || "Todas",
+                    options: uniq(active.map((p) => p.instrument)).sort(),
+                    pick: (x: string) => setFilter("instrument", x),
+                  },
+                  {
+                    key: "nucleus",
+                    title: "Núcleo",
+                    icon: "school",
+                    all: "Todos",
+                    value: f.nucleus || "Todos",
+                    options: uniq(active.map(nucleusOf)).sort(),
+                    pick: (x: string) => setFilter("nucleus", x),
+                  },
+                  {
+                    key: "sort",
+                    title: "Ordenar por",
+                    icon: "sort_by_alpha",
+                    all: "",
+                    value: v.sort,
+                    options: ["Nome (A–Z)", "Nome (Z–A)"],
+                    pick: (x: string) => set({ sort: x }),
+                  },
+                ] as const
+              ).map((g) => (
+                <fieldset key={g.key} className="ct-adjust-group">
+                  <legend>
+                    <Icon name={g.icon} size={16} />
+                    {g.title}
+                  </legend>
+                  <ul>
+                    {[...(g.all ? [g.all] : []), ...g.options].map((o) => (
+                      <li key={o}>
+                        <button
+                          type="button"
+                          aria-pressed={g.value === o}
+                          onClick={() => g.pick(o)}
+                        >
+                          <span>{o}</span>
+                          {g.value === o && <Icon name="check" size={18} />}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </fieldset>
+              ))}
             </div>
           </div>
           <p className="lr-list-head">

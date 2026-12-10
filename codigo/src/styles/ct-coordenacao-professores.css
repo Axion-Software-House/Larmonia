@@ -119,20 +119,77 @@
   outline: 2px solid var(--brand-logo-blue);
   outline-offset: 2px;
 }
-.ct-adjust-count {
-  position: absolute;
-  top: calc(var(--space-1) * -1);
-  right: calc(var(--space-1) * -1);
+/* Painel de ajustes: cada filtro com a sua lista de opções. */
+.ct-adjust-panel {
   display: grid;
-  place-items: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--brand-logo-coral);
-  color: var(--surface-lowest);
+  gap: var(--space-3);
+}
+.ct-adjust-panel[hidden] {
+  display: none;
+}
+.ct-adjust-group {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.ct-adjust-group legend {
+  display: flex;
+  float: left;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--on-surface-variant);
   font: var(--type-label-md);
   font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.ct-adjust-group legend > .ds-icon {
+  color: var(--primary);
+}
+.ct-adjust-group ul {
+  display: grid;
+  clear: both;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ct-adjust-group button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.ct-adjust-group button:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+}
+.ct-adjust-group button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+  font-weight: 800;
+}
+.ct-adjust-group button:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: -2px;
 }
 .ct-page .ct-filters .lr-pill {
   border: 1px solid var(--outline-variant);
