@@ -18,13 +18,11 @@
  */
 import { useSearchParams } from "next/navigation";
 import catalog from "@/data/screen-catalog.json";
-import { areaEntries } from "@/domain/areas";
 import { list, obj, str } from "@/domain/records";
 import type { PortalState, Profile } from "@/domain/models";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { SoftChip } from "@/components/molecules/record-layout";
-import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Kpis } from "@/components/molecules/kpis";
 import { Tile } from "@/components/molecules/tile";
@@ -134,7 +132,6 @@ const STATUS = [
 function StaffProfile({ profile }: { profile: Profile }) {
   const { state, update } = usePortal();
   const id = IDENTITY[profile];
-  const home = areaEntries.find((a) => a.profile === profile)?.screen;
   const { tickets, waiting, done } = ticketsOf(state, profile);
   const screens = areaScreens(profile);
   const photo = str(obj(obj(state.staffProfiles)[profile]).photo);
@@ -172,7 +169,7 @@ function StaffProfile({ profile }: { profile: Profile }) {
       <ScreenHero
         className="tpf-head"
         title="Perfil e suporte"
-        lead="Sua conta, as telas da sua área e a ajuda técnica do Portal."
+        lead="Sua conta, seus chamados e a ajuda técnica do Portal."
       >
         <div className="tpf-id">
           <ProfilePhoto
@@ -258,31 +255,6 @@ function StaffProfile({ profile }: { profile: Profile }) {
               Nenhum chamado técnico ainda. Os gráficos aparecem quando o
               primeiro chamado for aberto.
             </p>
-          )}
-        </Tile>
-        <Tile
-          id="perfil-area"
-          tone="yellow"
-          icon="account_tree"
-          title="Sua área no Portal"
-          lead={id.about}
-          className="tpf-prefs"
-        >
-          <div className="tpf-chips">
-            <p>
-              {screens.map((s) => (
-                <PortalLink key={s.id} screen={s.id} className="ds-pill">
-                  <Icon name="chevron_right" size={14} />
-                  {s.title}
-                </PortalLink>
-              ))}
-            </p>
-          </div>
-          {home && (
-            <PortalLink screen={home} className="tv-btn tv-btn-ghost tpf-cta">
-              Voltar ao início da área
-              <Icon name="chevron_right" size={18} />
-            </PortalLink>
           )}
         </Tile>
         <SupportTile
