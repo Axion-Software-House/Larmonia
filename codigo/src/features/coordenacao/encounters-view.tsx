@@ -60,6 +60,7 @@ import {
 import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { AdjustPills, Pages, Pill } from "./registry-ui";
@@ -191,24 +192,6 @@ export function EncountersView() {
         className="lr-filters le-filters ct-adjust-host"
         aria-label="Filtros das ofertas"
       >
-        <div className="lk-tabs" role="group" aria-label="Tipo de experiência">
-          {["Todos", ...KINDS].map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={v.kind === k}
-              onClick={() => set({ kind: k })}
-            >
-              {k === "Todos" ? "Todos" : kindPlural(k)}
-              <span className="tab-count">
-                {
-                  filtered.filter((o) => k === "Todos" || str(o.type) === k)
-                    .length
-                }
-              </span>
-            </button>
-          ))}
-        </div>
         <label className="lq-search lr-search">
           <Icon name="search" size={20} />
           <input
@@ -220,6 +203,18 @@ export function EncountersView() {
           />
         </label>
         <AdjustPills id="le-adjust">
+          <Dropdown
+            label="Tipo de experiência"
+            icon="category"
+            value={v.kind}
+            options={["Todos", ...KINDS].map((k) => ({
+              value: k,
+              label: k === "Todos" ? "Todos" : kindPlural(k),
+              count: filtered.filter((o) => k === "Todos" || str(o.type) === k)
+                .length,
+            }))}
+            onChange={(x) => set({ kind: x })}
+          />
           <Pill
             label="Situação"
             value={v.state}

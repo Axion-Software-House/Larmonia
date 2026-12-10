@@ -111,12 +111,6 @@
   align-items: center;
   gap: var(--space-3);
 }
-.ts-controls-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
 .ts-search {
   position: relative;
   display: flex;
@@ -152,31 +146,6 @@
   color: var(--brand-logo-blue);
 }
 /* Cartões ou lista. */
-.ts-layout {
-  display: inline-flex;
-  padding: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-}
-.ts-layout button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 2.25rem;
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-.ts-layout button[aria-pressed="true"] {
-  background: var(--surface-lowest);
-  color: var(--primary);
-  box-shadow: var(--elevation-card);
-}
 .ts-filters {
   display: flex;
   flex-wrap: wrap;
@@ -672,28 +641,9 @@
   .ts-status-card {
     padding: var(--space-4);
   }
-  /* Linha 1: busca e filtros. Linha 2: período e visualização. */
+  /* Busca e botão Ajustes na mesma linha. */
   .ts-search {
     flex: 1 1 0;
-  }
-  .ts-controls-tools {
-    width: 100%;
-    flex-wrap: nowrap;
-  }
-  .ts-period {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .ts-layout-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .ts-layout button {
-    padding-inline: var(--space-2);
   }
   .ts-filter-toggle {
     width: 2.75rem;
