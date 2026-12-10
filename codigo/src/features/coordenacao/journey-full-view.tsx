@@ -31,7 +31,6 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { hrefFor } from "@/domain/navigation";
 import { dateLabel } from "@/domain/selectors";
-import { str, versions } from "@/domain/records";
 import { applicableGuidance, guidanceLabel } from "@/domain/guidance";
 import {
   currentTeacher,
@@ -395,22 +394,8 @@ export function JourneyFullView({ personId }: { personId: string }) {
                       <strong>{g.title || guidanceLabel(g)}</strong>
                       <p className="lj-text">{g.text}</p>
                       <small>
-                        {g.author || "Autoria não informada"} · {g.date} ·
-                        versão {g.version}
+                        {g.author || "Autoria não informada"} · {g.date}
                       </small>
-                      {versions(g.previous).length > 0 && (
-                        <div className="lk-versions">
-                          <details>
-                            <summary>Histórico desta orientação</summary>
-                            {versions(g.previous).map((v, i) => (
-                              <p key={i} className="lj-text">
-                                Versão {str(v.version)} · {str(v.author)} ·{" "}
-                                {str(v.date)} — {str(v.text)}
-                              </p>
-                            ))}
-                          </details>
-                        </div>
-                      )}
                     </div>
                   </li>
                 ))}
