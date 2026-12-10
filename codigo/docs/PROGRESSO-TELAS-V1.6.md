@@ -323,5 +323,23 @@ Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `
 
 **Pendentes (decisão do responsável):**
 - D-03: o modelo do servidor (concessão extraordinária: beneficiário, escopo, justificativa, início, fim) não tem papel, situação, versões nem encerramento, e a DI-07 pede objeto próprio com situação e versões, mas os estados da concessão (pendência 5) e a segregação solicitante × aprovador (pendência 2) aguardam a Direção; continua no estado de demonstração;
-- D-04: a aplicação (`larmonia_app`) não lê a tabela `auditoria` (só grava pela função `registrar_auditoria`); a consulta exige migração de permissão (por exemplo, função de leitura só para a Direção); continua no estado de demonstração;
 - o nome no menu lateral e o sino ainda vêm do estado de demonstração.
+
+### D-04 · Auditoria Institucional (10/12/2026)
+
+Com o "pode dar continuidade" do responsável (10/12/2026): a D-03 fica no estado de demonstração até as decisões da Direção (pendências 2 e 5 da DI-07 e validação jurídica); a D-04 foi ligada com uma migração de leitura.
+
+| Entrega | Arquivos principais |
+|---|---|
+| Migração `20261217120000_direcao_consulta_auditoria`: função `consultar_auditoria` (`SECURITY DEFINER`, dono `larmonia_auditoria`, `EXECUTE` só para `larmonia_app`), que devolve só os campos referenciais. A tabela continua só de acréscimo e sem `SELECT` para a aplicação | `prisma/migrations/20261217120000_direcao_consulta_auditoria/migration.sql` |
+| Leitura só da Direção: decisões (D-02) e configurações (D-05) versionadas, lidas das próprias tabelas, e eventos da auditoria central (ato, autoria, data; sem conteúdo), com referência legível só no pedido de apoio e no Singular | `src/server/servicos/direcao/auditoria.ts`, `GET /api/direcao/auditoria/` |
+| D-04 monta as entradas com a mesma `auditEntries`; o bloco VT-19 ("Eventos do Núcleo Singular e do Detalhe da situação") lê os eventos do pedido e do Singular da auditoria central | `direction-audit.tsx`, `direction-controls.tsx` (`CentralAuditBlock` aceita os eventos), `direcao-servidor.ts` (`eventoComoEntrada`, `eventoCentral`, `registrosDaAuditoria`) |
+
+Testes: Fase 1 `direcao-auditoria.test.ts` (novo; inclui que a aplicação continua sem `SELECT` na tabela) e a lista de migrações em `persistencia.test.ts` (140/140). Com a autorização: `verify_direction_audit.cjs` com a API simulada; as verificações de domínio não mudaram; na tela, o aviso passou de "consulta demonstrativa" para a consulta no servidor, a base vazia é renderizada sem pedidos nem Singular e a contagem considera só as fontes do servidor (a concessão da D-03 e a formação seguem conferidas no domínio). VT-19 da Fase 0 com a API simulada.
+
+Migração aplicada no banco local de desenvolvimento (procedimento de `migracao-local-windows`); não aplicada no Supabase.
+
+**Decisões de implementação a validar:**
+- o indicador e a fonte "Eventos pedagógicos" da D-04 passam a contar todos os eventos da auditoria central (contas, matriz, pedidos e outros), não só os pedagógicos; o texto aprovado não foi mudado;
+- rótulos dos eventos pelo prefixo da operação (`areaDaOperacao`), com o código do ato (ex.: "Pedido de apoio · ESC-23");
+- concessões (D-03), ocorrências e impedimentos aparecem na D-04 só como eventos referenciais, não como registros versionados.

@@ -7,6 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  areaDaOperacao,
+  eventoCentral,
+  eventoComoEntrada,
+  registrosDaAuditoria,
   configuracaoComoRegistro,
   configuracaoParaEnvio,
   decisaoComoRegistro,
@@ -104,10 +108,65 @@ test("D-01, D-02 e D-05 · sem estado de demonstração nem carimbo de data no n
     "src/features/institutional/direction-home.tsx",
     "src/features/institutional/direction-sensitive.tsx",
     "src/features/institutional/direction-settings.tsx",
+    "src/features/institutional/direction-audit.tsx",
     "src/features/institutional/direcao-servidor.tsx",
   ]) {
     const src = readFileSync(f, "utf8");
     assert.ok(!/usePortal\(\)\.state|state\.supports|state\.institutional|saveRecord\(|update\(/.test(src), f + " não lê nem grava o estado");
     assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
   }
+});
+
+test("D-04 · eventos referenciais da auditoria central: área pela operação, sem conteúdo", () => {
+  assert.deepEqual(areaDaOperacao("apoio.esc-23"), { rotulo: "Pedido de apoio", area: "Pedidos de apoio (P-06, C-03)", tela: "C-02" });
+  assert.deepEqual(areaDaOperacao("desconhecida.x"), { rotulo: "desconhecida.x", area: "Registro institucional" });
+  const e = {
+    id: "10",
+    operacao: "apoio.esc-23",
+    entidade: "pedido_apoio",
+    entidadeId: "p1",
+    versaoAntes: 2,
+    versaoDepois: 3,
+    categoria: "C1",
+    autorNome: null,
+    registradoEm: "2026-12-10T12:00:00.000Z",
+    jornadaId: "j1",
+    referencia: "Helena · Leitura rítmica",
+  };
+  const a = eventoComoEntrada(e);
+  assert.deepEqual([a.source, a.title, a.subtitle, a.author, a.origin.content], [
+    "evento",
+    "Pedido de apoio · ESC-23",
+    "Helena · Leitura rítmica",
+    "",
+    "metadata",
+  ]);
+  const c = eventoCentral(e)!;
+  assert.deepEqual([c.area, c.screen, c.params, c.restricted, c.reference], ["pedido", "C-03", { j: "j1", s: "p1" }, true, "Helena · Leitura rítmica"]);
+  assert.equal(eventoCentral({ ...e, entidade: "conta" }), null, "só pedido e Singular no bloco VT-19");
+  const sg = eventoCentral({ ...e, operacao: "singular.esc-35", entidade: "singular_versao", entidadeId: "j1", jornadaId: undefined, categoria: "B" })!;
+  assert.deepEqual([sg.area, sg.screen, sg.params, sg.restricted, sg.version], ["singular", "C-11", { j: "j1" }, false, 3]);
+});
+
+test("D-04 · decisões e configurações viram os registros versionados que auditEntries lê", () => {
+  const v = (versao: number) => ({
+    versao,
+    fundamentacao: "F" + versao,
+    responsavel: "Coordenação",
+    proximaRevisao: "2027-01-20",
+    providencia: null,
+    compartilhamento: "Somente equipe autorizada",
+    autorNome: "Direção A",
+    registradoEm: "2026-12-0" + versao + "T12:00:00.000Z",
+  });
+  const r = registrosDaAuditoria({
+    decisoes: [{ pedidoId: "p1", jornadaId: "j1", assunto: "Assunto", situacaoPedido: "Em acompanhamento", pessoaNome: "Helena", descricao: "Violino", versoes: [v(2), v(1)] }],
+    configuracoes: { versao: 0, valores, vigencia: null, historico: [] },
+    eventos: [],
+    limite: 2000,
+  });
+  const d = r.institutional["decision:p1"] as Record<string, unknown>;
+  assert.deepEqual([d.version, d["Decisão e justificativa"], (d.previous as Record<string, unknown>).version], [2, "F2", 1]);
+  assert.equal("settings" in r.institutional, false, "sem versão de configuração, sem registro");
+  assert.deepEqual([r.supports[0].kind, r.supports[0].state], ["Assunto · Helena · Violino", "Em acompanhamento"]);
 });

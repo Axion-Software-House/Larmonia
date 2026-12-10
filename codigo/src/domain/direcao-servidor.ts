@@ -6,6 +6,8 @@
  * o servidor (src/server/servicos/direcao/).
  */
 import type { Forwarding, LogEntry, Support } from "./models.ts";
+import type { AuditEntry } from "./institutional-overview.ts";
+import type { CentralAuditEvent } from "./central-audit.ts";
 import type { RecordData } from "./records.ts";
 import { itemFilaComoSupport, type ItemFilaServidor, type SupportDaFila } from "./coordenacao-servidor.ts";
 
@@ -261,4 +263,175 @@ export interface VisaoServidor {
   recital: { edition: string; period: string; place: string; indications: number; confirmed: number }[];
   ofertas: { kind: string; upcoming: number; next?: { title: string; date: string }; past: number }[];
   atencao: AtencaoServidor[];
+}
+
+// ---------------------------------------------------------------------------
+// D-04 · auditoria institucional
+// ---------------------------------------------------------------------------
+
+/** Evento referencial da auditoria central (GET /api/direcao/auditoria/). */
+export interface EventoAuditoriaServidor {
+  id: string;
+  operacao: string;
+  entidade: string;
+  entidadeId: string;
+  versaoAntes: number | null;
+  versaoDepois: number | null;
+  categoria: string;
+  autorNome: string | null;
+  registradoEm: string;
+  jornadaId?: string;
+  referencia?: string;
+}
+
+export interface AuditoriaServidor {
+  decisoes: {
+    pedidoId: string;
+    jornadaId: string;
+    assunto: string;
+    situacaoPedido: string;
+    pessoaNome: string;
+    descricao: string;
+    versoes: DecisaoServidor[];
+  }[];
+  configuracoes: ConfiguracoesServidor;
+  eventos: EventoAuditoriaServidor[];
+  limite: number;
+}
+
+/**
+ * Área do ato pelo prefixo da operação gravada na auditoria (rótulo, área do
+ * Portal e tela de origem). Sem correspondência, o próprio código.
+ */
+const AREA_OPERACAO: Record<string, [string, string, string?]> = {
+  apoio: ["Pedido de apoio", "Pedidos de apoio (P-06, C-03)", "C-02"],
+  ciclo: ["Ciclo pedagógico", "Coordenação · Ciclos (C-06)", "C-06"],
+  concessao: ["Concessão extraordinária", "Direção · Governança de acessos (D-03)", "D-03"],
+  conector: ["Integração Emusys", "Área Técnica · Integração (T-01)", "T-01"],
+  conselho: ["Conselho Pedagógico Singular", "Coordenação · Núcleo Singular (C-11)", "C-11"],
+  conta: ["Gestão de contas", "Acesso · Contas (LF-01B)"],
+  designacao: ["Designação excepcional", "Direção · Situações sensíveis (D-02)", "D-02"],
+  emusys: ["Integração Emusys", "Área Técnica · Integração (T-01)", "T-01"],
+  encaminhamento: ["Encaminhamento institucional", "Direção e Coordenação · Encaminhamentos (D-02, C-03)", "D-02"],
+  experiencia: ["Experiência", "Experiências (P-07, C-09)", "C-09"],
+  impedimento: ["Impedimento", "Direção · Situações sensíveis (D-02)", "D-02"],
+  inconsistencia: ["Inconsistência", "Inconsistências (P-14, C-10)", "C-10"],
+  jornada: ["Classificação curricular", "Jornada (D-PD-25)"],
+  leitura: ["Leitura registrada", "Leitura de conteúdo restrito (LR)"],
+  matriz: ["Matriz MIL", "Área Técnica · Matrizes (T-03)", "T-03"],
+  misa: ["Observação MISA", "Professor · Evolução (P-16)"],
+  "momento-atual": ["Momento Atual", "Professor · Momento Atual (P-05)"],
+  mural: ["Publicação do mural", "Coordenação · Mural"],
+  nivelamento: ["Nivelamento", "Nivelamento (P-08, C-08)", "C-08"],
+  ocorrencia: ["Ocorrência institucional", "Direção · Histórico de Ocorrências Institucionais (D-02)", "D-02"],
+  oferta: ["Oferta musical", "Coordenação · Encontros e Sessões (C-13)", "C-13"],
+  orientacao: ["Orientação pedagógica", "Coordenação · Orientações (C-06)", "C-06"],
+  planejamento: ["Planejamento de aula", "Professor · Planejar aula (P-19)"],
+  "proc-01": ["Atribuição de núcleo", "Direção · Atribuição de núcleo (PROC-01)"],
+  profissional: ["Gestão de contas", "Acesso · Contas (LF-01B)"],
+  recital: ["Recital", "Coordenação · Recital (C-12)", "C-12"],
+  "registro-aula": ["Registro de aula", "Professor · Registro de aula (P-04)"],
+  relatorio: ["Relatório semestral", "Relatórios (P-09, C-07)", "C-07"],
+  singular: ["Núcleo Singular", "Coordenação · Núcleo Singular (C-11)", "C-11"],
+  situacao: ["Situação institucional", "Direção · Situações sensíveis (D-02)", "D-02"],
+  titularidade: ["Titularidade", "Coordenação · Trocas e substituições (C-14)", "C-14"],
+};
+
+/** Código do ato (ex.: "ESC-23") a partir da operação gravada. */
+const codigoDoAto = (op: string) => op.split(".").slice(1).join(" · ").toUpperCase();
+
+export function areaDaOperacao(op: string): { rotulo: string; area: string; tela?: string } {
+  const a = AREA_OPERACAO[op.split(".")[0]];
+  return a ? { rotulo: a[0], area: a[1], tela: a[2] } : { rotulo: op, area: "Registro institucional" };
+}
+
+/** Evento referencial como entrada da D-04 (só metadados, sem versões). */
+export function eventoComoEntrada(e: EventoAuditoriaServidor): AuditEntry {
+  const a = areaDaOperacao(e.operacao);
+  const codigo = codigoDoAto(e.operacao);
+  return {
+    id: "evento:" + e.id,
+    source: "evento",
+    key: e.entidade + ":" + e.entidadeId,
+    title: a.rotulo + (codigo ? " · " + codigo : ""),
+    subtitle: e.referencia ?? "",
+    at: e.registradoEm,
+    author: e.autorNome ?? "",
+    version: e.versaoDepois ?? 0,
+    versions: 1,
+    isCurrent: true,
+    record: {},
+    previous: {},
+    members: e.jornadaId ? [e.jornadaId] : [],
+    text: "",
+    origin: {
+      area: a.area,
+      kind: a.rotulo,
+      ...(a.tela ? { screen: a.tela } : {}),
+      content: "metadata",
+      restrictedFields: [],
+    },
+  };
+}
+
+/**
+ * VT-19 · eventos do Singular e da C-03 vindos da auditoria central: ato,
+ * data, autoria e origem, sem conteúdo. Outras entidades: `null`.
+ */
+export function eventoCentral(e: EventoAuditoriaServidor): CentralAuditEvent | null {
+  const pedido = e.entidade === "pedido_apoio";
+  if (!pedido && e.entidade !== "singular_versao") return null;
+  const a = areaDaOperacao(e.operacao);
+  const jornada = e.jornadaId ?? (pedido ? "" : e.entidadeId);
+  return {
+    id: "central:" + e.id,
+    area: pedido ? "pedido" : "singular",
+    operation: a.rotulo + " · " + codigoDoAto(e.operacao),
+    entity: pedido ? "Pedido de apoio" : "Acompanhamento Singular",
+    entityId: e.entidadeId,
+    person: jornada,
+    reference: e.referencia ?? (pedido ? "Pedido " + e.entidadeId : "Jornada " + jornada),
+    at: e.registradoEm,
+    author: e.autorNome ?? "",
+    version: pedido ? 0 : (e.versaoDepois ?? 0),
+    restricted: e.categoria === "C1",
+    screen: pedido ? "C-03" : "C-11",
+    params: pedido ? { j: jornada, s: e.entidadeId } : { j: jornada },
+  };
+}
+
+/**
+ * Registros versionados da Direção no formato que `auditEntries` lê
+ * (`institutional["decision:<id>"]` e `institutional.settings`, com
+ * `previous`), e os pedidos de referência (assunto, pessoa e instrumento no
+ * texto exibido, pois a Jornada é do servidor).
+ */
+export function registrosDaAuditoria(a: AuditoriaServidor): {
+  institutional: Record<string, RecordData>;
+  supports: Support[];
+} {
+  const institutional: Record<string, RecordData> = {};
+  for (const d of a.decisoes) {
+    let chain: RecordData | undefined;
+    for (const v of [...d.versoes].sort((x, y) => x.versao - y.versao))
+      chain = { ...decisaoComoRegistro(v), previous: chain };
+    if (chain) institutional["decision:" + d.pedidoId] = chain;
+  }
+  const settings = configuracaoComoRegistro(a.configuracoes);
+  if (settings) institutional.settings = settings;
+  const supports = a.decisoes.map(
+    (d) =>
+      ({
+        id: d.pedidoId,
+        person: d.jornadaId,
+        members: [d.jornadaId],
+        kind: [d.assunto, d.pessoaNome && d.pessoaNome + " · " + d.descricao].filter(Boolean).join(" · "),
+        context: "",
+        strategies: [],
+        priority: "",
+        state: d.situacaoPedido,
+        log: [],
+      }) as Support,
+  );
+  return { institutional, supports };
 }

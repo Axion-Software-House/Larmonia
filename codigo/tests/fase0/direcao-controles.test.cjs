@@ -36,6 +36,10 @@ test("VT-19 · D-04 lista eventos do Singular e da C-03 só como referência, se
   for (const content of ["NOTA INTERNA QA", "Favorecer a participação", "sequência visual", sup.log[0].text])
     assert.ok(!json.includes(content), "sem conteúdo C1/C3: " + content.slice(0, 20));
   assert.ok(events.every((e, i) => !i || events[i - 1].at >= e.at), "mais recente primeiro");
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-04 lê os
+  // eventos referenciais da auditoria central do servidor; a API simulada os
+  // projeta do mesmo estado (servidor em tests/fase1/direcao-auditoria.test.ts).
+  h.usarApiDirecao(DIR);
   const html = h.render("D-04");
   assert.ok(html.includes("Eventos do Núcleo Singular e do Detalhe da situação") && html.includes("auditoria central"));
   assert.ok(html.includes("Consultar na tela de origem (C-11)") && html.includes("Consultar na tela de origem (C-03)"));

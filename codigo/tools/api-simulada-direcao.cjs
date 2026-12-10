@@ -191,10 +191,82 @@ function criarApiDirecao({ load, getState, setState, autor }) {
     };
   };
 
+  /** Campos da D-05 ↔ chaves do servidor (`CAMPOS_CONFIGURACAO`). */
+  const CAMPOS = () => load("src/domain/direcao-servidor.ts").CAMPOS_CONFIGURACAO;
+  /**
+   * D-04 · registros versionados da Direção (decisões e configurações) e
+   * eventos: os pedagógicos do estado e os do pedido de apoio e do Singular
+   * (auditoria central, só referência), como o servidor devolve.
+   */
+  const auditoria = (s) => {
+    const inst = s.institutional || {};
+    const decisoesAud = Object.keys(inst)
+      .filter((k) => k.startsWith("decision:"))
+      .map((k) => {
+        const id = k.slice("decision:".length);
+        const sup = s.supports.find((x) => x.id === id);
+        const pe = sup && CAT().personById(sup.person);
+        return {
+          pedidoId: id,
+          jornadaId: (sup && sup.person) || "",
+          assunto: (sup && sup.kind) || "",
+          situacaoPedido: (sup && sup.state) || "",
+          pessoaNome: (pe && pe.name) || "",
+          descricao: (pe && pe.instrument) || "",
+          versoes: decisoes(s, id),
+        };
+      });
+    const cadeia = [];
+    for (let r = REC().obj(inst.settings); Object.keys(r).length; r = REC().obj(r.previous)) cadeia.push(r);
+    const valoresDe = (r) => Object.fromEntries(CAMPOS().map(([nome, k]) => [k, String(r[nome] || "")]));
+    const configuracoes = {
+      versao: cadeia[0] ? Number(cadeia[0].version || 0) : 0,
+      valores: cadeia[0] ? valoresDe(cadeia[0]) : {},
+      vigencia: cadeia[0] ? String(cadeia[0]["Vigência"] || "") : null,
+      historico: cadeia.map((r) => ({
+        versao: Number(r.version || 0),
+        vigencia: String(r["Vigência"] || ""),
+        motivo: String(r["Motivo da alteração"] || ""),
+        autorNome: String(r.author || ""),
+        registradoEm: String(r.at || ""),
+        valores: valoresDe(r),
+      })),
+    };
+    const pedagogicos = (s.events || []).map((e) => ({
+      id: String(e.id),
+      operacao: String(e.title || "Evento"),
+      entidade: "evento",
+      entidadeId: String(e.id),
+      versaoAntes: null,
+      versaoDepois: null,
+      categoria: "B",
+      autorNome: e.author ? String(e.author) : null,
+      registradoEm: String(e.at || ""),
+    }));
+    const centrais = load("src/domain/central-audit.ts")
+      .centralAuditEvents(s)
+      .map((e) => ({
+        id: e.id,
+        operacao: (e.area === "pedido" ? "apoio." : "singular.") + "evento",
+        entidade: e.area === "pedido" ? "pedido_apoio" : "singular_versao",
+        entidadeId: e.entityId,
+        versaoAntes: null,
+        versaoDepois: e.version || null,
+        categoria: e.restricted ? "C1" : "B",
+        autorNome: e.author || null,
+        registradoEm: e.at,
+        jornadaId: e.person,
+        referencia: e.reference,
+      }));
+    const eventos = [...pedagogicos, ...centrais].sort((a, b) => b.registradoEm.localeCompare(a.registradoEm));
+    return { decisoes: decisoesAud, configuracoes, eventos, limite: 2000 };
+  };
+
   function ler(p) {
     const s = getState();
     let m;
     if (p === "/api/direcao/visao/") return visao(s);
+    if (p === "/api/direcao/auditoria/") return auditoria(s);
     if (p === "/api/sessao/") return { autenticado: true, competencias: ["direcao"] };
     if (p === "/api/direcao/situacoes/") return s.supports.map((x) => item(s, x));
     if ((m = /^\/api\/direcao\/situacoes\/([^/]+)\/$/.exec(p))) {
