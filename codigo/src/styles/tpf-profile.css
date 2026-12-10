@@ -388,3 +388,48 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* S-11 (Direção, Coordenação, Atendimento e Técnico, 10/12/2026): números
+   dos chamados em cartões compactos (ícone ao lado do número), sem esticar
+   para a altura do painel vizinho. O P-15 aprovado não muda. */
+.tpf-staff .tpf-support-stats {
+  flex: none;
+  gap: var(--space-2);
+}
+.tpf-staff .tpf-support-stats li {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: 0;
+  padding: var(--space-3);
+  border-top-width: 1px;
+  border-left: 4px solid var(--stat);
+}
+.tpf-staff .tpf-support-stat-icon {
+  grid-row: 1 / span 2;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.tpf-staff .tpf-support-stats strong {
+  font: var(--type-h3);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.tpf-staff .tpf-support-stats li > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .tpf-staff .tpf-support-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tpf-staff .tpf-support-stats li {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .tpf-staff .tpf-support-stat-icon {
+    grid-row: auto;
+  }
+}
