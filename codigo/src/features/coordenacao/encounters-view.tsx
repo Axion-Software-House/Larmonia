@@ -62,7 +62,7 @@ import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
 
 const initial = { query: "", kind: "Todos", state: "Todas", page: 1 };
@@ -188,7 +188,7 @@ export function EncountersView() {
       </section>
 
       <section
-        className="lr-filters le-filters"
+        className="lr-filters le-filters ct-adjust-host"
         aria-label="Filtros das ofertas"
       >
         <div className="lk-tabs" role="group" aria-label="Tipo de experiência">
@@ -219,14 +219,14 @@ export function EncountersView() {
             onChange={(e) => set({ query: e.target.value })}
           />
         </label>
-        <div className="lr-pills">
+        <AdjustPills id="le-adjust">
           <Pill
             label="Situação"
             value={v.state}
             options={["Todas", ...STATES]}
             onChange={(x) => set({ state: x })}
           />
-        </div>
+        </AdjustPills>
       </section>
 
       <div className="le-review">

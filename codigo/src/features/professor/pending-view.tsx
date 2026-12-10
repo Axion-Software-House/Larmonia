@@ -23,6 +23,7 @@ import type { Attention, Occurrence } from "@/domain/models";
 import { Pagination } from "@/components/molecules/pagination";
 import { Empty } from "@/components/molecules/section";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustButton, AdjustPanel, adjustGroups } from "@/components/molecules/adjust-filters";
 import { RankedBars } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { demoDate } from "@/data/catalog";
@@ -105,6 +106,8 @@ const actionLabel = (a: Attention) =>
         : categories[categoryOf(a)].action;
 
 const TONE: Record<string, string> = { orange: "coral", blue: "blue", yellow: "yellow" };
+/** Visualização no painel de Ajustes (só aparência). */
+const LAYOUTS = { list: "Lista", cards: "Cartões" } as const;
 
 /** P-04/P-10 abrem em modal sobre Pendências; as demais telas seguem como link. */
 type OpenLesson = (t: LessonTarget) => void;
@@ -305,6 +308,7 @@ export function PendingView() {
   // Lista por padrão (pedido do responsável pelo projeto, 07/12/2026);
   // rascunhos antigos, sem a escolha, também abrem em lista.
   const layout = view.value.layout === "cards" ? "cards" : "list";
+  const [adjust, setAdjust] = useState(false);
   const cat = filters.category || "";
   const matches = (a: Attention) =>
     searchText(a.title + " " + a.note).includes(searchText(query));
@@ -392,7 +396,7 @@ export function PendingView() {
 
       <div className="tp-grid">
         <div className="tp-main">
-          <section className="tv-card tp-controls" aria-label="Busca e filtro">
+          <section className="tv-card tp-controls ct-adjust-host" aria-label="Busca, filtro e visualização">
             <label className="ts-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">Buscar aluno ou pendência</span>
@@ -403,43 +407,41 @@ export function PendingView() {
                 onChange={(e) => set({ query: e.target.value })}
               />
             </label>
-            <Dropdown
-              label="Tipo"
-              icon="category"
-              options={[
-                { value: "", label: "Todas", count: found.length },
-                ...counts.map(([k, n]) => ({ value: k, label: categories[k].label, count: n })),
-              ]}
-              value={cat}
-              allValue=""
-              onChange={(k) => set({ filters: k ? { category: k } : {} })}
-            />
             {(query || cat) && (
               <button type="button" className="ts-clear" onClick={() => set({ query: "", filters: {} })}>
                 <Icon name="close" size={16} />
                 Limpar
               </button>
             )}
-            <div className="ts-layout tp-layout" role="group" aria-label="Visualização">
-              <button
-                type="button"
-                aria-pressed={layout === "list"}
-                title="Ver em lista"
-                onClick={() => view.save({ ...view.value, layout: "list" })}
-              >
-                <Icon name="view_list" size={20} />
-                <span className="ts-layout-text">Lista</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={layout === "cards"}
-                title="Ver em cartões"
-                onClick={() => view.save({ ...view.value, layout: "cards" })}
-              >
-                <Icon name="grid_view" size={20} />
-                <span className="ts-layout-text">Cartões</span>
-              </button>
-            </div>
+            <AdjustButton open={adjust} controls="tp-adjust" onToggle={() => setAdjust((o) => !o)} />
+            <AdjustPanel
+              id="tp-adjust"
+              open={adjust}
+              groups={[
+                ...adjustGroups(
+                  <Dropdown
+                    label="Tipo"
+                    icon="category"
+                    options={[
+                      { value: "", label: "Todas", count: found.length },
+                      ...counts.map(([k, n]) => ({ value: k, label: categories[k].label, count: n })),
+                    ]}
+                    value={cat}
+                    allValue=""
+                    onChange={(k) => set({ filters: k ? { category: k } : {} })}
+                  />,
+                ),
+                {
+                  key: "layout",
+                  title: "Visualização",
+                  icon: "grid_view",
+                  value: LAYOUTS[layout],
+                  options: Object.values(LAYOUTS),
+                  pick: (x: string) =>
+                    view.save({ ...view.value, layout: x === LAYOUTS.cards ? "cards" : "list" }),
+                },
+              ]}
+            />
           </section>
 
           {groups.map(([k, list]) => (
