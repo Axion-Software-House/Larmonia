@@ -8,6 +8,9 @@
 // envio em `h.sent` e simula a recusa do servidor por `h.apiErrors[rota]`. As
 // regras em si são testadas no servidor (tests/fase1). `h.hoje` fixa a data do
 // servidor (padrão: undefined, como na renderização sem navegador).
+// F2 (10/12/2026): `h.usarApiDirecao(autor)` liga a API simulada da Direção
+// (tools/api-simulada-direcao.cjs), que projeta `h.state` como o servidor e
+// grava com as mesmas funções de domínio; `h.api` continua valendo antes dela.
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), ts = require("typescript");
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -32,7 +35,8 @@ function createHarness() {
   };
   const apiPortal = {
     useLeitura: (p) => {
-      const r = p ? rota(p) : undefined;
+      let r = p ? rota(p) : undefined;
+      if (r === undefined && p && h.apiDinamica) r = h.apiDinamica.ler(p);
       const erro = r && r.__erro;
       return {
         dados: r === undefined || erro ? undefined : r,
@@ -42,7 +46,10 @@ function createHarness() {
         recarregar() {},
       };
     },
-    lerApi: async (p) => rota(p),
+    lerApi: async (p) => {
+      const r = rota(p);
+      return r === undefined && h.apiDinamica ? h.apiDinamica.ler(p) : r;
+    },
     enviarApi: async (p, corpo) => {
       h.sent.push({ p, corpo });
       const e = h.apiErrors[p];
@@ -51,6 +58,7 @@ function createHarness() {
         err.codigo = e.codigo;
         throw err;
       }
+      if (h.apiDinamica && h.apiDinamica.trata(p)) return h.apiDinamica.enviar(p, corpo);
       return { repetida: false };
     },
     novaChave: () => "chave-" + ++h.chaves,
@@ -91,6 +99,11 @@ function createHarness() {
     return m.exports;
   }
   h.load = load;
+  h.usarApiDirecao = (autor) => {
+    const { criarApiDirecao } = require(path.join(ROOT, "tools/api-simulada-direcao.cjs"));
+    h.apiDinamica = criarApiDirecao({ load, getState: () => h.state, setState: (x) => { h.state = x; }, autor });
+    return h.apiDinamica;
+  };
   /**
    * F2: respostas fictícias das leituras de uma Jornada (detalhe, aulas,
    * Momento Atual e demais painéis), para telas P ligadas ao servidor.

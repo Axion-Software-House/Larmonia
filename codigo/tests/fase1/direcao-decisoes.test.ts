@@ -17,6 +17,7 @@ import {
   type PedidoDecisaoInstitucional,
 } from "../../src/server/servicos/direcao/decisoes.ts";
 import { exigirValidacaoJuridica, VALIDACAO_PENDENTE } from "../../src/server/servicos/direcao/ativacao-juridica.ts";
+import { lerSituacaoCompleta, listarSituacoes } from "../../src/server/servicos/direcao/situacoes.ts";
 
 let db: BancoTeste;
 let P: Record<string, string>;
@@ -164,4 +165,39 @@ test("CT-15 · diretora impedida não decide; C-01 · fluxos sensíveis aguardam
   assert.equal((await lerSituacaoDoPedido(db.app, direcao(), PEDIDO)).decisoes.length, 3, "impedida mantém a leitura");
   assert.throws(() => exigirValidacaoJuridica({}), { message: VALIDACAO_PENDENTE });
   assert.doesNotThrow(() => exigirValidacaoJuridica({ LARMONIA_VALIDACAO_JURIDICA_C01: "Parecer fictício" }));
+});
+
+test("F2 · D-02: lista com decisão e impedimento; situação completa com a Jornada e o que a sessão pode fazer", async () => {
+  await assert.rejects(listarSituacoes(db.app, coordA()), { codigo: "E-PERM" });
+  await assert.rejects(lerSituacaoCompleta(db.app, coordA(), PEDIDO), { codigo: "E-PERM" });
+  const item = (await listarSituacoes(db.app, direcao())).find((x) => x.id === PEDIDO)!;
+  assert.equal(item.decisao?.versao, 3);
+  const vigente = (
+    await db.admin.query(
+      `SELECT proxima_revisao::text AS d FROM decisao_institucional WHERE pedido_id = $1 ORDER BY versao DESC LIMIT 1`,
+      [PEDIDO],
+    )
+  ).rows[0].d;
+  assert.equal(item.decisao?.proximaRevisao, vigente, "próxima revisão da versão vigente");
+  assert.equal(item.situacaoInstitucional, "aberta");
+  assert.equal(item.impedidas.length, 1, "impedimento do teste anterior");
+  const s = await lerSituacaoCompleta(db.app, direcao(), PEDIDO);
+  const jornada = (
+    await db.admin.query(`SELECT pe.nome, j.descricao FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id WHERE j.id = $1`, [J.id])
+  ).rows[0];
+  assert.deepEqual([s.pessoaNome, s.descricao, s.assunto, s.contexto], [
+    jornada.nome,
+    jornada.descricao,
+    "Situação delicada (fictícia)",
+    "Contexto fictício",
+  ]);
+  assert.equal(s.registro.length, s.historicoEsperado);
+  assert.equal(s.impedimentos[0].profissionalId, P.direcao);
+  assert.equal(s.impedimentos[0].motivo, "Motivo fictício");
+  assert.deepEqual([s.podeDecidir, s.motivoSemDecisao], [false, "Há impedimento registrado para esta decisão."]);
+  assert.equal(s.eu, P.direcao);
+  assert.ok(s.encaminhamentosDominio.length >= 1);
+  assert.equal(s.encaminhamentosDominio[0].supportId, PEDIDO);
+  assert.equal(typeof s.singularAtivo, "boolean");
+  assert.ok(s.versaoSituacao >= 1);
 });

@@ -232,8 +232,9 @@ function exigirDirecao(sessao: SessaoPortal) {
 export async function lerConfiguracoes(db: pg.Pool, sessao: SessaoPortal) {
   exigirDirecao(sessao);
   const r = (
-    await db.query<{ versao: number; valores: ValoresConfiguracao; vigencia: string; motivo: string; autor: string }>(
-      `SELECT c.versao, c.valores, c.vigencia::text AS vigencia, c.motivo, p.nome_exibicao AS autor
+    await db.query<{ versao: number; valores: ValoresConfiguracao; vigencia: string; motivo: string; autor: string; em: string }>(
+      `SELECT c.versao, c.valores, c.vigencia::text AS vigencia, c.motivo, p.nome_exibicao AS autor,
+              to_char(c.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS em
          FROM configuracao_institucional c JOIN profissional p ON p.id = c.autor_id ORDER BY c.versao DESC`,
     )
   ).rows;
@@ -241,7 +242,14 @@ export async function lerConfiguracoes(db: pg.Pool, sessao: SessaoPortal) {
     versao: r[0]?.versao ?? 0,
     valores: r[0]?.valores ?? CONFIGURACAO_INICIAL,
     vigencia: r[0]?.vigencia ?? null,
-    historico: r.map((x) => ({ versao: x.versao, vigencia: x.vigencia, motivo: x.motivo, autorNome: x.autor, valores: x.valores })),
+    historico: r.map((x) => ({
+      versao: x.versao,
+      vigencia: x.vigencia,
+      motivo: x.motivo,
+      autorNome: x.autor,
+      registradoEm: x.em,
+      valores: x.valores,
+    })),
   };
 }
 

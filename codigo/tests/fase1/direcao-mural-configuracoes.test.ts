@@ -129,4 +129,6 @@ test("ESC-43 · configurações: só a Direção, versões com vigência e motiv
   await assert.rejects(alterar({}), { codigo: "E-VER" });
   c = await lerConfiguracoes(db.app, direcao());
   assert.deepEqual([c.versao, c.valores.revisaoJornada, c.historico.length], [1, "A cada 4 aulas", 1]);
+  // F2 · D-05: cada versão traz a data e hora do registro (servidor).
+  assert.match(c.historico[0].registradoEm, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 });

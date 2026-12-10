@@ -1,0 +1,113 @@
+/**
+ * F2 · D-01, D-02 e D-05 ligadas ao servidor. Conversões puras do domínio e
+ * conferências de código, sem navegador nem banco (o servidor está coberto em
+ * tests/fase1/direcao-decisoes, direcao-visao e direcao-mural-configuracoes).
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  configuracaoComoRegistro,
+  configuracaoParaEnvio,
+  decisaoComoRegistro,
+  itemSituacaoComoSupport,
+  situacaoComoSupport,
+  type ConfiguracoesServidor,
+  type ItemSituacaoServidor,
+  type SituacaoServidor,
+} from "../src/domain/direcao-servidor.ts";
+
+const valores = {
+  revisaoJornada: "Mensal",
+  aprovadorRelatorio: "Coordenação",
+  entregaRelatorio: "Entrega",
+  fusoInstitucional: "America/Fortaleza",
+  condicoesAcesso: "Condições",
+  notificacoes: "Avisos",
+  orientacaoUrgencia: "Urgência",
+};
+
+test("D-05 · versões do servidor viram a cadeia de registros da tela, e o envio volta ao formato do servidor", () => {
+  const c: ConfiguracoesServidor = {
+    versao: 2,
+    valores: { ...valores, revisaoJornada: "A cada 4 aulas" },
+    vigencia: "2027-02-01",
+    historico: [
+      { versao: 2, vigencia: "2027-02-01", motivo: "Motivo 2", autorNome: "Direção A", registradoEm: "2026-12-10T12:00:00.000Z", valores: { ...valores, revisaoJornada: "A cada 4 aulas" } },
+      { versao: 1, vigencia: "2027-01-01", motivo: "Motivo 1", autorNome: "Direção B", registradoEm: "2026-12-01T12:00:00.000Z", valores },
+    ],
+  };
+  const r = configuracaoComoRegistro(c)!;
+  assert.deepEqual([r.version, r.author, r["Revisão da jornada"], r["Vigência"], r["Motivo da alteração"]], [
+    2,
+    "Direção A",
+    "A cada 4 aulas",
+    "2027-02-01",
+    "Motivo 2",
+  ]);
+  const anterior = r.previous as Record<string, unknown>;
+  assert.deepEqual([anterior.version, anterior["Revisão da jornada"], anterior.previous], [1, "Mensal", undefined]);
+  assert.equal(configuracaoComoRegistro({ versao: 0, valores, vigencia: null, historico: [] }), undefined);
+  const envio = configuracaoParaEnvio({ ...Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "string")) } as Record<string, string>);
+  assert.deepEqual(envio, { valores: c.historico[0].valores, vigencia: "2027-02-01", motivo: "Motivo 2" });
+});
+
+test("D-02 · decisão do servidor no formato da tela; situação vira o pedido do domínio", () => {
+  const d = decisaoComoRegistro({
+    versao: 3,
+    fundamentacao: "Fundamentação",
+    responsavel: "Coordenação",
+    proximaRevisao: "2027-01-20",
+    providencia: null,
+    compartilhamento: "Somente equipe autorizada",
+    autorNome: "Direção A",
+    registradoEm: "2026-12-10T12:00:00.000Z",
+  });
+  assert.deepEqual(
+    [d.version, d["Decisão e justificativa"], d["Próxima revisão"], d["Providência solicitada à Coordenação"], d.Compartilhamento],
+    [3, "Fundamentação", "2027-01-20", "", "Somente equipe autorizada"],
+  );
+  const s = situacaoComoSupport({
+    pedidoId: "p1",
+    jornadaId: "j1",
+    situacaoPedido: "Em acompanhamento",
+    assunto: "Assunto",
+    contexto: "Contexto",
+    estrategias: ["E1"],
+    prioridadeCoordenacao: "Alta",
+    responsavel: null,
+    prazo: null,
+    proximoAtor: "Coordenação",
+    registro: [{ text: "Pedido", at: "2026-12-01T12:00:00.000Z", author: "Prof", kind: "request" }],
+  } as unknown as SituacaoServidor);
+  assert.deepEqual([s.id, s.person, s.coordPriority, s.state, s.log.length], ["p1", "j1", "Alta", "Em acompanhamento", 1]);
+  assert.equal("responsible" in s || "deadline" in s, false);
+});
+
+test("D-02 · lista: decisão, impedimentos e abertura", () => {
+  const base = {
+    id: "p1", jornadaId: "j1", pessoaNome: "Helena", descricao: "Violino", nucleoId: "n", nucleoNome: "N",
+    assunto: "A", prioridadeProfessor: "Preciso de orientação", prioridadeCoordenacao: "Regular",
+    situacao: "Em acompanhamento", responsavel: null, docente: "Prof", ator: "Ação da coordenação",
+    fila: "Disponível na fila", responsavelPrincipal: null, novidade: "", prazo: "2026-12-05",
+    criadoEm: "2026-12-01T12:00:00.000Z", encaminhamento: null, podeAssumir: false, historicoEsperado: 1,
+    decisao: { versao: 1, proximaRevisao: "2027-01-20", registradoEm: "2026-12-02T12:00:00.000Z" },
+    situacaoInstitucional: "aberta", impedidas: ["Direção B"],
+  } satisfies ItemSituacaoServidor;
+  const s = itemSituacaoComoSupport(base);
+  assert.deepEqual([s.decisao?.versao, s.impedidas, s.aberturaEm], [1, ["Direção B"], "2026-12-01T12:00:00.000Z"]);
+  assert.equal(s.deadline, "2026-12-05");
+});
+
+test("D-01, D-02 e D-05 · sem estado de demonstração nem carimbo de data no navegador", () => {
+  for (const f of [
+    "src/features/institutional/direction-home.tsx",
+    "src/features/institutional/direction-sensitive.tsx",
+    "src/features/institutional/direction-settings.tsx",
+    "src/features/institutional/direcao-servidor.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!/usePortal\(\)\.state|state\.supports|state\.institutional|saveRecord\(|update\(/.test(src), f + " não lê nem grava o estado");
+    assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
+  }
+});

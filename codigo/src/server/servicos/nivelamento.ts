@@ -120,6 +120,31 @@ async function situacoesExcecoes(db: Executor, mapaId: string, conteudos: Record
     });
 }
 
+/**
+ * D-01 · exceções "Não aplicável" de todos os mapas, pela mesma regra da C-08
+ * (`situacoesExcecoes`): quantas aguardam validação e quantas têm a revisão
+ * vencida. Só mapas cuja versão vigente tem exceção.
+ */
+export async function resumoExcecoesNivelamento(
+  db: Executor,
+  dataRef: string,
+): Promise<{ waiting: number; overdue: number }> {
+  const mapas = (
+    await db.query<{ mapa_id: string; conteudos: Record<string, Conteudo> }>(
+      `SELECT DISTINCT ON (v.mapa_id) v.mapa_id, v.conteudos
+         FROM mapa_versao v ORDER BY v.mapa_id, v.versao_conteudo DESC`,
+    )
+  ).rows.filter((m) => Object.values(m.conteudos ?? {}).some((c) => c.state === NAO_APLICAVEL));
+  let waiting = 0;
+  let overdue = 0;
+  for (const m of mapas)
+    for (const e of await situacoesExcecoes(db, m.mapa_id, m.conteudos, dataRef)) {
+      if (e.situacao === "Aguardando validação") waiting++;
+      if (e.situacao === "Revisão vencida") overdue++;
+    }
+  return { waiting, overdue };
+}
+
 /** Exceções "Não aplicável" ainda não validadas (conclusão da tarefa do ciclo). */
 export async function excecoesPendentes(db: Executor, jornadaId: string): Promise<number> {
   const m = await mapaAtual(db, jornadaId);

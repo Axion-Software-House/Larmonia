@@ -18,8 +18,14 @@
  * inscritos, fotos, nome "Helena Albuquerque", "Sessão Diretiva Ativa",
  * "Protocolo de Deliberação Ativo", filtro por ciclo e impressão. Não há fonte
  * para eles ou eles declarariam algo que o protótipo não garante.
+ *
+ * F2 (10/12/2026): tudo vem de `GET /api/direcao/visao/` (mesmas definições
+ * de `domain/institutional-overview.ts`, sobre os registros do servidor e na
+ * data do servidor). Só leitura.
  */
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { EsperaServidor } from "@/features/professor/servidor";
+import type { VisaoServidor, AtencaoServidor } from "@/domain/direcao-servidor";
 import { ScreenHero } from "./screen-hero";
 import { ChartCard, Kpi, SectionHead, type Tone } from "./direction-light";
 import {
@@ -27,23 +33,11 @@ import {
   SegmentedBar,
 } from "@/components/organisms/charts";
 import { PortalLink } from "@/components/atoms/portal-link";
-import { forwardingStatus, forwardings, isOpen } from "@/domain/forwarding";
 import { Icon } from "@/components/atoms/icon";
 import { dateLabel } from "@/domain/selectors";
-import { str } from "@/domain/records";
-import {
-  attentionItems,
-  decisionCount,
-  levelingSummary,
-  offerSummary,
-  openCycles,
-  panorama,
-  periodOf,
-  recitalSummary,
-  reportSummary,
-  supportSummary,
-  type AttentionItem,
-} from "@/domain/institutional-overview";
+import { periodOf } from "@/domain/institutional-overview";
+
+type AttentionItem = AtencaoServidor;
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
@@ -158,23 +152,29 @@ function AttentionCard({ item }: { item: AttentionItem }) {
 }
 
 export function DirectionHome() {
-  const { state } = usePortal();
-  const pano = panorama(state);
-  const attention = attentionItems(state);
-  const decisions = decisionCount(state);
+  const leitura = useLeitura<VisaoServidor>("/api/direcao/visao/");
+  const espera = EsperaServidor({
+    leituras: [leitura],
+    title: "Visão institucional",
+    label: "Carregando a visão institucional",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const v = leitura.dados!;
+  const pano = v.panorama;
+  const attention = v.atencao;
+  const decisions = v.decisoes;
   // Encaminhamentos (B2.2): contagem derivada dos próprios encaminhamentos,
   // distinta de pedido aberto e de decisão registrada.
-  const forwardingsOpen = forwardings(state).filter(isOpen).length;
-  const forwardingsBack = forwardings(state).filter(
-    (f) => forwardingStatus(f) === "Devolvido à Direção",
-  ).length;
-  const cycles = openCycles(state);
-  const reports = reportSummary(state);
-  const leveling = levelingSummary(state);
-  const support = supportSummary(state);
-  const recital = recitalSummary(state);
-  const offers = offerSummary(state);
-  const period = periodOf();
+  const forwardingsOpen = v.encaminhamentos.abertos;
+  const forwardingsBack = v.encaminhamentos.devolvidos;
+  const cycles = v.ciclos;
+  const reports = v.relatorios;
+  const leveling = v.nivelamento;
+  const support = v.apoio;
+  const recital = v.recital;
+  const offers = v.ofertas;
+  const period = periodOf(v.dataReferencia);
   const byKind = (k: AttentionItem["kind"]) =>
     attention.filter((a) => a.kind === k).length;
   const attentionParts = (
@@ -430,9 +430,9 @@ export function DirectionHome() {
                     </span>
                     <div className="dv-exp-body">
                       <p className="dv-exp-kicker">{name}</p>
-                      <h3>{o.next ? str(o.next.title) : "Nenhuma oferta futura"}</h3>
+                      <h3>{o.next ? o.next.title : "Nenhuma oferta futura"}</h3>
                       <p className="dv-exp-meta">
-                        {o.next ? dateLabel(str(o.next.date)) : "Sem data futura"}
+                        {o.next ? dateLabel(o.next.date) : "Sem data futura"}
                       </p>
                       <p className="dv-exp-stats">
                         <strong>{o.upcoming}</strong> futuras ·{" "}

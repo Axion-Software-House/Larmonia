@@ -296,3 +296,32 @@ Testes: Fase 1 com os dados novos da fila e do pedido (`tests/fase1/coordenacao-
 - na entrada "Demanda assumida", a linha de natureza mostra "Natureza não informada": o domínio (`act-nature.ts`) não classifica os atos de fila; é o mesmo comportamento do protótipo, não mudado aqui.
 
 Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `coordenacao@exemplo.invalid` com o núcleo Formação Musical 7+ pelo PROC-01 e dois pedidos do professor fictício): login com a sessão real, C-02 com os dois pedidos ("Novo pedido", "Disponível na fila", "Assumir"), C-03 com pessoa, núcleo e docente; "Assumir" grava e passa a "Em condução · Coordenação Fictícia A" com Transferir e Devolver; "Orientar o professor" (requer resposta) grava a orientação e a justificativa restrita em entradas separadas, e o pedido vai para "Aguardando professor". Sem erros no console.
+
+## Direção ligada ao servidor (F2) · 10/12/2026
+
+Pedido do responsável pelo projeto em 10/12/2026: "fazer a Direção inteira" (D-01 a D-05; A-01 e T-01 a T-04 ficam fora). Mesmo modelo do Professor e da Coordenação. Branch `feature/direction-server-reads`, a partir de `feature/coordination-server-reads` (`e138312`). Autorização do responsável para ajustar verificadores e migrar a Fase 0 das telas D, nas mesmas condições das telas P e C.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Lista de situações com decisão vigente, estado da situação institucional e impedimentos ativos | D-02 | `src/server/servicos/direcao/situacoes.ts` (`listarSituacoes`), `GET /api/direcao/situacoes/` |
+| Situação completa: leitura existente (decisões com a fundamentação, C2; encaminhamentos) mais pedido, histórico no modelo do domínio, titular, Singular ativo (sem conteúdo), trocas, impedimentos, diretoras e se a sessão pode decidir | D-02 | `situacoes.ts` (`lerSituacaoCompleta`), `GET /api/direcao/situacoes/{id}/` |
+| Decisão (ESC-41) pelo servidor; impedimento (CT-15), ocorrências (CT-14) e atos do encaminhamento (reenvio, encerramento) pelas rotas existentes; os fluxos sensíveis respondem com a trava jurídica do servidor (C-01) | D-02 | `direction-sensitive.tsx`, `direcao-servidor.tsx` |
+| Visão institucional agregada (panorama, atenção, decisões, encaminhamentos, ciclos, relatórios, nivelamento, pedidos e Singular, Recital, ofertas), na data do servidor | D-01 | `src/server/servicos/direcao/visao.ts`, `GET /api/direcao/visao/`, `nivelamento.ts` (`resumoExcecoesNivelamento`), `direction-home.tsx` |
+| Configurações versionadas (ESC-43) pelo servidor; o histórico passou a trazer a data do registro | D-05 | `mural-configuracoes.ts` (`lerConfiguracoes`), `direction-settings.tsx` |
+| Contratos e conversões (funções puras) | — | `src/domain/direcao-servidor.ts`, `tests/direcao-servidor.test.ts` |
+
+Testes: Fase 1 com `direcao-visao.test.ts` (novo), a lista e a situação completa em `direcao-decisoes.test.ts` e a data do registro em `direcao-mural-configuracoes.test.ts` (139/139). Fase 0 e verificadores com a autorização: a API simulada da Direção (`tools/api-simulada-direcao.cjs`) projeta o estado fictício como o servidor e grava com as mesmas funções de domínio (`saveRecord`, `applyDecision`, `orientFromDirection` com GOV-06, `assertCanDecide`, `saveOccurrence`, `actOnForwarding`, `institutional-overview.ts`); usada por `verify_direction_sensitive.cjs`, `verify_direction_home.cjs`, `verify_native_routes.cjs` (linha da D-02) e pelo harness (`h.usarApiDirecao`, VC-13, VC-14, VC-15 e VC-17). Nenhuma asserção foi afrouxada; as gravações viraram `onSubmit`.
+
+`needsInstitutionalAttention` aceita a data de referência (a D-02 usa a do servidor); a chamada em `attentionItems` deixou de passar o índice do `filter` como argumento.
+
+**Decisões de implementação a validar:**
+- D-01: "registros de teste" fica 0 (o servidor não marca Jornada de teste); trocas na atenção = troca definitiva com início futuro e substituição programada ou em vigor (`periodo_titularidade`);
+- D-02: "trocas" no detalhe = quantidade de períodos de titularidade além do primeiro; o impedimento é registrado escolhendo a diretora (a demonstração usava nomes fixos);
+- D-05: textos "nesta sessão" passaram a "no Portal".
+
+Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `direcao2@exemplo.invalid`): D-01 com o panorama do banco; D-02 com a situação do pedido fictício e decisão registrada (encaminhamento "Enviado" à Coordenação, decisão no histórico); painel de ocorrências com a mensagem da trava jurídica; D-05 sem versão registrada. Sem erros no console.
+
+**Pendentes (decisão do responsável):**
+- D-03: o modelo do servidor (concessão extraordinária: beneficiário, escopo, justificativa, início, fim) não tem papel, situação, versões nem encerramento, e a DI-07 pede objeto próprio com situação e versões, mas os estados da concessão (pendência 5) e a segregação solicitante × aprovador (pendência 2) aguardam a Direção; continua no estado de demonstração;
+- D-04: a aplicação (`larmonia_app`) não lê a tabela `auditoria` (só grava pela função `registrar_auditoria`); a consulta exige migração de permissão (por exemplo, função de leitura só para a Direção); continua no estado de demonstração;
+- o nome no menu lateral e o sino ainda vêm do estado de demonstração.

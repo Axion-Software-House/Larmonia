@@ -44,7 +44,7 @@ test("VT-19 · D-04 lista eventos do Singular e da C-03 só como referência, se
   assert.equal(JSON.stringify(h.state), before, "a consulta não grava");
 });
 
-test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificação, sem anexo, nada na P-13", () => {
+test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificação, sem anexo, nada na P-13", async () => {
   const h = createHarness();
   const oc = h.load("src/domain/occurrences.ts");
   assert.deepEqual([...oc.OCCURRENCE_CATEGORIES], [
@@ -61,6 +61,11 @@ test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificaç�
   assert.throws(() => oc.saveOccurrence(h.state, { situation: sup.id, values: V, author: "Coordenação", direction: false }), /E-PERM/, "só as diretoras registram");
 
   // Pela tela: D-02 com a situação aberta e o formulário da ocorrência aberto.
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-02 lê e grava
+  // no servidor; aqui, a API simulada aplica as mesmas funções de domínio
+  // (tools/api-simulada-direcao.cjs). A trava da validação jurídica (C-01) é
+  // do servidor e está em tests/fase1/direcao-decisoes.test.ts.
+  h.usarApiDirecao(DIR);
   h.forceEditing = "nova";
   let html = h.render("D-02", "", undefined, { s: sup.id });
   h.forceEditing = null;
@@ -72,7 +77,7 @@ test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificaç�
   assert.ok(!form.fields.some((f) => /anexo|notifica/i.test(f.name + f.label)), "sem anexo nem notificação");
   assert.equal(form.validate({ ...V, Categoria: oc.CATEGORY_PLACEHOLDER }), oc.CATEGORY_REQUIRED);
   const before = h.state;
-  h.state = form.onSave(h.state, V);
+  await form.onSubmit(V);
   const [o] = oc.occurrencesOf(h.state, sup.id);
   assert.equal(o.record.Categoria, "Conduta e convivência");
   assert.equal(o.record.author, DIR);
@@ -94,7 +99,7 @@ test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificaç�
   assert.deepEqual(audit[0].origin.restrictedFields, ["Descrição objetiva", "Providências"]);
 });
 
-test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não decide; duas impedidas: pendente", () => {
+test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não decide; duas impedidas: pendente", async () => {
   const h = createHarness();
   const im = h.load("src/domain/impediments.ts");
   const sup = h.state.supports[0];
@@ -108,6 +113,11 @@ test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não d
   assert.throws(() => im.registerImpediment(h.state, { ...base, impeded: [DIR2], form: im.SELF_DECLARED }, DIR, undefined), /autodeclaração/, "autodeclaração só sobre si");
 
   // Formulário da decisão aberto antes do impedimento (tela desatualizada).
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-02 lê e grava
+  // no servidor; aqui, a API simulada aplica as mesmas funções de domínio
+  // (tools/api-simulada-direcao.cjs). A trava da validação jurídica (C-01) é
+  // do servidor e está em tests/fase1/direcao-decisoes.test.ts.
+  h.usarApiDirecao(DIR);
   h.render("D-02", "", undefined, { s: sup.id });
   const staleDecision = h.form("institutional:decision:" + sup.id);
   assert.ok(staleDecision);
@@ -118,14 +128,15 @@ test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não d
   h.forceTrue = false;
   const impForm = h.form("institutional:impediment:" + subject);
   assert.ok(impForm, "formulário do impedimento na D-02");
-  h.state = impForm.onSave(h.state, { "Pessoas impedidas": DIR, Forma: im.SELF_DECLARED, Motivo: "Autodeclaração QA", Data: "2026-09-14" });
+  // A diretora em sessão registra sobre si (autodeclaração).
+  await impForm.onSubmit({ "Diretora impedida": DIR, Motivo: "Autodeclaração QA" });
   const rec = h.state.institutional["impediment:" + subject];
   assert.equal(rec.author, DIR);
   assert.equal(rec.Motivo, "Autodeclaração QA");
   assert.equal(im.canDecide(h.state, subject, DIR), false);
   assert.equal(im.canDecide(h.state, subject, DIR2), true, "a outra pode decidir");
   assert.equal(im.decisionSituation(h.state, subject), "");
-  assert.throws(() => staleDecision.onSave(h.state, { "Decisão e justificativa": "x", "Responsável pela continuidade": "Coordenação", "Próxima revisão": "2026-09-30", Compartilhamento: "Somente equipe autorizada" }), /E-PERM/, "impedida recebe E-PERM ao decidir");
+  await assert.rejects(staleDecision.onSubmit({ "Decisão e justificativa": "x", "Responsável pela continuidade": "Coordenação", "Próxima revisão": "2026-09-30", Compartilhamento: "Somente equipe autorizada" }), /E-PERM/, "impedida recebe E-PERM ao decidir");
   let html = h.render("D-02", "", undefined, { s: sup.id });
   assert.ok(!h.form("institutional:decision:"), "decisão indisponível à impedida");
   assert.ok(html.includes("Decisão da Direção: ação indisponível") && html.includes(sup.context), "consulta integral mantida");
@@ -154,17 +165,22 @@ test("VC-14 · CT-15 impedimento: motivo e autoria; impedida consulta mas não d
   assert.ok(src.includes("if (existing) assertCanDecide(s, accessSubject(name), author);"), "D-03 recusa nova versão da impedida");
 });
 
-test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome; autoria interna gravada", () => {
+test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome; autoria interna gravada", async () => {
   const h = createHarness();
   const sg = h.load("src/domain/direction-signature.ts");
   const { IDENTIFY } = h.load("src/features/institutional/direction-controls.tsx");
   const sup = h.state.supports[0];
   const SPECIFIC = "Orientação específica ao professor";
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-02 lê e grava
+  // no servidor; aqui, a API simulada aplica as mesmas funções de domínio
+  // (tools/api-simulada-direcao.cjs). A trava da validação jurídica (C-01) é
+  // do servidor e está em tests/fase1/direcao-decisoes.test.ts.
+  h.usarApiDirecao(DIR);
   const V = { "Decisão e justificativa": "FUNDAMENTACAO QA", "Responsável pela continuidade": "Coordenação", "Próxima revisão": "2026-09-30", "Providência solicitada à Coordenação": "", Compartilhamento: SPECIFIC, "Orientação compartilhável": "ORIENTACAO GOV06 QA", __finalidade: "info" };
   h.render("D-02", "", undefined, { s: sup.id });
   let form = h.form("institutional:decision:" + sup.id);
   assert.deepEqual(form.fields.map((f) => f.name), ["Decisão e justificativa", "Responsável pela continuidade", "Próxima revisão", "Providência solicitada à Coordenação", "Compartilhamento", "Orientação compartilhável"], "campos do domínio inalterados");
-  h.state = form.onSave(h.state, V);
+  await form.onSubmit(V);
   let entry = h.state.supports[0].log.at(-1);
   assert.equal(entry.author, DIR, "autoria interna sempre gravada");
   assert.equal(entry.identifyDirector, "Não");
@@ -212,7 +228,7 @@ test("VC-15 · GOV-06 assinatura: padrão Direção Larmonia; Sim mostra o nome;
 
   h.render("D-02", "", undefined, { s: sup.id });
   form = h.form("institutional:decision:" + sup.id);
-  h.state = form.onSave(h.state, { ...V, "Orientação compartilhável": "ORIENTACAO NOMEADA QA", [IDENTIFY]: "Sim" });
+  await form.onSubmit({ ...V, "Orientação compartilhável": "ORIENTACAO NOMEADA QA", [IDENTIFY]: "Sim" });
   entry = h.state.supports[0].log.at(-1);
   assert.equal(entry.identifyDirector, "Sim");
   assert.equal(entry.signature, DIR, "Sim: aparece o nome");
@@ -249,6 +265,10 @@ test("VC-17 · CT-18 sem outro coordenador vigente, a demanda aparece à Direç�
   const item = ov.attentionItems(s).find((i) => i.kind === "attribution");
   assert.ok(item && item.screen === "C-03" && item.params.s === "d-aberta" && item.status === ap.PENDING_ATTRIBUTION);
   h.state = s;
+  // F2 (10/12/2026, migração autorizada pelo responsável): a D-01 lê `GET
+  // /api/direcao/visao/`; a API simulada calcula com as mesmas funções de
+  // institutional-overview.ts (servidor em tests/fase1/direcao-visao.test.ts).
+  h.usarApiDirecao(DIR);
   const html = h.render("D-01");
   assert.ok(html.includes("Demanda pendente de atribuição institucional") && html.includes("1 demanda pendente de atribuição institucional"));
   // Quando alguém assume (CT-06), deixa de ser pendente, sem apagar o histórico.
