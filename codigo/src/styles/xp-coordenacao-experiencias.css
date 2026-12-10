@@ -1,0 +1,451 @@
+/*
+ * C-09 · Experiências Musicais no padrão leve (10/12/2026), irmã da C-07 e
+ * da C-08: painel com a logo, quatro números, gráficos, busca com "Ajustes",
+ * fila em cartões com a trilha da indicação (aprovação, vaga, confirmação e
+ * realização) e a indicação aberta em modo de leitura. Reaproveita `.dv`,
+ * `.ch`, `.ct-page`, `.ca-page` e a base `.cr-page` (tons, leitor, notas);
+ * aqui fica só o que é da C-09. Classes `xp-*`. Somente tokens.
+ */
+.xp-panels {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.xp-queue {
+  display: grid;
+  gap: var(--space-4);
+}
+.xp-journey-note {
+  margin: 0;
+}
+
+/* ---------- Fila em cartões ---------- */
+.xp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: var(--space-4);
+}
+.xp-page .xp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: unset;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.xp-page .xp-card:hover {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  transform: translateY(-2px);
+}
+/* Contorno só na navegação por teclado; clique e toque não marcam o cartão. */
+.xp-page .xp-card:has(.xp-open:focus-visible) {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.xp-open {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Faixa do tipo de experiência, no alto do cartão. */
+.xp-card-type {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.xp-type-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--tone-ink);
+}
+.xp-type-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.xp-type-text strong {
+  overflow: hidden;
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xp-type-text small {
+  overflow: hidden;
+  font: var(--type-label-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xp-card-when {
+  flex: none;
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+
+.xp-card-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-4);
+}
+.xp-card-who > div {
+  display: grid;
+  min-width: 0;
+}
+.xp-card-who h3 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xp-card-who p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xp-page .xp-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.xp-page .xp-card > .xp-trail {
+  margin: 0 var(--space-4);
+}
+.xp-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: auto var(--space-4) 0;
+  padding: var(--space-3) 0 var(--space-4);
+  border-top: 1px dashed var(--line);
+}
+.xp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.xp-pill .ds-icon {
+  flex: none;
+}
+.xp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-decoration: none;
+}
+.xp-open:focus-visible {
+  outline: none;
+}
+/* O botão cobre o cartão inteiro. */
+.xp-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Trilha da indicação ---------- */
+.xp-trail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xp-trail li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+/* Linha entre as etapas, atrás dos pontos. */
+.xp-trail li + li::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background: var(--line);
+}
+.xp-trail li.is-done::before,
+.xp-trail li.is-now::before {
+  background: var(--success);
+}
+.xp-trail-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-primary);
+}
+.xp-trail li.is-done .xp-trail-dot {
+  border-color: var(--success);
+  background: var(--success);
+}
+.xp-trail li.is-now .xp-trail-dot {
+  border-color: var(--brand-logo-blue);
+  background: var(--surface-lowest);
+  outline: 4px solid color-mix(in srgb, var(--brand-logo-blue) 18%, transparent);
+}
+.xp-trail li.is-waiting .xp-trail-dot {
+  border-color: var(--brand-logo-yellow);
+  outline: 4px solid
+    color-mix(in srgb, var(--brand-logo-yellow) 28%, transparent);
+}
+.xp-trail-label {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.xp-trail li.is-done .xp-trail-label {
+  color: var(--success);
+}
+.xp-trail li.is-now .xp-trail-label {
+  color: var(--on-surface);
+  font-weight: 800;
+}
+.xp-trail.is-stopped {
+  opacity: 0.55;
+}
+.xp-trail.is-large .xp-trail-dot {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.xp-trail.is-large li + li::before {
+  top: 0.75rem;
+}
+.xp-trail.is-large .xp-trail-label {
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+
+/* ---------- Indicação aberta ---------- */
+.xp-page .xp-sheet .ca-sheet-head {
+  flex-wrap: wrap;
+}
+.xp-page .xp-sheet .ca-sheet-head > .xp-trail {
+  flex: 1 1 22rem;
+  align-self: center;
+  max-width: 30rem;
+  margin-left: auto;
+}
+.xp-page .xp-block::before,
+.xp-page .xp-sheet::before {
+  background: var(--tone);
+}
+.xp-page .xp-block {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.xp-page .xp-block .cr-card-icon {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.xp-quote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+}
+.xp-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+.xp-pairs p:not(.xp-label),
+.xp-text {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.xp-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.xp-pairs > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.xp-moment {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.xp-moment > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.xp-moment dt,
+.xp-dl dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.xp-moment dd,
+.xp-dl dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.xp-meta {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.xp-empty-line {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.xp-link {
+  width: fit-content;
+}
+.xp-viability {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.xp-page .xp-fact {
+  align-content: start;
+  height: 100%;
+}
+.xp-wait,
+.xp-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+}
+.xp-wait {
+  background: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 18%,
+    var(--surface-lowest)
+  );
+}
+.xp-wait .ds-icon,
+.xp-rule .ds-icon {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.xp-dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.xp-dl > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .xp-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xp-page .xp-sheet .ca-sheet-head > .xp-trail {
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .xp-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .xp-viability,
+  .xp-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xp-open-text {
+    display: none;
+  }
+  .xp-open {
+    width: 2.5rem;
+    padding: unset;
+    justify-content: center;
+  }
+  .xp-page .dv-kpi-note {
+    display: none;
+  }
+}

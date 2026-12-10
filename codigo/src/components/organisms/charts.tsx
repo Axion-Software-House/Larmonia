@@ -60,7 +60,10 @@ export function ColumnChart({
             key={d.label}
             className={`ds-column ${d.emphasis ? "is-emphasis" : ""}`}
             title={d.hint || `${d.label}: ${d.value}`}
-            style={{ ["--h" as string]: `${(d.value / max) * 100}%`, ["--i" as string]: i }}
+            style={{
+              ["--h" as string]: `${(d.value / max) * 100}%`,
+              ["--i" as string]: i,
+            }}
           >
             <span className="ds-column-value">{d.value}</span>
             <span className="ds-column-bar" />
@@ -148,10 +151,16 @@ export function SegmentedBar({
             key={d.key}
             className={`ds-segbar-part ds-seg-${d.key}`}
             style={{ ["--grow" as string]: d.value, ["--i" as string]: i }}
-            title={percent ? `${d.label}: ${d.value} (${pct(d.value)}%)` : `${d.label}: ${d.value}`}
+            title={
+              percent
+                ? `${d.label}: ${d.value} (${pct(d.value)}%)`
+                : `${d.label}: ${d.value}`
+            }
           >
             {pct(d.value) >= 12 && (
-              <span className="ds-segbar-pct">{percent ? `${pct(d.value)}%` : d.value}</span>
+              <span className="ds-segbar-pct">
+                {percent ? `${pct(d.value)}%` : d.value}
+              </span>
             )}
           </span>
         ))}
@@ -165,7 +174,10 @@ export function SegmentedBar({
           </li>
         ))}
       </ul>
-      <TableView caption={caption} rows={parts.map((d) => ({ label: d.label, value: d.value }))} />
+      <TableView
+        caption={caption}
+        rows={parts.map((d) => ({ label: d.label, value: d.value }))}
+      />
     </figure>
   );
 }
@@ -208,7 +220,13 @@ export function DonutChart({
     <figure className="ds-donut">
       <div className="ds-donut-plot">
         <svg viewBox="0 0 100 100" aria-hidden>
-          <circle className="ds-donut-track" cx="50" cy="50" r={R} strokeWidth="12" />
+          <circle
+            className="ds-donut-track"
+            cx="50"
+            cy="50"
+            r={R}
+            strokeWidth="12"
+          />
           {parts.map((d, i) => {
             const len = (d.value / total) * C;
             const seg = (
@@ -272,10 +290,20 @@ export function RingGauge({
 }) {
   const f = total ? Math.min(value / total, 1) : 0;
   return (
-    <figure className="ds-ring" data-tone={tone} data-empty={!total || undefined}>
+    <figure
+      className="ds-ring"
+      data-tone={tone}
+      data-empty={!total || undefined}
+    >
       <div className="ds-ring-plot" title={`${label}: ${value} de ${total}`}>
         <svg viewBox="0 0 100 100" aria-hidden>
-          <circle className="ds-ring-track" cx="50" cy="50" r={R} strokeWidth="10" />
+          <circle
+            className="ds-ring-track"
+            cx="50"
+            cy="50"
+            r={R}
+            strokeWidth="10"
+          />
           {f > 0 && (
             <circle
               className="ds-ring-bar"
@@ -342,7 +370,10 @@ export function FlowSteps({
             key={s.key}
             data-tone={s.tone}
             data-empty={s.value === 0 || undefined}
-            style={{ ["--f" as string]: total ? s.value / total : 0, ["--i" as string]: i }}
+            style={{
+              ["--f" as string]: total ? s.value / total : 0,
+              ["--i" as string]: i,
+            }}
           >
             <span className="ds-flow-icon">{renderIcon(s.icon)}</span>
             <strong className="ds-flow-value">{s.value}</strong>
@@ -383,7 +414,8 @@ const iso = (y: number, m: number, d: number) =>
 
 /** Soma meses a "AAAA-MM" (sem data do navegador). */
 export const shiftMonth = (month: string, n: number) => {
-  const total = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n;
+  const total =
+    Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + n;
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
 };
 
@@ -471,7 +503,8 @@ export function MonthCalendar({
                       date === today ? ", hoje" : ""
                     }: ${
                       list.length
-                        ? list.length + (list.length === 1 ? " marco" : " marcos")
+                        ? list.length +
+                          (list.length === 1 ? " marco" : " marcos")
                         : "nada marcado"
                     }`}
                     title={list.map((x) => x.label).join(" · ") || undefined}
@@ -480,7 +513,11 @@ export function MonthCalendar({
                     <span className="ds-cal-n">{day}</span>
                     <span className="ds-cal-dots" aria-hidden>
                       {list.slice(0, 3).map((x, i) => (
-                        <span key={i} className="ds-cal-dot" data-tone={x.tone} />
+                        <span
+                          key={i}
+                          className="ds-cal-dot"
+                          data-tone={x.tone}
+                        />
                       ))}
                       {list.length > 3 && (
                         <span className="ds-cal-more">+{list.length - 3}</span>
@@ -494,5 +531,53 @@ export function MonthCalendar({
         ))}
       </div>
     </div>
+  );
+}
+
+/** Etapa de um fluxo em lista, com uma frase curta de apoio. */
+export interface StageStep extends FlowStep {
+  hint?: string;
+}
+
+/**
+ * Etapas em lista, uma por linha e na ordem do fluxo: ícone na cor da etapa,
+ * nome, dica, número e barra proporcional à maior etapa. Alternativa ao
+ * `FlowSteps` quando os nomes são longos ou a área é estreita.
+ */
+export function StageBars({
+  caption,
+  steps,
+  renderIcon,
+}: {
+  caption: string;
+  steps: StageStep[];
+  /** Ícone de cada etapa (o átomo Icon vem de quem usa). */
+  renderIcon: (name: string) => ReactNode;
+}) {
+  const max = Math.max(1, ...steps.map((s) => s.value));
+  return (
+    <ol className="ds-stages" aria-label={caption}>
+      {steps.map((s, i) => (
+        <li
+          key={s.key}
+          className="ds-stage"
+          data-tone={s.tone}
+          data-empty={s.value === 0 || undefined}
+          style={{ ["--f" as string]: s.value / max, ["--i" as string]: i }}
+        >
+          <span className="ds-stage-icon" aria-hidden>
+            {renderIcon(s.icon)}
+          </span>
+          <span className="ds-stage-text">
+            <strong>{s.label}</strong>
+            {s.hint && <small>{s.hint}</small>}
+          </span>
+          <span className="ds-stage-value">{s.value}</span>
+          <span className="ds-stage-track" aria-hidden>
+            <span />
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
