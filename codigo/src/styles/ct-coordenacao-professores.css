@@ -119,6 +119,50 @@
   outline: 2px solid var(--brand-logo-blue);
   outline-offset: 2px;
 }
+/*
+ * Barras de filtros de outras telas com o botão "Ajustes" (`AdjustPills`):
+ * busca e botão na mesma linha; o painel abre embaixo, na largura toda, com
+ * as listas lado a lado. Seletor repetido para vencer o arranjo antigo.
+ */
+.ct-adjust-host.ct-adjust-host.ct-adjust-host {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ct-adjust-host.ct-adjust-host > .lr-search {
+  flex: 1 1 14rem;
+  order: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ct-adjust-host.ct-adjust-host > .lr-search:focus-within {
+  border-color: var(--primary);
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust {
+  order: 2;
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust-panel {
+  order: 3;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: start;
+  margin-top: var(--space-1);
+}
+.ct-adjust-host.ct-adjust-host > .ct-adjust-panel[hidden] {
+  display: none;
+}
+.ct-adjust-host .ct-adjust-group ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 /* Painel de ajustes: cada filtro com a sua lista de opções. */
 .ct-adjust-panel {
   display: grid;

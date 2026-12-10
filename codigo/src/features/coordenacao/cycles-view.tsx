@@ -50,7 +50,7 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { CycleActions, TaskReviewForm } from "./closure";
-import { Fold, Pill } from "./registry-ui";
+import { AdjustPills, Fold, Pill } from "./registry-ui";
 
 const initial = { query: "", kind: "Todos", situation: "Todas" };
 const uniq = (xs: string[]) => [...new Set(xs)];
@@ -118,7 +118,7 @@ export function CyclesView({
 
       <div className="lr-layout">
         <section className="lr-list" aria-labelledby="lk-list-title">
-          <div className="lr-card lk-filters">
+          <div className="lr-card lk-filters ct-adjust-host">
             <label className="lq-search lr-search">
               <Icon name="search" size={20} />
               <input
@@ -129,7 +129,7 @@ export function CyclesView({
                 onChange={(e) => draft.save({ ...v, query: e.target.value })}
               />
             </label>
-            <div className="lr-pills">
+            <AdjustPills id="lk-adjust">
               <Pill
                 label="Tipo"
                 value={v.kind}
@@ -142,7 +142,7 @@ export function CyclesView({
                 options={["Todas", "Aberto", "Encerrado"]}
                 onChange={(x) => draft.save({ ...v, situation: x })}
               />
-            </div>
+            </AdjustPills>
           </div>
           <p className="lr-list-head">
             <span id="lk-list-title" className="d-only">

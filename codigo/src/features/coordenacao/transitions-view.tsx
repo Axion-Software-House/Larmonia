@@ -58,7 +58,7 @@ import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 import { hrefFor } from "@/domain/navigation";
 import { momentLabels } from "@/data/catalog";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
 
 const OTHER = "Outro professor (informar o nome)";
 const initial = {
@@ -217,7 +217,7 @@ export function TransitionsView() {
       </p>
 
       <section
-        className="lr-filters lw-filters"
+        className="lr-filters lw-filters ct-adjust-host"
         aria-label="Filtros das transições"
       >
         <label className="lq-search lr-search">
@@ -230,7 +230,7 @@ export function TransitionsView() {
             onChange={(e) => set({ query: e.target.value })}
           />
         </label>
-        <div className="lr-pills">
+        <AdjustPills id="lw-adjust">
           <Pill
             label="Tipo"
             value={v.kind}
@@ -249,7 +249,7 @@ export function TransitionsView() {
             options={["Todos", ...teachers]}
             onChange={(x) => set({ teacher: x })}
           />
-        </div>
+        </AdjustPills>
       </section>
 
       <div className="lw-review">
