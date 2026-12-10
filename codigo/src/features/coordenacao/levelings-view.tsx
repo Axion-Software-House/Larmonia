@@ -5,7 +5,7 @@
  * trilhas (Instrumental e MISA) em cartões, números de relance, gráficos, fila
  * em tabela com a leitura de cada dimensão em barras e, ao abrir uma Jornada,
  * o modo de leitura com as duas dimensões lado a lado e a faixa de decisão
- * (validação, orientação e versões). Estilos em `cn-coordenacao-nivelamentos.css`.
+ * (validação, orientação e versões). Estilos em `nv-coordenacao-nivelamentos.css`.
  *
  * Fontes (as mesmas da P-08, da P-16, da C-01 e da C-06):
  * - leitura instrumental: `state.maps[jornada]` (P-08), sem cópia;
@@ -71,12 +71,7 @@ import {
   SectionHead,
   type Tone,
 } from "@/features/institutional/direction-light";
-import {
-  DonutChart,
-  FlowSteps,
-  RingGauge,
-  type FlowStep,
-} from "@/components/organisms/charts";
+import { DonutChart, RingGauge } from "@/components/organisms/charts";
 import { AdjustPills, Fold, Pages, Pill } from "./registry-ui";
 
 const initial = {
@@ -117,12 +112,16 @@ const SITUATIONS = [
   "Com exceção (Não aplicável)",
 ];
 /** Etapas do fluxo da leitura instrumental (gráfico). */
-const FLOW: [LevelingStatus, string][] = [
-  ["Sem leitura registrada", "Sem leitura"],
-  ["Aguardando envio do professor", "Aguardando envio"],
-  ["Aguardando validação", "Aguardando validação"],
-  ["Devolvido para revisão", "Devolvidas"],
-  ["Validado", "Validadas"],
+const FLOW: [LevelingStatus, string, string][] = [
+  ["Sem leitura registrada", "Sem leitura", "O professor ainda não registrou"],
+  [
+    "Aguardando envio do professor",
+    "Aguardando envio",
+    "Tarefa aberta em um ciclo",
+  ],
+  ["Aguardando validação", "Aguardando validação", "Com a Coordenação"],
+  ["Devolvido para revisão", "Devolvidas", "Aguardam nova versão"],
+  ["Validado", "Validadas", "Leitura conferida no ciclo"],
 ];
 const GROUP_TONES: Tone[] = ["blue", "coral", "yellow", "green"];
 
@@ -267,9 +266,10 @@ export function LevelingsView({
           tone: "yellow",
         },
       ];
-  const flow: FlowStep[] = FLOW.map(([s, label]) => ({
+  const flow: StageDatum[] = FLOW.map(([s, label, hint]) => ({
     key: s,
     label,
+    hint,
     value: count(s),
     tone: s === "Sem leitura registrada" ? "neutral" : lookOf(s).tone,
     icon: lookOf(s).icon,
@@ -301,7 +301,7 @@ export function LevelingsView({
   ];
 
   return (
-    <div className="lr-page lk-page ln-page ct-page ca-page cr-page cn-page dv ch">
+    <div className="lr-page lk-page ln-page ct-page ca-page cr-page nv-page dv ch">
       <ScreenHero
         className="dv-hero ch-hero"
         title="Acompanhamento de Nivelamentos"
@@ -322,7 +322,7 @@ export function LevelingsView({
             <PortalLink
               screen="C-06"
               params={{ c: fromCycle }}
-              className="tv-btn tv-btn-ghost cn-back"
+              className="tv-btn tv-btn-ghost nv-back"
             >
               <Icon name="arrow_back" size={18} />
               Voltar ao ciclo {str(cycle.name)}
@@ -342,7 +342,7 @@ export function LevelingsView({
       {/* Trilhas só na fila: a Jornada aberta já define a estrutura. */}
       {!current && (
         <div
-          className="cn-tracks"
+          className="nv-tracks"
           role="group"
           aria-label="Estrutura pedagógica"
         >
@@ -350,22 +350,22 @@ export function LevelingsView({
             <button
               key={t.key}
               type="button"
-              className={`cn-track tone-${t.tone}`}
+              className={`nv-track tone-${t.tone}`}
               aria-pressed={tab === t.key}
               onClick={() => pickTrack(t.key)}
             >
-              <span className="cn-track-icon" aria-hidden>
+              <span className="nv-track-icon" aria-hidden>
                 <Icon name={t.icon} size={24} />
               </span>
-              <span className="cn-track-text">
+              <span className="nv-track-text">
                 <strong>{t.label}</strong>
                 <small>{t.sub}</small>
               </span>
-              <span className="cn-track-count">
+              <span className="nv-track-count">
                 {plural(t.n, "Jornada", "Jornadas")}
               </span>
               {tab === t.key && (
-                <span className="cn-track-check" aria-hidden>
+                <span className="nv-track-check" aria-hidden>
                   <Icon name="check" size={16} />
                 </span>
               )}
@@ -392,7 +392,7 @@ export function LevelingsView({
       ) : (
         <>
           <section
-            className="dv-kpis ch-kpis ct-kpis cn-kpis"
+            className="dv-kpis ch-kpis ct-kpis nv-kpis"
             aria-label={misaTab ? "Resumo MISA" : "Situação dos nivelamentos"}
           >
             {kpis.map((k) => (
@@ -408,9 +408,9 @@ export function LevelingsView({
           </section>
 
           {base.length > 0 && (
-            <section className="dv-section" aria-labelledby="cn-charts">
+            <section className="dv-section" aria-labelledby="nv-charts">
               <SectionHead
-                id="cn-charts"
+                id="nv-charts"
                 icon="insights"
                 tone="blue"
                 title={
@@ -419,10 +419,10 @@ export function LevelingsView({
                     : "Como estão as leituras"
                 }
               />
-              <div className="ch-panels cn-panels">
+              <div className="ch-panels nv-panels">
                 {misaTab ? (
                   <ChartCard
-                    id="cn-ch-obs"
+                    id="nv-ch-obs"
                     tone="green"
                     title="Observações registradas"
                     sub="Jornadas com evolução individual"
@@ -444,20 +444,19 @@ export function LevelingsView({
                   </ChartCard>
                 ) : (
                   <ChartCard
-                    id="cn-ch-flow"
+                    id="nv-ch-flow"
                     tone="blue"
                     title="Leituras por etapa"
                     sub={plural(base.length, "Jornada", "Jornadas")}
                   >
-                    <FlowSteps
+                    <StageBars
                       caption="Leituras de nivelamento por etapa"
-                      steps={flow}
-                      renderIcon={(name) => <Icon name={name} size={18} />}
+                      data={flow}
                     />
                   </ChartCard>
                 )}
                 <ChartCard
-                  id="cn-ch-group"
+                  id="nv-ch-group"
                   tone="yellow"
                   title={misaTab ? "Jornadas por etapa" : "Jornadas por núcleo"}
                   sub={plural(base.length, "Jornada", "Jornadas")}
@@ -475,7 +474,7 @@ export function LevelingsView({
           )}
 
           <section
-            className="dv-section cn-queue"
+            className="dv-section nv-queue"
             aria-labelledby="ln-queue-title"
           >
             <SectionHead
@@ -486,7 +485,7 @@ export function LevelingsView({
               count={slice.total}
             />
             <div
-              className="lr-filters ct-adjust-host cn-toolbar"
+              className="lr-filters ct-adjust-host nv-toolbar"
               role="search"
               aria-label="Filtros de nivelamento"
             >
@@ -541,15 +540,15 @@ export function LevelingsView({
               </AdjustPills>
             </div>
             {misaTab && (
-              <p className="cn-hint">
+              <p className="nv-hint">
                 <Icon name="info" size={16} />A Iniciação Musical usa a Evolução
                 da criança (MISA): sem níveis instrumentais e fora dos ciclos de
                 nivelamento.
               </p>
             )}
 
-            <div className={`cn-table ${misaTab ? "is-misa" : ""}`}>
-              <div className="cn-thead" aria-hidden>
+            <div className={`nv-table ${misaTab ? "is-misa" : ""}`}>
+              <div className="nv-thead" aria-hidden>
                 <span>Aluno</span>
                 <span>Professor</span>
                 <span>{misaTab ? "Observações" : "Leitura por dimensão"}</span>
@@ -565,27 +564,27 @@ export function LevelingsView({
                 return (
                   <article
                     key={p.id}
-                    className={`lr-row lk-queue-row ln-queue-row cn-row tone-${look.tone}`}
+                    className={`lr-row lk-queue-row ln-queue-row nv-row tone-${look.tone}`}
                     data-journey={p.id}
                   >
-                    <div className="cn-cell cn-who">
-                      <span className="cn-avatar" aria-hidden>
+                    <div className="nv-cell nv-who">
+                      <span className="nv-avatar" aria-hidden>
                         {initials(p.name)}
                       </span>
-                      <span className="cn-who-text">
+                      <span className="nv-who-text">
                         <strong>{p.name}</strong>
                         <small>
                           {p.instrument} · {misaTab ? stageOf(p) : p.nucleus}
                         </small>
                       </span>
                     </div>
-                    <p className="cn-cell cn-teacher">
+                    <p className="nv-cell nv-teacher">
                       <Icon name="person" size={14} />
                       <span>{teacherOf(state, p)}</span>
                     </p>
-                    <div className="cn-cell cn-reading">
+                    <div className="nv-cell nv-reading">
                       {misaTab ? (
-                        <span className="cn-obs">
+                        <span className="nv-obs">
                           <Icon name="edit_note" size={16} />
                           {obs
                             ? plural(obs, "observação", "observações")
@@ -599,24 +598,24 @@ export function LevelingsView({
                               ? Math.round((r.read / r.total) * 100)
                               : 0;
                             return (
-                              <span key={d.axis} className="cn-meter">
-                                <span className="cn-meter-label">
+                              <span key={d.axis} className="nv-meter">
+                                <span className="nv-meter-label">
                                   {d.axis === 1 ? "Musical" : "Técnico"}
                                 </span>
-                                <span className="cn-meter-track" aria-hidden>
+                                <span className="nv-meter-track" aria-hidden>
                                   <span
                                     className={`is-${d.axis}`}
                                     style={{ width: pct + "%" }}
                                   />
                                 </span>
-                                <span className="cn-meter-value">
+                                <span className="nv-meter-value">
                                   {r.read}/{r.total}
                                 </span>
                               </span>
                             );
                           })}
                           {na > 0 && (
-                            <span className="ln-na-count cn-na">
+                            <span className="ln-na-count nv-na">
                               <Icon name="rule" size={14} />
                               {na} Não aplicável
                             </span>
@@ -624,8 +623,8 @@ export function LevelingsView({
                         </>
                       )}
                     </div>
-                    <div className="cn-cell cn-state">
-                      <span className={`cn-pill tone-${look.tone}`}>
+                    <div className="nv-cell nv-state">
+                      <span className={`nv-pill tone-${look.tone}`}>
                         <Icon name={look.icon} size={14} />
                         <span>{s}</span>
                       </span>
@@ -641,12 +640,12 @@ export function LevelingsView({
                     <PortalLink
                       screen="C-08"
                       params={{ j: p.id, ...keep }}
-                      className="cn-open"
+                      className="nv-open"
                     >
                       <span className="visually-hidden">
                         Abrir nivelamento de {p.name}
                       </span>
-                      <span className="cn-open-text" aria-hidden>
+                      <span className="nv-open-text" aria-hidden>
                         {s === "Aguardando validação" ? "Conferir" : "Abrir"}
                       </span>
                       <Icon name="arrow_forward" size={18} />
@@ -655,7 +654,7 @@ export function LevelingsView({
                 );
               })}
               {!slice.total && (
-                <p className="cn-none">
+                <p className="nv-none">
                   <Icon name="search_off" size={20} />
                   Nenhuma Jornada nesta seleção.
                 </p>
@@ -673,6 +672,46 @@ export function LevelingsView({
   );
 }
 
+type StageDatum = {
+  key: string;
+  label: string;
+  hint: string;
+  value: number;
+  tone: Tone;
+  icon: string;
+};
+/**
+ * Etapas da leitura em ordem, uma por linha: ícone na cor da etapa, nome,
+ * número e barra proporcional à maior etapa. A lista é o próprio texto
+ * acessível (sem tabela escondida).
+ */
+function StageBars({ caption, data }: { caption: string; data: StageDatum[] }) {
+  const max = Math.max(1, ...data.map((d) => d.value));
+  return (
+    <ol className="nv-stages" aria-label={caption}>
+      {data.map((d, i) => (
+        <li
+          key={d.key}
+          className={`nv-stage tone-${d.tone} ${d.value ? "" : "is-empty"}`}
+          style={{ ["--f" as string]: d.value / max, ["--i" as string]: i }}
+        >
+          <span className="nv-stage-icon" aria-hidden>
+            <Icon name={d.icon} size={18} />
+          </span>
+          <span className="nv-stage-text">
+            <strong>{d.label}</strong>
+            <small>{d.hint}</small>
+          </span>
+          <span className="nv-stage-value">{d.value}</span>
+          <span className="nv-stage-track" aria-hidden>
+            <span />
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Voltar à fila e ir à Jornada anterior ou seguinte da mesma seleção. */
 function ReaderNav({
   p,
@@ -687,7 +726,7 @@ function ReaderNav({
   const prev = i > 0 ? rows[i - 1] : undefined;
   const next = i >= 0 ? rows[i + 1] : undefined;
   return (
-    <nav className="cr-reader-nav cn-nav" aria-label="Navegação entre Jornadas">
+    <nav className="cr-reader-nav nv-nav" aria-label="Navegação entre Jornadas">
       <PortalLink screen="C-08" params={keep} className="cr-nav-back">
         <Icon name="arrow_back" size={18} />
         Voltar à fila
@@ -738,10 +777,10 @@ function DetailHead({
 }) {
   const look = lookOf(status);
   return (
-    <section className={`lr-card ca-sheet cn-sheet tone-${look.tone}`}>
+    <section className={`lr-card ca-sheet nv-sheet tone-${look.tone}`}>
       <div className="ca-sheet-head">
         <span
-          className="lr-avatar lr-avatar--lg ca-sheet-avatar cn-sheet-avatar"
+          className="lr-avatar lr-avatar--lg ca-sheet-avatar nv-sheet-avatar"
           aria-hidden
         >
           {initials(p.name)}
@@ -757,7 +796,7 @@ function DetailHead({
             )}
           </p>
           <p className="ca-row-chips">
-            <span className={`cn-pill tone-${look.tone}`}>
+            <span className={`nv-pill tone-${look.tone}`}>
               <Icon name={look.icon} size={14} />
               <span>{status}</span>
             </span>
@@ -1047,7 +1086,7 @@ function LevelingDetail({
     ];
   return (
     <div
-      className="cr-reader cn-reader"
+      className="cr-reader nv-reader"
       aria-label={"Nivelamento de " + p.name}
     >
       {nav}
@@ -1071,21 +1110,21 @@ function LevelingDetail({
       </p>
 
       {!map?.contents ? (
-        <section className="lr-card cn-empty" aria-labelledby="cn-empty-title">
+        <section className="lr-card nv-empty" aria-labelledby="nv-empty-title">
           <span className="cr-placeholder-icon" aria-hidden>
             <Icon name="edit_note" size={26} />
           </span>
-          <h3 id="cn-empty-title">Nenhuma leitura registrada</h3>
+          <h3 id="nv-empty-title">Nenhuma leitura registrada</h3>
           <p>
             O professor ainda não registrou leitura de nivelamento nesta
             Jornada.
           </p>
-          <div className="cn-matrix">
-            <p className="cn-matrix-title">Matriz de referência</p>
+          <div className="nv-matrix">
+            <p className="nv-matrix-title">Matriz de referência</p>
             <ol>
               {dimensionReading(state, p, 1).levels.map((l) => (
                 <li key={l.level}>
-                  <span className="cn-level-num" aria-hidden>
+                  <span className="nv-level-num" aria-hidden>
                     {l.level + 1}
                   </span>
                   <span>
@@ -1100,7 +1139,7 @@ function LevelingDetail({
           </div>
         </section>
       ) : (
-        <div className="cn-dims">
+        <div className="nv-dims">
           {DIMENSIONS.map((d, i) => (
             <DimensionCard
               key={d.axis}
@@ -1128,11 +1167,11 @@ function LevelingDetail({
       )}
 
       <section
-        className="cn-decide"
+        className="nv-decide"
         aria-label="Validação, orientação e versões"
       >
         <section
-          className="lr-card cn-card cn-validation tone-blue"
+          className="lr-card nv-card nv-validation tone-blue"
           id="ln-validation"
           aria-labelledby="ln-validation-title"
         >
@@ -1141,9 +1180,6 @@ function LevelingDetail({
               <Icon name="verified" size={20} />
             </span>
             <h2 id="ln-validation-title">Validação pedagógica</h2>
-            {!!version && (
-              <span className="ca-chip cr-chip-version">Versão {version}</span>
-            )}
           </div>
           {task &&
           cycle &&
@@ -1247,24 +1283,24 @@ function LevelingDetail({
         </Fold>
       </section>
 
-      <details className="lr-card cn-support">
+      <details className="lr-card nv-support">
         <summary>
           <span className="cr-card-icon tone-green" aria-hidden>
             <Icon name="folder_open" size={20} />
           </span>
-          <span className="cn-support-text">
+          <span className="nv-support-text">
             <strong>Dados de apoio</strong>
             <small>
               Focos pedagógicos e indicadores da matriz, registros da Jornada
             </small>
           </span>
-          <Icon name="expand_more" size={22} className="cn-chev" />
+          <Icon name="expand_more" size={22} className="nv-chev" />
         </summary>
-        <div className="cn-support-body">
+        <div className="nv-support-body">
           {dimensionReading(state, p, 1).levels.map((l) => (
-            <div key={l.level} className="cn-ref">
+            <div key={l.level} className="nv-ref">
               <h4>
-                <span className="cn-level-num" aria-hidden>
+                <span className="nv-level-num" aria-hidden>
                   {l.level + 1}
                 </span>
                 Nível {l.level + 1} · {l.title}
@@ -1292,20 +1328,20 @@ function LevelingDetail({
 function OrientCard({ p, open }: { p: Person; open?: boolean }) {
   return (
     <section
-      className="lr-card cn-card cn-orient tone-yellow"
-      aria-labelledby={"cn-orient-" + p.id}
+      className="lr-card nv-card nv-orient tone-yellow"
+      aria-labelledby={"nv-orient-" + p.id}
     >
       <div className="cr-card-head">
         <span className="cr-card-icon" aria-hidden>
           <Icon name="rate_review" size={20} />
         </span>
-        <h2 id={"cn-orient-" + p.id}>Orientar continuidade</h2>
+        <h2 id={"nv-orient-" + p.id}>Orientar continuidade</h2>
       </div>
       <p className="lk-note">
         Registre uma orientação ao professor sobre esta leitura, com a próxima
         revisão.
       </p>
-      <details className="cn-orient-form" open={open || undefined}>
+      <details className="nv-orient-form" open={open || undefined}>
         <summary>
           <Icon name="edit" size={18} />
           Escrever orientação
@@ -1321,7 +1357,7 @@ function MisaDetail({ p, nav }: { p: Person; nav: ReactNode }) {
   const all = list(approved(state).evolution).filter((r) => r.person === p.id);
   const status = levelingStatus(state, p);
   return (
-    <div className="cr-reader cn-reader" aria-label={"Evolução de " + p.name}>
+    <div className="cr-reader nv-reader" aria-label={"Evolução de " + p.name}>
       {nav}
       <DetailHead
         p={p}
@@ -1365,7 +1401,7 @@ function MisaDetail({ p, nav }: { p: Person; nav: ReactNode }) {
           não tem níveis nem validação de leitura.
         </span>
       </p>
-      <section className="lr-card cn-card cn-misa tone-yellow">
+      <section className="lr-card nv-card nv-misa tone-yellow">
         <div className="cr-card-head">
           <span className="cr-card-icon" aria-hidden>
             <Icon name="child_care" size={20} />
@@ -1376,7 +1412,7 @@ function MisaDetail({ p, nav }: { p: Person; nav: ReactNode }) {
           <MisaReading key={p.id} personId={p.id} />
         </div>
       </section>
-      <section className="cn-decide is-single" aria-label="Orientação">
+      <section className="nv-decide is-single" aria-label="Orientação">
         <OrientCard p={p} open />
       </section>
     </div>

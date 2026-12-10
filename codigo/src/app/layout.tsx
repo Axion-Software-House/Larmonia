@@ -74,7 +74,7 @@ import "@/styles/ca-coordenacao-alunos.css";
 import "@/styles/cj-coordenacao-jornada.css";
 import "@/styles/ck-coordenacao-ciclos.css";
 import "@/styles/cr-coordenacao-relatorios.css";
-import "@/styles/cn-coordenacao-nivelamentos.css";
+import "@/styles/nv-coordenacao-nivelamentos.css";
 import "@/styles/ds-adjust-filters.css";
 import "@/styles/fm-classroom.css";
 import "@/styles/ds-state-modal.css";
