@@ -38,6 +38,7 @@ import { str, today, type RecordData } from "@/domain/records";
 import {
   centralAuditEvents,
   type CentralAuditArea,
+  type CentralAuditEvent,
 } from "@/domain/central-audit";
 import {
   CATEGORY_PLACEHOLDER,
@@ -111,9 +112,10 @@ const AREAS: ["" | CentralAuditArea, string][] = [
   ["pedido", screenName("C-03")],
 ];
 
-export function CentralAuditBlock() {
+export function CentralAuditBlock({ events }: { events?: CentralAuditEvent[] } = {}) {
   const { state } = usePortal();
-  const all = centralAuditEvents(state);
+  // F2: a D-04 passa os eventos da auditoria central do servidor.
+  const all = events ?? centralAuditEvents(state);
   const [area, setArea] = useState<"" | CentralAuditArea>("");
   const rows = all.filter((e) => !area || e.area === area);
   return (

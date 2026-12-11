@@ -120,9 +120,9 @@ const rank: Record<string, string> = { Urgente: "0", Alta: "1" };
  * vencido na data de referência. É um recorte de leitura sobre campos
  * existentes, não um estado nem uma classificação nova.
  */
-export const needsInstitutionalAttention = (s: Support) =>
+export const needsInstitutionalAttention = (s: Support, now: string = today) =>
   !closed(s) &&
-  (!!rank[s.coordPriority || ""] || (!!s.deadline && s.deadline < today));
+  (!!rank[s.coordPriority || ""] || (!!s.deadline && s.deadline < now));
 
 /**
  * Situações que pedem atenção institucional:
@@ -137,7 +137,7 @@ export const needsInstitutionalAttention = (s: Support) =>
 export function attentionItems(state: PortalState): AttentionItem[] {
   const out: AttentionItem[] = [];
   const decisions = institutional(state);
-  state.supports.filter(needsInstitutionalAttention).forEach((s) => {
+  state.supports.filter((s) => needsInstitutionalAttention(s)).forEach((s) => {
     const d = obj(decisions["decision:" + s.id]);
     const late = !!s.deadline && s.deadline < today;
     out.push({

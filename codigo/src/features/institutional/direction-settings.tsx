@@ -7,10 +7,18 @@
  * mudou em cada versão e formulário em seções; a conferência mostra o que
  * muda em relação à versão vigente (catálogo D-05: "comparar alterações
  * antes de confirmar"). Valores de demonstração não são regras aprovadas.
+ *
+ * F2 (10/12/2026): versões lidas de `GET /api/direcao/configuracoes/` e nova
+ * versão por `POST` (ESC-43), com a versão esperada; a apresentação não muda.
  */
 import { useRef } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import {
+  configuracaoComoRegistro,
+  configuracaoParaEnvio,
+  type ConfiguracoesServidor,
+} from "@/domain/direcao-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
 import {
   RecordForm,
   type FormField,
@@ -21,7 +29,7 @@ import { Icon } from "@/components/atoms/icon";
 import { obj, str } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
 import { ScreenHero } from "./screen-hero";
-import { data, saveRecord, field, choice } from "./shared";
+import { field, choice } from "./shared";
 import { Fact, Kpi, SectionHead, SheetTitle } from "./direction-light";
 
 const KEY = "settings";
@@ -100,10 +108,18 @@ const changed = (from: Record<string, unknown>, to: Record<string, unknown>) =>
   );
 
 export function DirectionSettings() {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
+  const leitura = useLeitura<ConfiguracoesServidor>("/api/direcao/configuracoes/");
   const formRef = useRef<HTMLElement>(null);
-  const current = data(state)[KEY];
+  const chave = useRef(novaChave());
+  const espera = EsperaServidor({
+    leituras: [leitura],
+    title: "Configurações institucionais",
+    label: "Carregando as configurações",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const config = leitura.dados!;
+  const current = configuracaoComoRegistro(config);
   const record = obj(current);
   const saved = current !== undefined;
   const rules: Record<string, unknown> = saved ? record : DEMO;
@@ -152,7 +168,7 @@ export function DirectionSettings() {
           tone="blue"
           value={saved ? str(record.version) : "—"}
           label="Versão vigente"
-          note={saved ? "Registrada nesta sessão" : "Valores de demonstração"}
+          note={saved ? "Versão vigente no Portal" : "Valores de demonstração"}
         />
         <Kpi
           icon="history"
@@ -210,7 +226,7 @@ export function DirectionSettings() {
                 <Icon name="science" size={14} />
                 <span>
                   Valores de demonstração: não são novas regras aprovadas.
-                  Nenhuma versão foi registrada nesta sessão.
+                  Nenhuma versão foi registrada no Portal.
                 </span>
               </p>
             )}
@@ -245,7 +261,7 @@ export function DirectionSettings() {
                 <Fact icon="person" tone="coral" label="Registrado por">
                   {saved
                     ? `${str(record.author)} · ${when(str(record.at))}`
-                    : "Sem registro nesta sessão"}
+                    : "Sem registro no Portal"}
                 </Fact>
               </dl>
             </section>
@@ -367,7 +383,7 @@ export function DirectionSettings() {
           fields={FIELDS}
           submit="Registrar alteração"
           submitIcon="published_with_changes"
-          reviewTitle={"Conferir alteração das regras · registro de " + author}
+          reviewTitle="Conferir alteração das regras"
           initial={
             {
               ...DEMO,
@@ -398,12 +414,16 @@ export function DirectionSettings() {
               </div>
             );
           }}
-          onSave={(s, vals) => saveRecord(s, KEY, vals, author, current)}
+          onSubmit={async (vals) => {
+            await enviarApi("/api/direcao/configuracoes/", {
+              chaveOperacao: chave.current,
+              versaoEsperada: config.versao,
+              ...configuracaoParaEnvio(vals),
+            });
+            chave.current = novaChave();
+          }}
+          onSaved={leitura.recarregar}
         />
-        <p className="dv-form-foot">
-          <Icon name="person" size={16} />
-          <span>Registrado como {author}.</span>
-        </p>
       </section>
     </div>
   );

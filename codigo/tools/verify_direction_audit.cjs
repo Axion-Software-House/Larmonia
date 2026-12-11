@@ -27,6 +27,7 @@ function load(file) {
     if (n.includes("infrastructure/portal-provider")) return { usePortal: () => ({ state, update: (fn) => { state = fn(state); }, notice() {} }) };
     if (n.includes("organisms/record-form")) return { RecordForm: (p) => { forms.push(p); return React.createElement("form", null, p.fields.map((f) => React.createElement("label", { key: f.name }, f.label))); } };
     if (n.includes("infrastructure/use-route-position")) return { useRoutePosition() {} };
+    if (n.includes("infrastructure/api-portal")) return apiPortal;
     if (n.startsWith("@/") || n.startsWith(".")) {
       let f = n.startsWith("@/") ? path.resolve("src", n.slice(2)) : path.resolve(path.dirname(file), n);
       if (!path.extname(f) || !fs.existsSync(f)) f = [".ts", ".tsx", ".json"].map((x) => f.replace(/\.(ts|tsx)$/, "") + x).find((x) => fs.existsSync(x));
@@ -37,6 +38,19 @@ function load(file) {
   Function("require", "module", "exports", js)(req, m, m.exports);
   return m.exports;
 }
+// F2 (10/12/2026, autorizado pelo responsável): a D-04 lê `GET
+// /api/direcao/auditoria/` (decisões e configurações versionadas e eventos
+// referenciais da auditoria central); aqui, a API simulada projeta o estado
+// como o servidor (tools/api-simulada-direcao.cjs). As verificações de
+// domínio (`auditEntries`) não mudaram; as de tela seguem as fontes do servidor.
+const api = require("./api-simulada-direcao.cjs").criarApiDirecao({ load, getState: () => state, setState: (x) => { state = x; }, autor: "Priscilla · Direção (demonstração)" });
+const apiPortal = {
+  useLeitura: (p) => ({ dados: p ? api.ler(p) : undefined, erro: "", carregando: false, recarregar() {} }),
+  lerApi: async (p) => api.ler(p),
+  enviarApi: async () => { throw Error("D-04 não grava"); },
+  novaChave: () => "chave-verificador",
+  ErroApi: Error,
+};
 let n = 0;
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
 const { DirectionAudit } = load("src/features/institutional/direction-audit.tsx");
@@ -48,10 +62,14 @@ const render = () => { forms = []; return renderToStaticMarkup(React.createEleme
 const split = (h) => { const i = h.indexOf('class="dg-detail"'); return [h.slice(0, i), h.slice(i)]; };
 const DIR = "Priscilla · Direção (demonstração)";
 
-// Base: sem registros.
+// Base: sem registros (F2: sem pedidos nem Singular, que a auditoria central do servidor também lista).
+const base0 = state;
+state = { ...state, supports: [], professor: { ...state.professor, singular: {} } };
 let h = render();
+state = base0;
 ok(h.includes("Nenhum registro nesta seleção") && h.includes("Selecione um registro"), "base: estados vazios");
-ok(h.includes("Consulta demonstrativa dos registros disponíveis no Portal. A auditoria institucional efetiva dependerá de autenticação, autorização e registro no servidor."), "aviso de consulta demonstrativa");
+// F2: o aviso deixou de ser "demonstrativo"; a consulta é do servidor.
+ok(h.includes("Consulta dos registros versionados da Direção e dos eventos da auditoria central do servidor (ato, autoria e data, sem conteúdo). Nada é gravado nesta tela."), "aviso da consulta no servidor");
 for (const f of ["Exportar", "PDF", "#REG", "Homologad", "Histórico Seguro", "Integridade de Registros", "Rastreamento", "Auditabilidade", "auditados", "Sessão de Governança", "Autoria Efetiva", "certificad", "imutável garantid"])
   ok(!h.toLowerCase().includes(f.toLowerCase()), "sem termo sem fonte, de certificação ou exportação: " + f);
 ok(forms.length === 0 && !h.includes("<form"), "D-04 sem formulário nem operação de edição");
@@ -86,10 +104,14 @@ ok(all.every((e, i) => !i || all[i - 1].at >= e.at), "ordem cronológica decresc
 
 h = render();
 const [listHtml, detailHtml] = split(h);
-ok(h.includes("6 registros nesta consulta"), "contagem dos registros");
+// F2: na tela, só as fontes do servidor: decisões (2), configuração (1),
+// eventos pedagógicos (1) e eventos centrais do pedido e do Singular; a
+// concessão (D-03) e a formação ficam no domínio, conferidas acima.
+const centrais = load("src/domain/central-audit.ts").centralAuditEvents(state);
+ok(h.includes(`${4 + centrais.length} registros nesta consulta`), "contagem dos registros");
 ok(!listHtml.includes("FUNDAMENTACAO RESTRITA") && !listHtml.includes("JUSTIFICATIVA RESTRITA") && !listHtml.includes("FOCO DA AULA QA") && !h.includes("REFLEXAO PESSOAL QA"), "lista sem conteúdo restrito; formação nunca exibida");
 ok(listHtml.includes("Autoria não informada"), "lista: autoria ausente declarada");
-ok((listHtml.match(/Autoria não informada/g) || []).length === 2, "os dois registros sem autor (configuração e evento) aparecem como Autoria não informada, sem nome atribuído");
+ok((listHtml.match(/Autoria não informada/g) || []).length === 2 + centrais.filter((e) => !e.author).length, "os registros sem autor (configuração e evento) aparecem como Autoria não informada, sem nome atribuído");
 ok(forms.length === 0, "nenhum formulário");
 ok(JSON.stringify(state.institutional.audit) === audit0, "consulta não grava");
 

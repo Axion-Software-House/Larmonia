@@ -22,10 +22,12 @@
  * interna.
  */
 import type pg from "pg";
-import type { LogEntry, Support } from "../../../domain/models.ts";
+import type { Forwarding, LogEntry, Support } from "../../../domain/models.ts";
+import { forwardingStatus, isOpen } from "../../../domain/forwarding.ts";
 import {
   actor,
   awaitingReply,
+  closed,
   decide,
   publicLog,
   reopenCandidates,
@@ -59,8 +61,18 @@ import {
   type AtoFila,
   type PedidoCarregado,
 } from "../apoio/pedido-db.ts";
+import { carregarEncaminhamentos } from "../direcao/decisoes.ts";
+import { nucleosVigentes } from "../escopo-nucleos.ts";
 import { comChaveOperacao } from "../professor/comum.ts";
 import { atuacaoNoNucleo, contasCoordenacao, NEGADO, nucleosDaGestao } from "./comum.ts";
+
+/**
+ * Núcleos em que a sessão atua como Coordenação (atribuição vigente), para
+ * dizer à tela quem pode assumir. Só informa: cada ato confere de novo.
+ */
+async function nucleosDaCoordenacao(db: Executor, sessao: SessaoPortal): Promise<string[]> {
+  return temCompetencia(sessao, "coordenacao") ? nucleosVigentes(db, sessao.profissionalId) : [];
+}
 
 // ---------------------------------------------------------------------------
 // Fila (C-02)
@@ -70,12 +82,18 @@ export interface ItemFila {
   id: string;
   jornadaId: string;
   pessoaNome: string;
+  /** Descrição da Jornada (instrumento ou curso). */
+  descricao: string;
   nucleoId: string;
   nucleoNome: string;
   assunto: string;
   prioridadeProfessor: string;
   prioridadeCoordenacao: string | null;
   situacao: string;
+  /** Responsável pelo próximo passo registrado na condução (texto). */
+  responsavel: string | null;
+  /** Autor do pedido (AUD-22: sem registro, `null`; nunca o titular atual). */
+  docente: string | null;
   /** "Ação da coordenação", "Aguardando professor" ou "Encerrados". */
   ator: string;
   /** "Disponível na fila", "Em condução" ou "Pendente de atribuição institucional". */
@@ -85,6 +103,12 @@ export interface ItemFila {
   novidade: string;
   prazo: string | null;
   criadoEm: string;
+  /** Situação do encaminhamento da Direção ainda aberto (B2.2), se houver. */
+  encaminhamento: string | null;
+  /** A sessão tem o núcleo e a demanda está disponível (CT-06). */
+  podeAssumir: boolean;
+  /** Tamanho do histórico completo: enviar de volta ao assumir. */
+  historicoEsperado: number;
 }
 
 export interface FiltroFila {
@@ -100,8 +124,9 @@ export async function listarFila(
   filtro: FiltroFila = {},
 ): Promise<ItemFila[]> {
   const nucleos = await nucleosDaGestao(db, sessao);
+  const meus = await nucleosDaCoordenacao(db, sessao);
   const r = await db.query<
-    Omit<ItemFila, "ator" | "fila" | "responsavelPrincipal" | "novidade"> & {
+    Omit<ItemFila, "ator" | "fila" | "responsavelPrincipal" | "novidade" | "encaminhamento" | "podeAssumir" | "historicoEsperado"> & {
       proximoAtor: string;
       rpId: string | null;
       rpNome: string | null;
@@ -112,9 +137,11 @@ export async function listarFila(
       vista: string | null;
     }
   >(
-    `SELECT pa.id, pa.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.nucleo_id AS "nucleoId",
+    `SELECT pa.id, pa.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.descricao,
+            j.nucleo_id AS "nucleoId",
             n.nome AS "nucleoNome", pa.assunto, pa.prioridade_professor AS "prioridadeProfessor",
-            pa.prioridade_coordenacao AS "prioridadeCoordenacao", pa.situacao,
+            pa.prioridade_coordenacao AS "prioridadeCoordenacao", pa.situacao, pa.responsavel,
+            d.nome AS docente,
             pa.proximo_ator AS "proximoAtor", pa.prazo::text AS prazo,
             pa.responsavel_principal_id AS "rpId", rp.nome_exibicao AS "rpNome",
             pa.pendente_atribuicao AS pendente,
@@ -128,11 +155,18 @@ export async function listarFila(
        LEFT JOIN LATERAL (SELECT id, tipo FROM pedido_apoio_entrada
                            WHERE pedido_id = pa.id AND NOT interna ORDER BY ordem DESC LIMIT 1) u ON true
        JOIN LATERAL (SELECT count(*)::int AS total FROM pedido_apoio_entrada WHERE pedido_id = pa.id) t ON true
+       LEFT JOIN LATERAL (SELECT pr.nome_exibicao AS nome FROM pedido_apoio_entrada e
+                            JOIN profissional pr ON pr.id = e.autor_id
+                           WHERE e.pedido_id = pa.id AND e.tipo = 'request' ORDER BY e.ordem LIMIT 1) d ON true
        LEFT JOIN visto_coordenacao_pedido v ON v.pedido_id = pa.id AND v.profissional_id = $2
       WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
         AND (NOT $3 OR pa.responsavel_principal_id = $2)
       ORDER BY pa.criado_em DESC, pa.id`,
     [nucleos, sessao.profissionalId, !!filtro.minhas],
+  );
+  const encaminhamentos = await encaminhamentosAbertos(
+    db,
+    r.rows.map((x) => ({ id: x.id, jornadaId: x.jornadaId })),
   );
   return r.rows
     .map(({ proximoAtor, rpId, rpNome, pendente, ultimaId, ultimaTipo, total, vista, ...x }) => {
@@ -148,9 +182,34 @@ export async function listarFila(
         fila: queueStatus(s),
         responsavelPrincipal: rpId ? { id: rpId, nome: rpNome ?? "" } : null,
         novidade: novidade(ultimaId, ultimaTipo, total, vista),
+        encaminhamento: encaminhamentos.get(x.id) ?? null,
+        podeAssumir: !rpId && !closed(s) && meus.includes(x.nucleoId),
+        historicoEsperado: total,
       };
     })
     .filter((x) => !filtro.fila || x.fila === filtro.fila);
+}
+
+/** Situação do encaminhamento aberto de cada pedido que tem algum (B2.2). */
+async function encaminhamentosAbertos(
+  db: Executor,
+  pedidos: { id: string; jornadaId: string }[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (!pedidos.length) return out;
+  const com = new Set(
+    (
+      await db.query<{ pedido_id: string }>(
+        `SELECT DISTINCT pedido_id FROM encaminhamento WHERE pedido_id = ANY($1::uuid[])`,
+        [pedidos.map((p) => p.id)],
+      )
+    ).rows.map((x) => x.pedido_id),
+  );
+  for (const p of pedidos.filter((x) => com.has(x.id))) {
+    const aberto = (await carregarEncaminhamentos(db, p.id, p.jornadaId)).findLast(isOpen);
+    if (aberto) out.set(p.id, forwardingStatus(aberto));
+  }
+  return out;
 }
 
 /** Mesma regra de `domain/support.ts` (`novelty`), pela última entrada vista. */
@@ -209,9 +268,31 @@ export interface PedidoCoordenacao {
   /** Tamanho do histórico completo: enviar de volta em toda escrita. */
   historicoEsperado: number;
   historico: EntradaCoordenacao[];
+  /**
+   * O mesmo histórico no modelo do domínio (`domain/support.ts`), com as
+   * entradas internas (C1) e a autoria exibida pela assinatura (GOV-06),
+   * para a C-03 usar as funções já validadas sem regra nova.
+   */
+  registro: LogEntry[];
+  pessoaNome: string;
+  descricao: string;
+  nucleoNome: string;
+  /** Autor do pedido (AUD-22). */
+  docente: string | null;
+  /** Encaminhamentos da Direção vinculados ao pedido (B2.2), em ordem. */
+  encaminhamentos: Forwarding[];
+  /** O que a sessão pode fazer na fila (CT-06, CT-07); cada ato confere de novo. */
+  podeAssumir: boolean;
+  souResponsavel: boolean;
+  podeReatribuir: boolean;
 }
 
-function visao(c: PedidoCarregado, contas: QueueContext["accounts"]): PedidoCoordenacao {
+type VisaoBase = Omit<
+  PedidoCoordenacao,
+  "pessoaNome" | "descricao" | "nucleoNome" | "docente" | "encaminhamentos" | "podeAssumir" | "souResponsavel" | "podeReatribuir"
+>;
+
+function visao(c: PedidoCarregado, contas: QueueContext["accounts"]): VisaoBase {
   const s = c.pedido;
   const ctx: QueueContext = { accounts: contas, nucleusOf: () => c.linha.nucleo_id };
   return {
@@ -256,6 +337,10 @@ function visao(c: PedidoCarregado, contas: QueueContext["accounts"]): PedidoCoor
       aguardaResposta: awaitingReply(s, l),
       assinatura: typeof l.signature === "string" ? l.signature : null,
     })),
+    registro: s.log.map((l) => ({
+      ...l,
+      author: (typeof l.signature === "string" && l.signature) || l.author,
+    })),
   };
 }
 
@@ -276,7 +361,30 @@ export async function lerPedidoCoordenacao(
   pedidoId: string,
 ): Promise<PedidoCoordenacao> {
   const c = await pedidoNaGestao(db, sessao, pedidoId);
-  return visao(c, await contasCoordenacao(db));
+  const base = visao(c, await contasCoordenacao(db));
+  const j = (
+    await db.query<{ pessoaNome: string; descricao: string; nucleoNome: string }>(
+      `SELECT pe.nome AS "pessoaNome", j.descricao, n.nome AS "nucleoNome"
+         FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id
+        WHERE j.id = $1`,
+      [c.linha.jornada_id],
+    )
+  ).rows[0];
+  const s = c.pedido;
+  const aberto = !closed(s);
+  const meus = await nucleosDaCoordenacao(db, sessao);
+  return {
+    ...base,
+    pessoaNome: j?.pessoaNome ?? "",
+    descricao: j?.descricao ?? "",
+    nucleoNome: j?.nucleoNome ?? "",
+    docente: s.log.find((l) => l.kind === "request")?.author || null,
+    encaminhamentos: await carregarEncaminhamentos(db, s.id, c.linha.jornada_id),
+    podeAssumir: aberto && !s.holder && meus.includes(c.linha.nucleo_id),
+    souResponsavel: aberto && s.holder?.id === sessao.profissionalId,
+    podeReatribuir: aberto && temCompetencia(sessao, "direcao"),
+  };
 }
 
 // ---------------------------------------------------------------------------

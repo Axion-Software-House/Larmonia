@@ -5,6 +5,10 @@
 // a D-01 não grava, não mostra conteúdo restrito nem dados do Stitch sem
 // fonte, que a substituição não aparece como troca de titularidade e que o
 // shell da Direção oferece "Acessar Coordenação" com acting=direcao.
+// F2 (10/12/2026, autorizado pelo responsável): a D-01 lê `GET
+// /api/direcao/visao/`; aqui, a API simulada (tools/api-simulada-direcao.cjs)
+// calcula a visão com as mesmas funções de institutional-overview.ts sobre o
+// estado. Nenhuma asserção mudou.
 const fs = require("node:fs"), path = require("node:path"), ts = require("typescript"), assert = require("node:assert/strict");
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const fixture = require("../src/data/legacy-v18.json");
@@ -25,6 +29,7 @@ function load(file) {
     if (n === "next/link") return { __esModule: true, default: ({ children, ...p }) => React.createElement("a", p, children) };
     if (n.includes("infrastructure/portal-provider")) return { usePortal: () => ({ state, update: () => { throw Error("D-01 não grava"); }, notice() {} }) };
     if (n.includes("infrastructure/use-route-position")) return { useRoutePosition() {} };
+    if (n.includes("infrastructure/api-portal")) return apiPortal;
     if (n.startsWith("@/") || n.startsWith(".")) {
       let f = n.startsWith("@/") ? path.resolve("src", n.slice(2)) : path.resolve(path.dirname(file), n);
       if (!path.extname(f) || !fs.existsSync(f)) f = [".ts", ".tsx", ".json"].map((x) => f.replace(/\.(ts|tsx)$/, "") + x).find((x) => fs.existsSync(x));
@@ -35,6 +40,14 @@ function load(file) {
   Function("require", "module", "exports", js)(req, m, m.exports);
   return m.exports;
 }
+const api = require("./api-simulada-direcao.cjs").criarApiDirecao({ load, getState: () => state, setState: (x) => { state = x; }, autor: "Priscilla · Direção (demonstração)" });
+const apiPortal = {
+  useLeitura: (p) => ({ dados: p ? api.ler(p) : undefined, erro: "", carregando: false, recarregar() {} }),
+  lerApi: async (p) => api.ler(p),
+  enviarApi: async () => { throw Error("D-01 não grava"); },
+  novaChave: () => "chave-verificador",
+  ErroApi: Error,
+};
 let n = 0;
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
 const o = load("src/domain/institutional-overview.ts");

@@ -19,12 +19,27 @@
  * Layout leve (09/12/2026, pedido do usuário): lista em linhas finas
  * agrupadas por dia e detalhe em propriedades (rótulo · valor), sem cartões
  * numerados. Mesmas informações e regras de antes.
+ *
+ * F2 (10/12/2026): `GET /api/direcao/auditoria/` (só a Direção). Registros
+ * versionados da Direção (decisões da D-02 e configurações da D-05), lidos
+ * das próprias tabelas e montados pela mesma `auditEntries`; eventos da
+ * auditoria central do servidor, só referenciais (ato, autoria, data). O
+ * bloco VT-19 lê os eventos do pedido de apoio e do Singular da mesma fonte.
  */
 import { Dropdown } from "@/components/molecules/dropdown";
 import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
 import { useRef, useState, type ReactNode } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { EsperaServidor } from "@/features/professor/servidor";
+import {
+  eventoCentral,
+  eventoComoEntrada,
+  registrosDaAuditoria,
+  type AuditoriaServidor,
+} from "@/domain/direcao-servidor";
+import type { CentralAuditEvent } from "@/domain/central-audit";
+import type { PortalState, Support } from "@/domain/models";
 import { SegmentedBar } from "@/components/organisms/charts";
 import {
   byDay,
@@ -73,7 +88,7 @@ const sourceLabel = (e: AuditEntry) =>
   e.source === "registro" ? "Registro institucional" : "Evento pedagógico";
 
 const NOTICE =
-  "Consulta demonstrativa dos registros disponíveis no Portal. A auditoria institucional efetiva dependerá de autenticação, autorização e registro no servidor.";
+  "Consulta dos registros versionados da Direção e dos eventos da auditoria central do servidor (ato, autoria e data, sem conteúdo). Nada é gravado nesta tela.";
 const SOURCES: [Source, string][] = [
   ["", "Todas as fontes"],
   ["registro", "Registros institucionais"],
@@ -263,8 +278,7 @@ function KindList({ rows, total }: { rows: KindRow[]; total: number }) {
 }
 
 export function DirectionAudit() {
-  const { state } = usePortal();
-  const all = auditEntries(state);
+  const leitura = useLeitura<AuditoriaServidor>("/api/direcao/auditoria/");
   const [selected, setSelected] = useState("");
   const [source, setSource] = useState<Source>("");
   const [kind, setKind] = useState("");
@@ -272,6 +286,22 @@ export function DirectionAudit() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
+  const espera = EsperaServidor({
+    leituras: [leitura],
+    title: "Auditoria Institucional",
+    label: "Carregando a auditoria",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const dados = leitura.dados!;
+  const { institutional, supports } = registrosDaAuditoria(dados);
+  const all = [
+    ...auditEntries({ supports, institutional, events: [] } as unknown as PortalState),
+    ...dados.eventos.map(eventoComoEntrada),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const central = dados.eventos
+    .map(eventoCentral)
+    .filter((e): e is CentralAuditEvent => !!e);
 
   const kinds = [...new Set(all.map((e) => e.origin.kind))].sort();
   const q = fold(query.trim());
@@ -604,7 +634,12 @@ export function DirectionAudit() {
             aria-label="Registro selecionado"
           >
             {current ? (
-              <Detail e={current} all={all} onSelect={choose} />
+              <Detail
+                e={current}
+                all={all}
+                supports={supports}
+                onSelect={choose}
+              />
             ) : (
               <div className="dg-empty dg-empty--detail">
                 <Icon name="touch_app" size={28} />
@@ -618,7 +653,7 @@ export function DirectionAudit() {
           </div>
         </div>
       </section>
-      <CentralAuditBlock />
+      <CentralAuditBlock events={central} />
     </div>
   );
 }
@@ -703,13 +738,14 @@ function ContentDoc({
 function Detail({
   e,
   all,
+  supports,
   onSelect,
 }: {
   e: AuditEntry;
   all: AuditEntry[];
+  supports: Support[];
   onSelect: (id: string) => void;
 }) {
-  const { state } = usePortal();
   const o = e.origin;
   const versions = all
     .filter((x) => x.source === "registro" && x.key === e.key)
@@ -719,7 +755,7 @@ function Detail({
   const fields = recordFields(e.record);
   const support =
     e.key.startsWith("decision:") &&
-    state.supports.find((s) => s.id === e.key.slice(9));
+    supports.find((s) => s.id === e.key.slice(9));
   const restricted = (k: string) =>
     o.restrictedFields.includes(k) && (
       <span className="au-restricted">
@@ -784,8 +820,7 @@ function Detail({
         <p className="au-note">
           <Icon name="info" size={14} />
           <span>
-            Autoria demonstrativa, gravada pelo navegador. Não é autoria
-            autenticada.
+            Autoria registrada pelo servidor, a partir da sessão autenticada.
           </span>
         </p>
       </section>

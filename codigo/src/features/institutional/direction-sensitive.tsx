@@ -3,7 +3,7 @@
  * D-02 · Situações Sensíveis (composição Stitch final, desktop e mobile).
  *
  * Fonte funcional preservada (mesma da D-02 anterior):
- * - situações = pedidos de apoio (`state.supports`), criados na P-06 e
+ * - situações = pedidos de apoio, criados na P-06 e
  *   conduzidos pela Coordenação (C-02/C-03). O domínio não tem campo de
  *   "situação sensível" nem de encaminhamento à Direção; o recorte padrão
  *   "Atenção institucional" é a mesma regra já aprovada na D-01
@@ -31,6 +31,13 @@
  * - VC-15 (GOV-06): "Identificar a diretora responsável: Sim / Não" na
  *   orientação compartilhada; padrão Não ("Direção Larmonia").
  * HOI e impedimento: ativação condicionada à validação jurídica (E8 C-01).
+ *
+ * F2 (10/12/2026): lista em `GET /api/direcao/situacoes/` e situação em
+ * `GET /api/direcao/situacoes/{id}/` (decisões com a fundamentação, histórico
+ * com a autoria interna, encaminhamentos, impedimentos e se a sessão pode
+ * decidir). A decisão vai a `POST …/decisao/`, que aplica as mesmas regras
+ * (versão, encaminhamento, orientação compartilhada, GOV-06, CT-15). Datas
+ * comparadas com o hoje do servidor.
  */
 import {
   SPONTANEOUS_LABEL,
@@ -40,21 +47,18 @@ import {
 } from "@/domain/act-nature";
 import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { ChartCard, kindColor, Kpi, SectionHead } from "./direction-light";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm, type FormField } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { personById } from "@/data/catalog";
-import { currentTeacher } from "@/domain/people";
 import { dateLabel } from "@/domain/selectors";
 import {
   CLOSED_REPLY,
   actor,
   closed,
-  orientFromDirection,
   publicLog,
   type Purpose,
 } from "@/domain/support";
@@ -74,37 +78,31 @@ import {
   purposeLabel,
   replyTarget,
 } from "@/domain/orientation";
-import { transitionsOfJourney } from "@/domain/transitions";
-import { obj, str, stamp, today } from "@/domain/records";
+import { str, today } from "@/domain/records";
 import type { LogEntry, Support } from "@/domain/models";
+import { needsInstitutionalAttention } from "@/domain/institutional-overview";
 import {
-  decisionVersions,
-  needsInstitutionalAttention,
-} from "@/domain/institutional-overview";
+  decisaoComoRegistro,
+  situacaoComoSupport,
+  type SituacaoServidor,
+  type SupportDaSituacao,
+} from "@/domain/direcao-servidor";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
-import { data, saveRecord } from "./shared";
-import { applyDecision } from "@/domain/forwarding";
-import { DirectionForwardings } from "./direction-forwarding";
+import { IDENTIFY, IdentifyChoice } from "./direction-controls";
 import {
-  IDENTIFY,
-  IdentifyChoice,
-  ImpededActionNotice,
-  ImpedimentChips,
-  ImpedimentPanel,
-  OccurrencesPanel,
-} from "./direction-controls";
-import {
-  assertCanDecide,
-  canDecide,
-  supportSubject,
-} from "@/domain/impediments";
-import {
-  shownAuthor,
-  signatureFields,
-  signatureFor,
-} from "@/domain/direction-signature";
+  ChipsImpedimento,
+  DecisaoIndisponivel,
+  EncaminhamentosDaDirecao,
+  PainelImpedimento,
+  PainelOcorrencias,
+  useSituacaoDirecao,
+  useSituacoesDirecao,
+} from "./direcao-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
+import { PageLoading } from "@/components/molecules/page-loading";
+import { shownAuthor, signatureFor } from "@/domain/direction-signature";
 
 type Cut = "atencao" | "decididos" | "todos";
 const CUTS: [Cut, string][] = [
@@ -257,63 +255,71 @@ const ROW_GROUPS = [
 const PRIORITY_ORDER = ["Urgente", "Alta", "Regular", "A definir"];
 
 /** Cor da faixa do cartão: atenção, decisão registrada, encerrado ou em curso. */
-function useRowTone() {
-  const { state } = usePortal();
-  return (s: Support) =>
-    closed(s)
-      ? "neutral"
-      : needsInstitutionalAttention(s)
-        ? "coral"
-        : decisionVersions(state, s.id).length
-          ? "green"
-          : "blue";
+const rowToneOf = (s: SupportDaSituacao, now: string) =>
+  closed(s)
+    ? "neutral"
+    : needsInstitutionalAttention(s, now)
+      ? "coral"
+      : s.decisao
+        ? "green"
+        : "blue";
+
+/** Hoje do servidor (sem resposta: a data de referência). */
+function useHoje() {
+  return useHojeServidor()?.iso ?? today;
 }
 
 export function DirectionSensitive() {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
+  const lista = useSituacoesDirecao();
+  const now = useHoje();
   const params = useSearchParams();
   const [selected, setSelected] = useState(params.get("s") || "");
   const [cut, setCut] = useState<Cut>("atencao");
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
+  const espera = EsperaServidor({
+    leituras: [lista],
+    title: "Situações Sensíveis",
+    label: "Carregando as situações",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const supports = lista.situacoes;
 
-  const inCut = (s: Support) =>
+  const inCut = (s: SupportDaSituacao) =>
     cut === "atencao"
-      ? needsInstitutionalAttention(s)
+      ? needsInstitutionalAttention(s, now)
       : cut === "decididos"
-        ? decisionVersions(state, s.id).length > 0
+        ? !!s.decisao
         : true;
   const counts = Object.fromEntries(
     CUTS.map(([k]) => [
       k,
-      state.supports.filter((s) =>
+      supports.filter((s) =>
         k === "atencao"
-          ? needsInstitutionalAttention(s)
+          ? needsInstitutionalAttention(s, now)
           : k === "decididos"
-            ? decisionVersions(state, s.id).length > 0
+            ? !!s.decisao
             : true,
       ).length,
     ]),
   ) as Record<Cut, number>;
-  const base = state.supports.filter(inCut);
+  const base = supports.filter(inCut);
   const states = [...new Set(base.map((s) => s.state))].sort();
   const q = fold(query.trim());
   const rows = base.filter(
     (s) =>
       (!status || s.state === status) &&
       (!q ||
-        fold(
-          [personById(s.person)?.name, s.kind, s.responsible].join(" "),
-        ).includes(q)),
+        fold([s.pessoaNome, s.kind, s.responsible].join(" ")).includes(q)),
   );
-  const support = state.supports.find((s) => s.id === selected);
-  const rowTone = useRowTone();
+  const support = supports.find((s) => s.id === selected);
+  const rowTone = (s: SupportDaSituacao) => rowToneOf(s, now);
 
   // Leitura de relance (só contagens dos próprios pedidos).
-  const open = state.supports.filter((s) => !closed(s));
-  const overdue = open.filter((s) => !!s.deadline && s.deadline < today).length;
+  const open = supports.filter((s) => !closed(s));
+  const overdue = open.filter((s) => !!s.deadline && s.deadline < now).length;
   const byActor = (a: string) => open.filter((s) => actor(s) === a).length;
   const withTeacher = byActor("Aguardando professor");
   const byPriority = PRIORITY_ORDER.map((p) => ({
@@ -541,16 +547,14 @@ export function DirectionSensitive() {
                     </h3>
                     <ol className="au-tl">
                       {g.items.map((s) => {
-                        const p = personById(s.person);
-                        const d = decisionVersions(state, s.id)[0];
-                        const first = s.log[0];
+                        const d = s.decisao;
                         const hot =
                           s.coordPriority === "Urgente" ||
                           s.coordPriority === "Alta";
                         const late =
                           !d &&
                           !!s.deadline &&
-                          s.deadline < today &&
+                          s.deadline < now &&
                           !closed(s);
                         return (
                           <li key={s.id}>
@@ -586,26 +590,30 @@ export function DirectionSensitive() {
                                       Decisão registrada
                                     </span>
                                   )}
-                                  <ImpedimentChips
-                                    subject={supportSubject(s.id)}
+                                  <ChipsImpedimento
+                                    impedidas={s.impedidas.length}
+                                    situacaoInstitucional={
+                                      s.situacaoInstitucional
+                                    }
                                   />
                                 </span>
                                 <strong className="au-tl-title">
                                   {s.kind}
                                 </strong>
                                 <span className="au-tl-scope">
-                                  {p
-                                    ? `${p.name} · ${p.instrument}`
+                                  {s.pessoaNome
+                                    ? `${s.pessoaNome} · ${s.descricao}`
                                     : "Jornada não encontrada"}
                                 </span>
                                 <span className="au-tl-meta">
                                   <Icon name="person_outline" size={14} />
-                                  {first?.kind === "request"
+                                  {s.docente
                                     ? "Pedido de "
                                     : "Primeiro registro: "}
-                                  {str(first?.author) || NO_AUTHOR}
-                                  {first?.at
-                                    ? " · " + when(first.at).split(" · ")[0]
+                                  {s.docente || NO_AUTHOR}
+                                  {s.aberturaEm
+                                    ? " · " +
+                                      when(s.aberturaEm).split(" · ")[0]
                                     : ""}
                                 </span>
                                 <span className="au-tl-meta">
@@ -622,11 +630,11 @@ export function DirectionSensitive() {
                                     name={late ? "warning" : "event_upcoming"}
                                     size={14}
                                   />
-                                  {d && str(d["Próxima revisão"])
+                                  {d && d.proximaRevisao
                                     ? "Próxima revisão da Direção: " +
-                                      dateLabel(str(d["Próxima revisão"]))
+                                      dateLabel(d.proximaRevisao)
                                     : s.deadline
-                                      ? (s.deadline < today
+                                      ? (s.deadline < now
                                           ? "Prazo da coordenação vencido em "
                                           : "Prazo da coordenação: ") +
                                         dateLabel(s.deadline)
@@ -663,7 +671,12 @@ export function DirectionSensitive() {
             aria-label="Situação selecionada"
           >
             {support ? (
-              <Detail support={support} author={author} />
+              <Detail
+                key={support.id}
+                pedidoId={support.id}
+                now={now}
+                onChange={lista.recarregar}
+              />
             ) : (
               <div className="dg-empty dg-empty--detail">
                 <Icon name="touch_app" size={28} />
@@ -680,19 +693,60 @@ export function DirectionSensitive() {
   );
 }
 
-function Detail({ support, author }: { support: Support; author: string }) {
-  const { state } = usePortal();
-  const p = personById(support.person);
-  const versions = decisionVersions(state, support.id);
+function Detail({
+  pedidoId,
+  now,
+  onChange,
+}: {
+  pedidoId: string;
+  now: string;
+  onChange: () => void;
+}) {
+  const leitura = useSituacaoDirecao(pedidoId);
+  if (leitura.dados === undefined)
+    return (
+      <div className="dg-empty dg-empty--detail" role="status">
+        {leitura.erro ? (
+          <>
+            <Icon name="error" size={28} />
+            <strong>Não foi possível abrir a situação</strong>
+            <p>{leitura.erro}</p>
+          </>
+        ) : (
+          <PageLoading label="Carregando a situação" />
+        )}
+      </div>
+    );
+  return (
+    <DetailBody
+      sit={leitura.dados!}
+      now={now}
+      onChange={() => {
+        leitura.recarregar();
+        onChange();
+      }}
+    />
+  );
+}
+
+function DetailBody({
+  sit,
+  now,
+  onChange,
+}: {
+  sit: SituacaoServidor;
+  now: string;
+  onChange: () => void;
+}) {
+  const support = situacaoComoSupport(sit);
+  const author =
+    sit.diretoras.find((d) => d.id === sit.eu)?.nome || "Direção";
+  const versions = sit.decisoes.map(decisaoComoRegistro);
   const current = versions[0];
-  const raw = (state.institutional as Record<string, unknown> | undefined)?.[
-    "decision:" + support.id
-  ];
   const first = support.log[0];
   const pub = publicLog(support);
   const internal = support.log.length - pub.length;
-  const singular = state.professor.singular[support.person];
-  const transitions = transitionsOfJourney(state, support.person);
+  const chave = useRef(novaChave());
   const orientations = pub.filter((l) => l.kind === "orientation");
   const history = [
     ...versions.map((v) => ({
@@ -744,9 +798,9 @@ function Detail({ support, author }: { support: Support; author: string }) {
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   const reviewDate = current ? str(current["Próxima revisão"]) : "";
-  // CT-15: impedimento atinge só decidir, aprovar e encerrar o mérito.
-  const subject = supportSubject(support.id);
-  const decides = canDecide(state, subject, author);
+  // CT-15: impedimento atinge só decidir, aprovar e encerrar o mérito
+  // (o servidor informa e confere de novo na gravação).
+  const decides = sit.podeDecidir;
 
   const historyBody = (
     <>
@@ -804,7 +858,11 @@ function Detail({ support, author }: { support: Support; author: string }) {
                   str(current.version)
                 : "Sem decisão institucional registrada"}
             </span>
-            <ImpedimentChips subject={subject} />
+            <ChipsImpedimento
+              impedidas={sit.impedimentos.length}
+              situacaoInstitucional={sit.situacaoInstitucional}
+              total={sit.diretoras.length}
+            />
           </p>
         </div>
       </div>
@@ -828,8 +886,8 @@ function Detail({ support, author }: { support: Support; author: string }) {
           <div>
             <dt>Jornada</dt>
             <dd>
-              {p
-                ? `${p.name} · ${p.instrument} · titular atual: ${currentTeacher(state, p) || "não informado"}`
+              {sit.pessoaNome
+                ? `${sit.pessoaNome} · ${sit.descricao} · titular atual: ${sit.titular || "não informado"}`
                 : "Jornada não encontrada"}
             </dd>
           </div>
@@ -888,7 +946,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
               <Icon name="chevron_right" size={18} />
             </PortalLink>
           </li>
-          {singular?.active && (
+          {sit.singularAtivo && (
             <li>
               <PortalLink
                 screen="C-11"
@@ -907,7 +965,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
               </PortalLink>
             </li>
           )}
-          {transitions.length > 0 && (
+          {sit.trocas > 0 && (
             <li>
               <PortalLink
                 screen="C-14"
@@ -918,8 +976,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
                 <span>
                   <strong>Trocas e substituições da Jornada (C-14)</strong>
                   <small>
-                    {transitions.length}{" "}
-                    {transitions.length === 1 ? "registro" : "registros"}
+                    {sit.trocas} {sit.trocas === 1 ? "registro" : "registros"}
                   </small>
                 </span>
                 <Icon name="chevron_right" size={18} />
@@ -954,10 +1011,10 @@ function Detail({ support, author }: { support: Support; author: string }) {
             {Number(current.version || 0) + 1} e preserva as anteriores.
           </p>
         )}
-        <ImpededActionNotice subject={subject} action="Decisão da Direção" />
+        <DecisaoIndisponivel sit={sit} action="Decisão da Direção" />
         {decides && (
           <RecordForm
-            key={support.id + ":" + str(current?.version)}
+            key={support.id + ":" + sit.versaoDecisao}
             id={
               "institutional:decision:" +
               support.id +
@@ -1025,63 +1082,39 @@ function Detail({ support, author }: { support: Support; author: string }) {
                 </div>
               ) : null
             }
-            onSave={(s, values) => {
+            onSubmit={async (values) => {
               // A finalidade pertence à orientação, não à decisão (B2.3).
               const { [PURPOSE]: chosen, [IDENTIFY]: identify, ...v } = values;
-              // CT-15: diretora impedida não decide (E-PERM), mesmo com a
-              // tela aberta antes do registro do impedimento.
-              assertCanDecide(s, subject, author);
               const purpose =
                 chosen === "reply" || chosen === "info"
                   ? (chosen as Purpose)
                   : undefined;
-              const saved = saveRecord(
-                s,
-                "decision:" + support.id,
-                v,
-                author,
-                raw,
-              );
-              // Encaminhamento à Coordenação (B2.2): só a providência
-              // compartilhável segue; a fundamentação fica na decisão.
-              const record = obj(data(saved)["decision:" + support.id]);
-              const next = applyDecision(saved, {
-                supportId: support.id,
-                person: support.person,
-                decisionKey: "decision:" + support.id,
-                decisionVersion: Number(record.version),
-                request: v[PROVIDENCE] || "",
-                responsible: v["Responsável pela continuidade"] || "",
-                due: v["Próxima revisão"] || "",
-                at: str(record.at),
-                author,
+              const especifica = v.Compartilhamento === SPECIFIC;
+              // ESC-41: decisão versionada; encaminhamento (só a
+              // providência) e orientação compartilhada (GOV-06) no servidor.
+              await enviarApi(`/api/direcao/situacoes/${support.id}/decisao/`, {
+                chaveOperacao: chave.current,
+                versaoEsperada: sit.versaoDecisao,
+                fundamentacao: v["Decisão e justificativa"] ?? "",
+                responsavel: v["Responsável pela continuidade"] ?? "",
+                proximaRevisao: v["Próxima revisão"] ?? "",
+                providencia: v[PROVIDENCE] ?? "",
+                compartilhamento: v.Compartilhamento ?? "",
+                ...(especifica
+                  ? {
+                      orientacao: v["Orientação compartilhável"] ?? "",
+                      ...(purpose ? { finalidade: purpose } : {}),
+                      ...(identify ? { identificar: identify } : {}),
+                      historicoEsperado: sit.historicoEsperado,
+                    }
+                  : {}),
               });
-              if (v.Compartilhamento !== SPECIFIC) return next;
-              if (!v["Orientação compartilhável"]?.trim())
-                throw Error("Escreva a orientação que será compartilhada.");
-              // Ponto único de gravação (B2.1): mesmo efeito de antes (só o
-              // histórico recebe a orientação), com conferência do histórico
-              // exibido nesta tela.
-              return orientFromDirection(
-                next,
-                support.id,
-                {
-                  text: v["Orientação compartilhável"],
-                  at: stamp(),
-                  author,
-                  purpose,
-                  // GOV-06: opção e assinatura; autoria interna em `author`.
-                  ...signatureFields(identify, author),
-                },
-                support.log.length,
-              );
+              chave.current = novaChave();
             }}
+            onSaved={onChange}
           />
         )}
-        <p className="dg-muted">
-          Registrado como {author}. Identificação demonstrativa, sem
-          autenticação.
-        </p>
+        <p className="dg-muted">Registrado como {author}.</p>
       </Section>
 
       <Section n={4} icon="event_note" title="Encaminhamentos">
@@ -1099,7 +1132,7 @@ function Detail({ support, author }: { support: Support; author: string }) {
               <dd>
                 {reviewDate
                   ? dateLabel(reviewDate) +
-                    (reviewDate < today ? " · vencida" : "")
+                    (reviewDate < now ? " · vencida" : "")
                   : "Não informado"}
               </dd>
             </div>
@@ -1113,7 +1146,11 @@ function Detail({ support, author }: { support: Support; author: string }) {
             Nenhum encaminhamento da Direção registrado para esta situação.
           </p>
         )}
-        <DirectionForwardings supportId={support.id} />
+        <EncaminhamentosDaDirecao
+          list={sit.encaminhamentosDominio}
+          hoje={now}
+          onDone={onChange}
+        />
         <h3 className="dg-sub">Orientações compartilhadas com o professor</h3>
         {orientations.length ? (
           <ul className="dg-orientations">
@@ -1192,8 +1229,14 @@ function Detail({ support, author }: { support: Support; author: string }) {
         {historyBody}
       </details>
 
-      <ImpedimentPanel subject={subject} n={6} />
-      <OccurrencesPanel situation={support.id} n={7} />
+      <PainelImpedimento
+        sit={sit}
+        rota={`/api/direcao/situacoes/${sit.pedidoId}/impedimento/`}
+        id={"support:" + sit.pedidoId}
+        n={6}
+        onDone={onChange}
+      />
+      <PainelOcorrencias pedidoId={support.id} hoje={now} n={7} />
     </>
   );
 }

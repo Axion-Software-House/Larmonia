@@ -264,3 +264,107 @@ Testes: Fase 1 com a assinatura GOV-06 no apoio e o perfil; Fase 0 migrada para 
 - Coordenação (C-xx) e Direção (D-xx) seguem no estado de demonstração; os fluxos P → C (pedido de apoio, relatório, indicação, inconsistência) só se encontram quando essas áreas forem ligadas;
 - P-15: modelo de dados para foto, preferências e chamados de suporte técnico;
 - o menu lateral e o sino de notificações ainda usam o nome e os avisos do estado de demonstração.
+
+## Coordenação ligada ao servidor (F2) · 10/12/2026
+
+Pedido do responsável pelo projeto em 10/12/2026, depois da mescla do Professor na `develop` (`73d58d6`). Mesmo modelo do Professor: só servidor, tela a tela, sem recuo para o `sessionStorage`. Branch `feature/coordination-server-reads`. Ordem: primeiro as telas que reencontram fluxos do Professor já ligados (C-02/C-03, depois C-07, C-10, C-06), depois C-08, C-09, C-11, C-12, C-13 e, por último, C-01, C-04, C-05 e C-14 (precisam de leituras novas no servidor). A Direção (D-xx) continua no estado de demonstração.
+
+Autorização do responsável (10/12/2026), válida para todas as telas C: ajustar só os trechos de `tools/verify_*.cjs` que exercitam telas C no estado de demonstração (ensaio numa cópia antes) e migrar os testes da Fase 0 para a API simulada do harness, sem apagar nem desativar nada.
+
+### Entrega 1 · Central de Acompanhamento e Detalhe da Situação (C-02, C-03)
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Fila no servidor com o que a tela mostra: descrição da Jornada, responsável pelo próximo passo, autoria do pedido (AUD-22), situação do encaminhamento aberto da Direção (B2.2), quem pode assumir (CT-06) e o tamanho do histórico | C-02 | `src/server/servicos/coordenacao/pedidos.ts` (`listarFila`) |
+| Pedido completo com o histórico no modelo do domínio (entradas internas C1 e autoria pela assinatura, GOV-06), pessoa, núcleo, encaminhamentos e o que a sessão pode fazer (assumir, transferir/devolver, reatribuir) | C-03 | `pedidos.ts` (`lerPedidoCoordenacao`) |
+| Contratos e conversão para `Support` (funções puras) | — | `src/domain/coordenacao-servidor.ts`, `tests/coordenacao-servidor.test.ts` |
+| Leituras da Coordenação e contexto de atuação (A6.2: só quem tem Coordenação e Direção informa com qual atua) | — | `src/features/coordenacao/servidor.tsx`; `EsperaServidor` aceita o perfil |
+| C-02 lendo a fila do servidor, com a data de hoje do servidor para "Vencidos" | C-02 | `overview.tsx` |
+| C-03 lendo o pedido; "visto" (ESC-24), decisão (ESC-23) e Momento Atual vigente pelo servidor | C-03 | `support-detail.tsx` |
+| Assumir, transferir, devolver e reatribuir (ESC-64 a 66) pelo servidor | C-02, C-03 | `queue-card.tsx` |
+| Encaminhamento da Direção: leitura com o pedido e atos da Coordenação (ESC-39) pelo servidor | C-03 | `forwarding-card.tsx` |
+
+Testes: Fase 1 com os dados novos da fila e do pedido (`tests/fase1/coordenacao-apoio.test.ts`, inclusive que a fundamentação da Direção não chega à Coordenação); Fase 0 migrada para a API simulada (VC-06 em `fila-demandas.test.cjs`; VC-15 em `direcao-controles.test.cjs`; CT-06, CT-07 e CT-18 seguem testando o domínio com o mesmo contexto fictício, agora montado no teste). Verificadores com a autorização: `verify_base_c_final.cjs` e `verify_native_routes.cjs` ganharam uma API simulada que projeta o estado como o servidor (a decisão da C-03 passa pela mesma `decide()`), sem mudar nenhuma asserção; `verify_temporal.cjs` tirou a C-03 da lista de carimbos no navegador (a decisão é carimbada no servidor).
+
+**Decisões de implementação a validar:**
+- a autoria do pedido na C-02 é a do registro do pedido; sem esse registro, "Autoria não informada" (AUD-22), como antes;
+- o destinatário da orientação continua sendo quem fez o pedido ou, sem registro, o titular vigente da Jornada (lido do servidor);
+- a C-02 usa a data de hoje do servidor (sem resposta, a data de referência), como as telas do Professor.
+
+**Pendências desta etapa:**
+- C-01 (Início) ainda conta os pedidos pelo estado de demonstração; entra na última entrega;
+- na entrada "Demanda assumida", a linha de natureza mostra "Natureza não informada": o domínio (`act-nature.ts`) não classifica os atos de fila; é o mesmo comportamento do protótipo, não mudado aqui.
+
+Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `coordenacao@exemplo.invalid` com o núcleo Formação Musical 7+ pelo PROC-01 e dois pedidos do professor fictício): login com a sessão real, C-02 com os dois pedidos ("Novo pedido", "Disponível na fila", "Assumir"), C-03 com pessoa, núcleo e docente; "Assumir" grava e passa a "Em condução · Coordenação Fictícia A" com Transferir e Devolver; "Orientar o professor" (requer resposta) grava a orientação e a justificativa restrita em entradas separadas, e o pedido vai para "Aguardando professor". Sem erros no console.
+
+## Direção ligada ao servidor (F2) · 10/12/2026
+
+Pedido do responsável pelo projeto em 10/12/2026: "fazer a Direção inteira" (D-01 a D-05; A-01 e T-01 a T-04 ficam fora). Mesmo modelo do Professor e da Coordenação. Branch `feature/direction-server-reads`, a partir de `feature/coordination-server-reads` (`e138312`). Autorização do responsável para ajustar verificadores e migrar a Fase 0 das telas D, nas mesmas condições das telas P e C.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Lista de situações com decisão vigente, estado da situação institucional e impedimentos ativos | D-02 | `src/server/servicos/direcao/situacoes.ts` (`listarSituacoes`), `GET /api/direcao/situacoes/` |
+| Situação completa: leitura existente (decisões com a fundamentação, C2; encaminhamentos) mais pedido, histórico no modelo do domínio, titular, Singular ativo (sem conteúdo), trocas, impedimentos, diretoras e se a sessão pode decidir | D-02 | `situacoes.ts` (`lerSituacaoCompleta`), `GET /api/direcao/situacoes/{id}/` |
+| Decisão (ESC-41) pelo servidor; impedimento (CT-15), ocorrências (CT-14) e atos do encaminhamento (reenvio, encerramento) pelas rotas existentes; os fluxos sensíveis respondem com a trava jurídica do servidor (C-01) | D-02 | `direction-sensitive.tsx`, `direcao-servidor.tsx` |
+| Visão institucional agregada (panorama, atenção, decisões, encaminhamentos, ciclos, relatórios, nivelamento, pedidos e Singular, Recital, ofertas), na data do servidor | D-01 | `src/server/servicos/direcao/visao.ts`, `GET /api/direcao/visao/`, `nivelamento.ts` (`resumoExcecoesNivelamento`), `direction-home.tsx` |
+| Configurações versionadas (ESC-43) pelo servidor; o histórico passou a trazer a data do registro | D-05 | `mural-configuracoes.ts` (`lerConfiguracoes`), `direction-settings.tsx` |
+| Contratos e conversões (funções puras) | — | `src/domain/direcao-servidor.ts`, `tests/direcao-servidor.test.ts` |
+
+Testes: Fase 1 com `direcao-visao.test.ts` (novo), a lista e a situação completa em `direcao-decisoes.test.ts` e a data do registro em `direcao-mural-configuracoes.test.ts` (139/139). Fase 0 e verificadores com a autorização: a API simulada da Direção (`tools/api-simulada-direcao.cjs`) projeta o estado fictício como o servidor e grava com as mesmas funções de domínio (`saveRecord`, `applyDecision`, `orientFromDirection` com GOV-06, `assertCanDecide`, `saveOccurrence`, `actOnForwarding`, `institutional-overview.ts`); usada por `verify_direction_sensitive.cjs`, `verify_direction_home.cjs`, `verify_native_routes.cjs` (linha da D-02) e pelo harness (`h.usarApiDirecao`, VC-13, VC-14, VC-15 e VC-17). Nenhuma asserção foi afrouxada; as gravações viraram `onSubmit`.
+
+`needsInstitutionalAttention` aceita a data de referência (a D-02 usa a do servidor); a chamada em `attentionItems` deixou de passar o índice do `filter` como argumento.
+
+**Decisões de implementação a validar:**
+- D-01: "registros de teste" fica 0 (o servidor não marca Jornada de teste); trocas na atenção = troca definitiva com início futuro e substituição programada ou em vigor (`periodo_titularidade`);
+- D-02: "trocas" no detalhe = quantidade de períodos de titularidade além do primeiro; o impedimento é registrado escolhendo a diretora (a demonstração usava nomes fixos);
+- D-05: textos "nesta sessão" passaram a "no Portal".
+
+Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `direcao2@exemplo.invalid`): D-01 com o panorama do banco; D-02 com a situação do pedido fictício e decisão registrada (encaminhamento "Enviado" à Coordenação, decisão no histórico); painel de ocorrências com a mensagem da trava jurídica; D-05 sem versão registrada. Sem erros no console.
+
+**Pendentes (decisão do responsável):**
+- D-03: o modelo do servidor (concessão extraordinária: beneficiário, escopo, justificativa, início, fim) não tem papel, situação, versões nem encerramento, e a DI-07 pede objeto próprio com situação e versões, mas os estados da concessão (pendência 5) e a segregação solicitante × aprovador (pendência 2) aguardam a Direção; continua no estado de demonstração;
+- o sino ainda vem do estado de demonstração (o nome no menu lateral foi ligado depois; ver "D-03 e nome no menu lateral").
+
+### D-04 · Auditoria Institucional (10/12/2026)
+
+Com o "pode dar continuidade" do responsável (10/12/2026), a D-04 foi ligada com uma migração de leitura. (A D-03 foi ligada depois; ver a seção seguinte.)
+
+| Entrega | Arquivos principais |
+|---|---|
+| Migração `20261217120000_direcao_consulta_auditoria`: função `consultar_auditoria` (`SECURITY DEFINER`, dono `larmonia_auditoria`, `EXECUTE` só para `larmonia_app`), que devolve só os campos referenciais. A tabela continua só de acréscimo e sem `SELECT` para a aplicação | `prisma/migrations/20261217120000_direcao_consulta_auditoria/migration.sql` |
+| Leitura só da Direção: decisões (D-02) e configurações (D-05) versionadas, lidas das próprias tabelas, e eventos da auditoria central (ato, autoria, data; sem conteúdo), com referência legível só no pedido de apoio e no Singular | `src/server/servicos/direcao/auditoria.ts`, `GET /api/direcao/auditoria/` |
+| D-04 monta as entradas com a mesma `auditEntries`; o bloco VT-19 ("Eventos do Núcleo Singular e do Detalhe da situação") lê os eventos do pedido e do Singular da auditoria central | `direction-audit.tsx`, `direction-controls.tsx` (`CentralAuditBlock` aceita os eventos), `direcao-servidor.ts` (`eventoComoEntrada`, `eventoCentral`, `registrosDaAuditoria`) |
+
+Testes: Fase 1 `direcao-auditoria.test.ts` (novo; inclui que a aplicação continua sem `SELECT` na tabela) e a lista de migrações em `persistencia.test.ts` (140/140). Com a autorização: `verify_direction_audit.cjs` com a API simulada; as verificações de domínio não mudaram; na tela, o aviso passou de "consulta demonstrativa" para a consulta no servidor, a base vazia é renderizada sem pedidos nem Singular e a contagem considera só as fontes do servidor (a concessão da D-03 e a formação seguem conferidas no domínio). VT-19 da Fase 0 com a API simulada.
+
+Migração aplicada no banco local de desenvolvimento (procedimento de `migracao-local-windows`); não aplicada no Supabase.
+
+**Decisões de implementação a validar:**
+- o indicador e a fonte "Eventos pedagógicos" da D-04 passam a contar todos os eventos da auditoria central (contas, matriz, pedidos e outros), não só os pedagógicos; o texto aprovado não foi mudado;
+- rótulos dos eventos pelo prefixo da operação (`areaDaOperacao`), com o código do ato (ex.: "Pedido de apoio · ESC-23");
+- concessões (D-03), ocorrências e impedimentos aparecem na D-04 só como eventos referenciais, não como registros versionados.
+
+### D-03 e nome no menu lateral (10/12/2026)
+
+Com o "faz os restos, tem permissão" do responsável (10/12/2026). A D-03 leva ao servidor o comportamento da tela aprovada, sem inventar o que está pendente na DI-07.
+
+| Entrega | Arquivos principais |
+|---|---|
+| Migração `20261218120000_direcao_concessoes_versionadas`: papel, situação registrada (Ativo, Revogado, Encerrado), versão, raiz e versão anterior na concessão extraordinária; cada versão é uma linha imutável (a anterior só recebe o encerramento; o gatilho de proteção passou a cobrir os campos novos); Revogado ou Encerrado já nasce encerrada | `prisma/migrations/20261218120000_direcao_concessoes_versionadas/migration.sql`, `prisma/schema.prisma` |
+| Primeira versão com papel e situação; lista (só a Direção) com versões, impedimentos, diretoras e se a sessão decide; nova versão com versão esperada, sem autoconcessão e com CT-15 pela situação institucional da concessão (`concessao:<id>`, esc-42); impedimento da concessão; profissionais com conta como destinatários | `impedimento.ts` (`registrarConcessaoExtraordinaria`), `src/server/servicos/direcao/concessoes.ts`, `GET/POST /api/direcao/concessoes/`, `POST …/{id}/versao/`, `POST …/{id}/impedimento/`, `GET /api/direcao/profissionais/` |
+| D-03 com a mesma composição: destinatário escolhido entre os profissionais com conta (identificador; homônimos separados, DI-07) no lugar do nome livre; nova versão a partir da concessão selecionada; impedimento e aviso de decisão indisponível pelos componentes da D-02, generalizados | `direction-access.tsx`, `direcao-servidor.tsx` (`PainelImpedimento`, `DecisaoIndisponivel`), `direcao-servidor.ts` (`concessaoComoConcession`, `concessaoParaEnvio`) |
+| `GET /api/sessao/` devolve o nome de exibição da própria conta; o menu lateral mostra esse nome e as iniciais (sem resposta, o rótulo anterior) | `src/app/api/sessao/route.ts`, `portal-shell.tsx` |
+
+`possuiConcessaoVigente` (aplicação real da concessão no servidor) não mudou: só a versão em aberto, na vigência e no escopo exato, autoriza; a versão Revogado ou Encerrado deixa de autorizar na hora (teste novo).
+
+Testes: Fase 1 `direcao-concessoes.test.ts` (novo), `autorizacao.test.ts` (RQ-29) inalterado e aprovado, lista de migrações em `persistencia.test.ts` (143/143). Com a autorização: `verify_direction_access.cjs` com a API simulada (as duas validações passaram do `onSave` para o `validate`); `verify_native_routes.cjs` (validação da D-03 pelo `validate`); VC-14 da Fase 0 confere que a D-03 envia a nova versão ao servidor e só a oferece quando o servidor diz que a sessão decide. A API simulada deixou de gerar evento central para a orientação da Direção, que no servidor é gravada na mesma operação da decisão (corrigia uma instabilidade de milissegundo no `verify_native_routes`).
+
+Migração aplicada no banco local; não aplicada no Supabase. No navegador (conta `direcao2@exemplo.invalid`): D-03 do servidor; o menu lateral mostra "Direção Fictícia 2" ("DF"); registrar concessão é recusado pelo servidor com a mensagem da validação jurídica (C-01), sem gravar nada.
+
+**Decisões de implementação a validar:**
+- destinatário pelo profissional com conta (DI-07), não mais pelo nome livre;
+- o escopo continua texto: a matriz de escopos e operações da DI-07 não está definida; o servidor só aplica tecnicamente um escopo idêntico ao que a política reconhece;
+- o vínculo da concessão com trocas e substituições da C-14 (antes por nome) saiu do detalhe até a C-14 ser ligada;
+- textos: "Uma por nome registrado" virou "Cada uma com suas versões"; notas do destinatário e do escopo atualizadas.
+
+**Continuam pendentes (Direção):** estados de solicitação, aprovação e recusa da concessão (pendência 5) e segregação entre solicitante e aprovador (pendência 2); validação jurídica (C-01) para ativar concessão, impedimento, designação e ocorrências; o sino de notificações (sem modelo de dados no servidor).

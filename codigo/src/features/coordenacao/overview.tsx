@@ -6,8 +6,10 @@
  * cartões, lista fina e calendário com os prazos dos pedidos em aberto.
  * Estilos em `cn-coordenacao-central.css`. As regras abaixo não mudaram.
  *
- * Fonte funcional: os pedidos de apoio (`state.supports`), os mesmos que a
- * C-03 detalha. Nada é copiado: a C-03 abre o mesmo registro pelo `s`.
+ * Fonte funcional (F2): a fila do servidor (`GET /api/coordenacao/apoio/`),
+ * só dos núcleos da sessão (Direção: todos), os mesmos pedidos que a C-03
+ * detalha pelo `s`. Novidade, encaminhamento aberto, autoria do pedido e quem
+ * pode assumir vêm calculados pelo servidor.
  * - VC-06 (CT-06): cada pedido aberto mostra o responsável principal na fila
  *   compartilhada ("Disponível na fila" ou "Em condução · conta") e, quando a
  *   conta em uso tem o núcleo, "Assumir". A coluna "Responsável" continua
@@ -21,21 +23,20 @@
  *   complemento" (estado "Precisa de complemento") e "Prazo vencido" (o mesmo
  *   critério do filtro "Vencidos"). "Próximos do prazo" do Stitch não tem
  *   regra no domínio e não foi criado.
- * - Referência temporal: a Central compara prazos com a data atual, como já
- *   fazia antes da incorporação (filtro "Vencidos"). Ver docs.
+ * - Referência temporal: a Central compara prazos com a data de hoje do
+ *   servidor (filtro "Vencidos"), como as telas do Professor.
  * Os filtros ficam no rascunho "coordination-queue" (preservados ao voltar da
  * C-03). Desktop pagina de 10 em 10; o mobile carrega mais na mesma lista.
  */
 import { useState } from "react";
 import { searchText } from "@/domain/collections";
-import { personById } from "@/data/catalog";
-import { actor, priorities, novelty, closed } from "@/domain/support";
-import { forwardingStatus, openForwardingOf } from "@/domain/forwarding";
+import { actor, priorities, closed } from "@/domain/support";
 import type { Support } from "@/domain/models";
+import type { SupportDaFila } from "@/domain/coordenacao-servidor";
 import { referenceDate } from "@/domain/records";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { useDraft } from "@/infrastructure/use-draft";
-import { teacherOf } from "@/features/coordenacao/directory";
+import { EsperaServidor, useFilaCoordenacao } from "@/features/coordenacao/servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
@@ -98,17 +99,20 @@ const nextDay = (d: string) => {
 };
 export const isLate = (r: Support, now = currentDate()) =>
   !!r.deadline && r.deadline < now && !closed(r);
-/** Professor que fez o pedido (autor do relato original). */
-export const requester = (
-  // Assinatura preservada para os chamadores; o estado não é mais lido.
-  _state: Parameters<typeof teacherOf>[0],
-  r: Support,
-) => {
-  // AUD-22: sem autor registrado no pedido, não presumir o titular atual.
-  return (
-    r.log.find((l) => l.kind === "request")?.author || "Autoria não informada"
-  );
-};
+/**
+ * Professor que fez o pedido (autor do relato original). AUD-22: sem autor
+ * registrado no pedido, não presumir o titular atual. Na fila do servidor o
+ * histórico não vem; a autoria chega calculada em `docente`.
+ */
+export const requester = (_state: unknown, r: Support) =>
+  (typeof r.docente === "string" && r.docente) ||
+  r.log.find((l) => l.kind === "request")?.author ||
+  "Autoria não informada";
+/** Hoje do servidor (sem resposta: a data de referência, como no Professor). */
+export function useHojeCoordenacao() {
+  const hoje = useHojeServidor();
+  return hoje?.iso ?? currentDate();
+}
 export const stateTone = (s: string) =>
   s === "Aguardando orientação" || s === "Reaberto"
     ? "secondary"
@@ -134,8 +138,7 @@ export function PriorityChip({ r }: { r: Support }) {
     );
   return null;
 }
-export function Deadline({ r }: { r: Support }) {
-  const now = currentDate();
+export function Deadline({ r, now = currentDate() }: { r: Support; now?: string }) {
   if (!r.deadline)
     return <span className="lq-deadline is-empty">Sem prazo definido</span>;
   const late = isLate(r, now);
@@ -223,18 +226,45 @@ function DueChip({ r, now }: { r: Support; now: string }) {
 }
 
 export function SupportQueue() {
-  const { state } = usePortal();
+  const fila = useFilaCoordenacao();
+  const now = useHojeCoordenacao();
+  const espera = EsperaServidor({
+    leituras: [fila],
+    title: "Central de Acompanhamento",
+    label: "Carregando os pedidos",
+    profile: "coordenacao",
+  });
+  if (espera) return espera;
+  return (
+    <SupportQueueView
+      supports={fila.pedidos}
+      now={now}
+      recarregar={fila.recarregar}
+    />
+  );
+}
+
+/** Corpo da C-02, montado só depois da leitura (os hooks do calendário e dos
+ *  filtros não dependem do carregamento). */
+function SupportQueueView({
+  supports,
+  now,
+  recarregar,
+}: {
+  supports: SupportDaFila[];
+  now: string;
+  recarregar: () => void;
+}) {
   const { value, save, error } = useDraft("coordination-queue", initial);
   const v = { ...initial, ...value };
-  const now = currentDate();
   const owners = [
     "Todos",
     "Sem responsável",
     ...new Set(
-      state.supports.map((s) => s.responsible).filter((s): s is string => !!s),
+      supports.map((s) => s.responsible).filter((s): s is string => !!s),
     ),
   ];
-  const inTab = state.supports.filter((r) => actor(r) === v.tab);
+  const inTab = supports.filter((r) => actor(r) === v.tab);
   const situations = ["Todas", ...new Set(inTab.map((r) => r.state))];
   const query = searchText(v.search);
   const rows = inTab
@@ -249,21 +279,16 @@ export function SupportQueue() {
         (v.owner === "Todos" ||
           (r.responsible || "Sem responsável") === v.owner) &&
         searchText(
-          [
-            personById(r.person)?.name,
-            personById(r.person)?.instrument,
-            r.kind,
-            r.log[0]?.author,
-            requester(state, r),
-            r.id,
-          ].join(" "),
+          [r.pessoaNome, r.descricao, r.kind, requester(null, r), r.id].join(
+            " ",
+          ),
         ).includes(query),
     )
     .sort((a, b) => {
       if (v.sort === "Prazo")
         return (a.deadline || "9999").localeCompare(b.deadline || "9999");
       if (v.sort === "Mais antigos")
-        return (a.log[0]?.at || "").localeCompare(b.log[0]?.at || "");
+        return a.criadoEm.localeCompare(b.criadoEm);
       const rank: Record<string, number> = {
         Urgente: 0,
         Alta: 1,
@@ -280,10 +305,10 @@ export function SupportQueue() {
   const page = Math.min(v.page, pages);
   const set = (patch: Partial<typeof initial>) =>
     save({ ...v, page: 1, ...patch });
-  const coord = state.supports.filter(
+  const coord = supports.filter(
     (s) => actor(s) === "Ação da coordenação",
   );
-  const open = state.supports.filter((s) => !closed(s));
+  const open = supports.filter((s) => !closed(s));
   const panorama: {
     label: string;
     tone: Tone;
@@ -307,7 +332,7 @@ export function SupportQueue() {
       label: "Em acompanhamento",
       tone: "blue",
       icon: "timeline",
-      count: state.supports.filter((s) => s.state === "Em acompanhamento")
+      count: supports.filter((s) => s.state === "Em acompanhamento")
         .length,
       note: "Com a Coordenação",
       active:
@@ -323,7 +348,7 @@ export function SupportQueue() {
       label: "Aguardando complemento",
       tone: "green",
       icon: "edit_note",
-      count: state.supports.filter((s) => s.state === "Precisa de complemento")
+      count: supports.filter((s) => s.state === "Precisa de complemento")
         .length,
       note: "Com o professor",
       active:
@@ -340,7 +365,7 @@ export function SupportQueue() {
       label: "Prazo vencido",
       tone: "coral",
       icon: "event_busy",
-      count: state.supports.filter((s) => isLate(s, now)).length,
+      count: supports.filter((s) => isLate(s, now)).length,
       note: "Pedidos em aberto",
       active: v.deadline === "Vencidos",
       apply: () => set({ ...v, deadline: "Vencidos" }),
@@ -353,7 +378,7 @@ export function SupportQueue() {
     v.owner !== "Todos",
     v.deadline !== "Todos",
   ].filter(Boolean).length;
-  const closedCount = state.supports.filter(
+  const closedCount = supports.filter(
     (s) => actor(s) === "Encerrados",
   ).length;
   const shown = rows.slice(0, page * 10);
@@ -378,7 +403,7 @@ export function SupportQueue() {
     {
       key: "professor",
       label: "Com o professor",
-      value: state.supports.filter((s) => actor(s) === "Aguardando professor")
+      value: supports.filter((s) => actor(s) === "Aguardando professor")
         .length,
       tone: "blue" as Tone,
       icon: "record_voice_over",
@@ -429,7 +454,7 @@ export function SupportQueue() {
       (acc, s) => {
         (acc[s.deadline!] ||= []).push({
           tone: rowTone(s),
-          label: personById(s.person)?.name || s.kind,
+          label: s.pessoaNome || s.kind,
         });
         return acc;
       },
@@ -519,7 +544,7 @@ export function SupportQueue() {
             tone="blue"
             title="Onde estão os pedidos"
             sub={plural(
-              state.supports.length,
+              supports.length,
               "pedido registrado",
               "pedidos registrados",
             )}
@@ -592,7 +617,7 @@ export function SupportQueue() {
               aria-label="Quem precisa agir"
             >
               {TABS.map(([t, label, icon]) => {
-                const count = state.supports.filter(
+                const count = supports.filter(
                   (s) => actor(s) === t,
                 ).length;
                 const look = TAB_LOOK[t];
@@ -652,7 +677,7 @@ export function SupportQueue() {
                 {pill(
                   "Assunto",
                   v.kind,
-                  ["Todos", ...new Set(state.supports.map((s) => s.kind))],
+                  ["Todos", ...new Set(supports.map((s) => s.kind))],
                   "kind",
                 )}
                 {pill(
@@ -681,11 +706,10 @@ export function SupportQueue() {
 
             <ul className="ch-list cn-list" aria-label={queueLabel(v.tab)}>
               {shown.map((r, i) => {
-                const p = personById(r.person);
-                const nov = novelty(state, r);
+                const nov = r.novidade;
                 // Marca do encaminhamento institucional (B2.2): não substitui
                 // "Novo pedido" nem "Novo retorno" nem a situação do pedido.
-                const fw = openForwardingOf(state, r.id);
+                const fw = r.encaminhamento;
                 const tone = rowTone(r);
                 const high =
                   r.coordPriority === "Urgente" || r.coordPriority === "Alta";
@@ -705,11 +729,11 @@ export function SupportQueue() {
                       <div className="ch-row-body">
                         <p className="ch-row-top">
                           <strong>
-                            {p?.name || "Jornada"}
-                            {p && (
+                            {r.pessoaNome || "Jornada"}
+                            {r.descricao && (
                               <span className="ch-row-inst">
                                 {" "}
-                                · {p.instrument}
+                                · {r.descricao}
                               </span>
                             )}
                           </strong>
@@ -736,7 +760,7 @@ export function SupportQueue() {
                         <p className="ch-row-sub cn-meta">
                           <span>
                             <Icon name="school" size={14} />
-                            {requester(state, r)}
+                            {requester(null, r)}
                           </span>
                           <span className={r.responsible ? "" : "is-empty"}>
                             <Icon name="badge" size={14} />
@@ -748,12 +772,12 @@ export function SupportQueue() {
                           {fw && (
                             <span className="cn-forwarding">
                               <Icon name="assignment_turned_in" size={13} />
-                              Encaminhamento da Direção · {forwardingStatus(fw)}
+                              Encaminhamento da Direção · {fw}
                             </span>
                           )}
                           {/* VC-06 · CT-06: responsável identificado na fila compartilhada. */}
                           {!closed(r) && <QueueChip r={r} />}
-                          <AssumeButton r={r} />
+                          <AssumeButton r={r} onDone={recarregar} />
                         </div>
                       </div>
                       <PortalLink
@@ -763,7 +787,7 @@ export function SupportQueue() {
                       >
                         <span className="ch-row-act-label">Ver situação</span>
                         <span className="visually-hidden">
-                          {" · " + (p?.name || r.kind)}
+                          {" · " + (r.pessoaNome || r.kind)}
                         </span>
                         <Icon name="chevron_right" size={18} />
                       </PortalLink>
@@ -899,7 +923,6 @@ export function SupportQueue() {
               {dayRows.length ? (
                 <ul className="ch-day-list">
                   {dayRows.map((r) => {
-                    const p = personById(r.person);
                     const tone = rowTone(r);
                     return (
                       <li key={r.id} className="cn-day-item">
@@ -910,7 +933,7 @@ export function SupportQueue() {
                           <Icon name="help_center" size={16} />
                         </span>
                         <span className="ch-day-text">
-                          <strong>{p?.name || "Jornada"}</strong>
+                          <strong>{r.pessoaNome || "Jornada"}</strong>
                           <small>{r.kind}</small>
                         </span>
                         <PortalLink
@@ -919,7 +942,7 @@ export function SupportQueue() {
                           className="cn-day-link"
                         >
                           <span className="visually-hidden">
-                            Ver situação · {p?.name || r.kind}
+                            Ver situação · {r.pessoaNome || r.kind}
                           </span>
                           <Icon name="chevron_right" size={18} />
                         </PortalLink>

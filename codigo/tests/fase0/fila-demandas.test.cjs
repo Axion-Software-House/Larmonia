@@ -19,7 +19,17 @@ const AT = "2026-09-15T13:00:00.000Z";
 function setup() {
   const h = createHarness();
   const q = h.load("src/domain/support-queue.ts");
-  const { queueContext } = h.load("src/features/coordenacao/queue-card.tsx");
+  // F2 (10/12/2026, autorizado pelo responsável): a C-02/C-03 deixou de ter o
+  // contexto de demonstração (contas e núcleo vêm do servidor). As regras do
+  // domínio, que o servidor aplica, seguem testadas com o mesmo contexto
+  // fictício, montado aqui como estava em queue-card.tsx.
+  const { COORDINATION_ACCOUNTS } = h.load("src/data/coordination-accounts.ts");
+  const { personById } = h.load("src/data/catalog.ts");
+  const { nucleusOfJourney } = h.load("src/domain/encounter-flow.ts");
+  const queueContext = {
+    accounts: COORDINATION_ACCOUNTS,
+    nucleusOf: (s) => nucleusOfJourney(personById(s.person)?.nucleus || ""),
+  };
   const sup = h.state.supports[0]; // helena-v · Formação Musical
   const get = (s) => s.supports.find((x) => x.id === sup.id);
   const code = (c) => (e) => e instanceof q.QueueError && e.code === c;
@@ -148,11 +158,34 @@ test("CT-18 · perda de atribuição: volta à fila; sem outro coordenador vigen
   assert.equal(get(s).holder.id, ANA);
 });
 
-test("VC-06 · C-02 identifica o responsável e oferece Assumir; C-03 assume pela conferência", () => {
-  const { h, q, id, get } = setup();
+test("VC-06 · C-02 identifica o responsável e oferece Assumir; C-03 assume pela conferência", async () => {
+  // F2 (10/12/2026, autorizado pelo responsável): C-02 e C-03 leem do
+  // servidor; aqui, respostas fictícias da API (regras e escopo cobertos em
+  // tests/fase1/coordenacao-apoio.test.ts, inclusive "o professor não vê
+  // entradas da fila").
+  const { h, id } = setup();
   const has = (html, re, msg) => assert.ok(re.test(html), msg || String(re));
   const hasNot = (html, re, msg) => assert.ok(!re.test(html), msg || "sem " + String(re));
+  const sup = h.state.supports[0];
+  h.hoje = { iso: "2026-09-15", rotulo: "Terça-feira, 15 de setembro" };
+  h.api["/api/sessao/"] = { autenticado: true, competencias: ["coordenacao"] };
+  const item = (o = {}) => ({
+    id, jornadaId: "helena-v", pessoaNome: "Helena", descricao: "Violino", nucleoId: "formacao",
+    nucleoNome: "Formação Musical 7+", assunto: sup.kind, prioridadeProfessor: sup.priority,
+    prioridadeCoordenacao: null, situacao: sup.state, responsavel: null, docente: "Prof(a) Marina Alves",
+    ator: "Aguardando professor", fila: "Disponível na fila", responsavelPrincipal: null, novidade: "",
+    prazo: null, criadoEm: "2026-09-10T12:00:00.000Z", encaminhamento: null, podeAssumir: true,
+    historicoEsperado: sup.log.length, ...o,
+  });
+  const pedido = (o = {}) => ({
+    ...item(o), contexto: sup.context, estrategias: sup.strategies, destinosTransferencia: [
+      { id: C, nome: "Coordenação Fictícia C" },
+    ], avaliarNaReabertura: [], historico: [], registro: sup.log, encaminhamentos: [],
+    souResponsavel: false, podeReatribuir: false, ...o,
+  });
   // O pedido fictício está na fila "Aguardando professor".
+  h.api["/api/coordenacao/apoio/"] = [item()];
+  h.api[`/api/coordenacao/apoio/${id}/`] = pedido();
   h.drafts["coordination-queue"] = { tab: "Aguardando professor" };
   let html = h.render("C-02");
   has(html, /Disponível na fila/);
@@ -162,23 +195,34 @@ test("VC-06 · C-02 identifica o responsável e oferece Assumir; C-03 assume pel
   has(html, /Responsável pela demanda/);
   const dialog = h.dialogs.find((d) => d.title === "Assumir demanda");
   assert.ok(dialog, "conferência antes de assumir");
-  dialog.onConfirm();
-  assert.equal(get(h.state).holder.id, ANA);
+  await dialog.onConfirm();
+  const envio = h.sent.find((x) => x.p === `/api/coordenacao/apoio/${id}/assumir/`);
+  assert.ok(envio, "assunção enviada ao servidor");
+  assert.equal(envio.corpo.historicoEsperado, sup.log.length, "com o histórico esperado");
   h.forceTrue = false;
+  // Resposta do servidor depois da assunção.
+  const holder = { id: ANA, nome: "Ana Lima · Coordenação" };
+  const assumida = { kind: "assignment", assignment: "assumir", internal: true, text: "Demanda assumida por Ana Lima · Coordenação.", author: "Ana Lima · Coordenação", at: AT, id: "e-assumir", newHolder: "Ana Lima · Coordenação", previousHolder: "" };
+  h.api["/api/coordenacao/apoio/"] = [item({ fila: "Em condução", responsavelPrincipal: holder, podeAssumir: false })];
+  h.api[`/api/coordenacao/apoio/${id}/`] = pedido({
+    fila: "Em condução", responsavelPrincipal: holder, podeAssumir: false, souResponsavel: true,
+    registro: [...sup.log, assumida], historicoEsperado: sup.log.length + 1,
+  });
   html = h.render("C-02");
   has(html, /Em condução · Ana Lima · Coordenação/);
   html = h.render("C-03", "helena-v", undefined, { s: id });
   has(html, />Transferir</);
   has(html, />Devolver à fila</);
   has(html, /Demanda assumida/, "entrada no histórico da C-03");
-  // A professora não vê a condução restrita.
-  const p06 = h.render("P-06", "helena-v", undefined, { s: id });
-  hasNot(p06, /Demanda assumida|Em condução/);
-  // Direção (demonstração): reatribui; não assume nem transfere.
+  // Direção: reatribui; não assume nem transfere.
+  h.api["/api/sessao/"] = { autenticado: true, competencias: ["direcao"] };
+  h.api[`/api/coordenacao/apoio/${id}/`] = pedido({
+    fila: "Em condução", responsavelPrincipal: holder, podeAssumir: false, podeReatribuir: true,
+    registro: [...sup.log, assumida],
+  });
   html = h.render("C-03", "helena-v", undefined, { s: id, acting: "direcao" });
   has(html, />Reatribuir</);
   hasNot(html, />Transferir</);
-  assert.ok(q.queueStatus(get(h.state)));
 });
 
 test("VC-18 · P-06 e notificações não prometem sigilo de identidade perante as diretoras", () => {

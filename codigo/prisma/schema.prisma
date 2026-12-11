@@ -451,9 +451,20 @@ model ConcessaoExtraordinaria {
   fim            DateTime     @db.Date
   encerradaEm    DateTime?    @map("encerrada_em") @db.Timestamptz(3)
   registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  /// D-03 (DI-07): papel, situação registrada (Ativo, Revogado, Encerrado) e versões imutáveis.
+  papel          String?
+  situacao       String       @default("Ativo")
+  versao         Int          @default(1)
+  raizId         String       @map("raiz_id") @db.Uuid
+  anteriorId     String?      @unique(map: "concessao_extraordinaria_anterior_key") @map("anterior_id") @db.Uuid
   beneficiario   Profissional @relation("ConcessaoBeneficiario", fields: [beneficiarioId], references: [id], onDelete: Restrict)
   decisor        Profissional @relation("ConcessaoDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+  raiz           ConcessaoExtraordinaria   @relation("ConcessaoRaiz", fields: [raizId], references: [id], onDelete: Restrict)
+  versoes        ConcessaoExtraordinaria[] @relation("ConcessaoRaiz")
+  anterior       ConcessaoExtraordinaria?  @relation("ConcessaoAnterior", fields: [anteriorId], references: [id], onDelete: Restrict)
+  seguinte       ConcessaoExtraordinaria?  @relation("ConcessaoAnterior")
 
+  @@unique([raizId, versao], map: "concessao_extraordinaria_raiz_versao_key")
   @@index([beneficiarioId])
   @@map("concessao_extraordinaria")
 }
