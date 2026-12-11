@@ -100,10 +100,65 @@ export async function lerSituacaoCompleta(db: pg.Pool, sessao: SessaoPortal, ped
     )
   ).rows[0];
   const sit = (
-    await db.query<{ id: string; versao: number }>(`SELECT id, versao FROM situacao_institucional WHERE referencia = $1`, [
-      "pedido:" + pedidoId,
-    ])
+    await db.query<{
+      id: string;
+      versao: number;
+      encaminhamentoRef: string | null;
+      encerradaEm: string | null;
+      encerradaPorNome: string | null;
+    }>(
+      `SELECT si.id, si.versao, si.encaminhamento_ref AS "encaminhamentoRef",
+              to_char(si.encerrada_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "encerradaEm",
+              ep.nome_exibicao AS "encerradaPorNome"
+         FROM situacao_institucional si
+         LEFT JOIN profissional ep ON ep.id = si.encerrada_por
+        WHERE si.referencia = $1`,
+      ["pedido:" + pedidoId],
+    )
   ).rows[0];
+  const acionamentos = sit
+    ? (
+        await db.query<{
+          id: string;
+          instrumentoId: string;
+          referenciaAto: string;
+          atuanteId: string;
+          atuanteNome: string;
+          acionadoPorNome: string;
+          fundamento: string;
+          ativo: boolean;
+          acionadoEm: string;
+          encerradoEm: string | null;
+        }>(
+          `SELECT ad.id, ad.instrumento_id AS "instrumentoId", idg.referencia_ato AS "referenciaAto",
+                  ad.atuante_id AS "atuanteId", atu.nome_exibicao AS "atuanteNome",
+                  acp.nome_exibicao AS "acionadoPorNome", ad.fundamento, ad.ativo,
+                  to_char(ad.acionado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "acionadoEm",
+                  to_char(ad.encerrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "encerradoEm"
+             FROM acionamento_designacao ad
+             JOIN instrumento_designacao idg ON idg.id = ad.instrumento_id
+             JOIN profissional atu ON atu.id = ad.atuante_id
+             JOIN profissional acp ON acp.id = ad.acionado_por
+            WHERE ad.situacao_id = $1
+            ORDER BY ad.acionado_em DESC`,
+          [sit.id],
+        )
+      ).rows
+    : [];
+  const desfecho = sit?.encerradaEm
+    ? {
+        encaminhamentoRef: sit.encaminhamentoRef ?? "",
+        encerradaEm: sit.encerradaEm,
+        encerradaPorNome: sit.encerradaPorNome ?? "",
+      }
+    : null;
+  const profissionais = (
+    await db.query<{ id: string; nome: string }>(
+      `SELECT DISTINCT p.id, p.nome_exibicao AS nome
+         FROM profissional p JOIN conta c ON c.profissional_id = p.id AND c.situacao = 'ativa'
+        ORDER BY p.nome_exibicao, p.id`,
+    )
+  ).rows;
   const impedimentos = sit
     ? (
         await db.query<ImpedimentoLido>(
@@ -161,7 +216,10 @@ export async function lerSituacaoCompleta(db: pg.Pool, sessao: SessaoPortal, ped
     /** Versão da situação institucional: enviar no impedimento e na designação. */
     versaoSituacao: sit?.versao ?? 0,
     impedimentos,
+    acionamentos,
+    desfecho,
     diretoras,
+    profissionais,
     /** Quem está na sessão (para o impedimento declarado pela própria diretora). */
     eu: sessao.profissionalId,
     podeDecidir,

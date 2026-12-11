@@ -65,6 +65,42 @@ export interface ImpedimentoServidor {
 }
 
 /** GET /api/direcao/situacoes/{pedidoId}/ (`lerSituacaoCompleta`, campos usados). */
+export interface InstrumentoDesignacaoServidor {
+  id: string;
+  referenciaAto: string;
+  designado: { id: string; nome: string };
+  suplente: { id: string; nome: string } | null;
+  competenciasAutorizadas: string[];
+  tiposSituacao: string[];
+  limites: string;
+  fundamento: string;
+  inicio: string;
+  fim: string;
+  estado: string;
+  vigenteHoje: boolean;
+  autorNome: string;
+  registradoEm: string;
+}
+
+export interface AcionamentoDesignacaoServidor {
+  id: string;
+  instrumentoId: string;
+  referenciaAto: string;
+  atuanteId: string;
+  atuanteNome: string;
+  acionadoPorNome: string;
+  fundamento: string;
+  ativo: boolean;
+  acionadoEm: string;
+  encerradoEm: string | null;
+}
+
+export interface DesfechoDesignacaoServidor {
+  encaminhamentoRef: string;
+  encerradaEm: string;
+  encerradaPorNome: string;
+}
+
 export interface SituacaoServidor {
   pedidoId: string;
   jornadaId: string;
@@ -90,7 +126,10 @@ export interface SituacaoServidor {
   situacaoId: string | null;
   versaoSituacao: number;
   impedimentos: ImpedimentoServidor[];
+  acionamentos?: AcionamentoDesignacaoServidor[];
+  desfecho?: DesfechoDesignacaoServidor | null;
   diretoras: { id: string; nome: string }[];
+  profissionais?: { id: string; nome: string }[];
   eu: string;
   podeDecidir: boolean;
   motivoSemDecisao: string;

@@ -95,6 +95,7 @@ import {
   ChipsImpedimento,
   DecisaoIndisponivel,
   EncaminhamentosDaDirecao,
+  PainelDesignacao,
   PainelImpedimento,
   PainelOcorrencias,
   useSituacaoDirecao,
@@ -1237,6 +1238,7 @@ function DetailBody({
         onDone={onChange}
       />
       <PainelOcorrencias pedidoId={support.id} hoje={now} n={7} />
+      <PainelDesignacao sit={sit} hoje={now} n={8} onDone={onChange} />
     </>
   );
 }
