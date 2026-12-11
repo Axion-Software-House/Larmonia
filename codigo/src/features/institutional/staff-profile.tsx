@@ -17,6 +17,7 @@
  * não aparecem aqui. Sair continua no menu do perfil (shell).
  */
 import { useSearchParams } from "next/navigation";
+import { useLeitura } from "@/infrastructure/api-portal";
 import catalog from "@/data/screen-catalog.json";
 import { list, obj, str } from "@/domain/records";
 import type { PortalState, Profile } from "@/domain/models";
@@ -131,7 +132,9 @@ const STATUS = [
 
 function StaffProfile({ profile }: { profile: Profile }) {
   const { state, update } = usePortal();
+  const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
   const id = IDENTITY[profile];
+  const nomeExibicao = sessao.dados?.nome || id.name;
   const { tickets, waiting, done } = ticketsOf(state, profile);
   const screens = areaScreens(profile);
   const photo = str(obj(obj(state.staffProfiles)[profile]).photo);
@@ -174,12 +177,12 @@ function StaffProfile({ profile }: { profile: Profile }) {
         <div className="tpf-id">
           <ProfilePhoto
             photo={photo}
-            name={id.name}
+            name={nomeExibicao}
             onChange={setPhoto}
             hint="Foto opcional, usada para identificação no Portal. JPG, PNG ou WebP de até 2 MB."
           />
           <div className="tpf-id-text">
-            <strong className="tpf-name">{id.name}</strong>
+            <strong className="tpf-name">{nomeExibicao}</strong>
             <span className="tpf-tags">
               <SoftChip tone="blue">{id.role}</SoftChip>
               <span className="tpf-lock">

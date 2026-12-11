@@ -134,7 +134,10 @@ function criarApiDirecao({ load, getState, setState, autor }) {
         registradoPorNome: String((ultimo && ultimo.author) || ""),
         registradoEm: String((ultimo && ultimo.at) || ""),
       })),
+      acionamentos: [],
+      desfecho: null,
       diretoras: IM().DIRECTORS.map((nome) => ({ id: nome, nome })),
+      profissionais: [],
       eu: autor,
       podeDecidir: pode,
       motivoSemDecisao: pode ? "" : ambas ? "Situação pendente de encaminhamento institucional." : IM().IMPEDED_LABEL,
@@ -337,12 +340,13 @@ function criarApiDirecao({ load, getState, setState, autor }) {
       return sup && situacao(s, sup);
     }
     if (p === "/api/direcao/ocorrencias/") return ocorrencias(s);
+    if (p === "/api/direcao/designacoes/") return [];
     return undefined;
   }
 
   /** Rotas de gravação atendidas (as demais seguem o comportamento de quem chama). */
   function trata(p) {
-    return /^\/api\/direcao\/(situacoes\/[^/]+\/(decisao|impedimento)|ocorrencias|concessoes(\/[^/]+\/(versao|impedimento))?)\/$/.test(p) ||
+    return /^\/api\/direcao\/(situacoes\/[^/]+\/(decisao|impedimento)|ocorrencias|designacoes|concessoes(\/[^/]+\/(versao|impedimento))?)\/$/.test(p) ||
       /^\/api\/coordenacao\/encaminhamentos\/[^/]+\/ato\/$/.test(p);
   }
 

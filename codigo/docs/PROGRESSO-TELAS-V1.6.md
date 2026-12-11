@@ -380,6 +380,14 @@ Com a autorização da Direção comunicada em 11/12/2026:
 | Solicitação (`POST/GET /api/concessoes/solicitar/`) por Coordenação ou Direção; decisão (`POST /api/direcao/concessoes/{id}/decisao/`) com aprovação/recusa por outra integrante da Direção; UI da D-03 com filtros/fases `Solicitada` e `Recusada`, solicitante/aprovador e painel de aprovação/recusa | `src/server/servicos/direcao/concessoes.ts`, `impedimento.ts`, `src/app/api/concessoes/solicitar/route.ts`, `src/app/api/direcao/concessoes/[id]/decisao/route.ts`, `src/domain/institutional-overview.ts`, `src/domain/direcao-servidor.ts`, `src/features/institutional/direction-access.tsx`, `src/styles/dv-direcao-visao.css` |
 | Testes unitários, Fase 0 e Fase 1 atualizados e ampliados | `tests/direcao-servidor.test.ts`, `tests/fase1/direcao-concessoes.test.ts`, `tests/fase1/direcao-decisoes.test.ts`, `tests/fase1/direcao-hoi-conselho.test.ts`, `tests/fase1/persistencia.test.ts`, `tests/fase0/direcao-controles.test.cjs` |
 
+### Fechamento da Direção (CT-21 na D-02, DatePicker na D-04, limpeza de legados e identidade na S-11) · 11/12/2026
+
+| Entrega | Arquivos principais |
+|---|---|
+| Leitura de instrumentos (`GET /api/direcao/designacoes/`), acionamentos e desfecho em `lerSituacaoCompleta`; painel CT-21 (`PainelDesignacao`) na D-02 (`ESC-82` a `ESC-84`); teste Fase 1 | `src/server/servicos/direcao/designacoes.ts`, `situacoes.ts`, `src/app/api/direcao/designacoes/route.ts`, `src/domain/direcao-servidor.ts`, `src/features/institutional/direcao-servidor.tsx`, `direction-sensitive.tsx`, `tests/fase1/direcao-designacoes.test.ts` |
+| D-04: calendário próprio (`DatePicker` com `placeholder` e `clearable`) nos filtros *De / Até* | `src/components/molecules/date-picker.tsx`, `src/features/institutional/direction-audit.tsx` |
+| Limpeza de legados da Direção sem uso e leitura do nome real da sessão (`/api/sessao/`) na S-11 | `direction-controls.tsx` (removido `direction-forwarding.tsx`), `src/features/institutional/staff-profile.tsx` |
+
 ### Sino de Notificações / S-02 (`ESC-50` / `EN-30`) · 11/12/2026
 
 Ligação do sino no shell (`notifications-bell.tsx`) e da tela S-02 (`system-screens.tsx`) ao servidor, substituindo o estado de demonstração por `GET /api/avisos/?area=` e `POST /api/avisos/leitura/`.

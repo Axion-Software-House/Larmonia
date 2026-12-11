@@ -34,6 +34,7 @@ import {
 import { IMPEDED_LABEL, PENDING_INSTITUTIONAL } from "@/domain/impediments";
 import {
   itemSituacaoComoSupport,
+  type InstrumentoDesignacaoServidor,
   type ItemSituacaoServidor,
   type SituacaoServidor,
 } from "@/domain/direcao-servidor";
@@ -551,5 +552,412 @@ export function EncaminhamentosDaDirecao({
           <Encaminhamento key={f.id} f={f} hoje={hoje} onDone={onDone} />
         ))}
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CT-21 · Designação excepcional e desfecho administrativo
+// ---------------------------------------------------------------------------
+
+const ESTADO_SITUACAO: Record<string, { label: string; tone: string }> = {
+  aberta: { label: "Aberta", tone: "di-tone--secondary" },
+  pendente_encaminhamento: { label: "Pendente de encaminhamento", tone: "dc-tone--pending" },
+  acionada: { label: "Designação acionada", tone: "di-tone--secondary" },
+  encerrada_administrativamente: { label: "Encerrada administrativamente", tone: "dc-tone--closed" },
+};
+
+export function PainelDesignacao({
+  sit,
+  hoje,
+  n,
+  onDone,
+}: {
+  sit: SituacaoServidor;
+  hoje: string;
+  n?: number;
+  onDone: () => void;
+}) {
+  const instrumentos = useLeitura<InstrumentoDesignacaoServidor[]>("/api/direcao/designacoes/");
+  const [modo, setModo] = useState<"instrumento" | "acionar" | "desfecho" | null>(null);
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const chave = useRef(novaChave());
+
+  // Campos de novo instrumento (ESC-82)
+  const [referenciaAto, setReferenciaAto] = useState("");
+  const [designadoId, setDesignadoId] = useState("");
+  const [suplenteId, setSuplenteId] = useState("");
+  const [limites, setLimites] = useState("");
+  const [fundamentoInst, setFundamentoInst] = useState("");
+  const [inicio, setInicio] = useState(hoje);
+  const [fim, setFim] = useState(hoje);
+
+  // Campos de acionamento (ESC-83) e desfecho (ESC-84)
+  const [instrumentoId, setInstrumentoId] = useState("");
+  const [fundamentoAto, setFundamentoAto] = useState("");
+  const [encaminhamentoRef, setEncaminhamentoRef] = useState("");
+
+  const est = ESTADO_SITUACAO[sit.situacaoInstitucional] ?? {
+    label: sit.situacaoInstitucional,
+    tone: "di-tone--secondary",
+  };
+  const encerrada = sit.situacaoInstitucional === "encerrada_administrativamente";
+  const listaInst = instrumentos.dados ?? [];
+  const vigentes = listaInst.filter(
+    (i) => i.vigenteHoje && i.tiposSituacao.includes("esc-41"),
+  );
+  const elegiveis = (sit.profissionais ?? []).filter((p) => p.id !== sit.eu);
+  const acionamentos = sit.acionamentos ?? [];
+
+  const abrir = (m: "instrumento" | "acionar" | "desfecho") => {
+    setErro("");
+    setFundamentoAto("");
+    if (m === "acionar" && vigentes.length && !instrumentoId) {
+      setInstrumentoId(vigentes[0].id);
+    }
+    setModo(m);
+  };
+
+  const enviarInstrumento = async () => {
+    setErro("");
+    setEnviando(true);
+    try {
+      await enviarApi("/api/direcao/designacoes/", {
+        chaveOperacao: chave.current,
+        referenciaAto,
+        designadoId,
+        ...(suplenteId ? { suplenteId } : {}),
+        competenciasAutorizadas: ["direcao"],
+        tiposSituacao: ["esc-41", "esc-42", "geral"],
+        limites,
+        fundamento: fundamentoInst,
+        inicio,
+        fim,
+        ...(sit.situacaoId ? { situacaoContextoId: sit.situacaoId } : {}),
+      });
+      chave.current = novaChave();
+      setReferenciaAto("");
+      setDesignadoId("");
+      setSuplenteId("");
+      setLimites("");
+      setFundamentoInst("");
+      setModo(null);
+      instrumentos.recarregar();
+      onDone();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível registrar o instrumento.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const enviarAcionamento = async () => {
+    setErro("");
+    setEnviando(true);
+    try {
+      await enviarApi(`/api/direcao/situacoes/${sit.pedidoId}/designacao/`, {
+        chaveOperacao: chave.current,
+        versaoEsperada: sit.versaoSituacao,
+        instrumentoId,
+        fundamento: fundamentoAto,
+      });
+      chave.current = novaChave();
+      setFundamentoAto("");
+      setModo(null);
+      onDone();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível acionar a designação.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  const enviarDesfecho = async () => {
+    setErro("");
+    setEnviando(true);
+    try {
+      await enviarApi(`/api/direcao/situacoes/${sit.pedidoId}/desfecho/`, {
+        chaveOperacao: chave.current,
+        versaoEsperada: sit.versaoSituacao,
+        encaminhamentoRef,
+        fundamento: fundamentoAto,
+      });
+      chave.current = novaChave();
+      setEncaminhamentoRef("");
+      setFundamentoAto("");
+      setModo(null);
+      onDone();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível registrar o desfecho.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <section
+      className="dg-card dc-designation"
+      aria-label="Designação excepcional (CT-21)"
+      data-subject={"support:" + sit.pedidoId}
+    >
+      <div className="dg-card-head">
+        <span className="dg-card-icon" aria-hidden>
+          <Icon name="gavel" size={20} />
+        </span>
+        <h2>
+          {n ? <span className="m-only">{n}. </span> : null}
+          Designação excepcional (CT-21)
+        </h2>
+        <span className={`di-status ${est.tone}`}>{est.label}</span>
+      </div>
+
+      {sit.desfecho && (
+        <dl className="dg-facts">
+          <div>
+            <dt>Encerramento administrativo</dt>
+            <dd>{sit.desfecho.encaminhamentoRef}</dd>
+          </div>
+          <div>
+            <dt>Registrado por</dt>
+            <dd>
+              {(sit.desfecho.encerradaPorNome || NO_AUTHOR) +
+                " · " +
+                when(sit.desfecho.encerradaEm)}
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      {acionamentos.length ? (
+        <ol className="dg-timeline">
+          {acionamentos.map((a) => (
+            <li key={a.id} data-kind="direction">
+              <p className="dg-tl-head">
+                <strong>
+                  {a.referenciaAto} · Atuante: {a.atuanteNome}
+                </strong>
+                <span>{when(a.acionadoEm)}</span>
+              </p>
+              <p className="dg-tl-author">
+                Acionado por {a.acionadoPorNome || NO_AUTHOR} ·{" "}
+                {a.ativo ? "Em vigor" : "Encerrado"}
+              </p>
+              <p className="dg-restricted-text">
+                <Icon name="lock" size={14} />
+                <span>Fundamento (C2): {a.fundamento}</span>
+              </p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="dg-muted">
+          Nenhum acionamento de designação excepcional registrado nesta situação.
+        </p>
+      )}
+
+      {modo === "instrumento" && (
+        <div className="au-doc">
+          <label className="da-who">
+            <span>Referência ao ato</span>
+            <input
+              type="text"
+              value={referenciaAto}
+              placeholder="Ex.: Ato A-01.1/2026"
+              onChange={(e) => setReferenciaAto(e.target.value)}
+            />
+          </label>
+          <label className="da-who">
+            <span>Profissional designado</span>
+            <select value={designadoId} onChange={(e) => setDesignadoId(e.target.value)}>
+              <option value="">Escolha o profissional</option>
+              {elegiveis.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="da-who">
+            <span>Suplente (opcional)</span>
+            <select value={suplenteId} onChange={(e) => setSuplenteId(e.target.value)}>
+              <option value="">Sem suplente</option>
+              {elegiveis
+                .filter((p) => p.id !== designadoId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="da-who">
+            <span>Limites da designação</span>
+            <input
+              type="text"
+              value={limites}
+              placeholder="Descreva os limites de atuação"
+              onChange={(e) => setLimites(e.target.value)}
+            />
+          </label>
+          <label className="da-who">
+            <span>Fundamento</span>
+            <textarea
+              rows={2}
+              value={fundamentoInst}
+              placeholder="Fundamento institucional do instrumento"
+              onChange={(e) => setFundamentoInst(e.target.value)}
+            />
+          </label>
+          <label className="da-who">
+            <span>Início da vigência</span>
+            <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+          </label>
+          <label className="da-who">
+            <span>Término da vigência</span>
+            <input type="date" value={fim} onChange={(e) => setFim(e.target.value)} />
+          </label>
+          {erro && (
+            <p className="au-warn" role="alert">
+              <Icon name="error" size={14} />
+              <span>{erro}</span>
+            </p>
+          )}
+          <div className="tv-welcome-actions">
+            <button
+              type="button"
+              className="tv-btn tv-btn-primary"
+              disabled={enviando}
+              onClick={enviarInstrumento}
+            >
+              <Icon name="check_circle" size={18} />
+              {enviando ? "Salvando…" : "Salvar instrumento"}
+            </button>
+            <button type="button" className="da-secondary" onClick={() => setModo(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modo === "acionar" && (
+        <div className="au-doc">
+          <label className="da-who">
+            <span>Instrumento vigente</span>
+            <select value={instrumentoId} onChange={(e) => setInstrumentoId(e.target.value)}>
+              <option value="">Escolha o instrumento</option>
+              {vigentes.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.referenciaAto} · {i.designado.nome}
+                  {i.suplente ? ` (suplente: ${i.suplente.nome})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="da-who">
+            <span>Fundamento do acionamento</span>
+            <textarea
+              rows={2}
+              value={fundamentoAto}
+              placeholder="Justificativa do acionamento nesta situação"
+              onChange={(e) => setFundamentoAto(e.target.value)}
+            />
+          </label>
+          {erro && (
+            <p className="au-warn" role="alert">
+              <Icon name="error" size={14} />
+              <span>{erro}</span>
+            </p>
+          )}
+          <div className="tv-welcome-actions">
+            <button
+              type="button"
+              className="tv-btn tv-btn-primary"
+              disabled={enviando}
+              onClick={enviarAcionamento}
+            >
+              <Icon name="gavel" size={18} />
+              {enviando ? "Acionando…" : "Confirmar acionamento"}
+            </button>
+            <button type="button" className="da-secondary" onClick={() => setModo(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modo === "desfecho" && (
+        <div className="au-doc">
+          <label className="da-who">
+            <span>Referência do encaminhamento institucional</span>
+            <input
+              type="text"
+              value={encaminhamentoRef}
+              placeholder="Ex.: Encaminhamento administrativo #..."
+              onChange={(e) => setEncaminhamentoRef(e.target.value)}
+            />
+          </label>
+          <label className="da-who">
+            <span>Fundamento do desfecho</span>
+            <textarea
+              rows={2}
+              value={fundamentoAto}
+              placeholder="Registro do encerramento administrativo"
+              onChange={(e) => setFundamentoAto(e.target.value)}
+            />
+          </label>
+          {erro && (
+            <p className="au-warn" role="alert">
+              <Icon name="error" size={14} />
+              <span>{erro}</span>
+            </p>
+          )}
+          <div className="tv-welcome-actions">
+            <button
+              type="button"
+              className="tv-btn tv-btn-primary"
+              disabled={enviando}
+              onClick={enviarDesfecho}
+            >
+              <Icon name="task_alt" size={18} />
+              {enviando ? "Encerrando…" : "Confirmar desfecho"}
+            </button>
+            <button type="button" className="da-secondary" onClick={() => setModo(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!modo && !encerrada && (
+        <div className="tv-welcome-actions">
+          <button
+            type="button"
+            className="da-secondary"
+            onClick={() => abrir("instrumento")}
+          >
+            <Icon name="post_add" size={18} />
+            Registrar instrumento
+          </button>
+          {vigentes.length > 0 && (
+            <button
+              type="button"
+              className="da-secondary"
+              onClick={() => abrir("acionar")}
+            >
+              <Icon name="gavel" size={18} />
+              Acionar designação
+            </button>
+          )}
+          <button
+            type="button"
+            className="da-secondary"
+            onClick={() => abrir("desfecho")}
+          >
+            <Icon name="task_alt" size={18} />
+            Registrar desfecho administrativo
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

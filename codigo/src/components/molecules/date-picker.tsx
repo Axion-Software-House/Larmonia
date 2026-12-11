@@ -13,6 +13,7 @@
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "@/components/atoms/icon";
+import { today } from "@/domain/records";
 
 const WEEK = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const at = (d: string) => new Date(d + "T12:00:00Z");
@@ -59,6 +60,8 @@ export function DatePicker({
   label,
   value,
   onChange,
+  placeholder = "Selecionar data",
+  clearable = false,
   reference,
   referenceLabel = "Dia da agenda",
   marks,
@@ -67,6 +70,10 @@ export function DatePicker({
   label: string;
   value: string;
   onChange: (date: string) => void;
+  /** Texto exibido quando `value` está vazio. */
+  placeholder?: string;
+  /** Exibe botão "Limpar" no rodapé do calendário quando há data escolhida. */
+  clearable?: boolean;
   /** Dia de referência do Portal (anel amarelo e atalho no rodapé). */
   reference?: string;
   referenceLabel?: string;
@@ -74,9 +81,15 @@ export function DatePicker({
   marks?: (date: string) => number;
   isDisabled?: (date: string) => boolean;
 }) {
+  const temData = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const inicial = temData
+    ? value
+    : reference && /^\d{4}-\d{2}-\d{2}$/.test(reference)
+      ? reference
+      : today;
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(value);
-  const [focus, setFocus] = useState(value);
+  const [month, setMonth] = useState(inicial);
+  const [focus, setFocus] = useState(inicial);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -94,8 +107,8 @@ export function DatePicker({
   }, [open, focus, month]);
 
   const abrir = () => {
-    setMonth(value);
-    setFocus(value);
+    setMonth(inicial);
+    setFocus(inicial);
     setOpen(true);
   };
   const fechar = () => {
@@ -145,7 +158,7 @@ export function DatePicker({
       >
         <Icon name="calendar_month" size={18} />
         <span className="visually-hidden">{label}: </span>
-        <span className="ds-date-value">{longDate(value)}</span>
+        <span className="ds-date-value">{temData ? longDate(value) : placeholder}</span>
         <Icon name="expand_more" size={18} className="ds-date-caret" />
       </button>
       {open && (
@@ -197,15 +210,32 @@ export function DatePicker({
               );
             })}
           </div>
-          {reference && (
+          {(reference || (clearable && temData)) && (
             <div className="ds-date-foot">
-              <button type="button" className="ds-date-ref" onClick={() => escolher(reference)}>
-                <Icon name="today" size={16} />
-                Ir para o {referenceLabel.toLowerCase()}
-              </button>
-              <span className="ds-date-legend">
-                <span className="ds-date-mark" aria-hidden /> Dias com aulas
-              </span>
+              {reference && (
+                <button type="button" className="ds-date-ref" onClick={() => escolher(reference)}>
+                  <Icon name="today" size={16} />
+                  Ir para o {referenceLabel.toLowerCase()}
+                </button>
+              )}
+              {clearable && temData && (
+                <button
+                  type="button"
+                  className="ds-date-ref"
+                  onClick={() => {
+                    onChange("");
+                    fechar();
+                  }}
+                >
+                  <Icon name="close" size={16} />
+                  Limpar
+                </button>
+              )}
+              {marks && (
+                <span className="ds-date-legend">
+                  <span className="ds-date-mark" aria-hidden /> Dias com aulas
+                </span>
+              )}
             </div>
           )}
         </div>

@@ -27,11 +27,14 @@
  * bloco VT-19 lê os eventos do pedido de apoio e do Singular da mesma fonte.
  */
 import { Dropdown } from "@/components/molecules/dropdown";
+import { DatePicker } from "@/components/molecules/date-picker";
 import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
 import { useRef, useState, type ReactNode } from "react";
 import { useLeitura } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { EsperaServidor } from "@/features/professor/servidor";
+import { today } from "@/domain/records";
 import {
   eventoCentral,
   eventoComoEntrada,
@@ -279,6 +282,7 @@ function KindList({ rows, total }: { rows: KindRow[]; total: number }) {
 
 export function DirectionAudit() {
   const leitura = useLeitura<AuditoriaServidor>("/api/direcao/auditoria/");
+  const hoje = useHojeServidor()?.iso ?? today;
   const [selected, setSelected] = useState("");
   const [source, setSource] = useState<Source>("");
   const [kind, setKind] = useState("");
@@ -529,18 +533,26 @@ export function DirectionAudit() {
             <div className="au-dates" role="group" aria-label="Período">
               <label>
                 <span>De</span>
-                <input
-                  type="date"
+                <DatePicker
+                  label="De"
                   value={from}
-                  onChange={(e) => setFrom(e.target.value)}
+                  onChange={setFrom}
+                  placeholder="Qualquer data"
+                  clearable
+                  reference={hoje}
+                  referenceLabel="Hoje"
                 />
               </label>
               <label>
                 <span>Até</span>
-                <input
-                  type="date"
+                <DatePicker
+                  label="Até"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={setTo}
+                  placeholder="Qualquer data"
+                  clearable
+                  reference={hoje}
+                  referenceLabel="Hoje"
                 />
               </label>
             </div>
