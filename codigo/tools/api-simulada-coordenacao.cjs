@@ -671,7 +671,7 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
         nivel: String(rec.level || ""),
         especialista: String(rec.specialist || ""),
         estrategias: Array.isArray(rec.strategies) ? rec.strategies : [],
-        responsavel: String(rec.owner || ""),
+        responsavel: String(rec.owner || rec.responsible || ""),
         revisao: rec.review ? String(rec.review) : null,
         decisao: String(rec.decision || rec.action || "Manter acompanhamento"),
         origem: rec.origin || "coordenacao",
@@ -963,6 +963,313 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
       const o = ENC().offersOf(s).find((x) => x.id === m[1]);
       return o ? ofertaItem(o) : { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
     }
+
+    // Onda 4 · C-01 /api/coordenacao/visao
+    if (p === "/api/coordenacao/visao") {
+      const today = REC().today;
+      const nucleos = nucleosSessao().map((nome) => ({ id: nome, nome }));
+      const sups = REC().list(s.supports);
+      const triagemApoio = sups.filter((x) => !["Concluído", "Cancelado"].includes(x.state) && !x.responsible);
+      const comVoce = sups.filter((x) => !["Concluído", "Cancelado"].includes(x.state) && x.responsible === "Coordenação");
+      const comProf = sups.filter((x) => !["Concluído", "Cancelado"].includes(x.state) && x.responsible === "Professor");
+      const encerrados = sups.filter((x) => ["Concluído", "Cancelado"].includes(x.state));
+      const people = CAT().people.filter((pe) => !pe.other);
+      const reports = people.map((pe) => s.professor?.reports?.[pe.id]).filter(Boolean);
+      const cycles = REC().list(s.coordination?.cycles);
+      const openCycles = cycles.filter((c) => c.state !== "Encerrado");
+      let exAguardando = 0;
+      let exVencidas = 0;
+      for (const pe of people) {
+        const contents = s.maps?.[pe.id]?.contents || {};
+        for (const v of Object.values(contents)) {
+          if (v && v.state === "Não aplicável") {
+            const st = CLO().exceptionStatus(v, today);
+            if (st === "Aguardando validação") exAguardando++;
+            if (st === "Revisão vencida") exVencidas++;
+          }
+        }
+      }
+      const singularEntries = Object.entries(s.professor?.singular || {}).filter(([, sg]) => sg && sg.active);
+      const singularVencidos = singularEntries.filter(([, sg]) => sg.review && String(sg.review) < today).length;
+      const eds = RCE().editionsOf(s);
+      const edAtual = eds.find((e) => e.state !== "Encerrada") || eds[0] || null;
+      const inds = REC().list(s.indications);
+      const indsSemOferta = inds.filter((i) => !i.offerId && i.participation !== "Cancelada" && i.state === "Em análise");
+      const atencao = [];
+      for (const x of triagemApoio.slice(0, 6)) {
+        const pe = CAT().personById(x.person);
+        atencao.push({
+          id: "apoio-" + x.id,
+          tipo: "apoio",
+          titulo: pe ? `${pe.name} · ${x.kind}` : x.kind,
+          subtitulo: x.state,
+          urgente: x.priority === "Urgente",
+          data: x.deadline || null,
+          destino: `/coordenacao/apoio/?s=${x.id}`,
+        });
+      }
+      for (const [pid, sg] of singularEntries) {
+        if (sg.review && String(sg.review) < today) {
+          const pe = CAT().personById(pid);
+          atencao.push({
+            id: "sg-" + pid,
+            tipo: "singular",
+            titulo: pe ? `${pe.name} · Revisão Singular` : "Revisão Singular",
+            subtitulo: "Revisão vencida",
+            urgente: true,
+            data: String(sg.review),
+            destino: `/coordenacao/singular/?j=${pid}`,
+          });
+        }
+      }
+      const marcos = [];
+      for (const c of openCycles) {
+        if (c.deadline) {
+          marcos.push({
+            id: "cyc-" + c.id,
+            data: String(c.deadline),
+            tipo: "ciclo",
+            titulo: c.name,
+            subtitulo: c.kind,
+            destino: `/coordenacao/ciclos/`,
+          });
+        }
+      }
+      marcos.sort((a, b) => a.data.localeCompare(b.data));
+      return {
+        dataReferencia: today,
+        nucleos,
+        kpis: {
+          atencaoTotal: atencao.length,
+          atencaoUrgente: atencao.filter((a) => a.urgente).length,
+          triagemTotal: triagemApoio.length + indsSemOferta.length,
+          proximoPrazo: marcos[0] || null,
+          singularAtivos: singularEntries.length,
+          singularRevisaoVencida: singularVencidos,
+        },
+        apoio: {
+          triagem: triagemApoio.length,
+          comVoce: comVoce.length,
+          comProfessor: comProf.length,
+          encerrados: encerrados.length,
+        },
+        relatorios: {
+          aprovados: reports.filter((r) => r.state === "Aprovado").length,
+          total: people.length,
+          emAnalise: reports.filter((r) => r.state === "Enviado" || r.state === "Em análise").length,
+          devolvidos: reports.filter((r) => r.state === "Devolvido para ajuste").length,
+        },
+        ciclos: {
+          abertos: openCycles.map((c) => ({
+            id: c.id,
+            nome: c.name,
+            tipo: c.kind,
+            prazo: String(c.deadline || ""),
+            total: (c.tasks || []).length,
+            concluidas: (c.tasks || []).filter((t) => t.status === "Concluído").length,
+            pendentes: (c.tasks || []).filter((t) => t.status !== "Concluído").length,
+            emRevisao: (c.tasks || []).filter((t) => t.status === "Devolvido para ajuste").length,
+          })),
+          concluidas: cycles.reduce((n, c) => n + (c.tasks || []).filter((t) => t.status === "Concluído").length, 0),
+          total: cycles.reduce((n, c) => n + (c.tasks || []).length, 0),
+        },
+        nivelamento: {
+          excecoesAguardando: exAguardando,
+          excecoesVencidas: exVencidas,
+        },
+        recital: {
+          edicaoAtual: edAtual ? { id: edAtual.id, nome: edAtual.name, periodo: edAtual.period || null, situacao: edAtual.state } : null,
+          indicacoesTotal: inds.filter((i) => i.type === "Recital / apresentação").length,
+          confirmadas: inds.filter((i) => i.type === "Recital / apresentação" && i.participation === "Confirmada").length,
+        },
+        atencao,
+        triagem: triagemApoio.slice(0, 6).map((x) => {
+          const pe = CAT().personById(x.person);
+          return {
+            id: x.id,
+            tipo: "apoio",
+            titulo: pe ? pe.name : x.kind,
+            subtitulo: x.kind,
+            data: x.log?.[0]?.at || today,
+            destino: `/coordenacao/apoio/?s=${x.id}`,
+          };
+        }),
+        marcos,
+      };
+    }
+
+    // Onda 4 · C-05 /api/coordenacao/jornadas/:id
+    m = /^\/api\/coordenacao\/jornadas\/([^/]+)$/.exec(p);
+    if (m) {
+      const pid = m[1];
+      const pe = CAT().personById(pid);
+      if (!pe) return { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+      const today = REC().today;
+      const titularNome = PEO().currentTeacher(s, pe) || null;
+      const versao = Number(s.coordination?.journeyVersions?.[pid] || 1);
+      const transicoes = REC().list(s.coordination?.transitions).filter((t) => t.pid === pid);
+      const subAtiva = transicoes.find(
+        (t) => t.type === "Substituição pontual" && t.start <= today && (!t.end || t.end >= today),
+      );
+      const occs = CAT().occurrences.filter((o) => o.members.includes(pid) && o.state !== "Cancelada");
+      const sg = s.professor?.singular?.[pid];
+      const rel = s.professor?.reports?.[pid];
+      return {
+        dataReferencia: today,
+        jornada: {
+          id: pe.id,
+          versao,
+          pessoaId: pe.personId || pe.id,
+          pessoaNome: pe.name,
+          nucleoId: pe.nucleus,
+          nucleoNome: pe.nucleus,
+          descricao: pe.instrument,
+          etapa: LEV().stageOf(pe) || null,
+          disciplinaEmusysId: null,
+        },
+        titular: titularNome ? { id: titularNome, nome: titularNome, desde: "2026-02-01" } : null,
+        substitutoAtual: subAtiva
+          ? { id: subAtiva.teacher, nome: subAtiva.teacher, inicio: subAtiva.start, fim: subAtiva.end || "" }
+          : null,
+        historicoTitularidade: (() => {
+          const defs = transicoes.filter((t) => t.type === "Troca definitiva");
+          const mapped = transicoes.map((t) => ({
+            id: String(t.id),
+            tipo: t.type === "Troca definitiva" ? "titular" : "substituicao",
+            profissionalId: String(t.teacher),
+            profissionalNome: String(t.teacher),
+            inicio: String(t.start),
+            fim: t.end ? String(t.end) : null,
+            motivo: t.reason ? String(t.reason) : null,
+            registradoPorNome: String(t.author || "Coordenação"),
+            registradoEm: String(t.at || ""),
+          }));
+          if (defs.length && defs[0].previous) {
+            return [
+              {
+                id: "init-" + pid,
+                tipo: "titular",
+                profissionalId: String(defs[0].previous),
+                profissionalNome: String(defs[0].previous),
+                inicio: "2026-02-01",
+                fim: String(defs[0].start),
+                motivo: null,
+                registradoPorNome: "Coordenação",
+                registradoEm: "",
+              },
+              ...mapped,
+            ];
+          }
+          return mapped;
+        })(),
+        proximasAulas: occs.filter((o) => o.date >= today).slice(0, 10).map((o) => ({
+          id: String(o.id),
+          data: String(o.date),
+          horaInicio: String(o.time || ""),
+          tipo: String(o.kind || "Individual"),
+          descricao: String(o.name || ""),
+        })),
+        formatosAula: [...new Set(occs.map((o) => String(o.kind || "Individual")))],
+        outrasJornadasDaPessoa: CAT().people
+          .filter((x) => !x.other && x.id !== pid && x.name === pe.name && x.personId === pe.personId)
+          .map((x) => ({
+            id: x.id,
+            nucleoId: x.nucleus,
+            nucleoNome: x.nucleus,
+            descricao: x.instrument,
+            etapa: LEV().stageOf(x) || null,
+          })),
+        vigenciasCurriculares: [],
+        acompanhamentos: {
+          apoiosAbertos: REC().list(s.supports).filter((x) => x.person === pid && !["Concluído", "Cancelado"].includes(x.state)).length,
+          inconsistenciasAbertas: REC().list(s.inconsistencies).filter((x) => x.person === pid && !["Encerrada", "Encerrada após conferência"].includes(x.state)).length,
+          relatorioSituacao: rel?.state || "Em elaboração",
+          singularAtivo: sg?.active === true,
+          singularNivel: sg?.active && sg.level ? Number(String(sg.level).match(/\d+/)?.[0] || 1) : null,
+        },
+      };
+    }
+
+    // Onda 4 · C-14 /api/coordenacao/transicoes
+    if (p === "/api/coordenacao/transicoes") {
+      const today = REC().today;
+      const TV = load("src/features/coordenacao/transitions-view.tsx");
+      const transicoes = REC().list(s.coordination?.transitions).map((t) => {
+        const pe = CAT().personById(t.pid);
+        const versao = Number(s.coordination?.journeyVersions?.[t.pid] || 1);
+        const occs = CAT().occurrences.filter(
+          (o) => o.members.includes(t.pid) && o.date >= t.start && (!t.end || o.date <= t.end) && o.state !== "Cancelada",
+        );
+        return {
+          id: String(t.id),
+          jornadaId: String(t.pid),
+          jornadaVersao: versao,
+          pessoaId: pe?.personId || t.pid,
+          pessoaNome: pe?.name || t.pid,
+          descricao: pe?.instrument || "",
+          nucleoId: pe?.nucleus || "",
+          nucleoNome: pe?.nucleus || "",
+          tipo: t.type,
+          situacao: TV.statusOf(t, today),
+          professorAnterior: t.previous ? { id: String(t.previous), nome: String(t.previous) } : null,
+          professorNovo: { id: String(t.teacher), nome: String(t.teacher) },
+          inicio: String(t.start),
+          fim: t.end ? String(t.end) : null,
+          motivo: t.reason ? String(t.reason) : null,
+          registradoPorNome: String(t.author || "Coordenação"),
+          registradoEm: String(t.at || ""),
+          aulasNoPeriodo: occs.map((o) => ({
+            id: String(o.id),
+            data: String(o.date),
+            horaInicio: String(o.time || ""),
+            tipo: String(o.kind || "Individual"),
+            registrada: REC().list(s.lessons).some((l) => l.occurrence === o.id),
+          })),
+        };
+      });
+      return { dataReferencia: today, transicoes };
+    }
+
+    // Onda 4 · C-05 leitura de aulas e marcos de Jornada
+    m = /^\/api\/professor\/jornadas\/([^/]+)\/aulas$/.exec(p);
+    if (m) {
+      const pid = m[1];
+      return REC().list(s.lessons)
+        .filter((l) => Array.isArray(l.members) && l.members.some((mb) => (typeof mb === "string" ? mb : mb.id) === pid))
+        .map((l) => {
+          const mb = l.members.find((x) => (typeof x === "string" ? x : x.id) === pid);
+          return {
+            id: String(l.id),
+            ocorrenciaId: String(l.occurrence || l.id),
+            data: String(l.date || ""),
+            hora: "",
+            tipo: "Individual",
+            autorNome: String(l.author || ""),
+            substituicao: !!l.substitute,
+            foco: String(l.focus || ""),
+            trabalho: String(l.work || ""),
+            apoios: String(l.evidence || ""),
+            retomar: String(l.next || ""),
+            presenca: typeof mb === "object" && mb ? String(mb.presence || "Presente") : "Presente",
+            observacao: typeof mb === "object" && mb ? String(mb.note || "") : "",
+            natureza: typeof mb === "object" && mb && mb.nature === "Atendimento Singular" ? "atendimento_singular" : "aula",
+            nivelSuporte: typeof mb === "object" && mb ? mb.supportLevel || null : null,
+            versao: Number(l.version || 1),
+          };
+        });
+    }
+    m = /^\/api\/professor\/jornadas\/([^/]+)\/marcos$/.exec(p);
+    if (m) {
+      const pid = m[1];
+      return REC().list(s.events)
+        .filter((e) => Array.isArray(e.people) && e.people.includes(pid))
+        .map((e) => ({
+          id: String(e.id),
+          titulo: String(e.title || ""),
+          data: String(e.at || ""),
+          detalhe: String(e.detail || ""),
+        }));
+    }
     return undefined;
   };
 
@@ -986,7 +1293,8 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
       /^\/api\/recital\/apresentacoes\/[^/]+\/realizacao$/.test(p) ||
       p === "/api/coordenacao/ofertas" ||
       /^\/api\/coordenacao\/ofertas\/[^/]+\/(alteracao|publicacao|resposta-nucleo)$/.test(p) ||
-      /^\/api\/coordenacao\/participacoes\/[^/]+\/(confirmacao|decisao)$/.test(p)
+      /^\/api\/coordenacao\/participacoes\/[^/]+\/(confirmacao|decisao)$/.test(p) ||
+      /^\/api\/coordenacao\/jornadas\/[^/]+\/transicao$/.test(p)
     );
   };
 
@@ -1713,6 +2021,35 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
         const next = ENF().decideSignal(s, m[1], corpo.decisao, corpo.justificativa, author, today);
         setState(next);
         return { repetida: false };
+      }
+
+      // Onda 4 · C-14 /api/coordenacao/jornadas/:id/transicao
+      m = /^\/api\/coordenacao\/jornadas\/([^/]+)\/transicao$/.exec(p);
+      if (m) {
+        const pid = m[1];
+        const pe = CAT().personById(pid);
+        if (!pe) throw new Error("E-PERM · Acesso não autorizado.");
+        const curVer = Number(s.coordination?.journeyVersions?.[pid] || 1);
+        if (Number(corpo.versaoEsperada) !== curVer) {
+          throw new Error("E-VER · A Jornada mudou depois da leitura.");
+        }
+        const TV = load("src/features/coordenacao/transitions-view.tsx");
+        const next = TV.saveTransition(
+          s,
+          pe,
+          {
+            type: corpo.tipo,
+            teacher: String(corpo.profissionalId || ""),
+            start: String(corpo.inicio || ""),
+            end: String(corpo.fim || ""),
+            reason: String(corpo.motivo || ""),
+            note: "",
+          },
+          author,
+        );
+        const versions = { ...(next.coordination?.journeyVersions || {}), [pid]: curVer + 1 };
+        setState({ ...next, coordination: { ...REC().obj(next.coordination), journeyVersions: versions } });
+        return { versao: curVer + 1, repetida: false };
       }
 
       return { repetida: false };

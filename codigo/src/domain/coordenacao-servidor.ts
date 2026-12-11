@@ -813,3 +813,180 @@ export interface ConselhoListaItemServidor {
   contribuicoes: number;
   recorte: { chave: string; rotulo: string }[];
 }
+
+// ---------------------------------------------------------------------------
+// Onda 4 · C-01 (visão), C-05 (detalhe da jornada) e C-14 (transições)
+// ---------------------------------------------------------------------------
+
+export interface ItemAtencaoCoordenacaoServidor {
+  id: string;
+  tipo: "apoio" | "encaminhamento" | "relatorio" | "singular" | "inconsistencia";
+  titulo: string;
+  subtitulo: string;
+  urgente: boolean;
+  data: string | null;
+  destino: string;
+}
+
+export interface ItemTriagemCoordenacaoServidor {
+  id: string;
+  tipo: "apoio" | "indicacao";
+  titulo: string;
+  subtitulo: string;
+  data: string;
+  destino: string;
+}
+
+export interface MarcoCalendarioCoordenacaoServidor {
+  id: string;
+  data: string;
+  tipo: "apoio" | "singular" | "ciclo" | "transicao";
+  titulo: string;
+  subtitulo: string;
+  destino: string;
+}
+
+export interface VisaoCoordenacaoServidor {
+  dataReferencia: string;
+  nucleos: { id: string; nome: string }[];
+  kpis: {
+    atencaoTotal: number;
+    atencaoUrgente: number;
+    triagemTotal: number;
+    proximoPrazo: MarcoCalendarioCoordenacaoServidor | null;
+    singularAtivos: number;
+    singularRevisaoVencida: number;
+  };
+  apoio: {
+    triagem: number;
+    comVoce: number;
+    comProfessor: number;
+    encerrados: number;
+  };
+  relatorios: {
+    aprovados: number;
+    total: number;
+    emAnalise: number;
+    devolvidos: number;
+  };
+  ciclos: {
+    abertos: {
+      id: string;
+      nome: string;
+      tipo: string;
+      prazo: string;
+      total: number;
+      concluidas: number;
+      pendentes: number;
+      emRevisao: number;
+    }[];
+    concluidas: number;
+    total: number;
+  };
+  nivelamento: {
+    excecoesAguardando: number;
+    excecoesVencidas: number;
+  };
+  recital: {
+    edicaoAtual: { id: string; nome: string; periodo: string | null; situacao: string } | null;
+    indicacoesTotal: number;
+    confirmadas: number;
+  };
+  atencao: ItemAtencaoCoordenacaoServidor[];
+  triagem: ItemTriagemCoordenacaoServidor[];
+  marcos: MarcoCalendarioCoordenacaoServidor[];
+}
+
+export interface JornadaDetalheCoordenacaoServidor {
+  dataReferencia: string;
+  jornada: {
+    id: string;
+    versao: number;
+    pessoaId: string;
+    pessoaNome: string;
+    nucleoId: string;
+    nucleoNome: string;
+    descricao: string;
+    etapa: string | null;
+    disciplinaEmusysId: string | null;
+  };
+  titular: { id: string; nome: string; desde: string } | null;
+  substitutoAtual: { id: string; nome: string; inicio: string; fim: string } | null;
+  historicoTitularidade: {
+    id: string;
+    tipo: string;
+    profissionalId: string;
+    profissionalNome: string;
+    inicio: string;
+    fim: string | null;
+    motivo: string | null;
+    registradoPorNome: string;
+    registradoEm: string;
+  }[];
+  proximasAulas: {
+    id: string;
+    data: string;
+    horaInicio: string;
+    tipo: string;
+    descricao: string;
+  }[];
+  formatosAula: string[];
+  outrasJornadasDaPessoa: {
+    id: string;
+    nucleoId: string;
+    nucleoNome: string;
+    descricao: string;
+    etapa: string | null;
+  }[];
+  vigenciasCurriculares: {
+    id: string;
+    tipo: string;
+    nucleoOrigem: string | null;
+    etapaOrigem: string | null;
+    nucleoId: string;
+    etapa: string | null;
+    inicio: string;
+    aplicadaEm: string | null;
+    decididoPorNome: string;
+    decididoEm: string;
+  }[];
+  acompanhamentos: {
+    apoiosAbertos: number;
+    inconsistenciasAbertas: number;
+    relatorioSituacao: string;
+    singularAtivo: boolean;
+    singularNivel: number | null;
+  };
+}
+
+export interface TransicaoCoordenacaoServidor {
+  id: string;
+  jornadaId: string;
+  jornadaVersao: number;
+  pessoaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  nucleoNome: string;
+  tipo: "Substituição pontual" | "Troca definitiva";
+  situacao: "Programada" | "Em vigor" | "Efetivada" | "Encerrada";
+  professorAnterior: { id: string; nome: string } | null;
+  professorNovo: { id: string; nome: string };
+  inicio: string;
+  fim: string | null;
+  motivo: string | null;
+  registradoPorNome: string;
+  registradoEm: string;
+  aulasNoPeriodo: {
+    id: string;
+    data: string;
+    horaInicio: string;
+    tipo: string;
+    registrada: boolean;
+  }[];
+}
+
+export interface RespostaTransicoesCoordenacaoServidor {
+  dataReferencia: string;
+  transicoes: TransicaoCoordenacaoServidor[];
+}

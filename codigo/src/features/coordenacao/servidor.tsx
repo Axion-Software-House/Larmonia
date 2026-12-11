@@ -30,6 +30,7 @@ import {
   type ItemNivelamentoMisaServidor,
   type ItemSingularServidor,
   type JornadaCoordenacaoServidor,
+  type JornadaDetalheCoordenacaoServidor,
   type MapaNivelamentoServidor,
   type OfertaDetalheServidor,
   type OfertaResumoServidor,
@@ -38,8 +39,14 @@ import {
   type ProfessorCoordenacaoServidor,
   type PublicacaoMuralServidor,
   type RelatorioLidoServidor,
+  type RespostaTransicoesCoordenacaoServidor,
+  type VisaoCoordenacaoServidor,
 } from "@/domain/coordenacao-servidor";
-import { momentoComoMoment, type LeituraMomentoServidor } from "@/domain/professor-servidor";
+import {
+  momentoComoMoment,
+  type AulaDaJornadaServidor,
+  type LeituraMomentoServidor,
+} from "@/domain/professor-servidor";
 
 export { EsperaServidor } from "@/features/professor/servidor";
 
@@ -233,5 +240,38 @@ export function useOfertasCoordenacao() {
 export function useOfertaDetalheCoordenacao(id: string | undefined) {
   return useLeitura<OfertaDetalheServidor>(
     id ? `/api/coordenacao/ofertas/${id}/` : null,
+  );
+}
+
+/** C-01 · visão inicial consolidada da Coordenação. */
+export function useVisaoCoordenacao() {
+  return useLeitura<VisaoCoordenacaoServidor>("/api/coordenacao/visao/");
+}
+
+/** C-05 · detalhe completo de uma Jornada para a Coordenação. */
+export function useJornadaDetalheCoordenacao(id: string | undefined) {
+  return useLeitura<JornadaDetalheCoordenacaoServidor>(
+    id ? `/api/coordenacao/jornadas/${id}/` : null,
+  );
+}
+
+/** C-14 · lista de substituições e trocas definitivas de titularidade. */
+export function useTransicoesCoordenacao() {
+  return useLeitura<RespostaTransicoesCoordenacaoServidor>(
+    "/api/coordenacao/transicoes/",
+  );
+}
+
+/** C-05 · aulas registradas de uma Jornada. */
+export function useAulasJornadaCoordenacao(id: string | undefined) {
+  return useLeitura<AulaDaJornadaServidor[]>(
+    id ? `/api/professor/jornadas/${id}/aulas/` : null,
+  );
+}
+
+/** C-05 · marcos da Jornada. */
+export function useMarcosJornadaCoordenacao(id: string | undefined) {
+  return useLeitura<{ id: string; titulo: string; data: string; detalhe: string }[]>(
+    id ? `/api/professor/jornadas/${id}/marcos/` : null,
   );
 }

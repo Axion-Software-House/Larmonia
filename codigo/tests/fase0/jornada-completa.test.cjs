@@ -53,6 +53,7 @@ const singular = (level) => ({
 
 test("VT-14 · C-05 Jornada completa: cabeçalho próprio sobre a composição aprovada", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const html = h.render("C-05", "helena-v");
   assert.ok(!html.includes("page-heading"), "sem o cabeçalho anterior do shell");
   assert.match(html, /<h1 id="page-title"[^>]*>Jornada completa<\/h1>/);
@@ -68,6 +69,7 @@ test("VT-14 · C-05 Jornada completa: cabeçalho próprio sobre a composição a
 
 test("PDV-03 · responsável da matrícula como responsável financeiro (contratante), nunca legal", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const jv = h.load("src/domain/journey-view.ts");
   assert.equal(jv.FINANCIAL_GUARDIAN, "Responsável financeiro (contratante)");
   for (const id of ["helena-v", "lia-t"]) {
@@ -79,6 +81,7 @@ test("PDV-03 · responsável da matrícula como responsável financeiro (contrat
 
 test("D-PD-25 · núcleo de formação com os nomes da GOV-03 e etapa da MIL", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { formationNucleus } = h.load("src/domain/journey-view.ts");
   assert.deepEqual(formationNucleus("Iniciação Musical · IM2"), { nucleus: "KIDS", stage: "IM2", label: "Núcleo KIDS · etapa IM2" });
   assert.equal(formationNucleus("Base Musical").label, "Núcleo Base Musical");
@@ -102,6 +105,7 @@ test("SIN-F · papéis do Singular: Nível 3 com um só titular; Níveis 1 e 2 c
 
 test("VC-08 · P-03 no Nível 3 exibe um só titular, antes e depois da troca pela C-14", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.state.professor.singular["helena-v"] = singular(LEVEL3);
   p03Api(h, { titular: "Prof(a) Marina Alves", nivel: LEVEL3, especialista: SPECIALIST });
   let t = text(h.render("P-03", JH));
@@ -127,6 +131,7 @@ test("VC-08 · P-03 no Nível 3 exibe um só titular, antes e depois da troca pe
 
 test("CF-10 · Níveis 1 e 2: titular mantido e professor especializado identificado (P-03 e C-05)", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.state.professor.singular["helena-v"] = singular("Nível 2 — Adaptação pedagógica integrada");
   p03Api(h, { titular: "Prof(a) Marina Alves", nivel: "Nível 2 — Adaptação pedagógica integrada", especialista: SPECIALIST });
   const p03 = text(h.render("P-03", JH));

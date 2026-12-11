@@ -141,3 +141,18 @@ test("C-08, C-09, C-11, C-12 e C-13 · sem usePortal nem data local no navegador
     assert.ok(!/new Date\(|Date\.now\(/.test(src), f + " não carimba data local");
   }
 });
+
+test("C-01, C-04, C-05 e C-14 · sem usePortal nem data local no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/home-view.tsx",
+    "src/features/coordenacao/teachers-view.tsx",
+    "src/features/coordenacao/students-view.tsx",
+    "src/features/coordenacao/journey-full-view.tsx",
+    "src/features/coordenacao/transitions-view.tsx",
+    "src/features/coordenacao/directory.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!/\busePortal\b/.test(src), f + " não usa usePortal");
+    assert.ok(!/new Date\(|Date\.now\(/.test(src), f + " não carimba data local");
+  }
+});

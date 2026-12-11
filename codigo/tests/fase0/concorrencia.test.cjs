@@ -116,38 +116,39 @@ test("ESC-36 · validações atuais da C-14 (sem professor, mesmo titular, vigê
   assert.throws(() => saveTransition(s1, p, base, "Coord"), /Já existe substituição/, "repetição da mesma substituição não duplica");
 });
 
-test("DIVERGÊNCIA DV-03 · ESC-36 formulário C-14 aberto antes de outra troca ainda grava sobre o estado novo", () => {
+test("DIVERGÊNCIA DV-03 · ESC-36 formulário C-14 aberto antes de outra troca confere versão no servidor e recusa com E-VER", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { personById } = h.load("src/data/catalog.ts");
   const { currentTeacher } = h.load("src/domain/people.ts");
   const p = personById("helena-v");
-  const titularLido = currentTeacher(h.state, p);
-  // Coordenador A abre a C-14 (lê o titular atual).
+  // Coordenador A abre a C-14 (lê o titular atual e versão 1).
   const telaA = c14(h);
-  // Coordenador B, em outra sessão, registra troca definitiva com vigência já iniciada.
+  // Coordenador B, em outra sessão, registra troca definitiva com vigência já iniciada (versão 1 -> 2).
   const telaB = c14(h);
-  h.state = telaB.onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
+  await telaB.onSubmit({ type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
   assert.equal(currentTeacher(h.state, p), "Prof(a) B Fictícia");
   const transicoesAntes = h.state.coordination.transitions.length;
-  // A grava com a tela antiga: nenhuma conferência de versão; a troca de B é sucedida em silêncio.
-  h.state = telaA.onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) A Fictícia", start: "2026-09-11", end: "", note: "", reason: "Sessão A" });
-  const ultima = h.state.coordination.transitions.at(-1);
-  assert.equal(h.state.coordination.transitions.length, transicoesAntes + 1, "comportamento atual: grava");
-  assert.equal(ultima.previous, "Prof(a) B Fictícia", "o anterior registrado não é o titular que A via");
-  assert.notEqual(ultima.previous, titularLido);
-  assert.equal(currentTeacher(h.state, p), "Prof(a) A Fictícia");
+  // A tenta gravar com a tela antiga (versão 1): servidor recusa com E-VER.
+  await assert.rejects(
+    () => telaA.onSubmit({ type: "Troca definitiva", teacher: "Prof(a) A Fictícia", start: "2026-09-11", end: "", note: "", reason: "Sessão A" }),
+    /mudou/,
+  );
+  assert.equal(h.state.coordination.transitions.length, transicoesAntes);
+  assert.equal(currentTeacher(h.state, p), "Prof(a) B Fictícia");
 });
 
-test("DIVERGÊNCIA DV-03 · ESC-36 substituição gravada com tela antiga após troca definitiva", () => {
+test("DIVERGÊNCIA DV-03 · ESC-36 substituição gravada com tela antiga após troca definitiva é recusada com E-VER", async () => {
   const h = createHarness();
-  const { personById } = h.load("src/data/catalog.ts");
-  const p = personById("helena-v");
+  h.usarApiCoordenacao();
   const telaA = c14(h);
-  h.state = c14(h).onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
-  h.state = telaA.onSave(h.state, { type: "Substituição pontual", teacher: "Prof(a) C Fictícia", start: "2026-09-11", end: "2026-09-14", note: "", reason: "Sessão A" });
-  const sub = h.state.coordination.transitions.at(-1);
-  assert.equal(sub.type, "Substituição pontual");
-  assert.equal(sub.previous, "Prof(a) B Fictícia", "substitui um titular que A não viu na tela");
+  await c14(h).onSubmit({ type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
+  const transicoesAntes = h.state.coordination.transitions.length;
+  await assert.rejects(
+    () => telaA.onSubmit({ type: "Substituição pontual", teacher: "Prof(a) C Fictícia", start: "2026-09-11", end: "2026-09-14", note: "", reason: "Sessão A" }),
+    /mudou/,
+  );
+  assert.equal(h.state.coordination.transitions.length, transicoesAntes);
 });
 
 test.todo("ESPERADO DV-03 · ESC-36 a gravação da C-14 confere a versão da Jornada (titular e transições lidas) e recusa com E-VER quando mudou (camada de serviços, Fase 1)");

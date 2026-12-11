@@ -182,5 +182,5 @@ test("C-01: exceptionStatus aceita a data de referência sem mudar o padrão", a
 test("C-01: uma única referência temporal (sem data do navegador)", () => {
   const src = readFileSync("src/features/coordenacao/home-view.tsx", "utf8");
   assert.doesNotMatch(src, /new Date\(\)|Date\.now\(\)/);
-  assert.match(src, /exceptionStatus\(obj\(c\), today\)/);
+  assert.match(src, /useVisaoCoordenacao|exceptionStatus\(obj\(c\), today\)/);
 });
