@@ -27,6 +27,8 @@ Situação em 01/12/2026: **trabalho preparatório, sem autorização de fase.**
 
 **Atualização em 06/12/2026, quarta aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261214120000_direcao_mural_configuracoes`, `20261215120000_direcao_decisoes_encaminhamentos` e `20261216120000_hoi_conselho`, pelo mesmo procedimento. Conferência: 22 migrações concluídas, 89 tabelas com `larmonia_migracao` como dono e a API do Supabase sem acesso. Nenhum dado carregado. Os fluxos sensíveis (C-01) continuam recusados pelo servidor até `LARMONIA_VALIDACAO_JURIDICA_C01`.
 
+**Atualização em 11/12/2026, quinta aplicação (autorizada pelo responsável pelo projeto):** aplicadas `20261217120000_direcao_consulta_auditoria`, `20261218120000_direcao_concessoes_versionadas` e `20261219120000_avisos_leitura`, pelo mesmo procedimento (somas das 22 aplicadas conferidas, ensaio das 3 pendentes em transação desfeita, `prisma migrate deploy`). Conferência: 25 migrações concluídas, 90 tabelas com `larmonia_migracao` como dono, `registrar_auditoria` e `consultar_auditoria` com `larmonia_auditoria` como dono, a API do Supabase (`anon` e `authenticated`) sem acesso às tabelas, ao esquema `public` nem às funções de auditoria, e `larmonia_app` sem `SELECT` direto na tabela `auditoria`. Nenhum dado carregado. Os fluxos sensíveis (C-01) continuam recusados pelo servidor até `LARMONIA_VALIDACAO_JURIDICA_C01`.
+
 **RLS:** não foi ligado. Com o esquema fechado para a API, as tabelas não são alcançáveis por ela. Ligar RLS sem políticas bloquearia o `larmonia_app`, e criar políticas exigiria nova migração autorizada. O aviso "RLS disabled" do painel é esperado.
 
 **Pendências:**
