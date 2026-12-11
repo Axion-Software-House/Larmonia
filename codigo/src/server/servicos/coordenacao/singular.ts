@@ -54,6 +54,7 @@ import {
 } from "../apoio/pedido-db.ts";
 import { comChaveOperacao, hoje } from "../professor/comum.ts";
 import { atuacaoNoNucleo, NEGADO, nucleosDaGestao, textoObrigatorio } from "./comum.ts";
+import { conselhosDaJornada } from "./conselho.ts";
 
 /** MIL Parte 2, cap. 10, §§10.3–10.6 (mesmos rótulos de `src/data/singular.ts`). */
 export const NIVEIS_SUPORTE = [
@@ -184,6 +185,11 @@ export interface VersaoSingular extends PlanoCompartilhado {
 
 export interface AcompanhamentoSingular {
   jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  etapa?: string | null;
+  titularNome?: string | null;
   situacao: string;
   desde: string | null;
   /** 0 sem acompanhamento: enviar como `versaoEsperada`. */
@@ -193,6 +199,7 @@ export interface AcompanhamentoSingular {
   /** Pedido vinculado aberto e o tamanho do histórico (concorrência, B2.1). */
   pedidoVinculado: { id: string; situacao: string; historicoEsperado: number } | null;
   historico: VersaoSingular[];
+  conselhos?: Awaited<ReturnType<typeof conselhosDaJornada>>;
 }
 
 const compartilhado = (v: LinhaVersao): PlanoCompartilhado => ({
@@ -232,11 +239,38 @@ export async function lerSingular(
   jornadaId: string,
 ): Promise<AcompanhamentoSingular> {
   await jornadaNaGestao(db, sessao, jornadaId);
+  const dataRef = await hoje(db);
+  const meta = (
+    await db.query<{
+      pessoaNome: string;
+      descricao: string;
+      nucleoNome: string;
+      etapa: string | null;
+      titularNome: string | null;
+    }>(
+      `SELECT pe.nome AS "pessoaNome", j.descricao, n.nome AS "nucleoNome", j.etapa,
+              (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+                WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                  AND pt.inicio <= $2::date AND (pt.fim IS NULL OR pt.fim >= $2::date)
+                ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome"
+         FROM jornada j
+         JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id
+        WHERE j.id = $1`,
+      [jornadaId, dataRef],
+    )
+  ).rows[0];
   const vs = await versoes(db, jornadaId);
   const aberto = await pedidoAberto(db, vs[0]);
+  const conselhos = await conselhosDaJornada(db, sessao, jornadaId);
   return {
     jornadaId,
-    situacao: situacao(vs, await hoje(db)),
+    pessoaNome: meta?.pessoaNome,
+    descricao: meta?.descricao,
+    nucleoNome: meta?.nucleoNome,
+    etapa: meta?.etapa,
+    titularNome: meta?.titularNome,
+    situacao: situacao(vs, dataRef),
     desde: vs[0]?.desde ?? null,
     versaoAtual: vs[0]?.versao ?? 0,
     decisoes: decisoesPossiveis(vs[0]),
@@ -258,6 +292,7 @@ export async function lerSingular(
       decisaoConjunta: v.decisao_conjunta,
       comunicacaoFamilia: v.comunicacao_familia,
     })),
+    conselhos,
   };
 }
 

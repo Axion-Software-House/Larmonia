@@ -141,6 +141,9 @@ export interface LinhaIndicacao {
   jornadaId: string;
   pessoaNome: string;
   nucleoId: string;
+  nucleoNome: string;
+  descricao: string;
+  titularNome: string | null;
   tipo: string;
   outra: string | null;
   referencia: string | null;
@@ -172,7 +175,13 @@ export interface LinhaIndicacao {
 }
 
 export const CONSULTA_INDICACAO = `
-  SELECT i.id, i.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.nucleo_id AS "nucleoId", i.tipo, i.outra,
+  SELECT i.id, i.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.nucleo_id AS "nucleoId",
+         n.nome AS "nucleoNome", j.descricao,
+         (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+           WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+             AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+           ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome",
+         i.tipo, i.outra,
          i.referencia, i.edicao_id AS "edicaoId", e.nome AS "edicaoNome", i.leitura, i.contribuicao, i.evidencias,
          i.cuidados, i.funcao_banda AS "funcaoBanda", a.nome_exibicao AS "autorNome", i.data::text AS data,
          i.decisao, i.disponibilidade, i.motivo_espera AS "motivoEspera", i.familia, i.condicoes, i.participacao,
@@ -185,6 +194,7 @@ export const CONSULTA_INDICACAO = `
     FROM indicacao_experiencia i
     JOIN jornada j ON j.id = i.jornada_id
     JOIN pessoa pe ON pe.id = j.pessoa_id
+    JOIN nucleo_formacao n ON n.id = j.nucleo_id
     JOIN profissional a ON a.id = i.autor_id
     LEFT JOIN recital_edicao e ON e.id = i.edicao_id
     LEFT JOIN oferta o ON o.id = i.oferta_id`;

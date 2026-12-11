@@ -5,5 +5,8 @@ import { listarRelatorios } from "@/server/servicos/relatorio";
 export const dynamic = "force-dynamic";
 
 export function GET(r: Request) {
-  return comSessao(r, (db, sessao) => listarRelatorios(db, sessao));
+  const q = new URL(r.url).searchParams;
+  return comSessao(r, (db, sessao) =>
+    listarRelatorios(db, sessao, { incluirSemEnvio: q.get("todos") !== "0" }),
+  );
 }

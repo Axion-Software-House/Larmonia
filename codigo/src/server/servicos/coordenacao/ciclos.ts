@@ -143,6 +143,8 @@ export interface TarefaLida {
   jornadaId: string;
   pessoaNome: string;
   nucleoId: string;
+  descricao: string;
+  titularNome: string | null;
   situacao: string;
   analise: { situacao: string; versao: number; nota: string | null; dimensao: string | null } | null;
   versao: number;
@@ -186,9 +188,13 @@ async function lerCicloInterno(db: Executor, id: string, meus: string[] | null):
     )
   ).rows[0];
   const ts = (
-    await db.query<Tarefa & { pessoa_nome: string; nucleo_id: string }>(
+    await db.query<Tarefa & { pessoa_nome: string; nucleo_id: string; descricao: string; titular_nome: string | null }>(
       `SELECT t.id, t.jornada_id, t.base, t.analise_situacao, t.analise_versao, t.analise_nota, t.analise_dimensao, t.versao,
-              pe.nome AS pessoa_nome, j.nucleo_id
+              pe.nome AS pessoa_nome, j.nucleo_id, j.descricao,
+              (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+                WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                  AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+                ORDER BY pt.inicio DESC LIMIT 1) AS titular_nome
          FROM ciclo_tarefa t JOIN jornada j ON j.id = t.jornada_id JOIN pessoa pe ON pe.id = j.pessoa_id
         WHERE t.ciclo_id = $1 AND ($2::text[] IS NULL OR j.nucleo_id = ANY($2))
         ORDER BY pe.nome, t.id`,
@@ -202,6 +208,8 @@ async function lerCicloInterno(db: Executor, id: string, meus: string[] | null):
       jornadaId: t.jornada_id,
       pessoaNome: t.pessoa_nome,
       nucleoId: t.nucleo_id,
+      descricao: t.descricao,
+      titularNome: t.titular_nome,
       situacao: await situacaoTarefa(db, t, c.tipo),
       analise: t.analise_situacao
         ? { situacao: t.analise_situacao, versao: t.analise_versao!, nota: t.analise_nota, dimensao: t.analise_dimensao }

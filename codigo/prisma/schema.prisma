@@ -170,6 +170,7 @@ model PeriodoTitularidade {
   tipo           String
   inicio         DateTime     @db.Date
   fim            DateTime?    @db.Date
+  motivo         String?
   registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
   registradoPor  String       @map("registrado_por") @db.Uuid
   jornada        Jornada      @relation(fields: [jornadaId], references: [id], onDelete: Restrict)

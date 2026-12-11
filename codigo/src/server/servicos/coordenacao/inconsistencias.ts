@@ -65,6 +65,8 @@ export interface InconsistenciaGestao {
   jornadaId: string | null;
   pessoaNome: string | null;
   nucleoId: string | null;
+  nucleoNome: string | null;
+  descricaoJornada: string | null;
   tipo: string;
   nomeInformado: string | null;
   dataRelacionada: string | null;
@@ -81,7 +83,8 @@ export interface InconsistenciaGestao {
 }
 
 const CAMPOS = `
-  i.id, i.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.nucleo_id AS "nucleoId", i.tipo,
+  i.id, i.jornada_id AS "jornadaId", pe.nome AS "pessoaNome", j.nucleo_id AS "nucleoId",
+  n.nome AS "nucleoNome", j.descricao AS "descricaoJornada", i.tipo,
   i.nome_informado AS "nomeInformado", i.data_relacionada::text AS "dataRelacionada", i.descricao,
   i.situacao, i.destino, i.devolutiva,
   to_char(i.conferida_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "conferidaEm",
@@ -91,6 +94,7 @@ const ORIGEM = `
   FROM inconsistencia i
   JOIN profissional pr ON pr.id = i.autor_id
   LEFT JOIN jornada j ON j.id = i.jornada_id
+  LEFT JOIN nucleo_formacao n ON n.id = j.nucleo_id
   LEFT JOIN pessoa pe ON pe.id = j.pessoa_id`;
 
 async function historicos(db: pg.Pool | pg.PoolClient, ids: string[]) {
