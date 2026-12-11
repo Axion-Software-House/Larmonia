@@ -107,6 +107,7 @@ model Profissional {
   concessoesDecididas   ConcessaoExtraordinaria[] @relation("ConcessaoDecisor")
   vinculo               VinculoIntegracao?
   mapeamentosDecididos  MapeamentoDisciplina[]
+  avisosLidos           LeituraAviso[]
 
   @@map("profissional")
 }
@@ -1781,4 +1782,16 @@ model ConselhoContribuicao {
   @@unique([contribuicaoId, versao], map: "conselho_contribuicao_key")
   @@index([conselhoId])
   @@map("conselho_contribuicao")
+}
+
+/// EN-30 · Avisos lidos por usuário (ESC-50; DPD20 D1). Marca técnica de
+/// leitura, sem valor de confirmação formal de recebimento (DI-02).
+model LeituraAviso {
+  profissionalId String       @map("profissional_id") @db.Uuid
+  avisoId        String       @map("aviso_id")
+  lidaEm         DateTime     @default(now()) @map("lida_em") @db.Timestamptz(3)
+  profissional   Profissional @relation(fields: [profissionalId], references: [id], onDelete: Restrict)
+
+  @@id([profissionalId, avisoId])
+  @@map("leitura_aviso")
 }

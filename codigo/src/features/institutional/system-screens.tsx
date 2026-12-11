@@ -25,7 +25,7 @@ import { ScreenHero } from "./screen-hero";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { PageLoading } from "@/components/molecules/page-loading";
-import { useNotices, useNoticeReads } from "./notices";
+import { useAvisos } from "./notices";
 
 /** Áreas que abrem as telas S dentro do próprio shell. */
 const SHELL_AREAS: Profile[] = ["professor", "coordenacao", "direcao"];
@@ -198,9 +198,11 @@ function BackToOrigin({
 
 /* ---------------- S-02 · Notificações ---------------- */
 function Notifications({ profile }: { profile: Profile }) {
-  const notices = useNotices(profile);
-  const { reads, markRead } = useNoticeReads();
+  const { notices, reads, markRead, erro, codigo, erroMarcacao, recarregar } = useAvisos(profile);
   const [tab, setTab] = useState<"new" | "read">("new");
+  if (erro && !notices.length) {
+    return <FalhaLeitura mensagem={erro} codigo={codigo} profile={profile} onRetry={recarregar} />;
+  }
   const unread = notices.filter((n) => !reads[n.id]);
   const read = notices.filter((n) => reads[n.id]);
   const shown = tab === "new" ? unread : read;
@@ -222,6 +224,11 @@ function Notifications({ profile }: { profile: Profile }) {
           ) : undefined
         }
       />
+      {erroMarcacao && (
+        <p className="sx-status" role="status">
+          {erroMarcacao}
+        </p>
+      )}
       <div className="lp-rec-card sx-toolbar ct-adjust-host">
         <SoftChip tone="blue" dot>
           {unread.length === 1 ? "1 aviso novo" : unread.length + " avisos novos"}

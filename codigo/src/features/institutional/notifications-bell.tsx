@@ -12,11 +12,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { Profile } from "@/domain/models";
 import { Icon } from "@/components/atoms/icon";
 import { PortalLink } from "@/components/atoms/portal-link";
-import { useNotices, useNoticeReads } from "./notices";
+import { useAvisos } from "./notices";
 
 export function NotificationsBell({ profile }: { profile: Profile }) {
-  const notices = useNotices(profile);
-  const { reads, markRead } = useNoticeReads();
+  const { notices, reads, markRead, erroMarcacao } = useAvisos(profile);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -92,6 +91,11 @@ export function NotificationsBell({ profile }: { profile: Profile }) {
               </button>
             )}
           </header>
+          {erroMarcacao && (
+            <p className="ds-bell-meta" role="status">
+              {erroMarcacao}
+            </p>
+          )}
           {notices.length > 0 ? (
             <div className="ds-bell-scroll">
               {unread.length > 0 ? (
