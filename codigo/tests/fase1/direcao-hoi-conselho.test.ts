@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
 import { listarOcorrencias, registrarOcorrencia, type PedidoOcorrencia } from "../../src/server/servicos/direcao/ocorrencias.ts";
-import { VALIDACAO_PENDENTE } from "../../src/server/servicos/direcao/ativacao-juridica.ts";
 import { abrirConselho, contribuirNoConselho, encerrarConselho, lerConselho } from "../../src/server/servicos/coordenacao/conselho.ts";
 import { lerSingular, NIVEIS_SUPORTE, registrarDecisaoSingular } from "../../src/server/servicos/coordenacao/singular.ts";
 import { MSG } from "../../src/domain/singular-council.ts";
@@ -14,7 +13,6 @@ import { MSG } from "../../src/domain/singular-council.ts";
 let db: BancoTeste;
 let P: Record<string, string>;
 let J = { id: "", nucleo_id: "" };
-const VALIDADO = { LARMONIA_VALIDACAO_JURIDICA_C01: "Parecer fictício" };
 const sessao = (profissionalId: string, competencias: SessaoPortal["competencias"]): SessaoPortal => ({
   contaId: "00000000-0000-0000-0000-000000000001",
   profissionalId,
@@ -53,20 +51,18 @@ after(async () => {
   await db?.encerrar();
 });
 
-test("CT-14 · HOI: recusado até a validação jurídica; categoria entre as cinco; C2 só das diretoras; versões", async () => {
-  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia(), {}), { message: VALIDACAO_PENDENTE });
-  await assert.rejects(listarOcorrencias(db.app, direcao(), {}), { message: VALIDACAO_PENDENTE });
-  await assert.rejects(registrarOcorrencia(db.app, coordA(), ocorrencia(), VALIDADO), { codigo: "E-PERM" });
-  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ categoria: "Diagnóstico" }), VALIDADO), {
+test("CT-14 · HOI: liberado pela Direção; categoria entre as cinco; C2 só das diretoras; versões", async () => {
+  await assert.rejects(registrarOcorrencia(db.app, coordA(), ocorrencia()), { codigo: "E-PERM" });
+  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ categoria: "Diagnóstico" })), {
     message: "Escolha a categoria da ocorrência entre as cinco previstas.",
   });
-  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ providencias: " " }), VALIDADO), { codigo: "E-VAL" });
-  const r = await registrarOcorrencia(db.app, direcao(), ocorrencia(), VALIDADO);
-  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ ocorrenciaId: r.ocorrenciaId }), VALIDADO), {
+  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ providencias: " " })), { codigo: "E-VAL" });
+  const r = await registrarOcorrencia(db.app, direcao(), ocorrencia());
+  await assert.rejects(registrarOcorrencia(db.app, direcao(), ocorrencia({ ocorrenciaId: r.ocorrenciaId })), {
     codigo: "E-VER",
   });
-  await registrarOcorrencia(db.app, direcao(), ocorrencia({ ocorrenciaId: r.ocorrenciaId, versaoEsperada: 1, situacao: "Encerrada" }), VALIDADO);
-  const [o] = await listarOcorrencias(db.app, direcao(), VALIDADO);
+  await registrarOcorrencia(db.app, direcao(), ocorrencia({ ocorrenciaId: r.ocorrenciaId, versaoEsperada: 1, situacao: "Encerrada" }));
+  const [o] = await listarOcorrencias(db.app, direcao());
   assert.deepEqual([o.versao, o.vigente.situacao, o.anteriores.length], [2, "Encerrada", 1]);
   const eventos = (await db.admin.query(`SELECT count(*)::int AS n FROM evento_atividade WHERE operacao LIKE 'ocorrencia%'`)).rows[0].n;
   assert.equal(eventos, 0, "nada na P-13");

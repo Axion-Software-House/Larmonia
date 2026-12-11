@@ -105,6 +105,8 @@ model Profissional {
   acionamentosFeitos    AcionamentoDesignacao[] @relation("AcionamentoPor")
   concessoesRecebidas   ConcessaoExtraordinaria[] @relation("ConcessaoBeneficiario")
   concessoesDecididas   ConcessaoExtraordinaria[] @relation("ConcessaoDecisor")
+  concessoesSolicitadas ConcessaoExtraordinaria[] @relation("ConcessaoSolicitante")
+  concessoesAprovadas   ConcessaoExtraordinaria[] @relation("ConcessaoAprovador")
   vinculo               VinculoIntegracao?
   mapeamentosDecididos  MapeamentoDisciplina[]
   avisosLidos           LeituraAviso[]
@@ -452,14 +454,18 @@ model ConcessaoExtraordinaria {
   fim            DateTime     @db.Date
   encerradaEm    DateTime?    @map("encerrada_em") @db.Timestamptz(3)
   registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
-  /// D-03 (DI-07): papel, situação registrada (Ativo, Revogado, Encerrado) e versões imutáveis.
+  /// D-03 (DI-07): papel, situação registrada (Solicitada, Ativo, Recusada, Revogado, Encerrado) e versões imutáveis.
   papel          String?
   situacao       String       @default("Ativo")
   versao         Int          @default(1)
   raizId         String       @map("raiz_id") @db.Uuid
   anteriorId     String?      @unique(map: "concessao_extraordinaria_anterior_key") @map("anterior_id") @db.Uuid
+  solicitanteId  String?      @map("solicitante_id") @db.Uuid
+  aprovadoPor    String?      @map("aprovado_por") @db.Uuid
   beneficiario   Profissional @relation("ConcessaoBeneficiario", fields: [beneficiarioId], references: [id], onDelete: Restrict)
   decisor        Profissional @relation("ConcessaoDecisor", fields: [decididoPor], references: [id], onDelete: Restrict)
+  solicitante    Profissional? @relation("ConcessaoSolicitante", fields: [solicitanteId], references: [id], onDelete: Restrict)
+  aprovador      Profissional? @relation("ConcessaoAprovador", fields: [aprovadoPor], references: [id], onDelete: Restrict)
   raiz           ConcessaoExtraordinaria   @relation("ConcessaoRaiz", fields: [raizId], references: [id], onDelete: Restrict)
   versoes        ConcessaoExtraordinaria[] @relation("ConcessaoRaiz")
   anterior       ConcessaoExtraordinaria?  @relation("ConcessaoAnterior", fields: [anteriorId], references: [id], onDelete: Restrict)

@@ -80,10 +80,18 @@ import { ScreenHero } from "./screen-hero";
 const NO_AUTHOR = "Autoria não informada";
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-const PHASES: ConcessionPhase[] = ["Em vigor", "Programada", "Encerrada"];
+const PHASES: ConcessionPhase[] = [
+  "Solicitada",
+  "Em vigor",
+  "Programada",
+  "Recusada",
+  "Encerrada",
+];
 const PLURAL: Record<ConcessionPhase, string> = {
+  Solicitada: "Solicitadas",
   "Em vigor": "Em vigor",
   Programada: "Programadas",
+  Recusada: "Recusadas",
   Encerrada: "Encerradas",
 };
 const ROLES = [
@@ -189,8 +197,10 @@ const ROLE_ICON: Record<string, string> = {
 };
 const roleIcon = (r: string) => ROLE_ICON[r] || "badge";
 const PHASE_ICON: Record<ConcessionPhase, string> = {
+  Solicitada: "pending_actions",
   "Em vigor": "check_circle",
   Programada: "schedule",
+  Recusada: "cancel",
   Encerrada: "do_not_disturb_on",
 };
 
@@ -677,7 +687,9 @@ export function DirectionAccess() {
                 : ""
           }
           onSubmit={async (v) => {
-            // CT-15: nova versão é decisão; o servidor recusa a impedida.
+            // CT-15 e DI-07 (pendências 2 e 5): nova concessão nasce como
+            // Solicitada (para aprovação por outra diretora); nova versão
+            // altera uma concessão já decidida.
             if (alvo)
               await enviarApi(`/api/direcao/concessoes/${alvo.servidor.id}/versao/`, {
                 chaveOperacao: chave.current,
@@ -685,7 +697,7 @@ export function DirectionAccess() {
                 ...concessaoParaEnvio(v),
               });
             else
-              await enviarApi("/api/direcao/concessoes/", {
+              await enviarApi("/api/concessoes/solicitar/", {
                 chaveOperacao: chave.current,
                 beneficiarioId: who,
                 ...concessaoParaEnvio(v),
@@ -764,6 +776,18 @@ function Detail({
           </Fact>
           <Fact icon="flag" tone="coral" label="Situação registrada">
             {registered}
+          </Fact>
+          {c.servidor.solicitante && (
+            <Fact icon="person_add" tone="blue" label="Solicitante">
+              {c.servidor.solicitante.nome}
+            </Fact>
+          )}
+          <Fact icon="verified_user" tone="green" label="Aprovador">
+            {c.servidor.aprovador
+              ? c.servidor.aprovador.nome
+              : p === "Solicitada"
+                ? "Pendente de decisão por outra diretora"
+                : str(r.author) || NO_AUTHOR}
           </Fact>
           <Fact icon="play_circle" tone="green" label="Início">
             {str(r["Início"]) ? dateLabel(str(r["Início"])) : "Não informado"}
@@ -856,12 +880,22 @@ function Detail({
             <small>Cada versão também aparece na consulta</small>
           </PortalLink>
         </div>
-        <DecisaoIndisponivel sit={alvo} action="Nova versão da concessão" />
-        {alvo.podeDecidir && (
-          <button type="button" className="da-secondary" onClick={onNewVersion}>
-            <Icon name="edit_calendar" size={18} />
-            Registrar nova versão (vigência, escopo ou situação)
-          </button>
+        {p === "Solicitada" ? (
+          <ApprovalPanel c={c} onDone={onChange} />
+        ) : (
+          <>
+            <DecisaoIndisponivel sit={alvo} action="Nova versão da concessão" />
+            {p !== "Recusada" && (
+              <>
+                {alvo.podeDecidir && (
+                  <button type="button" className="da-secondary" onClick={onNewVersion}>
+                    <Icon name="edit_calendar" size={18} />
+                    Registrar nova versão (vigência, escopo ou situação)
+                  </button>
+                )}
+              </>
+            )}
+          </>
         )}
       </section>
       <PainelImpedimento
@@ -873,5 +907,92 @@ function Detail({
         onDone={onChange}
       />
     </article>
+  );
+}
+
+function ApprovalPanel({ c, onDone }: { c: Concession; onDone: () => void }) {
+  const [justificativa, setJustificativa] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState<"aprovar" | "recusar" | null>(null);
+  const chave = useRef(novaChave());
+
+  if (!c.servidor.podeAprovar) {
+    return (
+      <div className="dc-unavailable" role="note" data-unavailable="Decisão da concessão">
+        <Icon name="block" size={20} />
+        <div>
+          <strong>Aprovação ou recusa indisponível</strong>
+          <p>
+            {c.servidor.motivoSemAprovacao ||
+              "Esta solicitação precisa ser decidida por outra integrante da Direção."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const decidir = async (decisao: "aprovar" | "recusar") => {
+    const texto = justificativa.trim();
+    if (!texto) {
+      setErro("Informe a justificativa da decisão.");
+      return;
+    }
+    setErro("");
+    setEnviando(decisao);
+    try {
+      await enviarApi(`/api/direcao/concessoes/${c.servidor.id}/decisao/`, {
+        chaveOperacao: chave.current,
+        versaoEsperada: c.servidor.versao,
+        decisao,
+        justificativa: texto,
+      });
+      chave.current = novaChave();
+      setJustificativa("");
+      onDone();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível registrar a decisão.");
+    } finally {
+      setEnviando(null);
+    }
+  };
+
+  return (
+    <div className="au-doc">
+      <label className="da-who">
+        <span>Justificativa da decisão (aprovar ou recusar)</span>
+        <textarea
+          rows={3}
+          value={justificativa}
+          placeholder="Registre o fundamento institucional para aprovar ou recusar esta solicitação."
+          onChange={(e) => setJustificativa(e.target.value)}
+        />
+      </label>
+      {erro && (
+        <p className="au-warn" role="alert">
+          <Icon name="error" size={14} />
+          <span>{erro}</span>
+        </p>
+      )}
+      <div className="tv-welcome-actions">
+        <button
+          type="button"
+          className="tv-btn tv-btn-primary"
+          disabled={enviando !== null}
+          onClick={() => decidir("aprovar")}
+        >
+          <Icon name="check_circle" size={18} />
+          {enviando === "aprovar" ? "Aprovando…" : "Aprovar concessão"}
+        </button>
+        <button
+          type="button"
+          className="da-secondary"
+          disabled={enviando !== null}
+          onClick={() => decidir("recusar")}
+        >
+          <Icon name="cancel" size={18} />
+          {enviando === "recusar" ? "Recusando…" : "Recusar concessão"}
+        </button>
+      </div>
+    </div>
   );
 }

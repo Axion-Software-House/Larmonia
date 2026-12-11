@@ -1929,12 +1929,18 @@ button.au-row:focus-visible {
 
 /* D-03 no padrão da Auditoria (09/12/2026): concessões em linha do tempo
    por situação, etiquetas de situação e formulário em cartões coloridos. */
+.au-tl-date[data-phase="Solicitada"] {
+  background: var(--primary);
+}
 .au-tl-date[data-phase="Em vigor"] {
   background: var(--success);
 }
 .au-tl-date[data-phase="Programada"] {
   background: var(--brand-logo-yellow);
   color: var(--on-tertiary-fixed);
+}
+.au-tl-date[data-phase="Recusada"] {
+  background: var(--error);
 }
 .au-tl-date[data-phase="Encerrada"] {
   background: var(--outline);
@@ -1944,6 +1950,10 @@ button.au-row:focus-visible {
   border-radius: var(--radius-full);
   font: var(--type-label-md);
 }
+.au-phase[data-phase="Solicitada"] {
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
 .au-phase[data-phase="Em vigor"] {
   background: color-mix(in srgb, var(--success) 14%, var(--surface-lowest));
   color: var(--success);
@@ -1951,6 +1961,10 @@ button.au-row:focus-visible {
 .au-phase[data-phase="Programada"] {
   background: color-mix(in srgb, var(--brand-logo-yellow) 24%, var(--surface-lowest));
   color: var(--on-tertiary-fixed-variant);
+}
+.au-phase[data-phase="Recusada"] {
+  background: color-mix(in srgb, var(--error) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
 }
 .au-phase[data-phase="Encerrada"] {
   background: var(--surface-low);

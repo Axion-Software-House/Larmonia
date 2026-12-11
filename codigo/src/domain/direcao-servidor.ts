@@ -456,12 +456,16 @@ export interface VersaoConcessaoServidor {
 export interface ConcessaoServidor {
   id: string;
   beneficiario: { id: string; nome: string };
+  solicitante?: { id: string; nome: string } | null;
+  aprovador?: { id: string; nome: string } | null;
   versao: number;
   versoes: VersaoConcessaoServidor[];
   situacaoInstitucional: string;
   impedimentos: ImpedimentoServidor[];
   podeDecidir: boolean;
   motivoSemDecisao: string;
+  podeAprovar?: boolean;
+  motivoSemAprovacao?: string;
   versaoSituacao: number;
 }
 

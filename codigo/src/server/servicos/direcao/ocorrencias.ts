@@ -12,8 +12,7 @@
  * - nunca gera notificação, não aparece na P-13 nem em indicadores, não
  *   aceita anexo.
  *
- * Fluxo sensível (E8 C-01): recusado até a validação jurídica
- * (`exigirValidacaoJuridica`), sem gravar nada.
+ * Fluxo sensível (E8 C-01): liberado pela Direção em 11/12/2026.
  */
 import type pg from "pg";
 import { occurrenceError, type OccurrenceInput } from "../../../domain/occurrences.ts";
@@ -23,7 +22,6 @@ import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
 import { NEGADO } from "../coordenacao/comum.ts";
 import { comChaveOperacao } from "../professor/comum.ts";
-import { exigirValidacaoJuridica } from "./ativacao-juridica.ts";
 
 export interface PedidoOcorrencia {
   /** Ausente: nova ocorrência. */
@@ -44,9 +42,7 @@ export async function registrarOcorrencia(
   db: pg.Pool,
   sessao: SessaoPortal,
   p: PedidoOcorrencia,
-  ambiente?: Readonly<Record<string, string | undefined>>,
 ): Promise<{ ocorrenciaId: string; versao: number; repetida: boolean }> {
-  exigirValidacaoJuridica(ambiente);
   garantirSessaoApta(sessao);
   if (!temCompetencia(sessao, "direcao"))
     throw erro("E-PERM", "O Histórico de Ocorrências Institucionais é registrado só pelas diretoras.");
@@ -105,9 +101,7 @@ export async function registrarOcorrencia(
 export async function listarOcorrencias(
   db: pg.Pool,
   sessao: SessaoPortal,
-  ambiente?: Readonly<Record<string, string | undefined>>,
 ) {
-  exigirValidacaoJuridica(ambiente);
   garantirSessaoApta(sessao);
   if (!temCompetencia(sessao, "direcao")) throw erro("E-PERM", NEGADO);
   await autorizarLeituraCategoria(db, sessao, { categoria: "C2" });

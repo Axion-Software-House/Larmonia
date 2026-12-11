@@ -367,7 +367,18 @@ Migração aplicada no banco local; não aplicada no Supabase. No navegador (con
 - o vínculo da concessão com trocas e substituições da C-14 (antes por nome) saiu do detalhe até a C-14 ser ligada;
 - textos: "Uma por nome registrado" virou "Cada uma com suas versões"; notas do destinatário e do escopo atualizadas.
 
-**Continuam pendentes (Direção):** estados de solicitação, aprovação e recusa da concessão (pendência 5) e segregação entre solicitante e aprovador (pendência 2); validação jurídica (C-01) para ativar concessão, impedimento, designação e ocorrências.
+**Continuam pendentes (Direção):** todas as pendências anteriores de D-03 (2 e 5) e da trava C-01 foram liberadas e implementadas em 11/12/2026 (ver seção seguinte e `docs/DECISAO-LIBERACAO-FLUXOS-SENSIVEIS-C01-E-CONCESSOES.md`).
+
+### Liberação C-01 e fluxo de solicitação/aprovação/segregação da D-03 · 11/12/2026
+
+Com a autorização da Direção comunicada em 11/12/2026:
+
+| Entrega | Arquivos principais |
+|---|---|
+| Retirada da trava jurídica C-01 (`LARMONIA_VALIDACAO_JURIDICA_C01`) mantendo competência, C2, CT-14/15/21, auditoria e versionamento; remoção de `LegalActivationNotice` em `direcao-servidor.tsx` | `src/server/servicos/direcao/ativacao-juridica.ts`, `ocorrencias.ts`, rotas `api/direcao/*`, `direcao-servidor.tsx`, `docs/DECISAO-LIBERACAO-FLUXOS-SENSIVEIS-C01-E-CONCESSOES.md` |
+| Migração `20261220120000_direcao_concessoes_aprovacao`: estados `Solicitada`, `Ativo`, `Recusada`, `Revogado`, `Encerrado`, colunas `solicitante_id` e `aprovado_por` com constraints de segregação (`solicitante_id <> aprovado_por`), vedação a autossolicitação e autoaprovação e preservação do gatilho imutável | `prisma/migrations/20261220120000_direcao_concessoes_aprovacao/migration.sql`, `prisma/schema.prisma`, `src/server/autorizacao/politica.ts` |
+| Solicitação (`POST/GET /api/concessoes/solicitar/`) por Coordenação ou Direção; decisão (`POST /api/direcao/concessoes/{id}/decisao/`) com aprovação/recusa por outra integrante da Direção; UI da D-03 com filtros/fases `Solicitada` e `Recusada`, solicitante/aprovador e painel de aprovação/recusa | `src/server/servicos/direcao/concessoes.ts`, `impedimento.ts`, `src/app/api/concessoes/solicitar/route.ts`, `src/app/api/direcao/concessoes/[id]/decisao/route.ts`, `src/domain/institutional-overview.ts`, `src/domain/direcao-servidor.ts`, `src/features/institutional/direction-access.tsx`, `src/styles/dv-direcao-visao.css` |
+| Testes unitários, Fase 0 e Fase 1 atualizados e ampliados | `tests/direcao-servidor.test.ts`, `tests/fase1/direcao-concessoes.test.ts`, `tests/fase1/direcao-decisoes.test.ts`, `tests/fase1/direcao-hoi-conselho.test.ts`, `tests/fase1/persistencia.test.ts`, `tests/fase0/direcao-controles.test.cjs` |
 
 ### Sino de Notificações / S-02 (`ESC-50` / `EN-30`) · 11/12/2026
 

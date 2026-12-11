@@ -37,7 +37,6 @@ import {
   type ItemSituacaoServidor,
   type SituacaoServidor,
 } from "@/domain/direcao-servidor";
-import { LegalActivationNotice } from "./direction-controls";
 import { when } from "@/features/coordenacao/forwarding-card";
 
 const NO_AUTHOR = "Autoria não informada";
@@ -167,9 +166,12 @@ export function PainelImpedimento({
           total={sit.diretoras.length}
         />
       </div>
-      <LegalActivationNotice>
-        A diretora impedida mantém acesso integral: consulta, mas não aprova nem encerra o mérito.
-      </LegalActivationNotice>
+      <p className="dg-muted">
+        <Icon name="info" size={14} />
+        <span>
+          A diretora impedida mantém acesso integral: consulta, mas não aprova nem encerra o mérito.
+        </span>
+      </p>
       {sit.diretoras.length ? (
         <dl className="dg-facts">
           {sit.diretoras.map((d) => (
@@ -347,7 +349,6 @@ export function PainelOcorrencias({ pedidoId, hoje, n }: { pedidoId: string; hoj
         </h2>
         <span className="dg-pill">{items.length}</span>
       </div>
-      <LegalActivationNotice />
       <p className="dg-muted">
         <Icon name="lock" size={14} />
         <span>

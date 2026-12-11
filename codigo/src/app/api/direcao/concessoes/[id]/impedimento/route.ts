@@ -6,7 +6,6 @@
  */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
 import { poolAplicacao, transacao } from "@/server/db/conexao";
-import { exigirValidacaoJuridica } from "@/server/servicos/direcao/ativacao-juridica";
 import { situacaoDaConcessao } from "@/server/servicos/direcao/concessoes";
 import { registrarImpedimento, type PedidoImpedimento } from "@/server/servicos/impedimento";
 
@@ -17,7 +16,6 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(r: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   return comSessao(r, async (db, sessao) => {
-    exigirValidacaoJuridica();
     const c = await corpoJson(r);
     const situacaoId = await transacao(poolAplicacao(), (tx) => situacaoDaConcessao(tx, idValido(id)));
     return registrarImpedimento(db, sessao, {

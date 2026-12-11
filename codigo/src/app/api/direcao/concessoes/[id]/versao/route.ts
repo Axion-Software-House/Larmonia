@@ -6,7 +6,6 @@
  * src/server/servicos/direcao/concessoes.ts.
  */
 import { comSessao, corpoJson, idValido } from "@/server/http/rota";
-import { exigirValidacaoJuridica } from "@/server/servicos/direcao/ativacao-juridica";
 import { novaVersaoConcessao, type PedidoNovaVersaoConcessao } from "@/server/servicos/direcao/concessoes";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +15,6 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(r: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   return comSessao(r, async (db, sessao) => {
-    exigirValidacaoJuridica();
     const c = await corpoJson(r);
     return novaVersaoConcessao(db, sessao, {
       ...(c as unknown as PedidoNovaVersaoConcessao),

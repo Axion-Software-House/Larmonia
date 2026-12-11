@@ -73,7 +73,7 @@ test("VC-13 · CT-14 categoria entre as cinco; fora delas E-VAL; sem notificaç�
   h.forceEditing = "nova";
   let html = h.render("D-02", "", undefined, { s: sup.id });
   h.forceEditing = null;
-  assert.ok(html.includes("Histórico de Ocorrências Institucionais") && html.includes("Ativação condicionada à validação jurídica"));
+  assert.ok(html.includes("Histórico de Ocorrências Institucionais") && !html.includes("Ativação condicionada à validação jurídica"));
   assert.ok(!/sigilo/i.test(html), "nenhuma promessa de sigilo");
   const form = h.form("institutional:occurrence:nova:" + sup.id);
   assert.ok(form, "formulário da ocorrência");
