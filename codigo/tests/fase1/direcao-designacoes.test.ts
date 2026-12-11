@@ -61,7 +61,7 @@ before(async () => {
       assunto: "Assunto CT-21 fictício",
       contexto: "Contexto fictício",
       estrategias: ["Estratégia fictícia"],
-      prioridade: "Alta",
+      prioridade: "É urgente",
     })
   ).pedidoId;
 });
