@@ -214,3 +214,36 @@ test("D-03 · concessão do servidor no formato da tela (versões, campos) e o e
     situacao: "Revogado",
   });
 });
+
+test("D-03 · concessaoComoConcession preserva solicitante, aprovador e podeAprovar em solicitação", () => {
+  const c = concessaoComoConcession({
+    id: "c2",
+    beneficiario: { id: "p1", nome: "Prof. Fictício" },
+    solicitante: { id: "c1", nome: "Coordenação A" },
+    aprovador: null,
+    versao: 1,
+    versoes: [
+      {
+        versao: 1,
+        papel: "Professor",
+        escopo: "Escopo",
+        justificativa: "Pedido",
+        inicio: "2026-01-01",
+        fim: "2099-12-31",
+        situacao: "Solicitada",
+        autorNome: "Coordenação A",
+        registradoEm: "2026-12-11T12:00:00.000Z",
+        encerradaEm: null,
+      },
+    ],
+    situacaoInstitucional: "aberta",
+    impedimentos: [],
+    podeDecidir: true,
+    motivoSemDecisao: "",
+    podeAprovar: true,
+    motivoSemAprovacao: "",
+    versaoSituacao: 0,
+  });
+  assert.equal(c.servidor.solicitante?.nome, "Coordenação A");
+  assert.equal(c.servidor.podeAprovar, true);
+});

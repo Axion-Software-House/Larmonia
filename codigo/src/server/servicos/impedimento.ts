@@ -679,6 +679,8 @@ export interface PedidoConcessaoExtraordinaria {
   papel?: string;
   /** D-03: situação registrada; Revogado ou Encerrado já nasce encerrada. */
   situacao?: string;
+  /** D-03 (DI-07, pendência 2): solicitante distinto do aprovador, quando houver. */
+  solicitanteId?: string;
 }
 
 export const SITUACOES_CONCESSAO = ["Ativo", "Revogado", "Encerrado"] as const;
@@ -727,6 +729,13 @@ export async function registrarConcessaoExtraordinaria(
   if (p.beneficiarioId === sessao.profissionalId) {
     throw erro("E-PERM", "Autoconcessão recusada.");
   }
+  const solicitanteId = p.solicitanteId?.trim() || null;
+  if (solicitanteId === sessao.profissionalId) {
+    throw erro("E-PERM", "Segregação de função: quem solicitou a concessão não pode aprová-la nem recusá-la.");
+  }
+  if (solicitanteId && solicitanteId === p.beneficiarioId) {
+    throw erro("E-PERM", "Ninguém pode solicitar concessão para si mesmo.");
+  }
   const { papel, situacao } = papelESituacao(p);
 
   const operacao = "concessao.extraordinaria";
@@ -742,12 +751,12 @@ export async function registrarConcessaoExtraordinaria(
     // Primeira versão: é a própria raiz do histórico (D-03).
     const r = await tx.query<{ id: string }>(
       `WITH novo AS (SELECT gen_random_uuid() AS id)
-       INSERT INTO concessao_extraordinaria (id, raiz_id, beneficiario_id, decidido_por, escopo, justificativa,
-                                             inicio, fim, papel, situacao, encerrada_em)
-       SELECT id, id, $1, $2, $3, $4, $5::date, $6::date, $7, $8,
-              CASE WHEN $8 = 'Ativo' THEN NULL ELSE now() END
+       INSERT INTO concessao_extraordinaria (id, raiz_id, beneficiario_id, decidido_por, solicitante_id, aprovado_por,
+                                             escopo, justificativa, inicio, fim, papel, situacao, encerrada_em)
+       SELECT id, id, $1, $2, $3, $2, $4, $5, $6::date, $7::date, $8, $9,
+              CASE WHEN $9 = 'Ativo' THEN NULL ELSE now() END
          FROM novo RETURNING id`,
-      [p.beneficiarioId, sessao.profissionalId, escopo, justificativa, inicio, fim, papel, situacao],
+      [p.beneficiarioId, sessao.profissionalId, solicitanteId, escopo, justificativa, inicio, fim, papel, situacao],
     );
 
     const res: ResultadoConcessaoExtraordinaria = {

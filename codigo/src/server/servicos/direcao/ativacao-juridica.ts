@@ -1,19 +1,20 @@
 /**
- * E8 · C-01 · Fluxos sensíveis só depois da validação jurídica (regra 10 do
- * AGENTS.md; E9 v1.6): Histórico de Ocorrências Institucionais (CT-14),
- * impedimento (CT-15), designação excepcional (CT-21) e restrições de acesso
- * (concessão extraordinária, D14). As operações estão implementadas e
- * testadas no servidor; a ativação depende do ato registrado em
- * `LARMONIA_VALIDACAO_JURIDICA_C01` (referência da validação). Sem ele, a
- * operação é recusada com mensagem explícita, sem gravar nada.
+ * E8 · C-01 · Fluxos sensíveis liberados pela Direção em 11/12/2026
+ * (ver `docs/DECISAO-LIBERACAO-FLUXOS-SENSIVEIS-C01-E-CONCESSOES.md`):
+ * Histórico de Ocorrências Institucionais (CT-14), impedimento (CT-15),
+ * designação excepcional (CT-21) e concessões extraordinárias (D14 / D-03).
+ *
+ * Mantemos `exigirValidacaoJuridica` como no-op documentado apenas para
+ * compatibilidade de imports; a função não bloqueia mais as operações.
  */
-import { erro } from "../../erros.ts";
+
+export const FLUXOS_SENSIVEIS_ATIVOS = true;
 
 export const VALIDACAO_PENDENTE =
   "Este fluxo aguarda a validação jurídica dos fluxos sensíveis (C-01). Nada foi registrado.";
 
 export function exigirValidacaoJuridica(
-  ambiente: Readonly<Record<string, string | undefined>> = process.env as Record<string, string | undefined>,
+  _ambiente?: Readonly<Record<string, string | undefined>>,
 ) {
-  if (!ambiente.LARMONIA_VALIDACAO_JURIDICA_C01?.trim()) throw erro("E-VAL", VALIDACAO_PENDENTE);
+  // Fluxos sensíveis liberados pela Direção em 11/12/2026.
 }

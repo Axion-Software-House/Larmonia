@@ -278,6 +278,8 @@ function criarApiDirecao({ load, getState, setState, autor }) {
         return {
           id: c.name,
           beneficiario: { id: c.name, nome: c.name },
+          solicitante: null,
+          aprovador: null,
           versao: Number(c.record.version || 1),
           versoes: c.versions.map((r) => ({
             versao: Number(r.version || 1),
@@ -419,10 +421,14 @@ function criarApiDirecao({ load, getState, setState, autor }) {
         return { repetida: false };
       });
     }
-    if (p === "/api/direcao/concessoes/") {
+    if (p === "/api/direcao/concessoes/" || p === "/api/concessoes/solicitar/") {
       return exec(() => {
         setState(SH().saveRecord(s, "access:" + c.beneficiarioId, camposConcessao(c), autor, undefined));
-        return { concessaoId: c.beneficiarioId, repetida: false };
+        return {
+          concessaoId: c.beneficiarioId,
+          situacao: p === "/api/concessoes/solicitar/" ? "Solicitada" : "Ativo",
+          repetida: false,
+        };
       });
     }
     if ((m = /^\/api\/direcao\/concessoes\/([^/]+)\/versao\/$/.exec(p))) {

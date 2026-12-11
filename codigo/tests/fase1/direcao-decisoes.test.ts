@@ -16,7 +16,7 @@ import {
   SOMENTE_EQUIPE,
   type PedidoDecisaoInstitucional,
 } from "../../src/server/servicos/direcao/decisoes.ts";
-import { exigirValidacaoJuridica, VALIDACAO_PENDENTE } from "../../src/server/servicos/direcao/ativacao-juridica.ts";
+import { exigirValidacaoJuridica } from "../../src/server/servicos/direcao/ativacao-juridica.ts";
 import { lerSituacaoCompleta, listarSituacoes } from "../../src/server/servicos/direcao/situacoes.ts";
 
 let db: BancoTeste;
@@ -163,7 +163,7 @@ test("CT-15 · diretora impedida não decide; C-01 · fluxos sensíveis aguardam
     message: "Há impedimento registrado para esta decisão.",
   });
   assert.equal((await lerSituacaoDoPedido(db.app, direcao(), PEDIDO)).decisoes.length, 3, "impedida mantém a leitura");
-  assert.throws(() => exigirValidacaoJuridica({}), { message: VALIDACAO_PENDENTE });
+  assert.doesNotThrow(() => exigirValidacaoJuridica({}));
   assert.doesNotThrow(() => exigirValidacaoJuridica({ LARMONIA_VALIDACAO_JURIDICA_C01: "Parecer fictício" }));
 });
 

@@ -430,9 +430,15 @@ export function concessions(state: PortalState): Concession[] {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-export type ConcessionPhase = "Programada" | "Em vigor" | "Encerrada";
+export type ConcessionPhase =
+  | "Solicitada"
+  | "Programada"
+  | "Em vigor"
+  | "Recusada"
+  | "Encerrada";
 /**
- * Situação na data de referência, lida dos campos registrados: "Revogado" ou
+ * Situação na data de referência, lida dos campos registrados: "Solicitada" e
+ * "Recusada" preservam o estado do fluxo de aprovação; "Revogado" ou
  * "Encerrado" registrados encerram; com "Ativo", início futuro é programada,
  * término já passado é encerrada e o restante está em vigor. Sem término
  * registrado não vira permanente: fica em vigor com o aviso de término
@@ -443,6 +449,8 @@ export function concessionPhase(
   date: string = today,
 ): ConcessionPhase {
   const registered = str(r["Situação"]);
+  if (registered === "Solicitada") return "Solicitada";
+  if (registered === "Recusada") return "Recusada";
   if (registered === "Revogado" || registered === "Encerrado")
     return "Encerrada";
   const start = str(r["Início"]);

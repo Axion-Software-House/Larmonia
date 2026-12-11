@@ -86,6 +86,8 @@ export async function possuiConcessaoVigente(
     `SELECT 1 FROM concessao_extraordinaria
       WHERE beneficiario_id = $1
         AND escopo = $2
+        AND situacao = 'Ativo'
+        AND aprovado_por IS NOT NULL
         AND encerrada_em IS NULL
         AND inicio <= current_date
         AND fim >= current_date
