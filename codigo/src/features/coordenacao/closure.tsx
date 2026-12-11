@@ -13,7 +13,6 @@ import {
   str,
   stamp,
   assertVersion,
-  taskVersion,
   type RecordData,
   today,
 } from "@/domain/records";
@@ -23,32 +22,61 @@ import {
   exceptionSignature,
 } from "@/domain/closure";
 import { personById } from "@/data/catalog";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import type {
+  CicloLidoServidor,
+  RelatorioLidoServidor,
+  TarefaLidaServidor,
+} from "@/domain/coordenacao-servidor";
+import { useAtuacao } from "./servidor";
 import { isFrozenReport } from "@/domain/report-rectification";
 import pedagogy from "@/data/pedagogy.json";
 
 export function ReportDelivery({
   personId,
   coordination,
+  relatorio,
+  onSalvo,
 }: {
   personId: string;
   coordination: boolean;
+  relatorio?: RelatorioLidoServidor;
+  onSalvo?: () => void;
 }) {
   const { state } = usePortal();
+  const legacy = relatorio ? undefined : state.professor.reports[personId];
+  if (!relatorio && !legacy) return null;
+  const versao = relatorio ? relatorio.versaoConteudo : Number(legacy?.version ?? 0);
+  const versaoEsperada = relatorio ? relatorio.versao : Number(legacy?.version ?? 0);
+  const congelado = relatorio
+    ? relatorio.situacao === "Aprovado" || relatorio.situacao === "Retificado"
+    : isFrozenReport(legacy);
+  const entregas = relatorio
+    ? relatorio.entregas.map((d) => ({
+        date: d.data,
+        result: d.resultado,
+        medium: d.meio,
+        owner: d.responsavel,
+        note: d.observacao,
+      }))
+    : list(legacy?.deliveries).map((d) => ({
+        date: str(d.date),
+        result: str(d.result),
+        medium: str(d.medium),
+        owner: str(d.owner),
+        note: str(d.note),
+      }));
 
-  const r = state.professor.reports[personId];
-  if (!r) return null;
   return (
     <Section title="Entrega do relatório">
       <p>
-        Versão {r.version} ·{" "}
-        {list(r.deliveries).length
-          ? str(list(r.deliveries).at(-1)?.result)
-          : "Entrega não registrada"}
+        Versão {versao} ·{" "}
+        {entregas.length ? entregas.at(-1)?.result : "Entrega não registrada"}
       </p>
-      {coordination && isFrozenReport(r) && (
+      {coordination && congelado && (
         <RecordForm
-          key={JSON.stringify(r)}
-          id={"delivery:" + personId + ":" + r.version}
+          key={`${personId}:${versaoEsperada}:${entregas.length}`}
+          id={"delivery:" + personId + ":" + versao}
           submit="Conferir registro de entrega"
           fields={[
             {
@@ -81,29 +109,17 @@ export function ReportDelivery({
               required: true,
             },
           ]}
-          onSave={(s, v) => {
-            assertVersion(s.professor.reports[personId], r);
-            // CT-19: a entrega vale para a versão Aprovada ou Retificada.
-            if (!isFrozenReport(r))
-              throw Error("A entrega exige uma versão aprovada.");
-            if (v.date > today)
-              throw Error("A entrega não pode ter data futura.");
-            return {
-              ...s,
-              professor: {
-                ...s.professor,
-                reports: {
-                  ...s.professor.reports,
-                  [personId]: {
-                    ...r,
-                    deliveries: [
-                      ...list(r.deliveries),
-                      { ...v, version: r.version, at: stamp() },
-                    ],
-                  },
-                },
-              },
-            };
+          onSubmit={async (v) => {
+            await enviarApi(`/api/coordenacao/relatorios/${personId}/entrega/`, {
+              chaveOperacao: novaChave(),
+              versaoEsperada,
+              meio: v.medium,
+              data: v.date,
+              responsavel: v.owner,
+              resultado: v.result,
+              observacao: v.note,
+            });
+            onSalvo?.();
           }}
         >
           <p>
@@ -113,10 +129,9 @@ export function ReportDelivery({
         </RecordForm>
       )}
       <Disclosure title="Tentativas de entrega">
-        {list(r.deliveries).map((d, i) => (
+        {entregas.map((d, i) => (
           <p key={i}>
-            {str(d.date)} · {str(d.result)} · {str(d.medium)} · {str(d.owner)} ·{" "}
-            {str(d.note)}
+            {d.date} · {d.result} · {d.medium} · {d.owner} · {d.note}
           </p>
         ))}
       </Disclosure>
@@ -251,15 +266,24 @@ export function MapValidation({ personId }: { personId: string }) {
     </Section>
   );
 }
-/** Ações do ciclo (prazo, encerrar, reabrir) e histórico. Regras inalteradas. */
-export function CycleActions({ cycle }: { cycle: RecordData }) {
-  const { author } = useActingAuthor();
+/** Ações do ciclo (prazo, encerrar, reabrir) e histórico. */
+export function CycleActions({
+  cycle,
+  onSalvo,
+}: {
+  cycle: RecordData | CicloLidoServidor;
+  onSalvo?: () => void;
+}) {
+  const c = cycle as RecordData;
+  const id = str(c.id);
+  const deadline = str(c.prazo ?? c.deadline);
+  const versaoEsperada = Number(c.versao ?? c.version ?? 1);
   return (
     <>
       <RecordForm
-        key={JSON.stringify(cycle)}
-        id={"cycle-control:" + str(cycle.id)}
-        initial={{ action: "Atualizar prazo", deadline: str(cycle.deadline) }}
+        key={`${id}:${versaoEsperada}:${deadline}`}
+        id={"cycle-control:" + id}
+        initial={{ action: "Atualizar prazo", deadline }}
         fields={[
           {
             name: "action",
@@ -275,49 +299,20 @@ export function CycleActions({ cycle }: { cycle: RecordData }) {
           },
           { name: "reason", label: "Motivo", required: true },
         ]}
-        onSave={(s, v) => {
-          const cs = obj(s.coordination);
-          assertVersion(
-            list(cs.cycles).find((c) => c.id === cycle.id),
-            cycle,
-          );
-          if (
-            v.action === "Encerrar ciclo" &&
-            list(cycle.tasks).some((t) => taskStatus(s, t) !== "Concluído")
-          )
-            throw Error(
-              "Conclua a análise de todas as atividades antes de encerrar o ciclo.",
-            );
-          return {
-            ...s,
-            coordination: {
-              ...cs,
-              cycles: list(cs.cycles).map((c) =>
-                c.id !== cycle.id
-                  ? c
-                  : {
-                      ...c,
-                      deadline: v.deadline,
-                      state:
-                        v.action === "Encerrar ciclo"
-                          ? "Encerrado"
-                          : v.action === "Reabrir ciclo"
-                            ? "Aberto"
-                            : c.state || "Aberto",
-                      history: [
-                        ...list(c.history),
-                        { ...v, at: stamp(), author },
-                      ],
-                    },
-              ),
-            },
-          };
+        onSubmit={async (v) => {
+          await enviarApi(`/api/coordenacao/ciclos/${id}/alteracao/`, {
+            chaveOperacao: novaChave(),
+            versaoEsperada,
+            acao: v.action,
+            prazo: v.deadline,
+            motivo: v.reason,
+          });
+          onSalvo?.();
         }}
       />
     </>
   );
 }
-/** Análise de uma tarefa de mapa ou Momento Atual (regras inalteradas). */
 /** Rótulos da C-08 para os valores existentes da análise da tarefa. */
 const LEVELING_DECISION: Record<string, string> = {
   "Validar leitura": "Concluído",
@@ -329,31 +324,27 @@ export const LEVELING_TARGETS = [
   "Exceção Não aplicável",
 ];
 /**
- * Análise da tarefa do ciclo (C-06 e, para o nivelamento, C-08). Regras
- * inalteradas. A autoria da decisão passa a ser gravada (`author`). Na C-08
- * (`leveling`) os rótulos são "Validar leitura" / "Devolver para revisão",
- * gravados com os mesmos valores do domínio ("Concluído" / "Devolvido para
- * ajuste"), e a devolução indica a dimensão ou a exceção a revisar.
+ * Análise da tarefa do ciclo (C-06 e, para o nivelamento, C-08).
  */
 export function TaskReviewForm({
-  cycle,
+  cycle: _cycle,
   t,
   leveling = false,
+  onSalvo,
 }: {
-  cycle: RecordData;
-  t: RecordData;
+  cycle: RecordData | CicloLidoServidor;
+  t: RecordData | TarefaLidaServidor;
   leveling?: boolean;
+  onSalvo?: () => void;
 }) {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
+  const { atuacao } = useAtuacao();
+  const tr = t as RecordData;
+  const tId = str(tr.id);
+  const ver = Number(tr.versao ?? tr.version ?? 1);
   return (
     <RecordForm
-      id={
-        (leveling ? "leveling-review:" : "task-review:") +
-        str(t.id) +
-        ":" +
-        taskVersion(state, str(t.pid), str(t.kind))
-      }
+      key={`${tId}:${ver}`}
+      id={(leveling ? "leveling-review:" : "task-review:") + tId + ":" + ver}
       submit={leveling ? "Conferir decisão" : undefined}
       reviewTitle={leveling ? "Conferir decisão sobre a leitura" : undefined}
       fields={
@@ -395,74 +386,23 @@ export function TaskReviewForm({
           ? { decision: "Validar leitura", dimension: LEVELING_TARGETS[0] }
           : undefined
       }
-      onSave={(s, raw) => {
-        const v = leveling
-          ? {
-              decision: LEVELING_DECISION[raw.decision] || raw.decision,
-              note: raw.note,
-              ...(LEVELING_DECISION[raw.decision] === "Devolvido para ajuste"
-                ? { dimension: raw.dimension || LEVELING_TARGETS[0] }
-                : {}),
-            }
-          : raw;
-        const cs = obj(s.coordination);
-        assertVersion(
-          list(cs.cycles).find((c) => c.id === cycle.id),
-          cycle,
-        );
-        const version = taskVersion(s, str(t.pid), str(t.kind));
-        if (
-          obj(t.review).state === "Devolvido para ajuste" &&
-          obj(t.review).version === version &&
-          v.decision === "Concluído"
-        )
-          throw Error("Aguarde o reenvio da atividade corrigida.");
-        if (version <= Number(t.baseline))
-          throw Error("Aguarde o envio do professor.");
-        if (
-          v.decision === "Concluído" &&
-          t.kind === "Revisão do mapa" &&
-          Object.values(obj(s.maps[str(t.pid)]?.contents)).some(
-            (c) =>
-              obj(c).state === "Não aplicável" &&
-              exceptionStatus(obj(c)) !== "Validado",
-          )
-        )
-          throw Error("Valide as exceções do mapa antes de concluir.");
-        return {
-          ...s,
-          coordination: {
-            ...cs,
-            cycles: list(cs.cycles).map((c) =>
-              c.id !== cycle.id
-                ? c
-                : {
-                    ...c,
-                    tasks: list(c.tasks).map((x) =>
-                      x.id !== t.id
-                        ? x
-                        : {
-                            ...x,
-                            review: {
-                              state: v.decision,
-                              note: v.note,
-                              ...(v.dimension
-                                ? { dimension: v.dimension }
-                                : {}),
-                              version,
-                              at: stamp(),
-                              author,
-                            },
-                            history: [
-                              ...list(x.history),
-                              { ...v, version, at: stamp(), author },
-                            ],
-                          },
-                    ),
-                  },
-            ),
-          },
-        };
+      onSubmit={async (raw) => {
+        const decisao = leveling
+          ? LEVELING_DECISION[raw.decision] || raw.decision
+          : raw.decision;
+        const dimensao =
+          leveling && decisao === "Devolvido para ajuste"
+            ? raw.dimension || LEVELING_TARGETS[0]
+            : undefined;
+        await enviarApi(`/api/coordenacao/ciclos/tarefas/${tId}/analise/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada: ver,
+          decisao,
+          nota: raw.note,
+          ...(dimensao ? { dimensao } : {}),
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSalvo?.();
       }}
     />
   );

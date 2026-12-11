@@ -1,52 +1,31 @@
 "use client";
 /**
- * C-10 · Inconsistências no padrão leve (10/12/2026), irmã da C-07 à C-09:
- * painel com a logo, quatro números, gráficos (ocorrências por fase e por
- * tipo), busca com "Ajustes", fila de protocolos em lista com a faixa da fase
- * e o percurso de cada ocorrência, e o protocolo aberto em modo de leitura.
- * Estilos em `iq-coordenacao-inconsistencias.css` (sobre a base `.cr-page`).
- * Identifica, encaminha e acompanha divergências entre registros
- * administrativos, vínculos pedagógicos e o que o Portal apresenta.
+ * C-10 · Inconsistências no padrão leve (F2 · ligada ao servidor).
  *
- * Fontes: `state.inconsistencies` (o mesmo relato da P-14), retorno do
- * Atendimento (A-01) e os dados do próprio Portal para a comparação, só
- * leitura. A C-10 não edita cadastro, matrícula, agenda ou vínculo e não
- * simula integração com o Emusys. As ações continuam no formulário existente
- * `issue-response:` (rótulos da C-10, mesmos valores gravados).
+ * Lê as ocorrências em `/api/coordenacao/inconsistencias/` e divergências
+ * INT-01 em `/api/integracao/divergencias/`. Grava ações via
+ * `POST /api/coordenacao/inconsistencias/{id}/acao/` (ESC-34).
  */
 import { type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById, occurrences } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
 import {
-  assertVersion,
-  list,
-  obj,
-  str,
-  stamp,
-  type RecordData,
-} from "@/domain/records";
-import {
-  isTestRecord,
-  currentTeacher,
-  definitiveChanges,
-} from "@/domain/people";
-import { nucleusOf } from "@/domain/guidance";
-import {
   ISSUE_KINDS,
   STATUS_ORDER,
-  isOpen,
-  issueStatus,
-  kindOf,
-  operationalReturns,
   originOf,
   protocolOf,
-  stepsOf,
 } from "@/domain/inconsistencies";
+import type { InconsistenciaGestaoServidor } from "@/domain/coordenacao-servidor";
+import {
+  EsperaServidor,
+  useAtuacao,
+  useDivergenciasIntegracao,
+  useInconsistenciasCoordenacao,
+} from "./servidor";
 import { RecordForm } from "@/components/organisms/record-form";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -78,7 +57,44 @@ const initial = {
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-/** Fase da ocorrência (agrupa as situações; não muda o que é gravado). */
+
+function statusOf(i: InconsistenciaGestaoServidor): string {
+  if (i.situacao === "Encerrada" || i.situacao === "Encerrada após conferência")
+    return "Encerrada";
+  if (i.conferidaEm || i.situacao === "Sincronização conferida")
+    return "Conferida no Portal";
+  if (i.situacaoAtendimento === "Correção na origem concluída")
+    return "Correção informada (aguarda conferência)";
+  if (
+    i.situacao === "Aguardando Atendimento" ||
+    i.situacao === "Encaminhada ao Atendimento"
+  )
+    return "Encaminhada ao Atendimento";
+  if (i.situacao === "Devolutiva disponível") return "Devolutiva registrada";
+  if (i.situacao === "Reaberta") return "Reaberta";
+  return "Aguardando triagem";
+}
+
+function stepsOfServidor(i: InconsistenciaGestaoServidor) {
+  const s = statusOf(i);
+  const forwarded =
+    s === "Encaminhada ao Atendimento" ||
+    !!i.situacaoAtendimento ||
+    !!i.conferidaEm ||
+    s === "Encerrada" ||
+    i.historico.some((h) => h.acao === "Encaminhar ao Atendimento");
+  const returned = i.situacaoAtendimento === "Correção na origem concluída";
+  const checked = !!i.conferidaEm || s === "Conferida no Portal" || s === "Encerrada";
+  const closed = s === "Encerrada";
+  return [
+    { key: "reported", label: "Relatada", done: true },
+    { key: "forwarded", label: "Encaminhada", done: forwarded },
+    { key: "returned", label: "Corrigida na origem", done: returned || checked },
+    { key: "checked", label: "Conferida", done: checked },
+    { key: "closed", label: "Encerrada", done: closed },
+  ];
+}
+
 type Phase = "triage" | "forwarded" | "corrected" | "checked" | "closed";
 const phaseOf = (s: string): Phase =>
   s === "Encerrada"
@@ -90,6 +106,7 @@ const phaseOf = (s: string): Phase =>
         : s.startsWith("Encaminhada")
           ? "forwarded"
           : "triage";
+
 const PHASE: Record<
   Phase,
   { label: string; hint: string; tone: Tone; icon: string }
@@ -136,9 +153,14 @@ const KIND_ICON: Record<string, string> = {
 const KIND_TONES: Tone[] = ["blue", "coral", "yellow", "green", "neutral"];
 const kindIcon = (k: string) => KIND_ICON[k] || "report";
 
-/** Percurso da ocorrência: só concluído com registro correspondente. */
-function Steps({ i, large }: { i: RecordData; large?: boolean }) {
-  const steps = stepsOf(i);
+function Steps({
+  i,
+  large,
+}: {
+  i: InconsistenciaGestaoServidor;
+  large?: boolean;
+}) {
+  const steps = stepsOfServidor(i);
   const now = steps.findIndex((s) => !s.done);
   return (
     <ol
@@ -165,9 +187,10 @@ function Steps({ i, large }: { i: RecordData; large?: boolean }) {
     </ol>
   );
 }
-const month = (d: string) =>
+
+const month = (d: string | null) =>
   d ? d.slice(5, 7) + "/" + d.slice(0, 4) : "Sem data";
-/** Rótulos da C-10 para as ações existentes (valores gravados iguais). */
+
 const ACTIONS: [string, string][] = [
   ["Registrar devolutiva ao professor", "Registrar devolutiva"],
   ["Encaminhar ao Atendimento", "Encaminhar ao Atendimento"],
@@ -181,58 +204,65 @@ const actionLabel = (value: string) =>
   ACTIONS.find(([, v]) => v === value)?.[0] || value;
 
 export function InconsistenciesView() {
-  const { state } = usePortal();
   const q = useSearchParams();
   const draft = useDraft("c10-issues", initial);
   const v = { ...initial, ...draft.value };
-  const tests = q.get("registros") === "teste";
-  const all = list(state.inconsistencies).filter((i) => {
-    const p = personById(str(i.person));
-    return !p || tests || !isTestRecord(p);
-  });
+  const leitura = useInconsistenciasCoordenacao();
+  const divergencias = useDivergenciasIntegracao();
+
+  if (leitura.carregando || (leitura.erro && leitura.dados === undefined)) {
+    return (
+      <EsperaServidor
+        leituras={[leitura]}
+        title="Inconsistências"
+        label="inconsistências"
+        profile="coordenacao"
+      />
+    );
+  }
+
+  const all = leitura.dados ?? [];
+  const divList = divergencias.dados?.divergencias ?? [];
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const person = (i: RecordData) => personById(str(i.person));
-  const nameOf = (i: RecordData) =>
-    person(i)?.name || str(i.name) || "Aluno não informado";
+  const nameOf = (i: InconsistenciaGestaoServidor) =>
+    i.pessoaNome || i.nomeInformado || "Aluno não informado";
   const query = searchText(v.query);
+
   const filtered = all.filter((i) => {
-    const p = person(i);
     return (
       searchText(
         [
           nameOf(i),
-          p?.instrument,
-          p ? currentTeacher(state, p) : "",
-          str(i.author),
-          protocolOf(str(i.id)),
-          str(i.description || i.text),
+          i.descricaoJornada ?? "",
+          i.autorNome,
+          protocolOf(i.id),
+          i.descricao,
         ].join(" "),
       ).includes(query) &&
-      (v.origin === "Todas" || originOf(kindOf(i)).key === v.origin) &&
-      (v.kind === "Todos" || kindOf(i) === v.kind) &&
-      (v.destination === "Todos" || str(i.destination) === v.destination) &&
-      (v.instrument === "Todas" || p?.instrument === v.instrument) &&
+      (v.origin === "Todas" || originOf(i.tipo).key === v.origin) &&
+      (v.kind === "Todos" || i.tipo === v.kind) &&
+      (v.destination === "Todos" || (i.destino ?? "") === v.destination) &&
+      (v.instrument === "Todas" || (i.descricaoJornada ?? "") === v.instrument) &&
       (v.nucleus === "Todos" ||
-        (p ? nucleusOf(p) : "Sem Jornada vinculada") === v.nucleus) &&
-      (v.period === "Todos" || month(str(i.date)) === v.period)
+        (i.nucleoNome || "Sem Jornada vinculada") === v.nucleus) &&
+      (v.period === "Todos" || month(i.dataRelacionada || i.registradaEm) === v.period)
     );
   });
   const rows = filtered
-    .filter((i) => v.situation === "Todas" || issueStatus(i) === v.situation)
+    .filter((i) => v.situation === "Todas" || statusOf(i) === v.situation)
     .sort(
       (a, b) =>
-        STATUS_ORDER.indexOf(issueStatus(a)) -
-          STATUS_ORDER.indexOf(issueStatus(b)) ||
-        str(b.at || b.date).localeCompare(str(a.at || a.date)),
+        STATUS_ORDER.indexOf(statusOf(a)) - STATUS_ORDER.indexOf(statusOf(b)) ||
+        b.registradaEm.localeCompare(a.registradaEm),
     );
   const slice = pageSlice(rows, v.page, 20);
   const picked = q.get("item-issues") || "";
-  const current = all.find((i) => str(i.id) === picked);
-  const keep: Record<string, string> = tests ? { registros: "teste" } : {};
+  const current = all.find((i) => i.id === picked);
   const inPhase = (ph: Phase) =>
-    all.filter((i) => phaseOf(issueStatus(i)) === ph).length;
-  const open = all.filter(isOpen).length;
+    all.filter((i) => phaseOf(statusOf(i)) === ph).length;
+  const open = all.filter((i) => statusOf(i) !== "Encerrada").length;
+
   const kpis: {
     label: string;
     value: number;
@@ -277,12 +307,12 @@ export function InconsistenciesView() {
     tone: PHASE[ph].tone,
     icon: PHASE[ph].icon,
   }));
-  const kinds = uniq(all.map(kindOf));
+  const kinds = uniq(all.map((i) => i.tipo));
   const byKind = kinds
     .map((k) => ({
       key: k,
       label: k,
-      value: all.filter((i) => kindOf(i) === k).length,
+      value: all.filter((i) => i.tipo === k).length,
       tone: KIND_TONES[Math.max(0, ISSUE_KINDS.indexOf(k)) % KIND_TONES.length],
     }))
     .sort((a, b) => b.value - a.value);
@@ -300,25 +330,20 @@ export function InconsistenciesView() {
           <span>
             {plural(all.length, "ocorrência", "ocorrências")} ·{" "}
             {plural(open, "ativa", "ativas")}
+            {divList.length > 0
+              ? ` · ${plural(divList.length, "divergência de integração", "divergências de integração")}`
+              : ""}
           </span>
         </p>
       </ScreenHero>
 
-      {tests && (
-        <p className="lr-test-notice" role="note">
-          <Icon name="science" size={18} />
-          Exibindo registros de teste da demonstração e do QA. Eles não são
-          matrículas reais.
-        </p>
-      )}
-
       {current ? (
         <IssueDetail
-          key={str(current.id)}
+          key={current.id}
           i={current}
+          onAlterado={() => leitura.recarregar()}
           nav={
             <ReaderNav
-              keep={keep}
               prev={idx > 0 ? rows[idx - 1] : undefined}
               next={idx >= 0 ? rows[idx + 1] : undefined}
             />
@@ -431,7 +456,7 @@ export function InconsistenciesView() {
                   value={v.destination}
                   options={[
                     "Todos",
-                    ...uniq(all.map((i) => str(i.destination))).sort(),
+                    ...uniq(all.map((i) => i.destino ?? "")).sort(),
                   ]}
                   onChange={(x) => set({ destination: x })}
                 />
@@ -440,7 +465,7 @@ export function InconsistenciesView() {
                   value={v.instrument}
                   options={[
                     "Todas",
-                    ...uniq(all.map((i) => person(i)?.instrument || "")).sort(),
+                    ...uniq(all.map((i) => i.descricaoJornada ?? "")).sort(),
                   ]}
                   onChange={(x) => set({ instrument: x })}
                 />
@@ -450,10 +475,7 @@ export function InconsistenciesView() {
                   options={[
                     "Todos",
                     ...uniq(
-                      all.map((i) => {
-                        const p = person(i);
-                        return p ? nucleusOf(p) : "Sem Jornada vinculada";
-                      }),
+                      all.map((i) => i.nucleoNome || "Sem Jornada vinculada"),
                     ).sort(),
                   ]}
                   onChange={(x) => set({ nucleus: x })}
@@ -463,7 +485,9 @@ export function InconsistenciesView() {
                   value={v.period}
                   options={[
                     "Todos",
-                    ...uniq(all.map((i) => month(str(i.date)))).sort(),
+                    ...uniq(
+                      all.map((i) => month(i.dataRelacionada || i.registradaEm)),
+                    ).sort(),
                   ]}
                   onChange={(x) => set({ period: x })}
                 />
@@ -473,39 +497,36 @@ export function InconsistenciesView() {
             {slice.total ? (
               <div className="iq-list">
                 {slice.rows.map((i) => {
-                  const p = person(i);
-                  const s = issueStatus(i);
+                  const s = statusOf(i);
                   const ph = PHASE[phaseOf(s)];
-                  const kind = kindOf(i);
+                  const kind = i.tipo;
                   return (
                     <article
-                      key={str(i.id)}
+                      key={i.id}
                       className={`lr-row lk-queue-row li-queue-row iq-row tone-${ph.tone}`}
-                      data-issue={str(i.id)}
-                      data-journey={p?.id || ""}
+                      data-issue={i.id}
+                      data-journey={i.jornadaId || ""}
                     >
                       <div className="iq-row-kind" aria-hidden>
                         <Icon name={kindIcon(kind)} size={22} />
                       </div>
                       <div className="iq-row-main">
                         <p className="iq-row-top">
-                          <span className="iq-protocol">
-                            {protocolOf(str(i.id))}
-                          </span>
+                          <span className="iq-protocol">{protocolOf(i.id)}</span>
                           <span className="iq-row-type">{kind}</span>
-                          <time>{dateLabel(str(i.date || i.at))}</time>
+                          <time>
+                            {dateLabel(i.dataRelacionada || i.registradaEm)}
+                          </time>
                         </p>
                         <h3>{nameOf(i)}</h3>
                         <p className="iq-row-sub">
-                          {p
-                            ? p.nucleus + " · " + p.instrument
+                          {i.jornadaId
+                            ? `${i.nucleoNome ?? ""} · ${i.descricaoJornada ?? ""}`
                             : "Sem Jornada vinculada"}{" "}
-                          · Por {str(i.author) || "autoria não registrada"}
+                          · Por {i.autorNome || "autoria não registrada"}
                         </p>
-                        {str(i.description || i.text) && (
-                          <p className="iq-row-quote">
-                            “{str(i.description || i.text)}”
-                          </p>
+                        {i.descricao && (
+                          <p className="iq-row-quote">“{i.descricao}”</p>
                         )}
                       </div>
                       <div className="iq-row-side">
@@ -517,7 +538,7 @@ export function InconsistenciesView() {
                       </div>
                       <PortalLink
                         screen="C-10"
-                        params={{ ...keep, "item-issues": str(i.id) }}
+                        params={{ "item-issues": i.id }}
                         className="iq-open"
                       >
                         <span className="visually-hidden">
@@ -559,17 +580,15 @@ export function InconsistenciesView() {
 }
 
 function ReaderNav({
-  keep,
   prev,
   next,
 }: {
-  keep: Record<string, string>;
-  prev?: RecordData;
-  next?: RecordData;
+  prev?: InconsistenciaGestaoServidor;
+  next?: InconsistenciaGestaoServidor;
 }) {
   return (
     <nav className="cr-reader-nav" aria-label="Navegação entre ocorrências">
-      <PortalLink screen="C-10" params={keep} className="cr-nav-back">
+      <PortalLink screen="C-10" className="cr-nav-back">
         <Icon name="arrow_back" size={18} />
         Voltar aos protocolos
       </PortalLink>
@@ -577,9 +596,9 @@ function ReaderNav({
         {prev && (
           <PortalLink
             screen="C-10"
-            params={{ ...keep, "item-issues": str(prev.id) }}
+            params={{ "item-issues": prev.id }}
             className="cr-nav-step"
-            title={"Ocorrência anterior: " + protocolOf(str(prev.id))}
+            title={"Ocorrência anterior: " + protocolOf(prev.id)}
           >
             <Icon name="chevron_left" size={20} />
             <span className="cr-nav-text">Anterior</span>
@@ -588,9 +607,9 @@ function ReaderNav({
         {next && (
           <PortalLink
             screen="C-10"
-            params={{ ...keep, "item-issues": str(next.id) }}
+            params={{ "item-issues": next.id }}
             className="cr-nav-step"
-            title={"Próxima ocorrência: " + protocolOf(str(next.id))}
+            title={"Próxima ocorrência: " + protocolOf(next.id)}
           >
             <span className="cr-nav-text">Próxima</span>
             <Icon name="chevron_right" size={20} />
@@ -601,48 +620,55 @@ function ReaderNav({
   );
 }
 
-/** O que o Portal apresenta hoje para o tipo relatado (somente leitura). */
-function PortalValue({ i }: { i: RecordData }) {
-  const { state } = usePortal();
-  const p = personById(str(i.person));
-  const kind = kindOf(i);
-  if (!p)
+function PortalValue({ i }: { i: InconsistenciaGestaoServidor }) {
+  const detalhe = useLeitura<{
+    jornada?: { descricao: string; nucleoNome: string };
+    titular?: { nome: string } | null;
+    proximasAulas?: { id: string; data: string; horaInicio: string; tipo: string }[];
+    historicoTitularidade?: { tipo: string }[];
+  }>(i.jornadaId ? `/api/coordenacao/jornadas/${i.jornadaId}/` : null);
+
+  if (!i.jornadaId) {
     return (
       <p>Nenhuma Jornada vinculada: o aluno não foi localizado no Portal.</p>
     );
-  if (kind === "Horário") {
-    const mine = occurrences
-      .filter((o) => o.members.includes(p.id) && o.state !== "Cancelada")
-      .filter((o) => !str(i.relatedDate) || o.date === str(i.relatedDate));
-    return mine.length ? (
+  }
+  if (i.tipo === "Horário") {
+    const aulas = (detalhe.dados?.proximasAulas ?? []).filter(
+      (a) => !i.dataRelacionada || a.data === i.dataRelacionada,
+    );
+    return aulas.length ? (
       <ul className="li-values">
-        {mine.slice(0, 3).map((o) => (
-          <li key={o.id}>
-            {str(o.day)} · {dateLabel(str(o.date))} · {str(o.time)} ·{" "}
-            {str(o.kind)}
+        {aulas.slice(0, 3).map((a) => (
+          <li key={a.id}>
+            {dateLabel(a.data)} · {a.horaInicio} · {a.tipo}
           </li>
         ))}
       </ul>
     ) : (
       <p>
         Nenhuma aula desta Jornada na agenda do Portal
-        {str(i.relatedDate) ? " em " + dateLabel(str(i.relatedDate)) : ""}.
+        {i.dataRelacionada ? " em " + dateLabel(i.dataRelacionada) : ""}.
       </p>
     );
   }
-  if (kind === "Modalidade")
+  if (i.tipo === "Modalidade") {
     return (
       <p>
-        {p.instrument} · {p.nucleus}
+        {i.descricaoJornada || detalhe.dados?.jornada?.descricao || ""} ·{" "}
+        {i.nucleoNome || detalhe.dados?.jornada?.nucleoNome || ""}
       </p>
     );
-  if (kind === "Professor vinculado") {
-    const t = definitiveChanges(state, p.id);
+  }
+  if (i.tipo === "Professor vinculado") {
+    const trocas = (detalhe.dados?.historicoTitularidade ?? []).filter(
+      (x) => x.tipo === "titular",
+    ).length;
     return (
       <p>
-        Professor titular: {currentTeacher(state, p)}
-        {t.length
-          ? ` · ${t.length} ${t.length === 1 ? "troca definitiva registrada" : "trocas definitivas registradas"} na C-14`
+        Professor titular: {detalhe.dados?.titular?.nome || "Não definido"}
+        {trocas > 1
+          ? ` · ${trocas - 1} ${trocas - 1 === 1 ? "troca definitiva registrada" : "trocas definitivas registradas"} na C-14`
           : ""}
       </p>
     );
@@ -652,44 +678,45 @@ function PortalValue({ i }: { i: RecordData }) {
   );
 }
 
-function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
-  const { state } = usePortal();
+function IssueDetail({
+  i,
+  nav,
+  onAlterado,
+}: {
+  i: InconsistenciaGestaoServidor;
+  nav: ReactNode;
+  onAlterado: () => void;
+}) {
   const { author: actingAuthor } = useActingAuthor();
-  const p = personById(str(i.person));
-  const status = issueStatus(i);
+  const status = statusOf(i);
   const ph = PHASE[phaseOf(status)];
-  const kind = kindOf(i);
+  const kind = i.tipo;
   const origin = originOf(kind);
-  const history = list(i.history);
-  const forward = history
-    .filter((h) => str(h.action) === "Encaminhar ao Atendimento")
+  const forward = i.historico
+    .filter((h) => h.acao === "Encaminhar ao Atendimento")
     .at(-1);
-  const returns = operationalReturns(state, i);
+
   const events = [
     {
-      at: str(i.at || i.date),
-      who: str(i.author) || "Autoria não registrada",
+      at: i.dataRelacionada || i.registradaEm,
+      who: i.autorNome || "Autoria não registrada",
       kind: "Relato original",
       what: "Inconsistência informada na P-14 (" + kind + ")",
-      text: str(i.description || i.text),
+      text: i.descricao,
     },
-    ...history.map((h) => ({
-      at: str(h.at),
-      who: str(h.author) || "Autoria não registrada",
-      kind: "Coordenação",
+    ...i.historico.map((h) => ({
+      at: h.registradaEm,
+      who: h.autorNome || "Autoria não registrada",
+      kind: h.acao === "Retorno do Atendimento" ? "Atendimento" : "Coordenação",
       what:
-        actionLabel(str(h.action)) +
-        (str(h.from) && str(h.to) ? ` (${str(h.from)} → ${str(h.to)})` : ""),
-      text: str(h.text),
-    })),
-    ...returns.map((r) => ({
-      at: str(r.at),
-      who: str(r.author) || "Atendimento",
-      kind: "Atendimento",
-      what: "Retorno: " + str(obj(r)["Situação"]),
-      text: str(obj(r)["Retorno para a coordenação"]),
+        actionLabel(h.acao) +
+        (h.situacaoAntes && h.situacaoDepois
+          ? ` (${h.situacaoAntes} → ${h.situacaoDepois})`
+          : ""),
+      text: h.texto,
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
+
   const next =
     status === "Encerrada"
       ? "Ocorrência encerrada. Reabrir somente se a divergência voltar."
@@ -700,29 +727,29 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
           : status.startsWith("Encaminhada")
             ? "Aguardar o retorno do Atendimento sobre a correção na origem."
             : "Identificar a origem e encaminhar ou registrar devolutiva.";
-  const name = p?.name || str(i.name) || "Aluno não informado";
-  const facts: { label: string; value: ReactNode; icon: string; tone: Tone }[] =
-    [
-      { label: "Tipo", value: kind, icon: kindIcon(kind), tone: "coral" },
-      {
-        label: "Origem do dado",
-        value: origin.short,
-        icon: "domain",
-        tone: "blue",
-      },
-      {
-        label: "Informado por",
-        value: str(i.author) || "Não registrado",
-        icon: "person",
-        tone: "yellow",
-      },
-      {
-        label: "Registrada em",
-        value: dateLabel(str(i.date || i.at)),
-        icon: "event",
-        tone: "green",
-      },
-    ];
+  const name = i.pessoaNome || i.nomeInformado || "Aluno não informado";
+  const facts: { label: string; value: ReactNode; icon: string; tone: Tone }[] = [
+    { label: "Tipo", value: kind, icon: kindIcon(kind), tone: "coral" },
+    {
+      label: "Origem do dado",
+      value: origin.short,
+      icon: "domain",
+      tone: "blue",
+    },
+    {
+      label: "Informado por",
+      value: i.autorNome || "Não registrado",
+      icon: "person",
+      tone: "yellow",
+    },
+    {
+      label: "Registrada em",
+      value: dateLabel(i.dataRelacionada || i.registradaEm),
+      icon: "event",
+      tone: "green",
+    },
+  ];
+
   return (
     <div className="cr-reader iq-reader" aria-label={"Ocorrência de " + name}>
       {nav}
@@ -732,16 +759,16 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             className="lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar"
             aria-hidden
           >
-            {initials(p?.name || str(i.name) || "?")}
+            {initials(name)}
           </span>
           <div className="ca-sheet-id">
             <p className="cr-kicker">
-              <span className="iq-protocol">{protocolOf(str(i.id))}</span>
+              <span className="iq-protocol">{protocolOf(i.id)}</span>
             </p>
             <h2 className="lr-profile-name">{name}</h2>
             <p className="ca-sheet-sub">
-              {p
-                ? p.instrument + " · " + p.nucleus
+              {i.jornadaId
+                ? `${i.descricaoJornada ?? ""} · ${i.nucleoNome ?? ""}`
                 : "Sem Jornada vinculada no Portal"}
             </p>
             <p className="ca-row-chips">
@@ -791,17 +818,17 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               <h2 id="li-div">Divergência relatada</h2>
             </div>
             <blockquote className="iq-quote">
-              “{str(i.description || i.text) || "Sem descrição"}”
+              “{i.descricao || "Sem descrição"}”
             </blockquote>
-            {str(i.relatedDate) && (
+            {i.dataRelacionada && (
               <p className="iq-meta">
-                Data relacionada: {dateLabel(str(i.relatedDate))}
+                Data relacionada: {dateLabel(i.dataRelacionada)}
               </p>
             )}
-            {!p && str(i.name) && (
+            {!i.jornadaId && i.nomeInformado && (
               <p className="iq-meta">
-                Nome informado pelo professor: {str(i.name)}. A ocorrência não é
-                associada a nenhuma Jornada pelo nome.
+                Nome informado pelo professor: {i.nomeInformado}. A ocorrência
+                não é associada a nenhuma Jornada pelo nome.
               </p>
             )}
           </section>
@@ -835,7 +862,7 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                   <Icon name="campaign" size={16} />
                   Informado na ocorrência
                 </p>
-                <p>{str(i.description || i.text)}</p>
+                <p>{i.descricao}</p>
               </div>
             </div>
             <p className="iq-meta">
@@ -861,71 +888,52 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               </div>
               <div>
                 <dt>Destino do encaminhamento</dt>
-                <dd>{str(i.destination) || "Não definido"}</dd>
+                <dd>{i.destino || "Não definido"}</dd>
               </div>
               <div>
                 <dt>Encaminhado por</dt>
-                <dd>
-                  {forward ? str(forward.author) : "Ainda não encaminhado"}
-                </dd>
+                <dd>{forward ? forward.autorNome : "Ainda não encaminhado"}</dd>
               </div>
               <div>
                 <dt>Data do encaminhamento</dt>
-                <dd>{forward ? dateLabel(str(forward.at)) : "Sem registro"}</dd>
+                <dd>{forward ? dateLabel(forward.registradaEm) : "Sem registro"}</dd>
               </div>
               <div>
                 <dt>Retorno do Atendimento</dt>
-                <dd>
-                  {str(i.operationalStatus)
-                    ? str(i.operationalStatus) +
-                      " · " +
-                      dateLabel(str(i.operationalAt))
-                    : "Sem retorno registrado"}
-                </dd>
+                <dd>{i.situacaoAtendimento || "Sem retorno registrado"}</dd>
               </div>
               <div>
                 <dt>Conferência no Portal</dt>
                 <dd>
-                  {str(i.syncCheckedAt)
-                    ? "Registrada em " + dateLabel(str(i.syncCheckedAt))
+                  {i.conferidaEm
+                    ? "Registrada em " + dateLabel(i.conferidaEm)
                     : "Pendente"}
                 </dd>
               </div>
             </dl>
-            {forward && str(forward.text) && (
+            {forward && forward.texto && (
               <p className="iq-context">
-                <strong>Contexto do encaminhamento:</strong> “
-                {str(forward.text)}”
-              </p>
-            )}
-            {str(i.operationalReturn) && (
-              <p className="iq-context">
-                <strong>Retorno informado pelo Atendimento:</strong> “
-                {str(i.operationalReturn)}”
+                <strong>Contexto do encaminhamento:</strong> “{forward.texto}”
               </p>
             )}
             <p className="iq-links">
-              {p && (
+              {i.jornadaId && (
                 <PortalLink
                   screen="C-05"
-                  params={{ j: p.id }}
+                  params={{ j: i.jornadaId }}
                   className="lr-link"
                 >
                   Jornada (C-05) <Icon name="north_east" size={16} />
                 </PortalLink>
               )}
-              {p && kind === "Professor vinculado" && (
+              {i.jornadaId && kind === "Professor vinculado" && (
                 <>
-                  <PortalLink
-                    screen="C-04"
-                    params={{ prof: currentTeacher(state, p) }}
-                    className="lr-link"
-                  >
+                  <PortalLink screen="C-04" className="lr-link">
                     Professor (C-04) <Icon name="north_east" size={16} />
                   </PortalLink>
                   <PortalLink
                     screen="C-14"
-                    params={{ j: p.id }}
+                    params={{ j: i.jornadaId }}
                     className="lr-link"
                   >
                     Trocas e substituições (C-14){" "}
@@ -959,7 +967,7 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               <p className="iq-label">Próxima ação</p>
               <strong>{next}</strong>
             </div>
-            <IssueResponseForm i={i} />
+            <IssueResponseForm i={i} onSalvo={onAlterado} />
             <p className="iq-meta">
               Responsável: {actingAuthor}. Encaminhar não corrige o cadastro. A
               conferência exige a correção informada pelo Atendimento; o
@@ -999,13 +1007,18 @@ function IssueDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
   );
 }
 
-/** Formulário existente `issue-response:` (regras e valores inalterados). */
-function IssueResponseForm({ i }: { i: RecordData }) {
-  const { author } = useActingAuthor();
+function IssueResponseForm({
+  i,
+  onSalvo,
+}: {
+  i: InconsistenciaGestaoServidor;
+  onSalvo: () => void;
+}) {
+  const { atuacao } = useAtuacao();
   return (
     <RecordForm
       id={"issue-response:" + i.id}
-      key={JSON.stringify(i)}
+      key={`${i.id}:${i.versao}`}
       submit="Conferir ação"
       reviewTitle="Conferir ação na ocorrência"
       initial={{ action: ACTIONS[0][0], checked: "Não" }}
@@ -1028,71 +1041,16 @@ function IssueResponseForm({ i }: { i: RecordData }) {
           required: true,
         },
       ]}
-      onSave={(s, raw) => {
-        const v: Record<string, string> = {
-          ...raw,
-          action: actionValue(raw.action),
-        };
-        assertVersion(
-          list(s.inconsistencies).find((r) => r.id === i.id),
-          i,
-        );
-        if (
-          ["Confirmar sincronização", "Encerrar após conferência"].includes(
-            v.action,
-          ) &&
-          (i.operationalStatus !== "Correção na origem concluída" ||
-            v.checked !== "Sim")
-        )
-          throw Error(
-            "É necessário o retorno da correção na origem e a conferência no portal.",
-          );
-        if (v.action === "Encerrar após conferência" && !i.syncCheckedAt)
-          throw Error("Registre primeiro a conferência da sincronização.");
-        const to =
-          v.action === "Encerrar após conferência"
-            ? "Encerrada"
-            : v.action === "Reabrir"
-              ? "Reaberta"
-              : v.action === "Confirmar sincronização"
-                ? "Sincronização conferida"
-                : v.action === "Encaminhar ao Atendimento"
-                  ? "Aguardando Atendimento"
-                  : "Devolutiva disponível";
-        return {
-          ...s,
-          inconsistencies: list(s.inconsistencies).map((r) =>
-            r.id !== i.id
-              ? r
-              : {
-                  ...r,
-                  response: v.text,
-                  destination:
-                    v.action === "Encaminhar ao Atendimento"
-                      ? "Atendimento"
-                      : r.destination,
-                  state: to,
-                  syncCheckedAt:
-                    v.action === "Reabrir"
-                      ? undefined
-                      : v.action === "Confirmar sincronização"
-                        ? stamp()
-                        : r.syncCheckedAt,
-                  history: [
-                    ...list(r.history),
-                    // `from`/`to`: situação anterior e posterior (aditivo).
-                    {
-                      text: v.text,
-                      action: v.action,
-                      at: stamp(),
-                      author,
-                      from: str(r.state),
-                      to,
-                    },
-                  ],
-                },
-          ),
-        };
+      onSubmit={async (raw) => {
+        await enviarApi(`/api/coordenacao/inconsistencias/${i.id}/acao/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada: i.versao,
+          acao: actionValue(raw.action),
+          texto: raw.text,
+          conferidaNoPortal: raw.checked === "Sim",
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSalvo();
       }}
     />
   );

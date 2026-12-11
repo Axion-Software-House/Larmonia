@@ -13,8 +13,17 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import {
   itemFilaComoSupport,
   pedidoCoordenacaoComoSupport,
+  type CicloLidoServidor,
+  type DivergenciaIntegracaoServidor,
+  type InconsistenciaGestaoServidor,
+  type ItemFilaRelatorioServidor,
   type ItemFilaServidor,
+  type JornadaCoordenacaoServidor,
+  type OrientacaoPublicadaServidor,
   type PedidoCoordenacaoServidor,
+  type ProfessorCoordenacaoServidor,
+  type PublicacaoMuralServidor,
+  type RelatorioLidoServidor,
 } from "@/domain/coordenacao-servidor";
 import { momentoComoMoment, type LeituraMomentoServidor } from "@/domain/professor-servidor";
 
@@ -43,7 +52,9 @@ export function useMomentoDaJornada(jornadaId: string | undefined) {
 
 interface SessaoLida {
   autenticado: boolean;
+  profissionalId?: string;
   competencias?: string[];
+  nucleosVigentes?: string[];
   nome?: string | null;
 }
 
@@ -57,6 +68,8 @@ export function useAtuacao(): {
   direcao: boolean;
   /** Nome da conta da sessão (para mostrar quem assume ou responde). */
   nome?: string;
+  profissionalId?: string;
+  nucleosVigentes: string[];
 } {
   const { direction } = useActingAuthor();
   const sessao = useLeitura<SessaoLida>("/api/sessao/");
@@ -67,5 +80,62 @@ export function useAtuacao(): {
     atuacao: ambas ? (direction ? "direcao" : "coordenacao") : undefined,
     direcao,
     nome: sessao.dados?.nome ?? undefined,
+    profissionalId: sessao.dados?.profissionalId,
+    nucleosVigentes: sessao.dados?.nucleosVigentes ?? [],
   };
+}
+
+/** C-07 · fila de relatórios nos núcleos da sessão. */
+export function useRelatoriosCoordenacao() {
+  return useLeitura<ItemFilaRelatorioServidor[]>("/api/coordenacao/relatorios/");
+}
+
+/** C-07 · leitura completa de um relatório. */
+export function useRelatorioCoordenacao(jornadaId: string | undefined) {
+  return useLeitura<RelatorioLidoServidor>(
+    jornadaId ? `/api/coordenacao/relatorios/${jornadaId}/` : null,
+  );
+}
+
+/** C-10 · inconsistências nos núcleos da sessão. */
+export function useInconsistenciasCoordenacao() {
+  return useLeitura<InconsistenciaGestaoServidor[]>("/api/coordenacao/inconsistencias/");
+}
+
+/** C-10 · divergências de integração INT-01. */
+export function useDivergenciasIntegracao() {
+  return useLeitura<{ divergencias: DivergenciaIntegracaoServidor[] }>(
+    "/api/integracao/divergencias/",
+  );
+}
+
+/** C-06 / C-07 / C-08 · ciclos pedagógicos nos núcleos da sessão. */
+export function useCiclosCoordenacao() {
+  return useLeitura<CicloLidoServidor[]>("/api/coordenacao/ciclos/");
+}
+
+/** C-06 · orientações pedagógicas publicadas nos núcleos da sessão. */
+export function useOrientacoesCoordenacao() {
+  return useLeitura<OrientacaoPublicadaServidor[]>("/api/coordenacao/orientacoes/");
+}
+
+/** C-06 · publicações do mural institucional. */
+export function useMuralCoordenacao() {
+  return useLeitura<PublicacaoMuralServidor[]>("/api/coordenacao/mural/");
+}
+
+/** C-05 / C-06 / C-11 / C-14 · Jornadas nos núcleos da sessão. */
+export function useJornadasCoordenacao() {
+  return useLeitura<{ dataReferencia: string; jornadas: JornadaCoordenacaoServidor[] }>(
+    "/api/coordenacao/jornadas/",
+  );
+}
+
+/** C-04 / C-06 / C-14 · carteira docente e lista de docentes ativos. */
+export function useProfessoresCoordenacao() {
+  return useLeitura<{
+    dataReferencia: string;
+    professores: ProfessorCoordenacaoServidor[];
+    todosDocentes: { id: string; nome: string }[];
+  }>("/api/coordenacao/professores/");
 }

@@ -183,6 +183,7 @@ export function ScreenPage({ screen }: { screen: string }) {
           "C-02",
           "C-03",
           "C-04",
+          "C-05",
           "C-06",
           "C-07",
           "C-08",
@@ -217,12 +218,13 @@ export function ScreenPage({ screen }: { screen: string }) {
           // Gestão da formação no padrão leve, única para Coordenação e
           // Direção (10/12/2026).
           "F-11",
-        ].includes(screen) ||
-        systemState ||
-        // C-05: lista e Jornada completa (VT-14) desenham o próprio
-        // cabeçalho; Jornada inexistente mantém o cabeçalho do shell.
-        (screen === "C-05" &&
-          (!q.get("j") || people.some((p) => p.id === q.get("j"))))
+        ].includes(screen) &&
+          !(
+            screen === "C-05" &&
+            q.get("j") &&
+            !people.some((p) => p.id === q.get("j")) &&
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(q.get("j") || "")
+          ) || systemState
       }
       title={
         titles[screen] ||

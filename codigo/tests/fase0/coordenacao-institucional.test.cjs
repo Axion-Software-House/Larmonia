@@ -5,35 +5,37 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { createHarness } = require("./harness.cjs");
 
-test("ESC-26 · C-06 abertura de ciclo cria tarefas só para Jornadas elegíveis, sem duplicar", () => {
+test("ESC-26 · C-06 abertura de ciclo cria tarefas só para Jornadas elegíveis, sem duplicar", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.render("C-06", "helena-v", undefined, { novo: "1" });
   const f = h.form("cycle-create");
-  const s1 = f.onSave(h.state, { kind: "Relatório semestral", name: "Ciclo 1", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" });
-  const c = s1.coordination.cycles.at(-1);
+  await f.onSubmit({ kind: "Relatório semestral", name: "Ciclo 1", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" });
+  const c = h.state.coordination.cycles.at(-1);
   assert.equal(c.state, "Aberto");
   assert.deepEqual(c.tasks.map((t) => t.pid), ["helena-v"]);
   assert.equal(new Set(c.tasks.map((t) => t.id)).size, c.tasks.length, "tarefas sem duplicidade");
-  const all = f.onSave(h.state, { kind: "Revisão do mapa", name: "Ciclo mapa", deadline: "2026-09-30", audience: "Todas as jornadas" });
-  const tasks = all.coordination.cycles.at(-1).tasks;
+  await f.onSubmit({ kind: "Revisão do mapa", name: "Ciclo mapa", deadline: "2026-09-30", audience: "Todas as jornadas" });
+  const tasks = h.state.coordination.cycles.at(-1).tasks;
   assert.ok(tasks.length > 0);
   assert.ok(tasks.every((t) => !/IM[123]/.test(h.load("src/data/catalog.ts").personById(t.pid)?.nucleus || "")), "nivelamento sem Iniciação Musical");
 });
 
-test("ESC-27 · C-06 controle do ciclo: encerrar exige atividades concluídas; reabrir e prazo com histórico", () => {
+test("ESC-27 · C-06 controle do ciclo: encerrar exige atividades concluídas; reabrir e prazo com histórico", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.render("C-06", "helena-v", undefined, { novo: "1" });
-  h.state = h.form("cycle-create").onSave(h.state, { kind: "Relatório semestral", name: "Ciclo 2", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" });
+  await h.form("cycle-create").onSubmit({ kind: "Relatório semestral", name: "Ciclo 2", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" });
   const cycle = h.state.coordination.cycles.at(-1);
   const { CycleActions } = h.load("src/features/coordenacao/closure.tsx");
   h.renderComponent(CycleActions, { cycle });
   const f = h.form("cycle-control:" + cycle.id);
-  assert.throws(() => f.onSave(h.state, { action: "Encerrar ciclo", deadline: "2026-09-30", reason: "fim" }), /Conclua a análise/);
-  const s1 = f.onSave(h.state, { action: "Atualizar prazo", deadline: "2026-10-15", reason: "ajuste" });
-  const c1 = s1.coordination.cycles.find((c) => c.id === cycle.id);
+  await assert.rejects(() => f.onSubmit({ action: "Encerrar ciclo", deadline: "2026-09-30", reason: "fim" }), /Conclua/);
+  await f.onSubmit({ action: "Atualizar prazo", deadline: "2026-10-15", reason: "ajuste" });
+  const c1 = h.state.coordination.cycles.find((c) => c.id === cycle.id);
   assert.equal(c1.deadline, "2026-10-15");
-  assert.equal(c1.history.length, 1);
-  assert.throws(() => f.onSave(s1, { action: "Atualizar prazo", deadline: "2026-10-20", reason: "x" }), /mudou/);
+  assert.equal(c1.history.length, 2);
+  await assert.rejects(() => f.onSubmit({ action: "Atualizar prazo", deadline: "2026-10-20", reason: "x" }), /mudou/);
 });
 
 test("ESC-29 · C-08 validar exceção Não aplicável exige justificativa e revisão futura", () => {
@@ -58,9 +60,7 @@ test("ESC-29 · C-08 validar exceção Não aplicável exige justificativa e rev
 
 test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem e conferência; histórico com de/para", async () => {
   const h = createHarness();
-  // F2 (09/12/2026, migração autorizada pelo responsável): a P-14 envia ao
-  // servidor; a C-10 e a A-01 seguem no estado de demonstração, então a
-  // inconsistência fictícia entra direto no estado, como a P-14 a gravava.
+  h.usarApiCoordenacao();
   const J = "00000000-0000-4000-8000-0000000000a1";
   h.api["/api/professor/inconsistencias/"] = { inconsistencias: [] };
   h.api[`/api/professor/jornadas/${J}/`] = {
@@ -87,12 +87,12 @@ test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem 
   h.render("C-10", "helena-v", undefined, { "item-issues": i.id });
   let f = h.form("issue-response:" + i.id);
   assert.ok(f, "formulário de resposta na C-10");
-  assert.throws(() => f.onSave(h.state, { action: "Registrar conferência no Portal", checked: "Sim", text: "x" }), /retorno da correção/);
-  assert.throws(() => f.onSave(h.state, { action: "Encerrar após conferência", checked: "Sim", text: "x" }), /retorno da correção|conferência da sincronização/);
-  h.state = f.onSave(h.state, { action: "Encaminhar ao Atendimento", checked: "Não", text: "Conferir no Emusys" });
+  await assert.rejects(() => f.onSubmit({ action: "Registrar conferência no Portal", checked: "Sim", text: "x" }), /retorno da correção/);
+  await assert.rejects(() => f.onSubmit({ action: "Encerrar após conferência", checked: "Sim", text: "x" }), /sincronização/);
+  await f.onSubmit({ action: "Encaminhar ao Atendimento", checked: "Não", text: "Conferir no Emusys" });
   let cur = h.state.inconsistencies.find((x) => x.id === i.id);
-  assert.equal(cur.state, "Aguardando Atendimento");
-  assert.deepEqual([cur.history.at(-1).from, cur.history.at(-1).to], ["Aguardando conferência", "Aguardando Atendimento"]);
+  assert.equal(cur.state, "Encaminhada ao Atendimento");
+  assert.deepEqual([cur.history.at(-1).from, cur.history.at(-1).to], ["Aguardando conferência", "Encaminhada ao Atendimento"]);
   // ESC-44 · A-01 retorno operacional (tela POS-V1; regra testada)
   h.render("A-01");
   const ops = h.form("institutional:ops:" + i.id);
@@ -101,10 +101,10 @@ test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem 
   assert.equal(h.state.inconsistencies.find((x) => x.id === i.id).operationalStatus, "Correção na origem concluída");
   h.render("C-10", "helena-v", undefined, { "item-issues": i.id });
   f = h.form("issue-response:" + i.id);
-  assert.throws(() => f.onSave(h.state, { action: "Encerrar após conferência", checked: "Sim", text: "x" }), /conferência da sincronização/);
-  h.state = f.onSave(h.state, { action: "Registrar conferência no Portal", checked: "Sim", text: "Conferido" });
+  await assert.rejects(() => f.onSubmit({ action: "Encerrar após conferência", checked: "Sim", text: "x" }), /sincronização/);
+  await f.onSubmit({ action: "Registrar conferência no Portal", checked: "Sim", text: "Conferido" });
   h.render("C-10", "helena-v", undefined, { "item-issues": i.id });
-  h.state = h.form("issue-response:" + i.id).onSave(h.state, { action: "Encerrar após conferência", checked: "Sim", text: "Encerrado" });
+  await h.form("issue-response:" + i.id).onSubmit({ action: "Encerrar após conferência", checked: "Sim", text: "Encerrado" });
   cur = h.state.inconsistencies.find((x) => x.id === i.id);
   assert.equal(cur.state, "Encerrada");
 });

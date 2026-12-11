@@ -33,21 +33,23 @@ test("DV-04 · ESC-04 envio do relatório: caminho da P-09 = submitReport", asyn
   assert.ok(!/submitReport|submitRectification/.test(teacher), "a P-09 não grava pela regra do navegador");
 });
 
-test("DV-04 · ESC-05 decisão sobre relatório: caminho da C-07 = decideReport (aprovar e ajustar)", () => {
+test("DV-04 · ESC-05 decisão sobre relatório: caminho da C-07 = decideReport (aprovar e ajustar)", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const rules = h.load("src/domain/shared-rules.ts");
   const pedagogy = h.load("src/data/pedagogy.json");
-  // F2 (migração autorizada): a P-09 envia ao servidor; a C-07 segue no estado
-  // de demonstração, então o envio entra pela regra única (submitReport).
   h.state = rules.submitReport(h.state, "helena-v", h.state.professor.reports["helena-v"], { r0: "a", r1: "b", r2: "c", r3: "d" }, { labels: pedagogy.reportLabels, author: MARINA, today: "2026-09-14" });
   const old = h.state.professor.reports["helena-v"];
   for (const v of [{ action: "Aprovar esta versão", block: "Bloco", comment: "" }, { action: "Solicitar ajuste", block: "Bloco", comment: "Detalhar" }]) {
+    const snap = structuredClone(h.state);
     h.render("C-07", "helena-v");
     const f = h.forms.find((x) => String(x.id).includes("helena-v"));
-    const ui = f.onSave(h.state, v);
+    await f.onSubmit(v);
+    const ui = structuredClone(h.state);
     const author = ui.professor.reports["helena-v"].decisions.at(-1).author;
-    const shared = rules.decideReport(h.state, "helena-v", old, v, author);
+    const shared = rules.decideReport(snap, "helena-v", old, v, author);
     assert.deepEqual(norm(ui), norm(shared));
+    h.state = snap;
   }
 });
 

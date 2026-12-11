@@ -101,7 +101,34 @@ function createHarness() {
   h.load = load;
   h.usarApiDirecao = (autor) => {
     const { criarApiDirecao } = require(path.join(ROOT, "tools/api-simulada-direcao.cjs"));
-    h.apiDinamica = criarApiDirecao({ load, getState: () => h.state, setState: (x) => { h.state = x; }, autor });
+    const prev = h.apiDinamica;
+    const dir = criarApiDirecao({ load, getState: () => h.state, setState: (x) => { h.state = x; }, autor });
+    h.apiDinamica = prev
+      ? {
+          ler: (p) => { const r = dir.ler(p); return r !== undefined ? r : prev.ler(p); },
+          trata: (p) => dir.trata(p) || prev.trata(p),
+          enviar: (p, c) => (dir.trata(p) ? dir.enviar(p, c) : prev.enviar(p, c)),
+        }
+      : dir;
+    return h.apiDinamica;
+  };
+  h.usarApiCoordenacao = (autor) => {
+    const { criarApiCoordenacao } = require(path.join(ROOT, "tools/api-simulada-coordenacao.cjs"));
+    const prev = h.apiDinamica;
+    const coord = criarApiCoordenacao({
+      load,
+      getState: () => h.state,
+      setState: (x) => { h.state = x; },
+      autor,
+      getParams: () => h.params,
+    });
+    h.apiDinamica = prev
+      ? {
+          ler: (p) => { const r = coord.ler(p); return r !== undefined ? r : prev.ler(p); },
+          trata: (p) => coord.trata(p) || prev.trata(p),
+          enviar: (p, c) => (coord.trata(p) ? coord.enviar(p, c) : prev.enviar(p, c)),
+        }
+      : coord;
     return h.apiDinamica;
   };
   /**

@@ -174,3 +174,255 @@ export function pedidoCoordenacaoComoSupport(p: PedidoCoordenacaoServidor): Supp
     historicoEsperado: p.historicoEsperado,
   };
 }
+
+// ---------------------------------------------------------------------------
+// C-07 · Revisão de relatórios semestrais
+// ---------------------------------------------------------------------------
+
+export interface ItemFilaRelatorioServidor {
+  jornadaId: string;
+  pessoaNome: string;
+  nucleoId: string;
+  nucleoNome: string;
+  descricao: string;
+  titularNome: string | null;
+  situacao: string;
+  situacaoNaFila: string;
+  versaoConteudo: number;
+  versao: number;
+  temRetificacaoPendente: boolean;
+  ultimaEntrega: { resultado: string; data: string } | null;
+  ciclos: { id: string; nome: string }[];
+}
+
+export interface RelatorioLidoServidor {
+  jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  titularNome?: string | null;
+  situacao: string;
+  situacaoNaFila: string;
+  etapaRetificacao: string | null;
+  versao: number;
+  versaoConteudo: number;
+  blocos: string[];
+  ajuste: { bloco: string | null; pedido: string | null } | null;
+  mensagem: string | null;
+  versoes: {
+    versaoConteudo: number;
+    blocos: string[];
+    retificacao: boolean;
+    autorNome: string;
+    data: string;
+  }[];
+  decisoes: {
+    versaoConteudo: number;
+    acao: string;
+    bloco: string | null;
+    comentario: string | null;
+    origem: string;
+    autorNome: string;
+    registradoEm: string;
+  }[];
+  retificacoes: {
+    versaoConteudo: number;
+    situacaoOrigem: string;
+    justificativa: string;
+    estado: string;
+    comentario: string | null;
+    solicitadoEm: string;
+  }[];
+  entregas: {
+    versaoConteudo: number;
+    meio: string;
+    data: string;
+    responsavel: string;
+    resultado: string;
+    observacao: string;
+  }[];
+}
+
+// ---------------------------------------------------------------------------
+// C-10 · Inconsistências e divergências de integração
+// ---------------------------------------------------------------------------
+
+export interface AcaoInconsistenciaServidor {
+  acao: string;
+  texto: string;
+  situacaoAntes: string;
+  situacaoDepois: string;
+  origem: "coordenacao" | "direcao";
+  autorNome: string;
+  registradaEm: string;
+}
+
+export interface InconsistenciaGestaoServidor {
+  id: string;
+  jornadaId: string | null;
+  pessoaNome: string | null;
+  nucleoId: string | null;
+  nucleoNome: string | null;
+  descricaoJornada: string | null;
+  tipo: string;
+  nomeInformado: string | null;
+  dataRelacionada: string | null;
+  descricao: string;
+  situacao: string;
+  destino: string | null;
+  devolutiva: string | null;
+  conferidaEm: string | null;
+  situacaoAtendimento: string | null;
+  autorNome: string;
+  versao: number;
+  registradaEm: string;
+  historico: AcaoInconsistenciaServidor[];
+}
+
+export interface DivergenciaIntegracaoServidor {
+  id: string;
+  tipo: string;
+  tipoC10: string;
+  referencias: Record<string, unknown>;
+  pessoaId: string | null;
+  situacao: string;
+  detectadaEm: string;
+  ultimaDeteccaoEm: string;
+}
+
+// ---------------------------------------------------------------------------
+// C-06 · Ciclos, Orientações e Mural (+ listas de apoio C-05/C-04)
+// ---------------------------------------------------------------------------
+
+export interface TarefaLidaServidor {
+  id: string;
+  jornadaId: string;
+  pessoaNome: string;
+  nucleoId: string;
+  descricao: string;
+  titularNome: string | null;
+  situacao: string;
+  analise: { situacao: string; versao: number; nota: string | null; dimensao: string | null } | null;
+  versao: number;
+}
+
+export interface CicloLidoServidor {
+  id: string;
+  tipo: string;
+  nome: string;
+  prazo: string;
+  situacao: string;
+  versao: number;
+  contagem: {
+    total: number;
+    aguardando: number;
+    emAnalise: number;
+    devolvidas: number;
+    concluidas: number;
+  };
+  tarefas: TarefaLidaServidor[];
+  historico: {
+    versao: number;
+    acao: string;
+    prazo: string;
+    motivo: string | null;
+    autorNome: string;
+  }[];
+}
+
+export interface OrientacaoPublicadaServidor {
+  id: string;
+  nucleoId: string;
+  nucleoNome: string;
+  etapa: string | null;
+  disciplinaEmusysId: string | null;
+  jornadaId: string | null;
+  pessoaNome: string | null;
+  versao: number;
+  titulo: string | null;
+  texto: string;
+  origem: string;
+  autorNome: string;
+  registradoEm: string;
+}
+
+export interface PublicacaoMuralServidor {
+  id: string;
+  categoria: string;
+  titulo: string;
+  descricao: string;
+  situacao: string;
+  inicio: string | null;
+  fim: string | null;
+  publicoProfissionalId: string | null;
+  publicoNome: string | null;
+  prioridade: string;
+  ordem: number;
+  acaoTexto: string | null;
+  acaoDestino: string | null;
+  versao: number;
+  origem: string;
+  autorNome: string;
+  registradoEm: string;
+}
+
+export interface JornadaCoordenacaoServidor {
+  id: string;
+  versao: number;
+  pessoaId: string;
+  pessoaNome: string;
+  nucleoId: string;
+  nucleoNome: string;
+  descricao: string;
+  etapa: string | null;
+  disciplinaEmusysId: string | null;
+  titular: { id: string; nome: string; desde: string } | null;
+  substitutoAtual: { id: string; nome: string; inicio: string; fim: string } | null;
+  momentoAtual: {
+    versao: number;
+    data: string;
+    proximaRevisao: string;
+    revisaoPendente: boolean;
+  } | null;
+  proximaAula: { id: string; data: string; horaInicio: string; tipo: string } | null;
+  formatosAula: string[];
+  acompanhamentos: {
+    apoiosAbertos: number;
+    singularAtivo: boolean;
+    singularNivel: number | null;
+    relatorioSituacao: string;
+    inconsistenciasAbertas: number;
+  };
+}
+
+export interface ProfessorCoordenacaoServidor {
+  id: string;
+  nome: string;
+  jornadas: {
+    id: string;
+    pessoaId: string;
+    pessoaNome: string;
+    nucleoId: string;
+    nucleoNome: string;
+    descricao: string;
+    etapa: string | null;
+    desde: string;
+    formatosAula: string[];
+    proximaAula: { id: string; data: string; horaInicio: string; tipo: string } | null;
+  }[];
+  acompanhamentos: {
+    apoiosAbertos: number;
+    relatoriosEmAnalise: number;
+    inconsistenciasAbertas: number;
+    orientacoesAguardandoRetorno: number;
+    singularAtivos: number;
+  };
+  transicoes: {
+    id: string;
+    jornadaId: string;
+    pessoaNome: string;
+    tipo: string;
+    inicio: string;
+    fim: string | null;
+  }[];
+}

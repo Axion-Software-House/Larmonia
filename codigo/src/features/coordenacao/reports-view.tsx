@@ -1,61 +1,34 @@
 "use client";
 /**
- * C-07 · Revisão de Relatórios no padrão leve (10/12/2026), irmã da C-06
- * (Ciclos) e da C-05 (Alunos): painel com a logo, quatro números de relance,
- * gráficos (relatórios por etapa, revisão e entrega), busca com "Ajustes",
- * fila num cartão com a linha inteira clicável e o relatório aberto em
- * cartões coloridos pela situação. Estilos em `cr-coordenacao-relatorios.css`
- * (sobre a base `.ct-page`/`.ca-page`).
+ * C-07 · Revisão de Relatórios no padrão leve (F2 · ligada ao servidor).
  *
- * Fonte funcional: `state.professor.reports[jornada]`, o mesmo documento que
- * o professor elabora na P-09 (uma única fonte; a C-07 não copia o texto).
- * - Cinco blocos institucionais (`pedagogy.reportLabels`), exibidos sem edição.
- * - Decisão: o formulário existente `report-decision` (devolver um bloco com
- *   orientação ou aprovar a versão), com autoria, data e versão em
- *   `decisions`. Só existe enquanto a versão está "Em revisão".
- * - Retificação (CT-19, VT-20): decidir a solicitação do professor (autorizar
- *   ou recusar) e revisar a nova versão; estados e mensagens da P-R7.
- * - Aprovação congela a versão: a C-07 não altera o texto; uma nova versão só
- *   nasce de um reenvio na P-09, e a aprovada continua no histórico
- *   (`previous`).
- * - Entrega: `ReportDelivery` (só após aprovação; falha fica como falha).
- * - Ciclo de origem: `?c=` (vindo da C-06) e `reportCyclesOf`.
- * Os números e gráficos contam situações dos relatórios; não medem
- * desempenho docente.
+ * Lê a fila em `/api/coordenacao/relatorios/`, os ciclos em
+ * `/api/coordenacao/ciclos/` e o relatório selecionado em
+ * `/api/coordenacao/relatorios/{jornadaId}/`. Grava decisão (ESC-05),
+ * autorização/recusa de retificação (ESC-78) e entrega à família (ESC-06)
+ * exclusivamente no servidor.
  */
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { people, personById } from "@/data/catalog";
 import pedagogy from "@/data/pedagogy.json";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
-import { list, obj, str, strings, type RecordData } from "@/domain/records";
-import {
-  STATUS_TABS,
-  reportCyclesOf,
-  reportStatus,
-  reportVersions,
-  statusMatches,
-} from "@/domain/cycles";
-import { isTestRecord } from "@/domain/people";
-import { decideReport } from "@/domain/shared-rules";
-import {
-  RECTIFICATION_DONE,
-  RECTIFICATION_DURING,
-  decideRectification,
-  decideRectifiedVersion,
-  isFrozenReport,
-  pendingRectification,
-  rectificationHistory,
-  rectificationStage,
-  reportStateLabel,
-} from "@/domain/report-rectification";
-import type { Person } from "@/domain/models";
-import { teacherOf } from "./directory";
+import { STATUS_TABS, statusMatches } from "@/domain/cycles";
+import { RECTIFICATION_DONE, RECTIFICATION_DURING } from "@/domain/report-rectification";
+import type {
+  ItemFilaRelatorioServidor,
+  RelatorioLidoServidor,
+} from "@/domain/coordenacao-servidor";
 import { ReportDelivery } from "./closure";
+import {
+  EsperaServidor,
+  useAtuacao,
+  useCiclosCoordenacao,
+  useRelatorioCoordenacao,
+  useRelatoriosCoordenacao,
+} from "./servidor";
 import { RecordForm } from "@/components/organisms/record-form";
 import { RecordTopics } from "@/components/organisms/journey-history";
 import {
@@ -87,13 +60,12 @@ const initial = {
 const uniq = (xs: string[]) => [...new Set(xs)];
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-// Situações com os nomes da P-R7 (reportStatus, src/domain/cycles.ts).
+
 const needsCoordination = (s: string) =>
   s === "Em revisão" ||
   s.endsWith("retificação solicitada") ||
   s === "Em retificação · em revisão";
 
-/** Etapa de cada situação: ordena a fila e dá cor e ícone (só aparência). */
 type Stage = "review" | "returned" | "approved" | "delivered" | "draft";
 const stageOf = (s: string): Stage =>
   needsCoordination(s)
@@ -105,6 +77,7 @@ const stageOf = (s: string): Stage =>
         : s.endsWith("entregue")
           ? "delivered"
           : "draft";
+
 const STAGE: Record<
   Stage,
   { order: number; tone: Tone; icon: string; label: string; lane: string }
@@ -147,8 +120,12 @@ const STAGE: Record<
 };
 const LANES: Stage[] = ["review", "returned", "approved", "delivered", "draft"];
 const lookOf = (s: string) => STAGE[stageOf(s)];
-/** Cor do número de cada bloco do relatório (cores da logo, em rodízio). */
 const BLOCK_TONES: Tone[] = ["blue", "coral", "yellow", "green", "blue"];
+
+const statusFilaEfetivo = (r: { situacao: string; situacaoNaFila: string; etapaRetificacao?: string | null }) =>
+  r.situacao === "Em retificação" && r.etapaRetificacao === "Em revisão"
+    ? "Em retificação · em revisão"
+    : r.situacaoNaFila;
 
 export function ReportsView({
   personId,
@@ -157,66 +134,55 @@ export function ReportsView({
   personId: string;
   selected: boolean;
 }) {
-  const { state } = usePortal();
   const q = useSearchParams();
   const draft = useDraft("c07-reports", initial);
   const v = { ...initial, ...draft.value };
   const fromCycle = q.get("c") || "";
-  const cycles = list(obj(state.coordination).cycles).filter(
-    (c) => str(c.kind) === "Relatório semestral",
-  );
+  const fila = useRelatoriosCoordenacao();
+  const ciclosLeitura = useCiclosCoordenacao();
+
+  if (fila.carregando || (fila.erro && fila.dados === undefined)) {
+    return (
+      <EsperaServidor
+        leituras={[fila]}
+        title="Revisão de Relatórios"
+        label="fila de relatórios"
+        profile="coordenacao"
+      />
+    );
+  }
+
+  const todosRelatorios = fila.dados ?? [];
+  const cycles = (ciclosLeitura.dados ?? []).filter((c) => c.tipo === "Relatório semestral");
   const cycleId = fromCycle || (v.cycle !== "Todos" ? v.cycle : "");
-  const cycle = cycles.find((c) => str(c.id) === cycleId);
-  // Rótulo do ciclo sem identificador interno (nome e data de abertura).
-  const cycleName = (c: RecordData) =>
-    str(c.name) +
-    (cycles.filter((x) => str(x.name) === str(c.name)).length > 1
-      ? " · " + dateLabel(str(c.at))
-      : "");
-  const tests = q.get("registros") === "teste";
-  const base = people.filter(
-    (p) =>
-      !p.other &&
-      (tests || !isTestRecord(p)) &&
-      (!cycle || list(cycle.tasks).some((t) => str(t.pid) === p.id)),
+  const cycle = cycles.find((c) => c.id === cycleId);
+  const cycleName = (c: { id: string; nome: string; prazo: string }) =>
+    c.nome +
+    (cycles.filter((x) => x.nome === c.nome).length > 1 ? " · " + dateLabel(c.prazo) : "");
+
+  const base: ItemFilaRelatorioServidor[] = todosRelatorios.filter(
+    (r) => !cycle || cycle.tarefas.some((t) => t.jornadaId === r.jornadaId),
   );
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const status = (p: Person) => {
-    const r = state.professor.reports[p.id];
-    const s = reportStatus(r);
-    // Nova versão da retificação aguardando a Coordenação.
-    return s === "Em retificação" && rectificationStage(r) === "Em revisão"
-      ? "Em retificação · em revisão"
-      : s;
-  };
+
   const query = searchText(v.query);
   const filtered = base.filter(
-    (p) =>
-      searchText(
-        p.name + " " + p.instrument + " " + teacherOf(state, p),
-      ).includes(query) &&
-      (v.instrument === "Todas" || p.instrument === v.instrument) &&
-      (v.teacher === "Todos" || teacherOf(state, p) === v.teacher),
+    (r) =>
+      searchText(`${r.pessoaNome} ${r.descricao} ${r.titularNome ?? ""}`).includes(query) &&
+      (v.instrument === "Todas" || r.descricao === v.instrument) &&
+      (v.teacher === "Todos" || (r.titularNome ?? "") === v.teacher),
   );
   const rows = filtered
-    .filter((p) => statusMatches(status(p), v.tab))
+    .filter((r) => statusMatches(r.situacaoNaFila, v.tab))
     .sort(
       (a, b) =>
-        lookOf(status(a)).order - lookOf(status(b)).order ||
-        str(state.professor.reports[a.id]?.date).localeCompare(
-          str(state.professor.reports[b.id]?.date),
-        ) ||
-        a.name.localeCompare(b.name, "pt-BR"),
+        lookOf(a.situacaoNaFila).order - lookOf(b.situacaoNaFila).order ||
+        a.pessoaNome.localeCompare(b.pessoaNome, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
-  const current = selected ? personById(personId) : undefined;
-  const keep = {
-    ...(cycleId ? { c: cycleId } : {}),
-    ...(tests ? { registros: "teste" } : {}),
-  };
+  const keep: Record<string, string> = cycleId ? { c: cycleId } : {};
 
-  // Números de relance: situação dos relatórios da base (ou do ciclo).
   const count: Record<Stage, number> = {
     review: 0,
     returned: 0,
@@ -224,7 +190,7 @@ export function ReportsView({
     delivered: 0,
     draft: 0,
   };
-  for (const p of base) count[stageOf(status(p))] += 1;
+  for (const r of base) count[stageOf(r.situacaoNaFila)] += 1;
   const sent = base.length - count.draft;
   const approved = count.approved + count.delivered;
   const kpis = [
@@ -245,11 +211,7 @@ export function ReportsView({
     {
       label: "Aprovados",
       value: approved,
-      note: plural(
-        count.delivered,
-        "entregue à família",
-        "entregues à família",
-      ),
+      note: plural(count.delivered, "entregue à família", "entregues à família"),
       icon: "task_alt",
       tone: "green",
     },
@@ -271,6 +233,8 @@ export function ReportsView({
     icon: STAGE[k].icon,
   }));
 
+  const currentIdx = selected ? rows.findIndex((x) => x.jornadaId === personId) : -1;
+
   return (
     <div className="lr-page lk-page lk-page--reports ct-page ca-page cr-page dv ch">
       <ScreenHero
@@ -282,8 +246,7 @@ export function ReportsView({
           <Icon name="description" size={16} />
           <span>
             {plural(base.length, "relatório", "relatórios")}
-            {cycle ? ` no ciclo ${str(cycle.name)}` : ""} · {count.review}{" "}
-            aguardando revisão
+            {cycle ? ` no ciclo ${cycle.nome}` : ""} · {count.review} aguardando revisão
           </span>
         </p>
         {fromCycle && cycle && (
@@ -294,33 +257,22 @@ export function ReportsView({
               className="tv-btn tv-btn-ghost cr-back"
             >
               <Icon name="arrow_back" size={18} />
-              Voltar ao ciclo {str(cycle.name)}
+              Voltar ao ciclo {cycle.nome}
             </PortalLink>
           </div>
         )}
       </ScreenHero>
 
-      {tests && (
-        <p className="lr-test-notice" role="note">
-          <Icon name="science" size={18} />
-          Exibindo registros de teste da demonstração e do QA. Eles não são
-          matrículas reais.
-        </p>
-      )}
-
-      {current ? (
-        // Modo de leitura: o relatório ocupa a tela, com a fila a um clique.
-        <ReportDetail
-          key={current.id}
-          p={current}
+      {selected && personId ? (
+        <ReportDetailServidor
+          key={personId}
+          jornadaId={personId}
+          filaItem={todosRelatorios.find((x) => x.jornadaId === personId)}
           cycleId={cycleId}
           keep={keep}
-          prev={rows[rows.findIndex((x) => x.id === current.id) - 1]}
-          next={
-            rows.some((x) => x.id === current.id)
-              ? rows[rows.findIndex((x) => x.id === current.id) + 1]
-              : undefined
-          }
+          prev={currentIdx > 0 ? rows[currentIdx - 1] : undefined}
+          next={currentIdx >= 0 ? rows[currentIdx + 1] : undefined}
+          onAlterado={() => fila.recarregar()}
         />
       ) : (
         <>
@@ -432,7 +384,7 @@ export function ReportsView({
                   options={STATUS_TABS.map(([key, label]) => ({
                     value: key,
                     label,
-                    count: filtered.filter((p) => statusMatches(status(p), key))
+                    count: filtered.filter((r) => statusMatches(r.situacaoNaFila, key))
                       .length,
                   }))}
                   onChange={(x) => set({ tab: x })}
@@ -443,19 +395,14 @@ export function ReportsView({
                   options={["Todos", ...cycles.map(cycleName)]}
                   onChange={(x) =>
                     set({
-                      cycle:
-                        str(cycles.find((c) => cycleName(c) === x)?.id) ||
-                        "Todos",
+                      cycle: cycles.find((c) => cycleName(c) === x)?.id || "Todos",
                     })
                   }
                 />
                 <Pill
                   label="Modalidade"
                   value={v.instrument}
-                  options={[
-                    "Todas",
-                    ...uniq(base.map((p) => p.instrument)).sort(),
-                  ]}
+                  options={["Todas", ...uniq(base.map((r) => r.descricao)).sort()]}
                   onChange={(x) => set({ instrument: x })}
                 />
                 <Pill
@@ -463,7 +410,7 @@ export function ReportsView({
                   value={v.teacher}
                   options={[
                     "Todos",
-                    ...uniq(base.map((p) => teacherOf(state, p))).sort((a, b) =>
+                    ...uniq(base.map((r) => r.titularNome ?? "").filter(Boolean)).sort((a, b) =>
                       a.localeCompare(b, "pt-BR"),
                     ),
                   ]}
@@ -472,11 +419,8 @@ export function ReportsView({
               </AdjustPills>
             </div>
 
-            {/* Raias por etapa: a fila já vem ordenada pela etapa. */}
             {LANES.map((stage) => {
-              const lane = slice.rows.filter(
-                (p) => stageOf(status(p)) === stage,
-              );
+              const lane = slice.rows.filter((r) => stageOf(r.situacaoNaFila) === stage);
               if (!lane.length) return null;
               const look = STAGE[stage];
               return (
@@ -494,61 +438,52 @@ export function ReportsView({
                     <span className="cr-lane-count">{lane.length}</span>
                   </h3>
                   <div className="cr-cards">
-                    {lane.map((p) => {
-                      const r = state.professor.reports[p.id];
-                      const s = status(p);
-                      return (
-                        <article
-                          key={p.id}
-                          className={`lr-row lk-queue-row cr-card tone-${look.tone}`}
-                          data-journey={p.id}
-                        >
-                          <div className="cr-card-top">
-                            <span className="cr-avatar" aria-hidden>
-                              {initials(p.name)}
-                            </span>
-                            <div className="cr-card-id">
-                              <h4>{p.name}</h4>
-                              <p>
-                                <Icon name="music_note" size={14} />
-                                {p.instrument} · {p.nucleus}
-                              </p>
-                            </div>
+                    {lane.map((r) => (
+                      <article
+                        key={r.jornadaId}
+                        className={`lr-row lk-queue-row cr-card tone-${look.tone}`}
+                        data-journey={r.jornadaId}
+                      >
+                        <div className="cr-card-top">
+                          <span className="cr-avatar" aria-hidden>
+                            {initials(r.pessoaNome)}
+                          </span>
+                          <div className="cr-card-id">
+                            <h4>{r.pessoaNome}</h4>
+                            <p>
+                              <Icon name="music_note" size={14} />
+                              {r.descricao} · {r.nucleoNome}
+                            </p>
                           </div>
-                          <p className="cr-card-teacher">
-                            <Icon name="person" size={14} />
-                            <span>{teacherOf(state, p)}</span>
-                          </p>
-                          <p className="cr-card-foot">
-                            <span className={`cr-status tone-${look.tone}`}>
-                              <Icon name={look.icon} size={14} />
-                              <span>{s}</span>
-                            </span>
-                            {r && (
-                              <span className="cr-card-meta">
-                                v{str(r.version)}
-                                {str(r.date)
-                                  ? " · " + dateLabel(str(r.date))
-                                  : ""}
-                              </span>
-                            )}
-                          </p>
-                          <PortalLink
-                            screen="C-07"
-                            params={{ j: p.id, ...keep }}
-                            className="cr-card-link"
-                          >
-                            <span className="visually-hidden">
-                              Abrir relatório de {p.name}
-                            </span>
-                            <span className="cr-card-cta" aria-hidden>
-                              {stage === "review" ? "Revisar" : "Abrir"}
-                            </span>
-                            <Icon name="arrow_forward" size={18} />
-                          </PortalLink>
-                        </article>
-                      );
-                    })}
+                        </div>
+                        <p className="cr-card-teacher">
+                          <Icon name="person" size={14} />
+                          <span>{r.titularNome || "Autoria não informada"}</span>
+                        </p>
+                        <p className="cr-card-foot">
+                          <span className={`cr-status tone-${look.tone}`}>
+                            <Icon name={look.icon} size={14} />
+                            <span>{r.situacaoNaFila}</span>
+                          </span>
+                          {r.versaoConteudo > 0 && (
+                            <span className="cr-card-meta">v{r.versaoConteudo}</span>
+                          )}
+                        </p>
+                        <PortalLink
+                          screen="C-07"
+                          params={{ j: r.jornadaId, ...keep }}
+                          className="cr-card-link"
+                        >
+                          <span className="visually-hidden">
+                            Abrir relatório de {r.pessoaNome}
+                          </span>
+                          <span className="cr-card-cta" aria-hidden>
+                            {stage === "review" ? "Revisar" : "Abrir"}
+                          </span>
+                          <Icon name="arrow_forward" size={18} />
+                        </PortalLink>
+                      </article>
+                    ))}
                   </div>
                 </section>
               );
@@ -571,74 +506,78 @@ export function ReportsView({
   );
 }
 
-function ReportDetail({
-  p,
+function ReportDetailServidor({
+  jornadaId,
+  filaItem,
   cycleId,
   keep,
   prev,
   next,
+  onAlterado,
 }: {
-  p: Person;
+  jornadaId: string;
+  filaItem?: ItemFilaRelatorioServidor;
   cycleId: string;
   keep: Record<string, string>;
-  prev?: Person;
-  next?: Person;
+  prev?: ItemFilaRelatorioServidor;
+  next?: ItemFilaRelatorioServidor;
+  onAlterado: () => void;
 }) {
-  const { state } = usePortal();
-  const { author: actingAuthor } = useActingAuthor();
-  const old = state.professor.reports[p.id];
-  const values = strings(old?.values);
-  const currentVersion = old?.version || 0;
-  const st0 = str(old?.state);
-  const pending = pendingRectification(old);
-  const rectifying = st0 === "Em retificação";
-  const reviewingRectification =
-    rectifying && rectificationStage(old) === "Em revisão";
-  // Mesmo formulário para devolver um bloco: revisão comum ou da retificação.
+  const leitura = useRelatorioCoordenacao(jornadaId);
+  const { atuacao } = useAtuacao();
+  const [formKey, setFormKey] = useState(0);
+
+  if (leitura.carregando || leitura.erro || !leitura.dados) {
+    return (
+      <EsperaServidor
+        leituras={[leitura]}
+        title="Revisão de Relatórios"
+        label="relatório"
+        profile="coordenacao"
+      />
+    );
+  }
+
+  const r: RelatorioLidoServidor = leitura.dados;
+  const nome = r.pessoaNome ?? filaItem?.pessoaNome ?? "Aluno";
+  const instrumento = r.descricao ?? filaItem?.descricao ?? "";
+  const nucleo = r.nucleoNome ?? filaItem?.nucleoNome ?? "";
+  const hasReport = r.versaoConteudo > 0;
+  const currentVersion = r.versaoConteudo;
+  const st = r.situacao;
+  const pending = r.retificacoes.find((x) => x.estado === "Aguardando decisão");
+  const rectifying = st === "Em retificação";
+  const reviewingRectification = rectifying && r.etapaRetificacao === "Em revisão";
   const formId =
     (reviewingRectification ? "rectified-decision:" : "report-decision:") +
-    p.id +
+    jornadaId +
     ":" +
     currentVersion;
-  const [formKey, setFormKey] = useState(0);
-  // Decisões de todas as versões (cada versão guarda as próprias).
-  const decisions = reportVersions(old)
-    .flatMap((r) => list(r.decisions))
-    .sort((a, b) => str(a.at).localeCompare(str(b.at)));
-  const lastReturn = decisions
+
+  const lastReturn = r.decisoes
     .filter((d) =>
-      ["Devolvido para ajuste", "Ajuste solicitado na retificação"].includes(
-        str(d.action),
-      ),
+      ["Devolvido para ajuste", "Ajuste solicitado na retificação"].includes(d.acao),
     )
     .at(-1);
-  const approval = decisions
-    .filter((d) => ["Aprovado", "Retificação aprovada"].includes(str(d.action)))
+  const approval = r.decisoes
+    .filter((d) => ["Aprovado", "Retificação aprovada"].includes(d.acao))
     .at(-1);
-  const cycles = reportCyclesOf(state, p.id);
-  const cycle = cycles.find((c) => str(c.id) === cycleId) || cycles.at(-1);
-  const st = str(old?.state);
-  const status = reportStatus(old);
-  const look = lookOf(
-    rectifying && reviewingRectification
-      ? "Em retificação · em revisão"
-      : status,
-  );
-  const versions = old ? reportVersions(old) : [];
-  // Bloco com orientação: o devolvido na versão atual ou, na revisão de uma
-  // nova versão, o bloco devolvido na versão anterior (contexto do ajuste).
-  const underReview = st === "Em análise" || reviewingRectification;
+
+  const cycle =
+    filaItem?.ciclos.find((c) => c.id === cycleId) ?? filaItem?.ciclos[0];
+  const statusEfetivo = statusFilaEfetivo(r);
+  const look = lookOf(statusEfetivo);
+  const underReview = st === "Em revisão" || reviewingRectification;
   const priorGuidance =
-    underReview && !!lastReturn && Number(lastReturn.version) < currentVersion;
+    underReview && !!lastReturn && lastReturn.versaoConteudo < currentVersion;
   const returnedBlock =
-    st === "Devolvido para ajuste" ||
-    rectificationStage(old) === "Ajustes solicitados"
-      ? str(old?.reviewBlock)
+    st === "Ajustes solicitados" || r.etapaRetificacao === "Ajustes solicitados"
+      ? r.ajuste?.bloco || ""
       : priorGuidance
-        ? str(lastReturn?.block)
+        ? lastReturn?.bloco || ""
         : "";
+
   const pickBlock = (label: string) => {
-    // Preenche a decisão com o bloco escolhido, sem perder o comentário já digitado.
     try {
       const key = "larmonia-next-draft:" + formId;
       const cur = JSON.parse(sessionStorage.getItem(key) || "{}");
@@ -654,36 +593,43 @@ function ReportDetail({
         ?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
   };
+
   const quick: { label: string; value: string; icon: string; tone: Tone }[] = [
     {
       label: "Ciclo",
-      value: cycle ? str(cycle.name) : "Sem ciclo vinculado",
+      value: cycle ? cycle.nome : "Sem ciclo vinculado",
       icon: "autorenew",
       tone: "blue",
     },
     {
       label: "Recebida em",
-      value: old ? dateLabel(str(old.date)) : "Não enviada",
+      value: hasReport && r.versoes[0]?.data ? dateLabel(r.versoes[0].data) : "Não enviada",
       icon: "inbox",
       tone: "green",
     },
     {
       label: "Última devolução",
-      value: lastReturn ? dateLabel(str(lastReturn.at)) : "Nenhuma",
+      value: lastReturn ? dateLabel(lastReturn.registradoEm) : "Nenhuma",
       icon: "undo",
       tone: lastReturn ? "coral" : "green",
     },
     {
       label: "Versões",
-      value: old
-        ? `${plural(versions.length, "versão", "versões")} · atual ${currentVersion}`
+      value: hasReport
+        ? `${plural(r.versoes.length, "versão", "versões")} · atual ${currentVersion}`
         : "Nenhuma",
       icon: "history",
       tone: "yellow",
     },
   ];
+
+  const aposSalvar = () => {
+    leitura.recarregar();
+    onAlterado();
+  };
+
   return (
-    <div className="cr-reader" aria-label={"Relatório aberto: " + p.name}>
+    <div className="cr-reader" aria-label={"Relatório aberto: " + nome}>
       <nav className="cr-reader-nav" aria-label="Navegação entre relatórios">
         <PortalLink screen="C-07" params={keep} className="cr-nav-back">
           <Icon name="arrow_back" size={18} />
@@ -693,9 +639,9 @@ function ReportDetail({
           {prev && (
             <PortalLink
               screen="C-07"
-              params={{ j: prev.id, ...keep }}
+              params={{ j: prev.jornadaId, ...keep }}
               className="cr-nav-step"
-              title={"Relatório anterior: " + prev.name}
+              title={"Relatório anterior: " + prev.pessoaNome}
             >
               <Icon name="chevron_left" size={20} />
               <span className="cr-nav-text">Anterior</span>
@@ -704,9 +650,9 @@ function ReportDetail({
           {next && (
             <PortalLink
               screen="C-07"
-              params={{ j: next.id, ...keep }}
+              params={{ j: next.jornadaId, ...keep }}
               className="cr-nav-step"
-              title={"Próximo relatório: " + next.name}
+              title={"Próximo relatório: " + next.pessoaNome}
             >
               <span className="cr-nav-text">Próximo</span>
               <Icon name="chevron_right" size={20} />
@@ -720,22 +666,26 @@ function ReportDetail({
             className={`lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar tone-${look.tone}`}
             aria-hidden
           >
-            {initials(p.name)}
+            {initials(nome)}
           </span>
           <div className="ca-sheet-id">
             <p className="cr-kicker">
-              {p.instrument} · {p.nucleus}
+              {instrumento} · {nucleo}
             </p>
-            <h2 className="lr-profile-name">{p.name}</h2>
+            <h2 className="lr-profile-name">{nome}</h2>
             <p className="ca-sheet-sub">
-              Professor autor: {str(old?.author) || "Autoria não informada"}
+              Professor autor:{" "}
+              {r.versoes[0]?.autorNome ||
+                r.titularNome ||
+                filaItem?.titularNome ||
+                "Autoria não informada"}
             </p>
             <p className="ca-row-chips">
               <span className={`cr-status cr-status--chip tone-${look.tone}`}>
                 <Icon name={look.icon} size={14} />
-                <span>{status}</span>
+                <span>{statusEfetivo}</span>
               </span>
-              {old && (
+              {hasReport && (
                 <span className="ca-chip cr-chip-version">
                   Versão {currentVersion}
                 </span>
@@ -769,7 +719,7 @@ function ReportDetail({
             </span>
           </p>
 
-          {!old ? (
+          {!hasReport ? (
             <div className="lr-card cr-empty">
               <span className="cr-placeholder-icon" aria-hidden>
                 <Icon name="edit_note" size={26} />
@@ -782,12 +732,12 @@ function ReportDetail({
               <div className="cr-blocks-head">
                 <h2 id="cr-blocks-title">Relatório do professor</h2>
                 <small>
-                  {labels.length} blocos institucionais · versão{" "}
-                  {currentVersion}
+                  {labels.length} blocos institucionais · versão {currentVersion}
                 </small>
               </div>
               {labels.map((label, i) => {
                 const returned = returnedBlock === label;
+                const val = r.blocos[i] ?? "";
                 return (
                   <section
                     key={label}
@@ -813,9 +763,9 @@ function ReportDetail({
                       )}
                     </div>
                     <p
-                      className={`cr-block-text preserve-lines ${values[i] ? "" : "is-empty"}`}
+                      className={`cr-block-text preserve-lines ${val ? "" : "is-empty"}`}
                     >
-                      {values[i] || "Não preenchido nesta versão."}
+                      {val || "Não preenchido nesta versão."}
                     </p>
                     {returned && lastReturn && (
                       <div className="cr-guidance" role="note">
@@ -823,12 +773,12 @@ function ReportDetail({
                           <Icon name="rate_review" size={18} />
                           <strong>Orientação da Coordenação</strong>
                           <small>
-                            {str(lastReturn.author)} ·{" "}
-                            {dateLabel(str(lastReturn.at))} · versão{" "}
-                            {str(lastReturn.version)}
+                            {lastReturn.autorNome} ·{" "}
+                            {dateLabel(lastReturn.registradoEm)} · versão{" "}
+                            {lastReturn.versaoConteudo}
                           </small>
                         </p>
-                        <blockquote>{str(lastReturn.comment)}</blockquote>
+                        <blockquote>{lastReturn.comentario}</blockquote>
                       </div>
                     )}
                     {underReview && (
@@ -861,16 +811,15 @@ function ReportDetail({
                 <Icon name="gavel" size={20} />
               </span>
               <h2 id="lk-decision-title">Decisão pedagógica</h2>
-              {old && (
+              {hasReport && (
                 <span className="ca-chip cr-chip-version">
                   Versão {currentVersion}
                 </span>
               )}
             </div>
-            {pending && old ? (
-              // ESC-78 · decidir a solicitação de retificação do professor.
+            {pending && hasReport ? (
               <RecordForm
-                id={"rectification-decision:" + p.id + ":" + currentVersion}
+                id={"rectification-decision:" + jornadaId + ":" + currentVersion}
                 submit="Conferir decisão"
                 reviewTitle="Conferir decisão sobre a retificação"
                 fields={[
@@ -883,28 +832,33 @@ function ReportDetail({
                   { name: "comment", label: "Comentário ao professor" },
                 ]}
                 initial={{ action: "Autorizar retificação" }}
-                onSave={(s, v) =>
-                  decideRectification(s, p.id, old, v, actingAuthor)
-                }
+                onSubmit={async (v) => {
+                  await enviarApi(`/api/coordenacao/relatorios/${jornadaId}/retificacao/`, {
+                    chaveOperacao: novaChave(),
+                    versaoEsperada: r.versao,
+                    acao: v.action,
+                    comentario: v.comment || undefined,
+                  });
+                  aposSalvar();
+                }}
               >
                 <div className="rt-request-box cr-request">
                   <p className="lk-note">
-                    <strong>Retificação solicitada</strong> por{" "}
-                    {str(pending.requestedBy)} em{" "}
-                    {dateLabel(str(pending.requestedAt))} sobre a versão{" "}
-                    {str(pending.version)} ({reportStateLabel(old)}).
+                    <strong>Retificação solicitada</strong> em{" "}
+                    {dateLabel(pending.solicitadoEm)} sobre a versão{" "}
+                    {pending.versaoConteudo} ({st}).
                   </p>
-                  <blockquote>{str(pending.justification)}</blockquote>
+                  <blockquote>{pending.justificativa}</blockquote>
                   <p className="lk-note">
                     Autorizar abre uma nova versão para o professor, que passa
                     por nova análise; a versão aprovada fica no histórico.
-                    Recusar mantém o relatório {reportStateLabel(old)}.
+                    Recusar mantém o relatório {st}.
                   </p>
                 </div>
               </RecordForm>
-            ) : old && underReview ? (
+            ) : hasReport && underReview ? (
               <RecordForm
-                key={formKey}
+                key={`${formKey}:${r.versao}`}
                 id={formId}
                 submit="Conferir decisão"
                 reviewTitle={
@@ -935,12 +889,17 @@ function ReportDetail({
                   action: "Solicitar ajuste",
                   block: labels[0],
                 }}
-                onSave={(s, v) =>
-                  reviewingRectification
-                    ? decideRectifiedVersion(s, p.id, old, v, actingAuthor)
-                    : // Regra única (DV-04): src/domain/shared-rules.ts.
-                      decideReport(s, p.id, old, v, actingAuthor)
-                }
+                onSubmit={async (v) => {
+                  await enviarApi(`/api/coordenacao/relatorios/${jornadaId}/decisao/`, {
+                    chaveOperacao: novaChave(),
+                    versaoEsperada: r.versao,
+                    acao: v.action === "Solicitar ajuste" ? "Solicitar ajuste" : "Aprovar",
+                    bloco: v.block || undefined,
+                    comentario: v.comment || undefined,
+                    ...(atuacao ? { atuacao } : {}),
+                  });
+                  aposSalvar();
+                }}
               >
                 <p className="lk-note">
                   {reviewingRectification
@@ -952,34 +911,29 @@ function ReportDetail({
               <p className={`cr-decision-state tone-${look.tone}`}>
                 <Icon name={look.icon} size={20} />
                 <span>
-                  {!old
+                  {!hasReport
                     ? "Aguardando o primeiro envio do professor."
-                    : st === "Devolvido para ajuste"
-                      ? `Ajustes solicitados${lastReturn ? ` em ${dateLabel(str(lastReturn.at))}` : ""}${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
+                    : st === "Ajustes solicitados"
+                      ? `Ajustes solicitados${lastReturn ? ` em ${dateLabel(lastReturn.registradoEm)}` : ""}${r.ajuste?.bloco ? ` (${r.ajuste.bloco})` : ""}. Aguardando nova versão do professor.`
                       : rectifying
-                        ? rectificationStage(old) === "Ajustes solicitados"
-                          ? `Em retificação: ajustes solicitados${str(old.reviewBlock) ? ` (${str(old.reviewBlock)})` : ""}. Aguardando nova versão do professor.`
+                        ? r.etapaRetificacao === "Ajustes solicitados"
+                          ? `Em retificação: ajustes solicitados${r.ajuste?.bloco ? ` (${r.ajuste.bloco})` : ""}. Aguardando nova versão do professor.`
                           : "Retificação autorizada. Aguardando a nova versão do professor."
                         : st === "Retificado"
-                          ? `${RECTIFICATION_DONE} Versão ${currentVersion}${approval ? ` aprovada em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}.`
-                          : `Versão ${currentVersion} aprovada${approval ? ` em ${dateLabel(str(approval.at))} por ${str(approval.author)}` : ""}. Conteúdo congelado: uma correção só existe por retificação solicitada pelo professor e autorizada aqui; esta versão permanece no histórico.`}
+                          ? `${RECTIFICATION_DONE} Versão ${currentVersion}${approval ? ` aprovada em ${dateLabel(approval.registradoEm)} por ${approval.autorNome}` : ""}.`
+                          : `Versão ${currentVersion} aprovada${approval ? ` em ${dateLabel(approval.registradoEm)} por ${approval.autorNome}` : ""}. Conteúdo congelado: uma correção só existe por retificação solicitada pelo professor e autorizada aqui; esta versão permanece no histórico.`}
                 </span>
               </p>
             )}
-            {rectificationHistory(old).length > 0 && (
+            {r.retificacoes.length > 0 && (
               <details className="rt-history">
-                <summary>
-                  Retificações ({rectificationHistory(old).length})
-                </summary>
+                <summary>Retificações ({r.retificacoes.length})</summary>
                 <ul>
-                  {rectificationHistory(old).map((r, n) => (
+                  {r.retificacoes.map((ret, n) => (
                     <li key={n}>
-                      <strong>{str(r.state)}</strong> · versão {str(r.version)}{" "}
-                      · {str(r.requestedBy)} ({dateLabel(str(r.requestedAt))}):{" "}
-                      {str(r.justification)}
-                      {str(r.decidedBy)
-                        ? ` · decisão de ${str(r.decidedBy)} em ${dateLabel(str(r.decidedAt))}${str(r.comment) ? ": " + str(r.comment) : ""}`
-                        : ""}
+                      <strong>{ret.estado}</strong> · versão {ret.versaoConteudo} ·{" "}
+                      {dateLabel(ret.solicitadoEm)}: {ret.justificativa}
+                      {ret.comentario ? `: ${ret.comentario}` : ""}
                     </li>
                   ))}
                 </ul>
@@ -987,7 +941,7 @@ function ReportDetail({
             )}
           </section>
 
-          {old && (
+          {hasReport && (
             <section
               className="lr-card cr-delivery"
               aria-labelledby="cr-delivery-title"
@@ -998,12 +952,16 @@ function ReportDetail({
                 </span>
                 <h2 id="cr-delivery-title">Entrega à família</h2>
               </div>
-              <ReportDelivery personId={p.id} coordination />
-              {!isFrozenReport(old) && (
+              <ReportDelivery
+                personId={jornadaId}
+                coordination
+                relatorio={r}
+                onSalvo={aposSalvar}
+              />
+              {st !== "Aprovado" && st !== "Retificado" && (
                 <p className="lr-note">
                   <Icon name="info" size={16} />
-                  Entrega disponível após a aprovação da versão, pelo perfil
-                  autorizado.
+                  Entrega disponível após a aprovação da versão, pelo perfil autorizado.
                 </p>
               )}
             </section>
@@ -1014,44 +972,45 @@ function ReportDetail({
             title="Histórico de versões"
             icon="history"
             tone="green"
-            count={versions.length}
+            count={r.versoes.length}
           >
-            {old ? (
+            {hasReport ? (
               <ol className="ls-history lk-history">
-                {versions.map((r: RecordData, i) => (
-                  <li key={i} className={i === 0 ? "is-current" : ""}>
-                    <p className="ls-history-meta">
-                      <time>Versão {str(r.version)}</time>
-                      <span>{i === 0 ? status : reportStateLabel(r)}</span>
-                    </p>
-                    <p className="ls-history-author">
-                      {str(r.author) || "Professor"} ·{" "}
-                      {str(r.date) ? dateLabel(str(r.date)) : "sem data"}
-                    </p>
-                    {list(r.decisions)
-                      .filter(
-                        (d) =>
-                          d.version === r.version || d.version === undefined,
-                      )
-                      .map((d, n) => (
+                {r.versoes.map((ver, i) => {
+                  const decisoesVersao = r.decisoes.filter(
+                    (d) => d.versaoConteudo === ver.versaoConteudo,
+                  );
+                  return (
+                    <li key={ver.versaoConteudo} className={i === 0 ? "is-current" : ""}>
+                      <p className="ls-history-meta">
+                        <time>Versão {ver.versaoConteudo}</time>
+                        <span>{i === 0 ? st : ver.retificacao ? "Retificada" : "Anterior"}</span>
+                      </p>
+                      <p className="ls-history-author">
+                        {ver.autorNome || "Professor"} ·{" "}
+                        {ver.data ? dateLabel(ver.data) : "sem data"}
+                      </p>
+                      {decisoesVersao.map((d, n) => (
                         <p key={n} className="lk-decision-line">
-                          <strong>{str(d.action)}</strong>
-                          {str(d.block) && str(d.action) !== "Aprovado"
-                            ? " · " + str(d.block)
-                            : ""}
+                          <strong>{d.acao}</strong>
+                          {d.bloco && d.acao !== "Aprovado" ? " · " + d.bloco : ""}
                           {" · "}
-                          {str(d.author)} · {dateLabel(str(d.at))}
-                          {str(d.comment) ? ": " + str(d.comment) : ""}
+                          {d.autorNome} · {dateLabel(d.registradoEm)}
+                          {d.comentario ? ": " + d.comentario : ""}
                         </p>
                       ))}
-                    {i > 0 && (
-                      <details>
-                        <summary>Consultar texto desta versão</summary>
-                        <RecordTopics record={r} labels={labels} />
-                      </details>
-                    )}
-                  </li>
-                ))}
+                      {i > 0 && (
+                        <details>
+                          <summary>Consultar texto desta versão</summary>
+                          <RecordTopics
+                            record={{ values: ver.blocos }}
+                            labels={labels}
+                          />
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <p className="lr-empty-inline">Sem versões enviadas.</p>
@@ -1060,7 +1019,7 @@ function ReportDetail({
 
           <PortalLink
             screen="C-05"
-            params={{ j: p.id }}
+            params={{ j: jornadaId }}
             className="lr-card cr-support"
           >
             <span className="cr-card-icon tone-green" aria-hidden>
@@ -1068,7 +1027,7 @@ function ReportDetail({
             </span>
             <span>
               <strong>Dados de apoio</strong>
-              Momento Atual e registros da Jornada de {p.name}
+              Momento Atual e registros da Jornada de {nome}
             </span>
             <Icon name="north_east" size={18} />
           </PortalLink>

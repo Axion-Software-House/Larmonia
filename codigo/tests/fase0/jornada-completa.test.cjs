@@ -138,8 +138,9 @@ test("CF-10 · Níveis 1 e 2: titular mantido e professor especializado identifi
   assert.ok(c05.includes("Responsável pelo acompanhamento: Coordenação de demonstração"));
 });
 
-test("ESC-37 · orientação geral só para destinos nos núcleos do coordenador (nega por padrão)", () => {
+test("ESC-37 · orientação geral só para destinos nos núcleos do coordenador (nega por padrão)", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const jv = h.load("src/domain/journey-view.ts");
   assert.equal(jv.inCoordinationScope(["KIDS"], "Iniciação Musical · IM1"), true);
   assert.equal(jv.inCoordinationScope(["KIDS"], "Iniciação Musical"), true, "nome do formulário de publicação");
@@ -149,14 +150,14 @@ test("ESC-37 · orientação geral só para destinos nos núcleos do coordenador
   // Coordenação de demonstração (três núcleos): a publicação da C-06 continua.
   h.render("C-06", "helena-v");
   const f = h.form("guidance-publish");
-  const s = f.onSave(h.state, { title: "Assunto", stage: "Todas", instrument: "Todas", person: "Todos", group: "Todas", nucleus: "Formação Musical", text: "Orientação fictícia" });
-  assert.equal(s.professor.guidance["Formação Musical"].text, "Orientação fictícia");
-  h.state = s;
+  await f.onSubmit({ title: "Assunto", stage: "Todas", instrument: "Todas", person: "Todos", group: "Todas", nucleus: "Formação Musical", text: "Orientação fictícia" });
+  assert.equal(h.state.professor.guidance["Formação Musical"].text, "Orientação fictícia");
   assert.ok(text(h.render("C-05", "helena-v")).includes("Orientação fictícia"), "C-05 mostra a orientação aplicável");
 });
 
-test("GOV-03 · coordenação sem o núcleo: sem contato, sem publicar e recusa (E-PERM) na C-06", () => {
+test("GOV-03 · coordenação sem o núcleo: sem contato, sem publicar e recusa (E-PERM) na C-06", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const accounts = h.load("src/data/coordination-accounts.ts");
   const demo = accounts.COORDINATION_ACCOUNTS.find((a) => a.id === accounts.DEMO_COORDINATION_ACCOUNT);
   demo.nuclei = ["KIDS"]; // só nesta instância do harness (dados fictícios)
@@ -165,11 +166,11 @@ test("GOV-03 · coordenação sem o núcleo: sem contato, sem publicar e recusa 
   assert.ok(!outside.includes("Publicar orientação"));
   assert.ok(text(h.render("C-05", "lia-t")).includes("Responsável financeiro (contratante)"), "KIDS no escopo");
   h.render("C-06", "helena-v");
-  const { OUT_OF_SCOPE } = h.load("src/domain/journey-view.ts");
   const f = h.form("guidance-publish");
   const v = { title: "Assunto", stage: "Todas", instrument: "Todas", person: "Todos", group: "Todas", text: "Orientação fictícia" };
-  assert.throws(() => f.onSave(h.state, { ...v, nucleus: "Formação Musical" }), (e) => e.message === OUT_OF_SCOPE);
-  assert.ok(f.onSave(h.state, { ...v, nucleus: "Iniciação Musical" }).professor.guidance["Iniciação Musical"]);
+  await assert.rejects(() => f.onSubmit({ ...v, nucleus: "Formação Musical" }), (e) => e.codigo === "E-PERM");
+  await f.onSubmit({ ...v, nucleus: "Iniciação Musical" });
+  assert.ok(h.state.professor.guidance["Iniciação Musical"]);
   // Direção: visão consolidada dos três núcleos.
   assert.ok(text(h.render("C-05", "helena-v", undefined, { acting: "direcao" })).includes("Responsável financeiro (contratante)"));
 });

@@ -73,14 +73,15 @@ test("Idempotência · pedido de apoio duplicado sobre o mesmo assunto aberto é
   assert.throws(() => sup.createSupport(h.state, { ...input, kind: "  " + r.kind.toUpperCase() + " " }, "novo-2", AT), /Já existe um pedido aberto/, "comparação sem caixa e espaços");
 });
 
-test("DIVERGÊNCIA DV-08 · ESC-26 abertura de ciclo repetida cria dois ciclos idênticos", () => {
+test("DIVERGÊNCIA DV-08 · ESC-26 abertura de ciclo repetida cria dois ciclos idênticos", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.render("C-06", "helena-v", undefined, { novo: "1" });
   const f = h.form("cycle-create");
   const v = { kind: "Relatório semestral", name: "Ciclo repetido", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" };
-  const s1 = f.onSave(h.state, v);
-  const s2 = f.onSave(s1, v);
-  const iguais = s2.coordination.cycles.filter((c) => c.name === "Ciclo repetido");
+  await f.onSubmit(v);
+  await f.onSubmit(v);
+  const iguais = h.state.coordination.cycles.filter((c) => c.name === "Ciclo repetido");
   assert.equal(iguais.length, 2, "comportamento atual: sem chave de idempotência");
   assert.notEqual(iguais[0].id, iguais[1].id);
 });

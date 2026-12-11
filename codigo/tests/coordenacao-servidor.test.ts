@@ -108,3 +108,19 @@ test("C-02 e C-03 · sem estado de demonstração nem carimbo de data no navegad
     assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
   }
 });
+
+test("C-06, C-07 e C-10 · sem estado de demonstração nem carimbo de data no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/reports-view.tsx",
+    "src/features/coordenacao/inconsistencies-view.tsx",
+    "src/features/coordenacao/cycles-view.tsx",
+    "src/features/coordenacao/mural-management.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(
+      !/state\.professor\.reports|state\.inconsistencies|state\.coordination\.cycles|update\(/.test(src),
+      f + " não lê nem grava o estado",
+    );
+    assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
+  }
+});
