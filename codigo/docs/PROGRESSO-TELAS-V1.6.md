@@ -297,6 +297,21 @@ Testes: Fase 1 com os dados novos da fila e do pedido (`tests/fase1/coordenacao-
 
 Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `coordenacao@exemplo.invalid` com o núcleo Formação Musical 7+ pelo PROC-01 e dois pedidos do professor fictício): login com a sessão real, C-02 com os dois pedidos ("Novo pedido", "Disponível na fila", "Assumir"), C-03 com pessoa, núcleo e docente; "Assumir" grava e passa a "Em condução · Coordenação Fictícia A" com Transferir e Devolver; "Orientar o professor" (requer resposta) grava a orientação e a justificativa restrita em entradas separadas, e o pedido vai para "Aguardando professor". Sem erros no console.
 
+### Entregas 2 a 4 · demais telas da Coordenação (C-01, C-04 a C-14) · 10 e 11/12/2026
+
+Branch `feature/coordination-server-completion`, mesclada na `develop` em `ce1aafa` e enviada ao GitHub em 11/12/2026.
+
+| Commit | Entrega | Telas | Arquivos principais |
+|---|---|---|---|
+| `9777bdd` | Leituras novas no servidor: visão da Coordenação, Jornadas (lista e detalhe), professores, transições, nivelamento e conselhos; relatórios, ciclos, ofertas, Singular e Recital ampliados; migração `20261221120000_periodo_titularidade_motivo` (motivo da substituição ou troca definitiva em `periodo_titularidade`, ESC-36, com o gatilho de histórico cobrindo o campo novo) | — | `src/server/servicos/coordenacao/{visao,jornadas,professores,transicoes}.ts`, `nivelamento.ts`, `relatorio.ts`, rotas `api/coordenacao/{visao,jornadas,professores,transicoes,nivelamento,conselhos}`, `tests/fase1/coordenacao-leituras.test.ts` |
+| `81214c1` | Ciclos, Relatórios e Inconsistências pelo servidor; mural e gestão da Coordenação | C-06, C-07, C-10 | `cycles-view.tsx`, `reports-view.tsx`, `inconsistencies-view.tsx`, `closure.tsx`, `management.tsx`, `mural-management.tsx`, `src/domain/coordenacao-servidor.ts`, `tools/api-simulada-coordenacao.cjs` |
+| `8198222` | Mapas/Nivelamento (com leitura MISA), Experiências, Conselho Singular, Recital, Encontros e Ofertas pelo servidor; a P-07 passou a usar as mesmas leituras | C-08, C-09, C-11, C-12, C-13 | `levelings-view.tsx`, `misa-reading.tsx`, `experiences-view.tsx`, `singular-view.tsx`, `recital-view.tsx`, `encounters-view.tsx`, `offers.tsx`, `professor/experiences.tsx` |
+| `07e1aa2` | Início, Alunos e Professores, Jornada completa e Transições (substituição e troca definitiva com motivo) pelo servidor | C-01, C-04, C-05, C-14 | `home-view.tsx`, `students-view.tsx`, `teachers-view.tsx`, `directory.tsx`, `journey-full-view.tsx`, `transitions-view.tsx`, `components/organisms/journey-history.tsx` |
+
+Testes e verificadores, com a autorização de 10/12/2026 para as telas C: Fase 1 `coordenacao-leituras.test.ts` (novo), `persistencia.test.ts` (lista de migrações) e `titularidade-servico.test.ts`; Fase 0 migrada para a API simulada da Coordenação (`concorrencia`, `consolidacao`, `coordenacao-institucional`, `jornada-completa`, `registros-professor`, `conselho-singular`, `experiencias`, `justificativa-misa`); `verify_native_routes.cjs`, `verify_base_c_final.cjs` e `verify_direction_audit.cjs` com a API simulada. No push de 11/12/2026 a Fase 0 terminou com 96 aprovados, 14 `todo` e nenhuma falha.
+
+Migração `20261221120000_periodo_titularidade_motivo` aplicada no Supabase em 11/12/2026, a pedido do responsável (27 de 27 migrações; ensaio numa transação desfeita antes; conferência depois sem acesso da API do Supabase às tabelas).
+
 ## Direção ligada ao servidor (F2) · 10/12/2026
 
 Pedido do responsável pelo projeto em 10/12/2026: "fazer a Direção inteira" (D-01 a D-05; A-01 e T-01 a T-04 ficam fora). Mesmo modelo do Professor e da Coordenação. Branch `feature/direction-server-reads`, a partir de `feature/coordination-server-reads` (`e138312`). Autorização do responsável para ajustar verificadores e migrar a Fase 0 das telas D, nas mesmas condições das telas P e C.
@@ -398,3 +413,30 @@ Ligação do sino no shell (`notifications-bell.tsx`) e da tela S-02 (`system-sc
 | Serviço no servidor: Professor lê `listarPendencias`; Coordenação lê pedidos de `listarFila` com `ator === "Ação da coordenação"` nos próprios núcleos (Direção vê todos na área de Coordenação, e vazio na área de Direção), sem C1/C2/C3; `marcarAvisosLidos` persiste por usuário sem resolver pendência | `src/server/servicos/avisos.ts`, `src/app/api/avisos/route.ts`, `src/app/api/avisos/leitura/route.ts` |
 | Domínio puro (`avisoComoNotice`) e hook `useAvisos` com sincronização entre o sino e a S-02 | `src/domain/avisos-servidor.ts`, `src/features/institutional/notices.ts`, `notifications-bell.tsx`, `system-screens.tsx` |
 | Testes de unidade e servidor (Fase 1) | `tests/avisos-servidor.test.ts`, `tests/fase1/avisos.test.ts`, `tests/fase1/persistencia.test.ts` |
+
+## Situação da integração com o servidor e o que falta · 11/12/2026
+
+Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este registro com o código (telas que leem `/api/...` × telas que ainda leem o estado de demonstração).
+
+| Área | Telas | Situação |
+|---|---|---|
+| Professor | P-01 a P-19 | Ligadas ao servidor (28 rotas em `/api/professor/`) |
+| Coordenação | C-01 a C-14 | Ligadas ao servidor (55 rotas em `/api/coordenacao/`) |
+| Direção | D-01 a D-05 | Ligadas ao servidor (16 rotas em `/api/direcao/`); trava C-01 retirada com autorização |
+| Comuns | S-01, S-04 (login e sessão), S-02 e sino, menu lateral, S-11 (só o nome) | Ligadas (`/api/auth`, `/api/sessao/`, `/api/avisos/`) |
+| Emusys (INT-01) | conector, só leitura | No servidor (`/api/integracao/`); roda só em produção, com o token |
+| Atendimento | A-01 | Estado de demonstração |
+| Área Técnica | T-01 a T-04 | Estado de demonstração |
+| Formação MIL | F-01 a F-11 | Estado de demonstração |
+
+**O que falta:**
+
+1. **A-01 · Fila do Atendimento e T-01 a T-04 · Área Técnica.** O E3 (v1.2, mantido até a v1.6) classifica as cinco telas como "C (posterior)", fora da V1.0 ("Protótipo (fora da V1.0)"; ESC-44 a ESC-47). O servidor não tem esses perfis: `competencia_conta` só aceita `direcao`, `coordenacao` e `professor`, e a E5 v1.6 só prevê "Gestão técnica (AXION)" com leitura de finalidade declarada. O campo `inconsistencia.situacao_atendimento` existe, mas está marcado "fora da V1.0: nada grava". Ligar essas telas exige autorização da Direção para trazê-las à V1.0 e decisão sobre os perfis (migração do CHECK de `competencia_conta`, linhas na E5), regras 1, 7 e 12.
+2. **F-01 a F-11 · Formação MIL.** "C (posterior), fora da V1.0, não antecipar (POS-V1)" no E3; sem modelo no E7A v1.6 nem no Prisma. O responsável pediu que fique no banco do Portal para a entrega de 18/12/2026; criar as tabelas depende da autorização da Direção.
+3. **P-15 e S-11 · foto, preferências e chamados de suporte técnico.** Continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração).
+4. **P-02 · "Vínculos encerrados"** sem leitura própria no servidor.
+5. **P-10 · período e orientação da substituição (C-14) para o substituto.** Registrado como pendente na entrega 2 do Professor; a C-14 foi ligada em `07e1aa2`, falta conferir no navegador se o substituto já recebe esses dados.
+6. **Mural:** o servidor não valida o esquema de `acaoDestino` (`mural-configuracoes.ts`).
+7. **Conferência no navegador** das entregas 2 a 4 da Coordenação com o banco local (feita só para a entrega 1).
+8. **`npm run test:visual`** não roda neste ambiente (Playwright ausente do `package.json`).
+9. **Conferência visual e funcional pela Direção** antes da homologação (VIS §3.7); as "Decisões de implementação a validar" de cada entrega acima entram nessa conferência.
