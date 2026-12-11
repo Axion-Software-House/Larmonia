@@ -367,4 +367,15 @@ Migração aplicada no banco local; não aplicada no Supabase. No navegador (con
 - o vínculo da concessão com trocas e substituições da C-14 (antes por nome) saiu do detalhe até a C-14 ser ligada;
 - textos: "Uma por nome registrado" virou "Cada uma com suas versões"; notas do destinatário e do escopo atualizadas.
 
-**Continuam pendentes (Direção):** estados de solicitação, aprovação e recusa da concessão (pendência 5) e segregação entre solicitante e aprovador (pendência 2); validação jurídica (C-01) para ativar concessão, impedimento, designação e ocorrências; o sino de notificações (sem modelo de dados no servidor).
+**Continuam pendentes (Direção):** estados de solicitação, aprovação e recusa da concessão (pendência 5) e segregação entre solicitante e aprovador (pendência 2); validação jurídica (C-01) para ativar concessão, impedimento, designação e ocorrências.
+
+### Sino de Notificações / S-02 (`ESC-50` / `EN-30`) · 11/12/2026
+
+Ligação do sino no shell (`notifications-bell.tsx`) e da tela S-02 (`system-screens.tsx`) ao servidor, substituindo o estado de demonstração por `GET /api/avisos/?area=` e `POST /api/avisos/leitura/`.
+
+| Entrega | Arquivos principais |
+|---|---|
+| Migração `20261219120000_avisos_leitura`: tabela `leitura_aviso` (`profissional_id`, `aviso_id`, `lida_em`), só `SELECT, INSERT, UPDATE` para `larmonia_app` (EN-30; ESC-50; DPD20 D1) | `prisma/migrations/20261219120000_avisos_leitura/migration.sql`, `prisma/schema.prisma` |
+| Serviço no servidor: Professor lê `listarPendencias`; Coordenação lê pedidos de `listarFila` com `ator === "Ação da coordenação"` nos próprios núcleos (Direção vê todos na área de Coordenação, e vazio na área de Direção), sem C1/C2/C3; `marcarAvisosLidos` persiste por usuário sem resolver pendência | `src/server/servicos/avisos.ts`, `src/app/api/avisos/route.ts`, `src/app/api/avisos/leitura/route.ts` |
+| Domínio puro (`avisoComoNotice`) e hook `useAvisos` com sincronização entre o sino e a S-02 | `src/domain/avisos-servidor.ts`, `src/features/institutional/notices.ts`, `notifications-bell.tsx`, `system-screens.tsx` |
+| Testes de unidade e servidor (Fase 1) | `tests/avisos-servidor.test.ts`, `tests/fase1/avisos.test.ts`, `tests/fase1/persistencia.test.ts` |
