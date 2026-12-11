@@ -53,9 +53,12 @@ export function SavedForm({
   initial = {},
   author = "Coordenação",
   effect,
+  plain = false,
 }: {
   recordKey: string;
   title: string;
+  /** Só o formulário, sem título nem histórico de versões (uso em modal). */
+  plain?: boolean;
   fields: FormField[];
   initial?: Values;
   author?: string;
@@ -65,25 +68,35 @@ export function SavedForm({
   const acting = useActingAuthor();
   const current = data(state)[recordKey];
   const record = obj(current);
+  const form = (
+    <RecordForm
+      key={recordKey + str(record.version)}
+      id={"institutional:" + recordKey + ":" + str(record.version)}
+      fields={fields}
+      initial={
+        {
+          ...initial,
+          ...Object.fromEntries(
+            Object.entries(record).filter(([, v]) => typeof v === "string"),
+          ),
+        } as Values
+      }
+      onSave={(s, v) => {
+        const next = saveRecord(
+          s,
+          recordKey,
+          v,
+          acting.direction ? acting.author : author,
+          current,
+        );
+        return effect ? effect(next, v) : next;
+      }}
+    />
+  );
+  if (plain) return form;
   return (
     <Section title={title}>
-      <RecordForm
-        key={recordKey + str(record.version)}
-        id={"institutional:" + recordKey + ":" + str(record.version)}
-        fields={fields}
-        initial={
-          {
-            ...initial,
-            ...Object.fromEntries(
-              Object.entries(record).filter(([, v]) => typeof v === "string"),
-            ),
-          } as Values
-        }
-        onSave={(s, v) => {
-          const next = saveRecord(s, recordKey, v, acting.direction ? acting.author : author, current);
-          return effect ? effect(next, v) : next;
-        }}
-      />
+      {form}
       {current !== undefined && <History record={record} />}
     </Section>
   );

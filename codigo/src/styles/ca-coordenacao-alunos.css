@@ -1,0 +1,740 @@
+/*
+ * C-05 · Alunos no padrão leve (09/12/2026). Usa a base comum da C-04
+ * (`ct-coordenacao-professores.css`, escopo `.ct-page`); aqui fica só o que
+ * é dos alunos: barra de filtros larga, anéis de registros, cartões de
+ * Jornada coloridos pelo núcleo, Momento Atual e avisos. Somente tokens.
+ */
+
+/* Anéis lado a lado no cartão de registros. */
+.ca-rings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* Busca e botão "Ajustes" na largura toda; os filtros abrem em listas lado a lado. */
+.ca-page .ca-toolbar {
+  flex-direction: column;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.ca-page .ca-toolbar .ct-adjust-panel {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  align-items: start;
+}
+/* Listas longas (professores) rolam dentro do próprio grupo. */
+.ca-page .ca-toolbar .ct-adjust-group ul {
+  max-height: 15rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Lista: sem a sombra/máscara antigas, dentro do cartão. */
+.ca-page .ca-board {
+  padding: 0;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.ca-list-scroll {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ca-page .ca-list-scroll > .lr-row:first-child {
+  border-top: 0;
+}
+.ca-page .ca-list-scroll > .lr-empty {
+  padding: var(--space-3) var(--space-4);
+}
+/* No computador o cartão fica fixo e só as linhas rolam, com a barra por dentro. */
+@media (min-width: 1151px) {
+  .ca-page .ca-board {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ca-list-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--brand-logo-blue) 35%, var(--line)) transparent;
+  }
+  .ca-page .ca-board > .lr-pages {
+    flex: none;
+  }
+  .ca-list-top {
+    position: static;
+    flex: none;
+  }
+}
+/* ---------- Linha do aluno: linha inteira clicável, Jornadas em selos ---------- */
+.ca-page .ca-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  transition: background var(--duration-fast) var(--ease);
+}
+.ca-page .ca-row:hover {
+  background: var(--surface-low);
+}
+.ca-page .ca-row.is-selected:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest));
+}
+.ca-page .ca-row .lr-row-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ca-page .ca-row h2 {
+  overflow: hidden;
+  font: var(--type-body-md);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ca-avatar {
+  --tone: var(--brand-logo-blue);
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.ca-page .ca-avatar.tone-coral {
+  --tone: var(--brand-logo-coral);
+}
+.ca-page .ca-avatar.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+}
+.ca-page .ca-avatar.tone-green {
+  --tone: var(--success);
+}
+.ca-page .ca-row .ca-avatar {
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-lowest));
+  color: var(--on-surface);
+}
+.ca-page .ca-row.is-selected .ca-avatar {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ca-row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+}
+.ca-chip {
+  --tone: var(--brand-logo-blue);
+  --tone-ink: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-lowest));
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ca-chip.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-ink: var(--on-error-container);
+}
+.ca-chip.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ca-chip.tone-green {
+  --tone: var(--success);
+  --tone-ink: var(--success);
+}
+.ca-row-teacher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ca-row-teacher > span:not(.ds-icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ca-page .ca-row .lr-row-tags {
+  margin: 0;
+}
+.ca-page .ca-selected {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: var(--radius-full);
+}
+.ca-page .ca-row-link {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  background: var(--surface-low);
+}
+.ca-page button.ca-row-link {
+  border: 0;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+.ca-page button.ca-row-link:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.ca-page .ca-row-link .ds-icon {
+  display: inline-block;
+}
+/* A seta cobre a linha inteira. */
+.ca-page .ca-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Topo da lista ---------- */
+.ca-list-top {
+  display: grid;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-lowest);
+}
+.ca-list-top .lr-list-head {
+  border-bottom: 0;
+}
+
+/* ---------- Ficha do aluno ---------- */
+.ca-detail-wrap {
+  min-width: 0;
+  scroll-margin-top: 5.5rem;
+}
+.ca-detail {
+  gap: var(--space-5);
+}
+.ca-page .ca-sheet {
+  --tone: var(--brand-logo-blue);
+  gap: var(--space-5);
+  padding: 0;
+}
+.ca-page .ca-sheet.tone-coral {
+  --tone: var(--brand-logo-coral);
+}
+.ca-page .ca-sheet.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+}
+.ca-page .ca-sheet.tone-green {
+  --tone: var(--success);
+}
+.ca-page .ca-sheet::before {
+  height: 4px;
+  background: linear-gradient(90deg, var(--brand-logo-blue), var(--brand-logo-coral), var(--brand-logo-yellow));
+}
+.ca-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5) 0;
+}
+.ca-page .ca-sheet-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.ca-sheet-id {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ca-page .ca-sheet .lr-profile-name {
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.ca-sheet-sub {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ca-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface-low);
+}
+.ca-quick > div {
+  --tone: var(--brand-logo-blue);
+  --tone-ink: var(--primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+.ca-quick > div + div {
+  border-left: 1px solid var(--line);
+}
+.ca-quick > div.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-ink: var(--on-error-container);
+}
+.ca-quick > div.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ca-quick > div.tone-green {
+  --tone: var(--success);
+  --tone-ink: var(--success);
+}
+.ca-quick-icon {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-lowest));
+  color: var(--tone-ink);
+}
+.ca-quick dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.ca-quick dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+
+/* ---------- Jornadas: título, abas e cartão ---------- */
+.ca-journeys {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ca-journeys-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.ca-journeys-head h2 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ca-journeys-head small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ca-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ca-tab {
+  --tone: var(--brand-logo-blue);
+  --tone-ink: var(--primary);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+.ca-tab.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-ink: var(--on-error-container);
+}
+.ca-tab.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ca-tab.tone-green {
+  --tone: var(--success);
+  --tone-ink: var(--success);
+}
+.ca-tab:hover {
+  border-color: color-mix(in srgb, var(--tone) 50%, var(--line));
+}
+.ca-tab[aria-selected="true"] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface-lowest));
+}
+.ca-tab:focus-visible {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.ca-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-lowest));
+  color: var(--tone-ink);
+}
+.ca-tab[aria-selected="true"] .ca-tab-icon {
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ca-tab-text {
+  display: grid;
+}
+.ca-tab-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ca-tab-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ca-tab-dot {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-coral);
+}
+
+/* Cartão da Jornada (cor pelo núcleo). */
+.ca-page .ca-journey {
+  gap: 0;
+  padding: 0;
+}
+.ca-page .lr-journey.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ca-page .lr-journey.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ca-page .lr-journey.tone-green {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+}
+.ca-journey-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-5);
+  background: linear-gradient(150deg, var(--tone-soft), var(--surface-lowest) 80%);
+}
+.ca-page .ca-journey .lr-journey-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ca-page .lr-journey.tone-yellow .lr-journey-icon {
+  color: var(--on-tertiary-fixed);
+}
+.ca-journey-title h3 {
+  font: var(--type-h3);
+  font-weight: 800;
+}
+.ca-journey-title p {
+  margin: 0;
+  color: var(--tone-ink);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.ca-page .ca-journey-top .lr-btn {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ca-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--line);
+}
+.ca-facts > div {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-5);
+}
+.ca-facts > div + div {
+  border-left: 1px solid var(--line);
+}
+.ca-facts dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.ca-facts dt > .ds-icon {
+  color: var(--tone-ink);
+}
+.ca-facts dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ca-facts dd a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.ca-facts dd a:hover {
+  text-decoration: underline;
+}
+.ca-page .ca-history {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 12%, var(--surface-lowest));
+}
+.ca-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.ca-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ca-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.ca-label > .ds-icon {
+  color: var(--tone-ink);
+}
+.ca-page .ca-panel .lr-moment {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.ca-page .ca-panel .lr-moment > div {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+}
+.ca-page .ca-panel .lr-moment dt {
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.ca-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed color-mix(in srgb, var(--tone) 45%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ca-empty > .ds-icon {
+  color: var(--tone-ink);
+}
+.ca-empty strong {
+  display: block;
+  color: var(--on-surface);
+  font-weight: 800;
+}
+
+/* Avisos: coral (pendência), amarelo (Singular), verde (em dia). */
+.ca-page .lr-flag {
+  margin: 0;
+  border-radius: var(--radius-md);
+}
+.ca-page .lr-flag.tone-secondary {
+  border: 1px solid color-mix(in srgb, var(--brand-logo-coral) 35%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-coral) 11%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ca-page .lr-flag.tone-primary {
+  border: 1px solid color-mix(in srgb, var(--brand-logo-yellow) 45%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-yellow) 18%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ca-page .lr-flag.tone-ok {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--success) 35%, var(--line));
+  background: var(--success-container);
+  color: var(--success);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+.ca-page .ca-map {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+
+/* Acompanhamentos vigentes (coral) e nota do Emusys. */
+.ca-page .ca-open .lr-kicker {
+  color: var(--tone-ink);
+  font-weight: 800;
+}
+.ca-page .ca-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-logo-blue) 6%, var(--surface-lowest));
+  box-shadow: none;
+}
+.ca-note-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ca-note p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ca-note p strong {
+  display: block;
+  color: var(--on-surface);
+  font-weight: 800;
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1280px) {
+  .ca-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ca-quick > div:nth-child(3) {
+    border-left: 0;
+  }
+  .ca-quick > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 850px) {
+  .ca-detail-wrap {
+    order: -1;
+  }
+  .ca-journey-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ca-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ca-facts > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .ca-journey-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ca-page .ca-journey-top .lr-btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .ca-page .ca-note {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ca-page .ca-note .lr-link {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 640px) {
+  .ca-rings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ca-sheet-head {
+    padding: var(--space-5) var(--space-4) 0;
+  }
+  .ca-page .ca-sheet-avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .ca-quick > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3) var(--space-4);
+  }
+  .ca-quick-icon {
+    display: none;
+  }
+  .ca-quick dt {
+    overflow-wrap: normal;
+  }
+  .ca-journey-top,
+  .ca-journey-grid {
+    padding: var(--space-4);
+  }
+  .ca-facts > div {
+    padding-inline: var(--space-4);
+  }
+}

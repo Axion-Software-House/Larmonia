@@ -61,6 +61,10 @@ export function AssumeButton({ r, onDone }: { r: SupportDaFila; onDone: () => vo
       {open && (
         <ConfirmDialog
           title="Assumir demanda"
+          confirmLabel="Assumir demanda"
+          confirmIcon="assignment_ind"
+          backLabel="Cancelar"
+          backIcon="close"
           onClose={() => setOpen(false)}
           onConfirm={async () => {
             await enviarApi(rota(r.id, "assumir"), {
@@ -72,23 +76,106 @@ export function AssumeButton({ r, onDone }: { r: SupportDaFila; onDone: () => vo
             onDone();
           }}
         >
-          <AssumeSummary pessoa={r.pessoaNome} kind={r.kind} />
+          <AssumeSummary r={r} />
         </ConfirmDialog>
       )}
     </>
   );
 }
-function AssumeSummary({ pessoa, kind }: { pessoa: string; kind: string }) {
+const MONTHS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
+const dayMonth = (iso: string) => {
+  const [, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return m && d ? `${d} ${MONTHS[m - 1]}` : iso;
+};
+const initials = (name: string) =>
+  name
+    .replace(/·.*$/, "")
+    .split(/\s+/)
+    .filter((w) => /^[A-ZÀ-Ú]/.test(w))
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("") || "?";
+
+/** Resumo da conferência de "Assumir" (C-02 e C-03): o pedido, quem
+ *  responde agora e depois, e o registro no histórico. F2: a pessoa vem do
+ *  servidor (`pessoaNome`) e quem assume é a conta da sessão. */
+function AssumeSummary({ r }: { r: Support & { pessoaNome: string } }) {
+  const name = useAtuacao().nome || "Sua conta";
+  const pessoa = r.pessoaNome || "Jornada";
+  const priority = r.coordPriority || "";
+  const prioTone =
+    priority === "Urgente"
+      ? "is-urgent"
+      : priority === "Alta"
+        ? "is-high"
+        : "is-regular";
   return (
-    <>
-      <p>
-        <strong>{pessoa || "Jornada"}</strong> · {kind}
+    <div className="cq-sum">
+      <div className="cq-sum-who">
+        <span className="cq-sum-avatar" aria-hidden>
+          {initials(pessoa)}
+        </span>
+        <div className="cq-sum-who-text">
+          <strong>{pessoa}</strong>
+          <span>{r.kind}</span>
+        </div>
+        <div className="cq-sum-tags">
+          <span className={`cq-sum-tag ${prioTone}`}>
+            <Icon name="flag" size={14} />
+            {priority || "Prioridade a definir"}
+          </span>
+          {r.deadline && (
+            <span className="cq-sum-tag">
+              <Icon name="event" size={14} />
+              Prazo {dayMonth(r.deadline)}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="cq-sum-move">
+        <div className="cq-sum-step">
+          <small>Agora</small>
+          <span className="cq-sum-holder">
+            <span className="cq-sum-dot" aria-hidden>
+              <Icon name="inbox" size={16} />
+            </span>
+            {r.holder?.name || "Disponível na fila"}
+          </span>
+        </div>
+        <span className="cq-sum-arrow" aria-hidden>
+          <Icon name="arrow_forward" size={20} />
+        </span>
+        <div className="cq-sum-step is-next">
+          <small>Depois de confirmar</small>
+          <span className="cq-sum-holder">
+            <span className="cq-sum-dot" aria-hidden>
+              {initials(name)}
+            </span>
+            {name}
+            <em>você</em>
+          </span>
+        </div>
+      </div>
+
+      <p className="cq-sum-note">
+        <Icon name="history" size={18} />
+        Fica no histórico da demanda, com sua autoria e a data.
       </p>
-      <p>
-        Você passa a ser o responsável depois do registro. A assunção fica no
-        histórico da demanda, com autoria e data.
-      </p>
-    </>
+    </div>
   );
 }
 
@@ -327,7 +414,7 @@ export function QueueCard({ r, onDone }: { r: SupportDoPedido; onDone: () => voi
               </p>
             </>
           ) : (
-            <AssumeSummary pessoa={r.pessoaNome} kind={r.kind} />
+            <AssumeSummary r={r} />
           )}
         </ConfirmDialog>
       )}

@@ -74,6 +74,7 @@ import {
 
 type Concession = ConcessionBase & { servidor: ConcessaoServidor };
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
 
 const NO_AUTHOR = "Autoria não informada";
@@ -421,7 +422,7 @@ export function DirectionAccess() {
               countLabel={rows.length === 1 ? "concessão" : "concessões"}
             />
           </div>
-          <div className="au-tools">
+          <div className="au-tools ct-adjust-host">
             <label className="dg-search au-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">
@@ -434,32 +435,34 @@ export function DirectionAccess() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <Dropdown
-              label="Situação"
-              icon="tune"
-              keepMounted
-              value={phase}
-              allValue=""
-              onChange={setPhase}
-              options={[
-                { value: "" as const, label: `Todas (${all.length})` },
-                ...PHASES.map((p) => ({
-                  value: p,
-                  label: `${PLURAL[p]} (${count(p)})`,
-                })),
-              ]}
-            />
-            <Dropdown
-              label="Papel"
-              icon="badge"
-              value={role}
-              allValue=""
-              onChange={setRole}
-              options={[
-                { value: "", label: "Todos os papéis" },
-                ...roles.map((x) => ({ value: x, label: x })),
-              ]}
-            />
+            <AdjustFilters id="da-adjust">
+              <Dropdown
+                label="Situação"
+                icon="tune"
+                keepMounted
+                value={phase}
+                allValue=""
+                onChange={setPhase}
+                options={[
+                  { value: "" as const, label: `Todas (${all.length})` },
+                  ...PHASES.map((p) => ({
+                    value: p,
+                    label: `${PLURAL[p]} (${count(p)})`,
+                  })),
+                ]}
+              />
+              <Dropdown
+                label="Papel"
+                icon="badge"
+                value={role}
+                allValue=""
+                onChange={setRole}
+                options={[
+                  { value: "", label: "Todos os papéis" },
+                  ...roles.map((x) => ({ value: x, label: x })),
+                ]}
+              />
+            </AdjustFilters>
           </div>
         </div>
         <div className="dg-layout dv-board-body au-body">

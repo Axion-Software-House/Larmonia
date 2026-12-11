@@ -88,6 +88,7 @@ import {
   type SupportDaSituacao,
 } from "@/domain/direcao-servidor";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { ScreenHero } from "./screen-hero";
 import { IDENTIFY, IdentifyChoice } from "./direction-controls";
 import {
@@ -477,7 +478,7 @@ export function DirectionSensitive() {
               count={rows.length}
             />
           </div>
-          <div className="au-tools">
+          <div className="au-tools ct-adjust-host">
             <label className="dg-search au-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">
@@ -490,31 +491,33 @@ export function DirectionSensitive() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <Dropdown
-              label="Recorte"
-              icon="tune"
-              keepMounted
-              value={cut}
-              onChange={(k) => {
-                setCut(k);
-                setStatus("");
-              }}
-              options={CUTS.map(([k, label]) => ({
-                value: k,
-                label: `${label} (${counts[k]})`,
-              }))}
-            />
-            <Dropdown
-              label="Situação"
-              icon="filter_list"
-              value={status}
-              allValue=""
-              onChange={setStatus}
-              options={[
-                { value: "", label: "Todas as situações" },
-                ...states.map((x) => ({ value: x, label: x })),
-              ]}
-            />
+            <AdjustFilters id="ds-adjust">
+              <Dropdown
+                label="Recorte"
+                icon="tune"
+                keepMounted
+                value={cut}
+                onChange={(k) => {
+                  setCut(k);
+                  setStatus("");
+                }}
+                options={CUTS.map(([k, label]) => ({
+                  value: k,
+                  label: `${label} (${counts[k]})`,
+                }))}
+              />
+              <Dropdown
+                label="Situação"
+                icon="filter_list"
+                value={status}
+                allValue=""
+                onChange={setStatus}
+                options={[
+                  { value: "", label: "Todas as situações" },
+                  ...states.map((x) => ({ value: x, label: x })),
+                ]}
+              />
+            </AdjustFilters>
           </div>
           <p className="dg-cut-note au-cut-note">
             <Icon name="info" size={14} />

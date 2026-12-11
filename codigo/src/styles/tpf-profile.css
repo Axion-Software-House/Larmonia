@@ -261,15 +261,6 @@
   color: var(--on-surface-variant);
   font: var(--type-body-sm);
 }
-.tpf-staff .tpf-chips p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-}
-.tpf-staff .tpf-chips .ds-pill {
-  text-decoration: none;
-}
 @media (max-width: 850px) {
   .tpf-staff .tpf-links-body {
     grid-template-columns: minmax(0, 1fr);
@@ -367,24 +358,62 @@
     font: var(--type-h3);
   }
 }
-/* S-11: o botão da área acompanha o rodapé do painel de suporte ao lado. */
-.tpf-staff .tpf-prefs .tpf-cta {
-  margin-top: auto;
-}
-.tpf-staff .tpf-prefs .tpf-chips p {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Todos os perfis (P-15 do professor e S-11 da Direção, Coordenação,
+   Atendimento e Técnico), 10/12/2026, a pedido da Direção: números dos
+   chamados em linhas suaves, tingidas na cor da situação: ícone num círculo
+   cheio, rótulo e o número à direita. Não esticam para a altura do painel
+   vizinho. */
+.tpf-profile .tpf-support-stats {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
-.tpf-staff .tpf-prefs .tpf-chips .ds-pill {
-  justify-content: flex-start;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+.tpf-profile .tpf-support-stats li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--stat) 22%, var(--line));
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--stat) 9%, var(--surface-lowest));
+}
+.tpf-profile .tpf-support-stat-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: var(--stat);
+  color: var(--on-primary);
+}
+.tpf-profile .tpf-support-stats li > span:last-child {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--on-surface);
   font: var(--type-body-sm);
   font-weight: 700;
 }
-@media (max-width: 640px) {
-  .tpf-staff .tpf-prefs .tpf-chips p {
-    grid-template-columns: minmax(0, 1fr);
+.tpf-profile .tpf-support-stats strong {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--on-surface);
+  font: var(--type-h3);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* S-11 sem a lista de telas da área (10/12/2026, a pedido: eram só atalhos
+   que repetiam o menu): gráficos e suporte lado a lado na tela larga,
+   empilhados no tablet e no celular. */
+.tpf-staff .tpf-mosaic {
+  grid-template-areas: "links support";
+}
+.tpf-staff .tpf-links-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1100px) {
+  .tpf-staff .tpf-mosaic {
+    grid-template-areas:
+      "links"
+      "support";
   }
 }

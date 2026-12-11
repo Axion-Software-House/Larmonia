@@ -100,12 +100,19 @@ export function ConfirmDialog({
   onClose,
   onConfirm,
   confirmLabel = "Confirmar registro",
+  confirmIcon = "check_circle",
+  backLabel = "Voltar à edição",
+  backIcon = "edit",
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   confirmLabel?: string;
+  confirmIcon?: string;
+  /** Quando não há formulário por trás (ex.: Assumir), "Cancelar". */
+  backLabel?: string;
+  backIcon?: string;
 }) {
   const [fase, setFase] = useState<Fase>("review");
   const [error, setError] = useState("");
@@ -308,8 +315,8 @@ export function ConfirmDialog({
         {fase === "review" && (
           <>
             <button type="button" className="ds-confirm-btn" onClick={onClose}>
-              <Icon name="edit" size={18} />
-              Voltar à edição
+              <Icon name={backIcon} size={18} />
+              {backLabel}
             </button>
             <button
               type="button"
@@ -317,7 +324,7 @@ export function ConfirmDialog({
               disabled={busy}
               onClick={confirm}
             >
-              <Icon name="check_circle" size={18} />
+              <Icon name={confirmIcon} size={18} />
               {confirmLabel}
             </button>
           </>

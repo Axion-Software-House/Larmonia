@@ -44,6 +44,7 @@ export function useMomentoDaJornada(jornadaId: string | undefined) {
 interface SessaoLida {
   autenticado: boolean;
   competencias?: string[];
+  nome?: string | null;
 }
 
 /**
@@ -51,11 +52,20 @@ interface SessaoLida {
  * competências precisa informar; a escolha segue o contexto da tela (acesso
  * à Coordenação pela Direção). O servidor confere e nunca concede nada.
  */
-export function useAtuacao(): { atuacao?: "coordenacao" | "direcao"; direcao: boolean } {
+export function useAtuacao(): {
+  atuacao?: "coordenacao" | "direcao";
+  direcao: boolean;
+  /** Nome da conta da sessão (para mostrar quem assume ou responde). */
+  nome?: string;
+} {
   const { direction } = useActingAuthor();
   const sessao = useLeitura<SessaoLida>("/api/sessao/");
   const c = sessao.dados?.competencias ?? [];
   const ambas = c.includes("direcao") && c.includes("coordenacao");
   const direcao = ambas ? direction : c.includes("direcao") || direction;
-  return { atuacao: ambas ? (direction ? "direcao" : "coordenacao") : undefined, direcao };
+  return {
+    atuacao: ambas ? (direction ? "direcao" : "coordenacao") : undefined,
+    direcao,
+    nome: sessao.dados?.nome ?? undefined,
+  };
 }
