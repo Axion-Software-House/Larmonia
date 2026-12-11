@@ -124,3 +124,20 @@ test("C-06, C-07 e C-10 · sem estado de demonstração nem carimbo de data no n
     assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
   }
 });
+
+test("C-08, C-09, C-11, C-12 e C-13 · sem usePortal nem data local no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/levelings-view.tsx",
+    "src/features/coordenacao/misa-reading.tsx",
+    "src/features/coordenacao/experiences-view.tsx",
+    "src/features/professor/experiences.tsx",
+    "src/features/coordenacao/singular-view.tsx",
+    "src/features/coordenacao/recital-view.tsx",
+    "src/features/coordenacao/offers.tsx",
+    "src/features/coordenacao/encounters-view.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!/\busePortal\b/.test(src), f + " não usa usePortal");
+    assert.ok(!/new Date\(|Date\.now\(/.test(src), f + " não carimba data local");
+  }
+});

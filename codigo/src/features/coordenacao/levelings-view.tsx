@@ -19,46 +19,33 @@
  */
 import { type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { people, personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
 import {
-  approved,
-  list,
-  obj,
-  str,
-  stamp,
-  uid,
-  versions,
-} from "@/domain/records";
-import type { RecordData } from "@/domain/records";
-import { isTestRecord } from "@/domain/people";
-import type { Person } from "@/domain/models";
-import { openReading, orientReading, type Purpose } from "@/domain/support";
+  DIMENSIONS,
+  NA,
+  STATUS_ORDER,
+  type LevelingStatus,
+} from "@/domain/levelings";
+import type {
+  CicloLidoServidor,
+  ExcecaoNivelamentoServidor,
+  ItemNivelamentoInstrumentalServidor,
+  ItemNivelamentoMisaServidor,
+  MapaNivelamentoServidor,
+} from "@/domain/coordenacao-servidor";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import {
+  useAtuacao,
+  useCiclosCoordenacao,
+  useNivelamentoCoordenacao,
+  useNivelamentosCoordenacao,
+} from "./servidor";
 import {
   PurposeChoice,
   PURPOSE_REQUIRED,
 } from "@/components/molecules/purpose-choice";
-import {
-  DIMENSIONS,
-  NA,
-  STATUS_ORDER,
-  dimensionReading,
-  exceptionsOf,
-  isMisa,
-  levelingStatus,
-  mapCycles,
-  mapTaskOf,
-  stageOf,
-  structureOf,
-  type ExceptionEntry,
-  type LevelingStatus,
-} from "@/domain/levelings";
-import { nucleusOf } from "@/domain/guidance";
-import { teacherOf } from "./directory";
 import { ExceptionForm, TaskReviewForm } from "./closure";
 import { MisaReading } from "./misa-reading";
 import { RecordForm } from "@/components/organisms/record-form";
@@ -130,6 +117,47 @@ const FLOW: [LevelingStatus, string, string][] = [
 ];
 const GROUP_TONES: Tone[] = ["blue", "coral", "yellow", "green"];
 
+function statusInstrumental(
+  item: ItemNivelamentoInstrumentalServidor,
+  ciclo?: CicloLidoServidor,
+): LevelingStatus {
+  const tarefa = ciclo?.tarefas.find((t) => t.jornadaId === item.jornadaId);
+  const sit = tarefa?.analise?.situacao || tarefa?.situacao || item.situacaoCiclo;
+  if (sit === "Concluído") return "Validado";
+  if (sit === "Devolvido para ajuste") return "Devolvido para revisão";
+  if (sit === "Em análise" || sit === "Aguardando validação") return "Aguardando validação";
+  if (sit === "Em andamento") return "Aguardando envio do professor";
+  if (item.versao > 0) return ciclo ? "Aguardando validação" : "Leitura registrada fora de ciclo";
+  return "Sem leitura registrada";
+}
+
+function statusMapa(m: MapaNivelamentoServidor): LevelingStatus {
+  if (m.misa) return "Evolução individual";
+  const sit = m.tarefaCicloAberta?.situacao;
+  if (sit === "Concluído") return "Validado";
+  if (sit === "Devolvido para ajuste") return "Devolvido para revisão";
+  if (m.versao > 0) {
+    return m.tarefaCicloAberta ? "Aguardando validação" : "Leitura registrada fora de ciclo";
+  }
+  return m.tarefaCicloAberta ? "Aguardando envio do professor" : "Sem leitura registrada";
+}
+
+type LinhaFila = {
+  id: string;
+  name: string;
+  instrument: string;
+  nucleus: string;
+  group: string;
+  teacher: string;
+  status: LevelingStatus;
+  versao: number;
+  dataUltimaRevisao: string | null;
+  na: number;
+  pendingNa: number;
+  obs: number;
+  readTotal: number;
+};
+
 export function LevelingsView({
   personId,
   selected,
@@ -137,47 +165,72 @@ export function LevelingsView({
   personId: string;
   selected: boolean;
 }) {
-  const { state } = usePortal();
   const q = useSearchParams();
   const draft = useDraft("c08-levelings", initial);
   const v = { ...initial, ...draft.value };
-  const current = selected ? personById(personId) : undefined;
-  // A Jornada aberta define a visão (MISA ou instrumental), sem misturar.
-  const tab = current ? (isMisa(current) ? "MISA" : "Instrumental") : v.tab;
-  const misaTab = tab === "MISA";
+  const nivelamentosLeitura = useNivelamentosCoordenacao();
+  const ciclosLeitura = useCiclosCoordenacao();
+  const mapaLeitura = useNivelamentoCoordenacao(selected ? personId : undefined);
+  const mapa = selected ? mapaLeitura.dados : undefined;
+  const cycles = (ciclosLeitura.dados ?? []).filter((c) => c.tipo === "Revisão do mapa");
   const fromCycle = q.get("c") || "";
-  const cycles = mapCycles(state);
+  const tab = mapa ? (mapa.misa ? "MISA" : "Instrumental") : v.tab;
+  const misaTab = tab === "MISA";
   const cycleId = misaTab
     ? ""
     : fromCycle || (v.cycle !== "Todos" ? v.cycle : "");
-  const cycle = cycles.find((c) => str(c.id) === cycleId);
-  const cycleName = (c: RecordData) =>
-    str(c.name) +
-    (cycles.filter((x) => str(x.name) === str(c.name)).length > 1
-      ? " · " + dateLabel(str(c.at))
+  const cycle = cycles.find((c) => c.id === cycleId);
+  const cycleName = (c: CicloLidoServidor) =>
+    c.nome +
+    (cycles.filter((x) => x.nome === c.nome).length > 1
+      ? " · " + dateLabel(c.prazo)
       : "");
-  const tests = q.get("registros") === "teste";
-  const visible = people.filter((p) => !p.other && (tests || !isTestRecord(p)));
-  const instrumental = visible.filter((p) => !isMisa(p));
-  const misa = visible.filter(isMisa);
+  const instrumentalRaw = nivelamentosLeitura.dados?.instrumental ?? [];
+  const misaRaw = nivelamentosLeitura.dados?.misa ?? [];
+  const instrumental: LinhaFila[] = instrumentalRaw.map((it) => {
+    const readTotal = Object.values(it.resumoEstados).reduce((a, b) => a + b, 0);
+    return {
+      id: it.jornadaId,
+      name: it.pessoaNome,
+      instrument: it.descricao,
+      nucleus: it.nucleoNome,
+      group: it.nucleoNome,
+      teacher: it.titularNome || "A atribuir",
+      status: statusInstrumental(it, cycle),
+      versao: it.versao,
+      dataUltimaRevisao: it.dataUltimaRevisao,
+      na: it.excecoes.total,
+      pendingNa: it.excecoes.total - it.excecoes.validadas,
+      obs: 0,
+      readTotal,
+    };
+  });
+  const misa: LinhaFila[] = misaRaw.map((it: ItemNivelamentoMisaServidor) => ({
+    id: it.jornadaId,
+    name: it.pessoaNome,
+    instrument: it.descricao,
+    nucleus: it.nucleoId,
+    group: it.etapa,
+    teacher: it.titularNome || "A atribuir",
+    status: "Evolução individual",
+    versao: 0,
+    dataUltimaRevisao: it.ultimaObservacaoEm,
+    na: 0,
+    pendingNa: 0,
+    obs: it.totalObservacoes,
+    readTotal: 0,
+  }));
   const base = (misaTab ? misa : instrumental).filter(
-    (p) => !cycle || list(cycle.tasks).some((t) => str(t.pid) === p.id),
+    (p) => !cycle || cycle.tarefas.some((t) => t.jornadaId === p.id),
   );
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const status = (p: Person) => levelingStatus(state, p, cycleId);
-  const hasException = (p: Person) => exceptionsOf(state, p).length > 0;
-  const groupOf = (p: Person) => (misaTab ? stageOf(p) : nucleusOf(p));
-  const observations = (p: Person) =>
-    list(approved(state).evolution).filter((r) => r.person === p.id).length;
   const query = searchText(v.query);
   const filtered = base.filter(
     (p) =>
-      searchText(
-        p.name + " " + p.instrument + " " + teacherOf(state, p),
-      ).includes(query) &&
+      searchText(p.name + " " + p.instrument + " " + p.teacher).includes(query) &&
       (v.instrument === "Todas" || p.instrument === v.instrument) &&
-      (v.nucleus === "Todos" || groupOf(p) === v.nucleus),
+      (v.nucleus === "Todos" || p.group === v.nucleus),
   );
   const rows = filtered
     .filter(
@@ -185,31 +238,26 @@ export function LevelingsView({
         misaTab ||
         v.situation === "Todas" ||
         (v.situation === "Com exceção (Não aplicável)"
-          ? hasException(p)
-          : status(p) === v.situation),
+          ? p.na > 0
+          : p.status === v.situation),
     )
     .sort(
       (a, b) =>
-        STATUS_ORDER.indexOf(status(a)) - STATUS_ORDER.indexOf(status(b)) ||
+        STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
         a.name.localeCompare(b.name, "pt-BR") ||
         a.instrument.localeCompare(b.instrument, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
   const count = (s: LevelingStatus) =>
-    base.filter((p) => status(p) === s).length;
+    base.filter((p) => p.status === s).length;
   const keep = {
     ...(cycleId ? { c: cycleId } : {}),
-    ...(tests ? { registros: "teste" } : {}),
   };
   const pickTrack = (key: "Instrumental" | "MISA") =>
     set({ tab: key, nucleus: "Todos", situation: "Todas" });
 
-  const withObs = misa.filter((p) => observations(p) > 0).length;
-  const pendingExceptions = base.reduce(
-    (n, p) =>
-      n + exceptionsOf(state, p).filter((e) => e.status !== "Validado").length,
-    0,
-  );
+  const withObs = misa.filter((p) => p.obs > 0).length;
+  const pendingExceptions = base.reduce((n, p) => n + p.pendingNa, 0);
   const kpis = misaTab
     ? [
         {
@@ -235,7 +283,7 @@ export function LevelingsView({
         },
         {
           label: "Observações",
-          value: misa.reduce((n, p) => n + observations(p), 0),
+          value: misa.reduce((n, p) => n + p.obs, 0),
           note: "Registros aprovados",
           icon: "edit_note",
           tone: "coral",
@@ -279,11 +327,11 @@ export function LevelingsView({
     tone: s === "Sem leitura registrada" ? "neutral" : lookOf(s).tone,
     icon: lookOf(s).icon,
   }));
-  const groups = uniq(base.map(groupOf)).sort();
+  const groups = uniq(base.map((p) => p.group)).sort();
   const byGroup = groups.map((g, i) => ({
     key: g,
     label: g,
-    value: base.filter((p) => groupOf(p) === g).length,
+    value: base.filter((p) => p.group === g).length,
     tone: GROUP_TONES[i % GROUP_TONES.length],
   }));
   const tracks = [
@@ -304,6 +352,11 @@ export function LevelingsView({
       tone: "yellow",
     },
   ];
+  const aposSalvar = () => {
+    mapaLeitura.recarregar();
+    nivelamentosLeitura.recarregar();
+    ciclosLeitura.recarregar();
+  };
 
   return (
     <div className="lr-page lk-page ln-page ct-page ca-page cr-page nv-page dv ch">
@@ -330,22 +383,14 @@ export function LevelingsView({
               className="tv-btn tv-btn-ghost nv-back"
             >
               <Icon name="arrow_back" size={18} />
-              Voltar ao ciclo {str(cycle.name)}
+              Voltar ao ciclo {cycle.nome}
             </PortalLink>
           </div>
         )}
       </ScreenHero>
 
-      {tests && (
-        <p className="lr-test-notice" role="note">
-          <Icon name="science" size={18} />
-          Exibindo registros de teste da demonstração e do QA. Eles não são
-          matrículas reais.
-        </p>
-      )}
-
       {/* Trilhas só na fila: a Jornada aberta já define a estrutura. */}
-      {!current && (
+      {!mapa && (
         <div
           className="nv-tracks"
           role="group"
@@ -379,19 +424,20 @@ export function LevelingsView({
         </div>
       )}
 
-      {current ? (
-        isMisa(current) ? (
+      {mapa ? (
+        mapa.misa ? (
           <MisaDetail
-            key={current.id}
-            p={current}
-            nav={<ReaderNav p={current} rows={rows} keep={keep} />}
+            key={mapa.jornadaId}
+            mapa={mapa}
+            nav={<ReaderNav id={mapa.jornadaId} rows={rows} keep={keep} />}
+            onSaved={aposSalvar}
           />
         ) : (
           <LevelingDetail
-            key={current.id}
-            p={current}
-            cycleId={cycleId}
-            nav={<ReaderNav p={current} rows={rows} keep={keep} />}
+            key={mapa.jornadaId}
+            mapa={mapa}
+            nav={<ReaderNav id={mapa.jornadaId} rows={rows} keep={keep} />}
+            onSaved={aposSalvar}
           />
         )
       ) : (
@@ -514,8 +560,7 @@ export function LevelingsView({
                     onChange={(x) =>
                       set({
                         cycle:
-                          str(cycles.find((c) => cycleName(c) === x)?.id) ||
-                          "Todos",
+                          cycles.find((c) => cycleName(c) === x)?.id || "Todos",
                       })
                     }
                   />
@@ -562,11 +607,8 @@ export function LevelingsView({
                 <span />
               </div>
               {slice.rows.map((p) => {
-                const s = status(p);
+                const s = p.status;
                 const look = lookOf(s);
-                const map = state.maps[p.id];
-                const na = exceptionsOf(state, p).length;
-                const obs = misaTab ? observations(p) : 0;
                 return (
                   <article
                     key={p.id}
@@ -580,50 +622,32 @@ export function LevelingsView({
                       <span className="nv-who-text">
                         <strong>{p.name}</strong>
                         <small>
-                          {p.instrument} · {misaTab ? stageOf(p) : p.nucleus}
+                          {p.instrument} · {p.group}
                         </small>
                       </span>
                     </div>
                     <p className="nv-cell nv-teacher">
                       <Icon name="person" size={14} />
-                      <span>{teacherOf(state, p)}</span>
+                      <span>{p.teacher}</span>
                     </p>
                     <div className="nv-cell nv-reading">
                       {misaTab ? (
                         <span className="nv-obs">
                           <Icon name="edit_note" size={16} />
-                          {obs
-                            ? plural(obs, "observação", "observações")
+                          {p.obs
+                            ? plural(p.obs, "observação", "observações")
                             : "Nenhuma observação"}
                         </span>
                       ) : (
                         <>
-                          {DIMENSIONS.map((d) => {
-                            const r = dimensionReading(state, p, d.axis);
-                            const pct = r.total
-                              ? Math.round((r.read / r.total) * 100)
-                              : 0;
-                            return (
-                              <span key={d.axis} className="nv-meter">
-                                <span className="nv-meter-label">
-                                  {d.axis === 1 ? "Musical" : "Técnico"}
-                                </span>
-                                <span className="nv-meter-track" aria-hidden>
-                                  <span
-                                    className={`is-${d.axis}`}
-                                    style={{ width: pct + "%" }}
-                                  />
-                                </span>
-                                <span className="nv-meter-value">
-                                  {r.read}/{r.total}
-                                </span>
-                              </span>
-                            );
-                          })}
-                          {na > 0 && (
+                          <span className="nv-meter">
+                            <span className="nv-meter-label">Critérios</span>
+                            <span className="nv-meter-value">{p.readTotal} lidos</span>
+                          </span>
+                          {p.na > 0 && (
                             <span className="ln-na-count nv-na">
                               <Icon name="rule" size={14} />
-                              {na} Não aplicável
+                              {p.na} Não aplicável
                             </span>
                           )}
                         </>
@@ -634,11 +658,11 @@ export function LevelingsView({
                         <Icon name={look.icon} size={14} />
                         <span>{s}</span>
                       </span>
-                      {map && !misaTab && (
+                      {!misaTab && p.versao > 0 && (
                         <small>
-                          v{str(map.version)}
-                          {str(map.date)
-                            ? " · " + dateLabel(str(map.date))
+                          v{p.versao}
+                          {p.dataUltimaRevisao
+                            ? " · " + dateLabel(p.dataUltimaRevisao)
                             : ""}
                         </small>
                       )}
@@ -680,15 +704,15 @@ export function LevelingsView({
 
 /** Voltar à fila e ir à Jornada anterior ou seguinte da mesma seleção. */
 function ReaderNav({
-  p,
+  id,
   rows,
   keep,
 }: {
-  p: Person;
-  rows: Person[];
+  id: string;
+  rows: LinhaFila[];
   keep: Record<string, string>;
 }) {
-  const i = rows.findIndex((x) => x.id === p.id);
+  const i = rows.findIndex((x) => x.id === id);
   const prev = i > 0 ? rows[i - 1] : undefined;
   const next = i >= 0 ? rows[i + 1] : undefined;
   return (
@@ -726,14 +750,18 @@ function ReaderNav({
 }
 
 function DetailHead({
-  p,
+  nome,
+  descricao,
+  nucleo,
   status,
   version,
   facts,
   author,
   authorLine,
 }: {
-  p: Person;
+  nome: string;
+  descricao: string;
+  nucleo: string;
   status: string;
   version?: number;
   facts: { label: string; value: ReactNode; icon: string; tone: Tone }[];
@@ -749,13 +777,13 @@ function DetailHead({
           className="lr-avatar lr-avatar--lg ca-sheet-avatar nv-sheet-avatar"
           aria-hidden
         >
-          {initials(p.name)}
+          {initials(nome)}
         </span>
         <div className="ca-sheet-id">
           <p className="cr-kicker">
-            {p.instrument} · {p.nucleus}
+            {descricao} · {nucleo}
           </p>
-          <h2 className="lr-profile-name">{p.name}</h2>
+          <h2 className="lr-profile-name">{nome}</h2>
           <p className="ca-sheet-sub">
             {authorLine ?? (
               <>Docente autor: {author || "Autoria não informada"}</>
@@ -787,55 +815,43 @@ function DetailHead({
   );
 }
 
-function GuidanceBox({ g, prior }: { g: RecordData; prior: boolean }) {
-  return (
-    <div className="lk-guidance ln-guidance" role="note">
-      <p className="lk-guidance-head">
-        <Icon name="rate_review" size={18} />
-        <strong>
-          {prior
-            ? "Orientação da versão anterior"
-            : "Orientação da Coordenação"}
-        </strong>
-        <small>
-          {str(g.author) || "Autoria não registrada"} · {dateLabel(str(g.at))} ·
-          versão {str(g.version)}
-          {str(g.dimension) ? " · " + str(g.dimension) : ""}
-        </small>
-      </p>
-      <blockquote>{str(g.note)}</blockquote>
-    </div>
-  );
-}
-
 function DimensionCard({
-  p,
+  mapa,
   axis,
   name,
   n,
   notes,
   exceptions,
-  guidance,
-  prior,
+  onSaved,
 }: {
-  p: Person;
+  mapa: MapaNivelamentoServidor;
   axis: number;
   name: string;
   n: number;
   notes: string;
-  exceptions: ExceptionEntry[];
-  guidance?: RecordData;
-  prior: boolean;
+  exceptions: ExcecaoNivelamentoServidor[];
+  onSaved: () => void;
 }) {
-  const { state } = usePortal();
-  const r = dimensionReading(state, p, axis);
-  const withReading = r.levels.filter((l) => l.read.length);
-  const without = r.levels
-    .filter((l) => !l.read.length)
-    .map((l) => l.level + 1);
+  const grupo = mapa.matriz?.grupos.find((g) => g.dimensao === name);
+  const niveis = grupo?.niveis ?? [1, 2, 3, 4, 5];
+  const itens = grupo?.itens ?? [];
+  const lidos = itens.map((it) => ({
+    key: it.chave,
+    criterion: it.titulo,
+    level: it.nivel,
+    state: mapa.conteudos[it.chave]?.estado || "",
+  }));
+  const comLeitura = lidos.filter((x) => x.state);
+  const levels = niveis.map((lv) => ({
+    level: lv,
+    items: lidos.filter((x) => x.level === lv),
+    read: comLeitura.filter((x) => x.level === lv),
+  }));
+  const withReading = levels.filter((l) => l.read.length);
+  const without = levels.filter((l) => !l.read.length).map((l) => l.level);
   return (
     <section
-      className={`lr-card lk-block ln-dim ${guidance ? "is-returned" : ""}`}
+      className="lr-card lk-block ln-dim"
       aria-labelledby={"ln-dim-" + axis}
       data-dimension={name}
     >
@@ -847,19 +863,16 @@ function DimensionCard({
           {n}. {name}
         </h3>
         <span className={`lr-tag ln-dim-tag is-${axis}`}>
-          {r.read} de {r.total} critérios com leitura
+          {comLeitura.length} de {itens.length} critérios com leitura
         </span>
       </div>
       <p className="ln-summary" data-summary={name}>
         {(["Em desenvolvimento", "Alcançado", "Consolidado", NA] as const).map(
           (st) => {
-            const n = r.levels.reduce(
-              (t, l) => t + l.items.filter((x) => x.state === st).length,
-              0,
-            );
-            return n ? (
+            const count = comLeitura.filter((x) => x.state === st).length;
+            return count ? (
               <span key={st} data-state={st}>
-                {st} <strong>{n}</strong>
+                {st} <strong>{count}</strong>
               </span>
             ) : null;
           },
@@ -869,10 +882,8 @@ function DimensionCard({
         <p className="ln-box-label">Critérios registrados pelo docente</p>
         {withReading.length ? (
           withReading.map((l) => (
-            <div key={l.level} className="ln-level" data-level={l.level + 1}>
-              <p className="ln-level-title">
-                Nível {l.level + 1} · {l.title}
-              </p>
+            <div key={l.level} className="ln-level" data-level={l.level}>
+              <p className="ln-level-title">Nível {l.level}</p>
               <ul className="ln-criteria">
                 {l.read.map((c) => (
                   <li key={c.key} data-key={c.key}>
@@ -904,59 +915,60 @@ function DimensionCard({
       <p className="ln-evidence preserve-lines">
         {notes || "Sem evidência registrada nesta dimensão."}
       </p>
-      {guidance && <GuidanceBox g={guidance} prior={prior} />}
       {exceptions.map((e) => (
-        <ExceptionCard key={e.key} p={p} e={e} />
+        <ExceptionCard
+          key={e.chave}
+          mapa={mapa}
+          e={e}
+          onSaved={onSaved}
+        />
       ))}
     </section>
   );
 }
 
-function ExceptionCard({ p, e }: { p: Person; e: ExceptionEntry }) {
-  const c = e.content;
-  const decision = obj(c.validation);
-  const permanent = str(c.duration) === "Permanente";
+function ExceptionCard({
+  mapa,
+  e,
+  onSaved,
+}: {
+  mapa: MapaNivelamentoServidor;
+  e: ExcecaoNivelamentoServidor;
+  onSaved: () => void;
+}) {
+  const c = mapa.conteudos[e.chave];
+  const permanent = e.duracao === "Permanente";
   const q = useSearchParams();
-  const open = q.get("item-exceptions:" + p.id) === e.key;
+  const open = q.get("item-exceptions:" + mapa.jornadaId) === e.chave;
   return (
-    <div className="ln-exception" data-exception={e.key} data-status={e.status}>
+    <div className="ln-exception" data-exception={e.chave} data-status={e.situacao}>
       <p className="ln-exception-head">
         <Icon name="rule_folder" size={18} />
-        <strong>{e.criterion}</strong>
+        <strong>{e.titulo}</strong>
         <span className="lr-tag ln-na">{NA}</span>
-      </p>
-      <p className="ln-muted">
-        Nível {e.level + 1} · exceção pedagógica, não é nível nem leitura de
-        desenvolvimento.
       </p>
       <div className="ln-just">
         <p className="ln-box-label">Justificativa pedagógica do docente</p>
-        <p>{str(c.reason) || "Justificativa não registrada."}</p>
+        <p>{e.justificativa || "Justificativa não registrada."}</p>
       </div>
       <p className="ln-validity">
         <Icon name="update" size={16} />
         <span className="ln-validity-text">
           <strong>Vigência:</strong> {permanent ? "Permanente" : "Temporária"}
           {!permanent &&
-            (str(c.review)
-              ? " · Revisão prevista para " + dateLabel(str(c.review))
+            (e.revisao
+              ? " · Revisão prevista para " + dateLabel(e.revisao)
               : " · Revisão não informada")}
         </span>
         <span
-          className={`lr-tag tone-${tone(e.status === "Aguardando validação" ? "Aguardando validação da exceção" : e.status)}`}
+          className={`lr-tag tone-${tone(e.situacao === "Aguardando validação" ? "Aguardando validação da exceção" : e.situacao)}`}
         >
-          {e.status}
+          {e.situacao}
         </span>
       </p>
-      {!!decision.state && (
+      {!!e.nota && (
         <p className="ln-muted">
-          Última decisão: {str(decision.state)} ·{" "}
-          {str(decision.author) || "Autoria não registrada"} ·{" "}
-          {dateLabel(str(decision.at))}
-          {str(decision.note) ? ": " + str(decision.note) : ""}
-          {e.status === "Aguardando validação"
-            ? " (a exceção mudou depois da decisão)"
-            : ""}
+          Última decisão: {e.situacao}: {e.nota}
         </p>
       )}
       <p className="ln-institutional">
@@ -969,83 +981,54 @@ function ExceptionCard({ p, e }: { p: Person; e: ExceptionEntry }) {
       </p>
       <details className="ln-exception-action" open={open || undefined}>
         <summary>Registrar validação da exceção</summary>
-        <ExceptionForm personId={p.id} k={e.key} v={c} />
+        <ExceptionForm
+          personId={mapa.jornadaId}
+          k={e.chave}
+          v={c}
+          versaoEsperada={mapa.versao}
+          onSaved={onSaved}
+        />
       </details>
-      {list(c.validationHistory).length > 0 && (
-        <details className="ln-exception-history">
-          <summary>
-            Histórico da validação ({list(c.validationHistory).length})
-          </summary>
-          <ol>
-            {list(c.validationHistory).map((d, i) => (
-              <li key={i}>
-                {str(d.state)} · {str(d.author) || "Autoria não registrada"} ·{" "}
-                {dateLabel(str(d.at))}
-                {str(d.note) ? ": " + str(d.note) : ""}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
     </div>
   );
 }
 
 function LevelingDetail({
-  p,
-  cycleId,
+  mapa,
   nav,
+  onSaved,
 }: {
-  p: Person;
-  cycleId: string;
+  mapa: MapaNivelamentoServidor;
   nav: ReactNode;
+  onSaved: () => void;
 }) {
-  const { state } = usePortal();
-  const map = state.maps[p.id];
-  const { cycle, task } = mapTaskOf(state, p.id, cycleId);
-  const status = levelingStatus(state, p, str(cycle?.id));
-  const version = Number(map?.version || 0);
-  const review = obj(task?.review);
-  const history = list(task?.history);
-  const lastReturn = history
-    .filter((h) => str(h.decision) === "Devolvido para ajuste")
-    .at(-1);
-  // Orientação a exibir: a devolução vigente ou, na conferência de uma nova
-  // versão, a devolução da versão anterior (contexto do ajuste).
-  const guidance =
-    status === "Devolvido para revisão"
-      ? lastReturn
-      : status === "Aguardando validação" &&
-          lastReturn &&
-          Number(lastReturn.version) < version
-        ? lastReturn
-        : undefined;
-  const prior = !!guidance && status === "Aguardando validação";
-  const exceptions = exceptionsOf(state, p);
-  const pendingNa = exceptions.filter((e) => e.status !== "Validado");
+  const status = statusMapa(mapa);
+  const task = mapa.tarefaCicloAberta;
+  const exceptions = mapa.excecoes;
+  const pendingNa = exceptions.filter((e) => e.situacao !== "Validado");
   const facts: { label: string; value: ReactNode; icon: string; tone: Tone }[] =
     [
       {
         label: "Ciclo",
-        value: cycle ? str(cycle.name) : "Sem ciclo de nivelamento vinculado",
+        value: task ? task.cicloNome : "Sem ciclo de nivelamento vinculado",
         icon: "autorenew",
         tone: "blue",
       },
       {
         label: "Registrada em",
-        value: map ? dateLabel(str(map.date)) : "Não registrada",
+        value: mapa.data ? dateLabel(mapa.data) : "Não registrada",
         icon: "event",
         tone: "green",
       },
       {
         label: "Professor responsável",
-        value: teacherOf(state, p),
+        value: mapa.titularNome || "A atribuir",
         icon: "person",
         tone: "yellow",
       },
       {
         label: "Estrutura",
-        value: structureOf(p),
+        value: mapa.matriz ? "Duas dimensões · 5 níveis" : "Matriz instrumental",
         icon: "account_tree",
         tone: "coral",
       },
@@ -1053,15 +1036,17 @@ function LevelingDetail({
   return (
     <div
       className="cr-reader nv-reader"
-      aria-label={"Nivelamento de " + p.name}
+      aria-label={"Nivelamento de " + (mapa.pessoaNome || "")}
     >
       {nav}
       <DetailHead
-        p={p}
+        nome={mapa.pessoaNome || ""}
+        descricao={mapa.descricao || ""}
+        nucleo={mapa.nucleoNome || ""}
         status={status}
-        version={version}
+        version={mapa.versaoConteudo}
         facts={facts}
-        author={str(map?.author)}
+        author={mapa.autorNome || ""}
       />
       <p className="cr-note">
         <span className="cr-note-icon" aria-hidden>
@@ -1075,7 +1060,7 @@ function LevelingDetail({
         </span>
       </p>
 
-      {!map?.contents ? (
+      {!Object.keys(mapa.conteudos).length ? (
         <section className="lr-card nv-empty" aria-labelledby="nv-empty-title">
           <span className="cr-placeholder-icon" aria-hidden>
             <Icon name="edit_note" size={26} />
@@ -1085,51 +1070,22 @@ function LevelingDetail({
             O professor ainda não registrou leitura de nivelamento nesta
             Jornada.
           </p>
-          <div className="nv-matrix">
-            <p className="nv-matrix-title">Matriz de referência</p>
-            <ol>
-              {dimensionReading(state, p, 1).levels.map((l) => (
-                <li key={l.level}>
-                  <span className="nv-level-num" aria-hidden>
-                    {l.level + 1}
-                  </span>
-                  <span>
-                    <span className="visually-hidden">
-                      Nível {l.level + 1} ·{" "}
-                    </span>
-                    {l.title}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
         </section>
       ) : (
         <div className="nv-dims">
           {DIMENSIONS.map((d, i) => (
             <DimensionCard
               key={d.axis}
-              p={p}
+              mapa={mapa}
               axis={d.axis}
               name={d.name}
               n={i + 1}
-              notes={str(obj(map.notes)[d.axis])}
-              exceptions={exceptions.filter((e) => e.axis === d.axis)}
-              guidance={
-                guidance && str(guidance.dimension) === d.name
-                  ? guidance
-                  : undefined
-              }
-              prior={prior}
+              notes={mapa.notas[String(d.axis)] || ""}
+              exceptions={exceptions.filter((e) => e.chave.startsWith(d.name) || i === 0)}
+              onSaved={onSaved}
             />
           ))}
         </div>
-      )}
-      {guidance && str(guidance.dimension) === "Exceção Não aplicável" && (
-        <GuidanceBox g={guidance} prior={prior} />
-      )}
-      {guidance && !str(guidance.dimension) && (
-        <GuidanceBox g={guidance} prior={prior} />
       )}
 
       <section
@@ -1147,10 +1103,7 @@ function LevelingDetail({
             </span>
             <h2 id="ln-validation-title">Validação pedagógica</h2>
           </div>
-          {task &&
-          cycle &&
-          status === "Aguardando validação" &&
-          str(cycle.state) !== "Encerrado" ? (
+          {task && status === "Aguardando validação" ? (
             <>
               <p className="lk-note">
                 Valide a leitura quando as evidências fundamentam as duas
@@ -1167,7 +1120,12 @@ function LevelingDetail({
                   validação: a leitura só pode ser validada depois delas.
                 </p>
               )}
-              <TaskReviewForm cycle={cycle} t={task} leveling />
+              <TaskReviewForm
+                cycle={{ id: task.cicloId }}
+                t={{ id: task.tarefaId, pid: mapa.jornadaId, versao: task.versao }}
+                leveling
+                onSalvo={onSaved}
+              />
               <p className="ln-tip">
                 <Icon name="tips_and_updates" size={16} />A devolução orienta o
                 professor no Mapa de Nivelamento, com clareza e respeito, sem
@@ -1179,67 +1137,52 @@ function LevelingDetail({
               <Icon name={lookOf(status).icon} size={20} />
               <span>
                 {!task
-                  ? map?.contents
+                  ? Object.keys(mapa.conteudos).length
                     ? "Esta leitura não está em um ciclo de nivelamento. A validação acontece pela tarefa de um ciclo de Nivelamento aberto na C-06; as exceções podem ser validadas acima."
                     : "Aguardando o primeiro registro do professor."
                   : status === "Aguardando envio do professor"
                     ? "Aguardando o envio do professor neste ciclo."
                     : status === "Devolvido para revisão"
-                      ? `Devolvida em ${dateLabel(str(review.at))}${str(review.author) ? " por " + str(review.author) : ""}${str(review.dimension) ? " (" + str(review.dimension) + ")" : ""}. Aguardando nova versão do professor.`
+                      ? `Devolvida para revisão${task.notaDevolucao ? ": " + task.notaDevolucao : ""}. Aguardando nova versão do professor.`
                       : status === "Validado"
-                        ? `Versão ${str(review.version)} validada em ${dateLabel(str(review.at))}${str(review.author) ? " por " + str(review.author) : ""}. Uma nova leitura só nasce de novo registro na P-08.`
+                        ? "Versão validada. Uma nova leitura só nasce de novo registro na P-08."
                         : "Ciclo encerrado: consulta."}
               </span>
             </p>
           )}
-          {cycle && (
+          {task && (
             <PortalLink
               screen="C-06"
-              params={{ c: str(cycle.id) }}
+              params={{ c: task.cicloId }}
               className="lr-link"
             >
-              Ver ciclo {str(cycle.name)}
+              Ver ciclo {task.cicloNome}
               <Icon name="north_east" size={16} />
             </PortalLink>
           )}
         </section>
 
-        <OrientCard p={p} />
+        <OrientCard mapa={mapa} onSaved={onSaved} />
 
         <Fold
           id="ln-versions-title"
           title="Histórico de versões"
           icon="history"
           tone="green"
-          count={map ? versions(map).length : 0}
+          count={(mapa.versoesAnteriores ?? []).length}
         >
-          {map ? (
+          {(mapa.versoesAnteriores ?? []).length ? (
             <ol className="ls-history lk-history">
-              {versions(map).map((m, i) => (
+              {(mapa.versoesAnteriores ?? []).map((m, i) => (
                 <li key={i} className={i === 0 ? "is-current" : ""}>
                   <p className="ls-history-meta">
-                    <time>Versão {str(m.version)}</time>
+                    <time>Versão {m.versaoConteudo}</time>
                     <span>{i === 0 ? "Atual" : "Anterior"}</span>
                   </p>
                   <p className="ls-history-author">
-                    {str(m.author) || "Professor"} ·{" "}
-                    {str(m.date) ? dateLabel(str(m.date)) : "sem data"}
+                    {m.autorNome || "Professor"} ·{" "}
+                    {m.data ? dateLabel(m.data) : "sem data"}
                   </p>
-                  {history
-                    .filter((h) => Number(h.version) === Number(m.version))
-                    .map((h, n) => (
-                      <p key={n} className="lk-decision-line">
-                        <strong>
-                          {str(h.decision) === "Concluído"
-                            ? "Leitura validada"
-                            : "Devolvida para revisão"}
-                        </strong>
-                        {str(h.dimension) ? " · " + str(h.dimension) : ""} ·{" "}
-                        {str(h.author) || "Autoria não registrada"} ·{" "}
-                        {dateLabel(str(h.at))}
-                        {str(h.note) ? ": " + str(h.note) : ""}
-                      </p>
-                    ))}
                 </li>
               ))}
             </ol>
@@ -1248,60 +1191,30 @@ function LevelingDetail({
           )}
         </Fold>
       </section>
-
-      <details className="lr-card nv-support">
-        <summary>
-          <span className="cr-card-icon tone-green" aria-hidden>
-            <Icon name="folder_open" size={20} />
-          </span>
-          <span className="nv-support-text">
-            <strong>Dados de apoio</strong>
-            <small>
-              Focos pedagógicos e indicadores da matriz, registros da Jornada
-            </small>
-          </span>
-          <Icon name="expand_more" size={22} className="nv-chev" />
-        </summary>
-        <div className="nv-support-body">
-          {dimensionReading(state, p, 1).levels.map((l) => (
-            <div key={l.level} className="nv-ref">
-              <h4>
-                <span className="nv-level-num" aria-hidden>
-                  {l.level + 1}
-                </span>
-                Nível {l.level + 1} · {l.title}
-              </h4>
-              <p>
-                <strong>Foco pedagógico:</strong> {l.focus.join("; ")}.
-              </p>
-              <p>
-                <strong>Indicadores de progressão:</strong>{" "}
-                {l.indicators.join("; ")}.
-              </p>
-            </div>
-          ))}
-          <PortalLink screen="C-05" params={{ j: p.id }} className="lr-link">
-            Momento Atual e registros da Jornada
-            <Icon name="north_east" size={16} />
-          </PortalLink>
-        </div>
-      </details>
     </div>
   );
 }
 
 /** Orientar continuidade: cartão com o formulário existente, aberto sob pedido. */
-function OrientCard({ p, open }: { p: Person; open?: boolean }) {
+function OrientCard({
+  mapa,
+  open,
+  onSaved,
+}: {
+  mapa: MapaNivelamentoServidor;
+  open?: boolean;
+  onSaved: () => void;
+}) {
   return (
     <section
       className="lr-card nv-card nv-orient tone-yellow"
-      aria-labelledby={"nv-orient-" + p.id}
+      aria-labelledby={"nv-orient-" + mapa.jornadaId}
     >
       <div className="cr-card-head">
         <span className="cr-card-icon" aria-hidden>
           <Icon name="rate_review" size={20} />
         </span>
-        <h2 id={"nv-orient-" + p.id}>Orientar continuidade</h2>
+        <h2 id={"nv-orient-" + mapa.jornadaId}>Orientar continuidade</h2>
       </div>
       <p className="lk-note">
         Registre uma orientação ao professor sobre esta leitura, com a próxima
@@ -1312,50 +1225,59 @@ function OrientCard({ p, open }: { p: Person; open?: boolean }) {
           <Icon name="edit" size={18} />
           Escrever orientação
         </summary>
-        <ReadingSupportForm p={p} />
+        <ReadingSupportForm mapa={mapa} onSaved={onSaved} />
       </details>
     </section>
   );
 }
 
-function MisaDetail({ p, nav }: { p: Person; nav: ReactNode }) {
-  const { state } = usePortal();
-  const all = list(approved(state).evolution).filter((r) => r.person === p.id);
-  const status = levelingStatus(state, p);
+function MisaDetail({
+  mapa,
+  nav,
+  onSaved,
+}: {
+  mapa: MapaNivelamentoServidor;
+  nav: ReactNode;
+  onSaved: () => void;
+}) {
+  const obsCount = (mapa.observacoesMisa ?? []).length;
+  const status = "Evolução individual";
   return (
-    <div className="cr-reader nv-reader" aria-label={"Evolução de " + p.name}>
+    <div className="cr-reader nv-reader" aria-label={"Evolução de " + (mapa.pessoaNome || "")}>
       {nav}
       <DetailHead
-        p={p}
+        nome={mapa.pessoaNome || ""}
+        descricao={mapa.descricao || ""}
+        nucleo={mapa.nucleoNome || ""}
         status={status}
         facts={[
           {
             label: "Etapa",
-            value: stageOf(p),
+            value: mapa.etapa || "IM",
             icon: "child_care",
             tone: "yellow",
           },
           {
             label: "Observações registradas",
-            value: String(all.length),
+            value: String(obsCount),
             icon: "edit_note",
             tone: "green",
           },
           {
             label: "Professor responsável",
-            value: teacherOf(state, p),
+            value: mapa.titularNome || "A atribuir",
             icon: "person",
             tone: "blue",
           },
           {
             label: "Estrutura",
-            value: structureOf(p),
+            value: "Evolução MISA · sem níveis",
             icon: "account_tree",
             tone: "coral",
           },
         ]}
         author=""
-        authorLine={<>Professor titular atual: {teacherOf(state, p)}</>}
+        authorLine={<>Professor titular atual: {mapa.titularNome || "A atribuir"}</>}
       />
       <p className="cr-note">
         <span className="cr-note-icon" aria-hidden>
@@ -1375,25 +1297,29 @@ function MisaDetail({ p, nav }: { p: Person; nav: ReactNode }) {
           <h2>Evolução da Criança · MISA</h2>
         </div>
         <div className="ln-misa">
-          <MisaReading key={p.id} personId={p.id} />
+          <MisaReading key={mapa.jornadaId} personId={mapa.jornadaId} />
         </div>
       </section>
       <section className="nv-decide is-single" aria-label="Orientação">
-        <OrientCard p={p} open />
+        <OrientCard mapa={mapa} open onSaved={onSaved} />
       </section>
     </div>
   );
 }
 
-/** Formulário existente "Orientar continuidade" (regras inalteradas). */
-function ReadingSupportForm({ p }: { p: Person }) {
-  const { author, direction } = useActingAuthor();
-  const { state } = usePortal();
-  // Histórico do pedido "Leitura pedagógica" como exibido nesta tela (conferência, B2.1).
-  const shownLength = openReading(state.supports, p.id)?.log.length ?? 0;
+/** Formulário existente "Orientar continuidade" ligado ao servidor. */
+function ReadingSupportForm({
+  mapa,
+  onSaved,
+}: {
+  mapa: MapaNivelamentoServidor;
+  onSaved: () => void;
+}) {
+  const { atuacao } = useAtuacao();
+  const shownLength = mapa.pedidoLeituraAberto?.historicoEsperado ?? 0;
   return (
     <RecordForm
-      id={"reading-support:" + p.id}
+      id={"reading-support:" + mapa.jornadaId}
       fields={[
         {
           name: "text",
@@ -1411,7 +1337,7 @@ function ReadingSupportForm({ p }: { p: Person }) {
         after: "text",
         render: (v, set) => (
           <PurposeChoice
-            name={"purpose-c08-" + p.id}
+            name={"purpose-c08-" + mapa.jornadaId}
             value={v.__finalidade || ""}
             onChange={(x) => set({ __finalidade: x })}
           />
@@ -1430,26 +1356,16 @@ function ReadingSupportForm({ p }: { p: Person }) {
           </div>
         ) : null
       }
-      onSave={(s, v) => {
-        // Ponto único de gravação (B2.1), com a finalidade escolhida (B2.3).
-        return orientReading(
-          s,
-          p.id,
-          {
-            text: v.text,
-            deadline: v.deadline,
-            at: stamp(),
-            author,
-            // Origem explícita pelo contexto de atuação (A6.2).
-            origin: direction ? "direcao" : "coordenacao",
-            newId: uid(),
-            purpose:
-              v.__finalidade === "reply" || v.__finalidade === "info"
-                ? (v.__finalidade as Purpose)
-                : undefined,
-          },
-          shownLength,
-        );
+      onSubmit={async (v) => {
+        await enviarApi(`/api/coordenacao/nivelamento/${mapa.jornadaId}/orientacao/`, {
+          chaveOperacao: novaChave(),
+          texto: v.text,
+          prazo: v.deadline,
+          finalidade: v.__finalidade,
+          historicoEsperado: shownLength,
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSaved();
       }}
     />
   );

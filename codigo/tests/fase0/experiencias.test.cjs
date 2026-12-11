@@ -8,16 +8,16 @@ const { createHarness } = require("./harness.cjs");
 
 // CT-02/CT-16 (v1.6): a oferta nasce Proposta; o núcleo confirma e a
 // publicação vale para os confirmados. helena-v é da Formação Musical 7+.
-function newOffer(h, extra = {}) {
+async function newOffer(h, extra = {}) {
   const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
   const flow = h.load("src/domain/encounter-flow.ts");
   h.renderComponent(OfferCreateForm, {});
   const f = h.form("offer-create");
-  let s = f.onSave(h.state, {
+  await f.onSubmit({
     title: "Encontro de cordas", type: "Encontro Musical", objective: "Tocar em grupo", audience: "Violino",
     nuclei: "Formação Musical 7+", access: "Incluída", conditions: "Matrícula ativa", date: "2026-09-10", time: "10:00", capacity: "1", group: "Turma A", ...extra,
   });
-  s = flow.respondNucleus(s, s.coordination.offers.at(-1), { nucleus: "Formação Musical 7+", answer: "Confirmado" }, "Coordenação");
+  let s = flow.respondNucleus(h.state, h.state.coordination.offers.at(-1), { nucleus: "Formação Musical 7+", answer: "Confirmado" }, "Coordenação");
   return flow.publishOffer(s, s.coordination.offers.at(-1), "Coordenação");
 }
 const decisionForm = (h, i, props = {}) => {
@@ -26,26 +26,27 @@ const decisionForm = (h, i, props = {}) => {
   return h.form("experience-decision:" + i.id);
 };
 
-test("ESC-31 · C-13 criação de oferta: tipo, condição de acesso do Encontro, vagas e duplicidade", () => {
+test("ESC-31 · C-13 criação de oferta: tipo, condição de acesso do Encontro, vagas e duplicidade", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
   h.renderComponent(OfferCreateForm, {});
   const f = h.form("offer-create");
   const base = { title: "T", type: "Encontro Musical", objective: "o", audience: "a", nuclei: "KIDS, Formação Musical 7+", access: "Incluída", conditions: "c", date: "2026-09-10", time: "10:00", capacity: "2", group: "g" };
-  assert.throws(() => f.onSave(h.state, { ...base, type: "Recital" }), /Encontro Musical ou Sessão/);
-  assert.throws(() => f.onSave(h.state, { ...base, nuclei: "" }), /núcleo/, "CT-02: ao menos um núcleo");
-  assert.throws(() => f.onSave(h.state, { ...base, access: "Selecione a condição" }), /condição de acesso/);
-  assert.throws(() => f.onSave(h.state, { ...base, access: "Pagamento" }), /condição de acesso/, "D6: sem condição financeira");
-  assert.throws(() => f.onSave(h.state, { ...base, capacity: "0" }), /inteiro positivo/);
-  const s1 = f.onSave(h.state, base);
-  const o = s1.coordination.offers.at(-1);
+  await assert.rejects(() => f.onSubmit({ ...base, type: "Recital" }), /Encontro Musical ou Sessão/);
+  await assert.rejects(() => f.onSubmit({ ...base, nuclei: "" }), /núcleo/, "CT-02: ao menos um núcleo");
+  await assert.rejects(() => f.onSubmit({ ...base, access: "Selecione a condição" }), /condição de acesso/);
+  await assert.rejects(() => f.onSubmit({ ...base, access: "Pagamento" }), /condição de acesso/, "D6: sem condição financeira");
+  await assert.rejects(() => f.onSubmit({ ...base, capacity: "0" }), /inteiro positivo/);
+  await f.onSubmit(base);
+  const o = h.state.coordination.offers.at(-1);
   assert.equal(o.state, "Proposta", "CT-02: a oferta nasce proposta");
   assert.equal(o.nuclei, "KIDS, Formação Musical 7+");
   assert.ok(o.id && o.author);
-  assert.throws(() => f.onSave(s1, base), /Já existe oferta/);
+  await assert.rejects(() => f.onSubmit(base), /Já existe oferta/);
   // CT-02 (v1.6): Encontros e Sessões registram a condição de participação D6.
-  const s2 = f.onSave(h.state, { ...base, type: "Sessão Musical", access: "Inscrição específica" });
-  assert.equal(s2.coordination.offers.at(-1).access, "Inscrição específica");
+  await f.onSubmit({ ...base, title: "T2", type: "Sessão Musical", access: "Inscrição específica" });
+  assert.equal(h.state.coordination.offers.at(-1).access, "Inscrição específica");
 });
 
 test("ESC-14 · P-07 indicação: obrigatórios, sem presumir aptidão, sem duplicidade", () => {
@@ -63,9 +64,10 @@ test("ESC-14 · P-07 indicação: obrigatórios, sem presumir aptidão, sem dupl
   assert.throws(() => save(s1, { type: "Recital / apresentação", edition: "Recital Larmonia 2026" }), /Já existe indicação/);
 });
 
-test("ESC-30 · C-09 decisão: confirmação exige favorável, condições e família; vagas e duplicidade na oferta", () => {
+test("ESC-30 · C-09 decisão: confirmação exige favorável, condições e família; vagas e duplicidade na oferta", async () => {
   const h = createHarness();
-  h.state = newOffer(h);
+  h.usarApiCoordenacao();
+  h.state = await newOffer(h);
   const offer = h.state.coordination.offers.at(-1);
   const label = offer.title + " · " + offer.date;
   const { saveIndication } = h.load("src/features/professor/experiences.tsx");
@@ -73,41 +75,42 @@ test("ESC-30 · C-09 decisão: confirmação exige favorável, condições e fam
   h.state = saveIndication("bruno-v")(h.state, { type: "Encontro Musical" });
   const [iH, iB] = h.state.indications.slice(-2);
   let f = decisionForm(h, iH, { c09: true });
-  assert.throws(() => f.onSave(h.state, { offer: label, decision: "Em análise", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "x" }), /Confirmação requer/);
-  assert.throws(() => f.onSave(h.state, { offer: label, decision: "Em análise", availability: "Aguardando vaga", availabilityReason: "", participation: "Não confirmada", family: "Aguardando", conditions: "Não", text: "x" }), /favorável/);
-  h.state = f.onSave(h.state, { offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" });
+  await assert.rejects(() => f.onSubmit({ offer: label, decision: "Em análise", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "x" }), /Confirmação requer/);
+  await assert.rejects(() => f.onSubmit({ offer: label, decision: "Em análise", availability: "Aguardando vaga", availabilityReason: "", participation: "Não confirmada", family: "Aguardando", conditions: "Não", text: "x" }), /favorável/);
+  await f.onSubmit({ offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" });
   const confirmed = h.state.indications.find((x) => x.id === iH.id);
   assert.equal(confirmed.participation, "Confirmada");
   assert.equal(confirmed.offerId, offer.id);
   assert.ok(Array.isArray(confirmed.history) && confirmed.history.length >= 1, "transição registrada no histórico");
   // Versão desatualizada: o formulário lido antes da confirmação não grava de novo.
-  assert.throws(() => f.onSave(h.state, { offer: label, decision: "Favorável", availability: "Não registrada", participation: "Não confirmada", family: "Aguardando", conditions: "Não", text: "x" }), /mudou/);
+  await assert.rejects(() => f.onSubmit({ offer: label, decision: "Favorável", availability: "Não registrada", participation: "Não confirmada", family: "Aguardando", conditions: "Não", text: "x" }), /mudou/);
   f = decisionForm(h, iB, { c09: true });
-  assert.throws(() => f.onSave(h.state, { offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" }), /não possui vagas/);
+  await assert.rejects(() => f.onSubmit({ offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" }), /não possui vagas/);
 });
 
-test("ESC-32 e ESC-33 · C-13 presença só após a data; vagas não inferiores às confirmações; realização exige presença", () => {
+test("ESC-32 e ESC-33 · C-13 presença só após a data; vagas não inferiores às confirmações; realização exige presença", async () => {
   const h = createHarness();
-  h.state = newOffer(h, { capacity: "2" });
+  h.usarApiCoordenacao();
+  h.state = await newOffer(h, { capacity: "2" });
   const offer = h.state.coordination.offers.at(-1);
   const label = offer.title + " · " + offer.date;
   const { saveIndication } = h.load("src/features/professor/experiences.tsx");
   h.state = saveIndication("helena-v")(h.state, { type: "Encontro Musical" });
   const i = h.state.indications.at(-1);
-  h.state = decisionForm(h, i, { c09: true }).onSave(h.state, { offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" });
+  await decisionForm(h, i, { c09: true }).onSubmit({ offer: label, decision: "Favorável", availability: "Não registrada", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok" });
   const { OfferManageForm, AttendanceForm } = h.load("src/features/coordenacao/offers.tsx");
   const o1 = h.state.coordination.offers.find((x) => x.id === offer.id);
   h.renderComponent(OfferManageForm, { offer: o1 });
   const m = h.form("offer-manage:" + offer.id);
-  assert.throws(() => m.onSave(h.state, { state: "Aberta", capacity: "0", date: o1.date, time: o1.time, group: "g", note: "" }), /inferiores às confirmações/);
-  assert.throws(() => m.onSave(h.state, { state: "Realizada", capacity: "2", date: o1.date, time: o1.time, group: "g", note: "" }), /presença de todos/);
+  await assert.rejects(() => m.onSubmit({ state: "Aberta", capacity: "0", date: o1.date, time: o1.time, group: "g", note: "" }), /inferiores às confirmações/);
+  await assert.rejects(() => m.onSubmit({ state: "Realizada", capacity: "2", date: o1.date, time: o1.time, group: "g", note: "" }), /presença de todos/);
   const ic = h.state.indications.find((x) => x.id === i.id);
   h.renderComponent(AttendanceForm, { offer: { ...o1, date: "2099-01-01" }, i: ic });
-  assert.throws(() => h.form("attendance:" + i.id).onSave(h.state, { attendance: "Presente", note: "n" }), /após a data/);
+  await assert.rejects(() => h.form("attendance:" + i.id).onSubmit({ attendance: "Presente", note: "n" }), /após a data/);
   h.renderComponent(AttendanceForm, { offer: o1, i: ic });
-  h.state = h.form("attendance:" + i.id).onSave(h.state, { attendance: "Presente", note: "Participou" });
+  await h.form("attendance:" + i.id).onSubmit({ attendance: "Presente", note: "Participou" });
   assert.equal(h.state.indications.find((x) => x.id === i.id).attendance, "Presente");
-  h.state = m.onSave(h.state, { state: "Realizada", capacity: "2", date: o1.date, time: o1.time, group: "g", note: "" });
+  await m.onSubmit({ state: "Realizada", capacity: "2", date: o1.date, time: o1.time, group: "g", note: "" });
   const done = h.state.coordination.offers.find((x) => x.id === offer.id);
   assert.equal(done.state, "Realizada");
   assert.ok(done.history.length >= 1, "histórico da oferta");
@@ -115,10 +118,11 @@ test("ESC-32 e ESC-33 · C-13 presença só após a data; vagas não inferiores 
 
 test("ESC-16 e ESC-17 · Recital: apresentação só com confirmados na edição; duração 1 a 180 s; realização única", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { saveIndication, PresentationForm, PerformanceForm } = h.load("src/features/professor/experiences.tsx");
   h.state = saveIndication("helena-v")(h.state, { type: "Recital / apresentação", edition: "Recital Larmonia 2026", reading: "" });
   const i = h.state.indications.at(-1);
-  h.state = decisionForm(h, i, { recital: true }).onSave(h.state, { decision: "Favorável", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok", accompanimentPlan: "" });
+  await decisionForm(h, i, { recital: true }).onSubmit({ decision: "Favorável", participation: "Confirmada", family: "Confirmou interesse", conditions: "Sim", text: "ok", accompanimentPlan: "" });
   // F2 (09/12/2026, migração autorizada pelo responsável): a P-07 envia a
   // preparação ao servidor (ESC-16), que exige duração de 1 a 180 s, formação
   // coerente e participantes confirmados na edição
@@ -159,14 +163,15 @@ test("ESC-16 e ESC-17 · Recital: apresentação só com confirmados na edição
   assert.deepEqual(p.members, ["helena-v"]);
   h.renderComponent(PerformanceForm, { p });
   const perf = h.form("performance:" + p.id);
-  h.state = perf.onSave(h.state, { text: "Apresentação realizada", "presence-helena-v": "Presente" });
+  await perf.onSubmit({ text: "Apresentação realizada", "presence-helena-v": "Presente" });
   assert.equal(h.state.presentations.find((x) => x.id === p.id).preparation, "Realizada");
-  assert.throws(() => perf.onSave(h.state, { text: "de novo", "presence-helena-v": "Presente" }), /já está registrada/);
+  await assert.rejects(() => perf.onSubmit({ text: "de novo", "presence-helena-v": "Presente" }), /já está registrada/);
 });
 
-test("ESC-15 · disponibilidade do professor para oferta: mesma regra nos dois caminhos (P-01 e P-07)", () => {
+test("ESC-15 · disponibilidade do professor para oferta: mesma regra nos dois caminhos (P-01 e P-07)", async () => {
   const h = createHarness();
-  h.state = newOffer(h, { date: "2026-10-10" });
+  h.usarApiCoordenacao();
+  h.state = await newOffer(h, { date: "2026-10-10" });
   const offer = h.state.coordination.offers.at(-1);
   const rules = h.load("src/domain/shared-rules.ts");
   const s1 = rules.setAvailability(h.state, offer.id, "Disponível");
@@ -175,12 +180,14 @@ test("ESC-15 · disponibilidade do professor para oferta: mesma regra nos dois c
   assert.equal(s2.availability[offer.id], "Indisponível");
 });
 
-test("CT-02 e CT-16 · núcleos: um por resposta; publicação só para os confirmados", () => {
+test("CT-02 e CT-16 · núcleos: um por resposta; publicação só para os confirmados", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { OfferCreateForm } = h.load("src/features/coordenacao/offers.tsx");
   const flow = h.load("src/domain/encounter-flow.ts");
   h.renderComponent(OfferCreateForm, {});
-  let s = h.form("offer-create").onSave(h.state, { title: "Conjunto", type: "Encontro Musical", objective: "o", audience: "a", nuclei: "KIDS, Base Musical, Formação Musical 7+", access: "Incluída", conditions: "c", date: "2026-09-20", time: "10:00", capacity: "4", group: "g" });
+  await h.form("offer-create").onSubmit({ title: "Conjunto", type: "Encontro Musical", objective: "o", audience: "a", nuclei: "KIDS, Base Musical, Formação Musical 7+", access: "Incluída", conditions: "c", date: "2026-09-20", time: "10:00", capacity: "4", group: "g" });
+  let s = h.state;
   const at = () => s.coordination.offers.at(-1);
   assert.throws(() => flow.publishOffer(s, at(), "C"), /Nenhum núcleo confirmou/);
   s = flow.respondNucleus(s, at(), { nucleus: "Base Musical", answer: "Confirmado" }, "C");

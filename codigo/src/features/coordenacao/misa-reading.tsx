@@ -1,7 +1,7 @@
 "use client";
 /**
  * C-08 · Consulta da Evolução da Criança (MISA) pela Coordenação.
- * Lê o MESMO registro da P-16 final (state.professor.approved.evolution),
+ * Lê o MESMO registro da P-16 final (`observacao_misa` via servidor),
  * sem estrutura paralela e sem edição: a Coordenação não é autora da
  * observação docente. Mostra etapa (IM1/IM2/IM3 da matrícula), dimensões MISA
  * marcadas, referência oficial, resposta observada, mediação, próximo convite,
@@ -10,13 +10,12 @@
  * níveis, nota, percentual, média ou promoção.
  */
 import pedagogy from "@/data/pedagogy.json";
-import { personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { approved, list, str } from "@/domain/records";
+import { str, type RecordData } from "@/domain/records";
+import type { ObservacaoMisaServidor } from "@/domain/coordenacao-servidor";
+import { useNivelamentoCoordenacao } from "./servidor";
 import { Observation, dimsOf, recent } from "./misa-observation";
 import { dateLabel } from "@/domain/selectors";
-import { teacherOf } from "@/features/coordenacao/directory";
 import { misa } from "@/features/professor/evolution-view";
 import { Disclosure, Empty, Section } from "@/components/molecules/section";
 import { Select } from "@/components/molecules/field";
@@ -26,14 +25,42 @@ const im = pedagogy.im as Record<
   string,
   { age: string; summary: string; refs: string[] }
 >;
+
+function paraRegistroMisa(o: ObservacaoMisaServidor): RecordData {
+  return {
+    id: o.id,
+    author: o.autorNome,
+    version: o.versao,
+    date: o.data,
+    stage: o.etapa,
+    reference: o.referencia,
+    text: o.descricao,
+    support: o.mediacao || "",
+    dimensions: o.dimensoes,
+    next: o.proximoConvite || "",
+    at: o.editadaEm || o.data,
+    previous: o.anteriores.map((a) => ({
+      version: a.versao,
+      date: a.data,
+      stage: a.etapa,
+      reference: a.referencia,
+      text: a.descricao,
+      support: a.mediacao || "",
+      dimensions: a.dimensoes,
+      next: a.proximoConvite || "",
+    })),
+  };
+}
+
 export function MisaReading({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const stage = p?.nucleus.match(/IM[123]/)?.[0];
+  const mapaLeitura = useNivelamentoCoordenacao(personId);
   const view = useDraft("c08-misa:" + personId, { dim: "Todas" });
-  if (!p || !stage) return null;
+  const mapa = mapaLeitura.dados;
+  const stage = mapa?.etapa?.match(/IM[123]/)?.[0];
+  if (!mapa || !stage) return null;
   const info = im[stage];
-  const all = list(approved(state).evolution).filter((r) => r.person === p.id);
+  if (!info) return null;
+  const all = (mapa.observacoesMisa ?? []).map(paraRegistroMisa);
   const current = all.filter((r) => r.stage === stage).sort(recent);
   const earlier = all.filter((r) => r.stage !== stage).sort(recent);
   const dim = view.value.dim;
@@ -44,9 +71,9 @@ export function MisaReading({ personId }: { personId: string }) {
     <>
       <Section title="Evolução da criança · MISA (consulta da Coordenação)">
         <p>
-          {p.name} · {p.instrument} · Iniciação Musical — {stage} (
-          {info.summary} · {info.age}) · Professor responsável:{" "}
-          {teacherOf(state, p)}
+          {mapa.pessoaNome || ""} · {mapa.descricao || ""} · Iniciação Musical —{" "}
+          {stage} ({info.summary} · {info.age}) · Professor responsável:{" "}
+          {mapa.titularNome || "A atribuir"}
         </p>
         <p className="muted">
           Leitura do registro do professor (P-16). A Coordenação consulta e
@@ -126,12 +153,13 @@ export function MisaReading({ personId }: { personId: string }) {
  * disclosure). A consulta completa, com filtros por dimensão, fica na C-08.
  */
 export function MisaJourneySummary({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const stage = p?.nucleus.match(/IM[123]/)?.[0];
-  if (!p || !stage) return null;
-  const current = list(approved(state).evolution)
-    .filter((r) => r.person === p.id && r.stage === stage)
+  const mapaLeitura = useNivelamentoCoordenacao(personId);
+  const mapa = mapaLeitura.dados;
+  const stage = mapa?.etapa?.match(/IM[123]/)?.[0];
+  if (!mapa || !stage) return null;
+  const current = (mapa.observacoesMisa ?? [])
+    .map(paraRegistroMisa)
+    .filter((r) => r.stage === stage)
     .sort(recent);
   return (
     <Disclosure
@@ -149,7 +177,7 @@ export function MisaJourneySummary({ personId }: { personId: string }) {
       {current.slice(0, 3).map((r) => (
         <Observation key={str(r.id)} r={r} />
       ))}
-      <PortalLink screen="C-08" params={{ j: p.id }}>
+      <PortalLink screen="C-08" params={{ j: personId }}>
         Consultar evolução completa e filtros por dimensão
       </PortalLink>
     </Disclosure>

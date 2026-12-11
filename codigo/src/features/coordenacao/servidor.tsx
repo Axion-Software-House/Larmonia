@@ -13,12 +13,26 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import {
   itemFilaComoSupport,
   pedidoCoordenacaoComoSupport,
+  type AcompanhamentoSingularServidor,
+  type ApresentacaoRecitalServidor,
   type CicloLidoServidor,
+  type ConselhoListaItemServidor,
+  type ConselhoSingularDetalheServidor,
   type DivergenciaIntegracaoServidor,
+  type EdicaoRecitalDetalheServidor,
+  type EdicaoRecitalServidor,
   type InconsistenciaGestaoServidor,
+  type IndicacaoDetalheServidor,
+  type IndicacaoGestaoServidor,
   type ItemFilaRelatorioServidor,
   type ItemFilaServidor,
+  type ItemNivelamentoInstrumentalServidor,
+  type ItemNivelamentoMisaServidor,
+  type ItemSingularServidor,
   type JornadaCoordenacaoServidor,
+  type MapaNivelamentoServidor,
+  type OfertaDetalheServidor,
+  type OfertaResumoServidor,
   type OrientacaoPublicadaServidor,
   type PedidoCoordenacaoServidor,
   type ProfessorCoordenacaoServidor,
@@ -138,4 +152,86 @@ export function useProfessoresCoordenacao() {
     professores: ProfessorCoordenacaoServidor[];
     todosDocentes: { id: string; nome: string }[];
   }>("/api/coordenacao/professores/");
+}
+
+/** C-08 · fila consolidada das trilhas Instrumental e MISA. */
+export function useNivelamentosCoordenacao() {
+  return useLeitura<{
+    dataReferencia: string;
+    instrumental: ItemNivelamentoInstrumentalServidor[];
+    misa: ItemNivelamentoMisaServidor[];
+  }>("/api/coordenacao/nivelamento/");
+}
+
+/** C-08 · leitura detalhada do mapa ou MISA da Jornada. */
+export function useNivelamentoCoordenacao(jornadaId: string | undefined) {
+  return useLeitura<MapaNivelamentoServidor>(
+    jornadaId ? `/api/coordenacao/nivelamento/${jornadaId}/` : null,
+  );
+}
+
+/** C-09 / C-12 / C-13 · indicações de experiência nos núcleos da sessão. */
+export function useIndicacoesCoordenacao() {
+  return useLeitura<IndicacaoGestaoServidor[]>("/api/coordenacao/indicacoes/");
+}
+
+/** C-09 / C-12 · indicação com histórico e justificativa interna (C1). */
+export function useIndicacaoCoordenacao(id: string | undefined) {
+  return useLeitura<IndicacaoDetalheServidor>(
+    id ? `/api/coordenacao/indicacoes/${id}/` : null,
+  );
+}
+
+/** C-11 · acompanhamentos do Núcleo Singular nos núcleos da sessão. */
+export function useSingularListaCoordenacao() {
+  return useLeitura<ItemSingularServidor[]>("/api/coordenacao/singular/");
+}
+
+/** C-11 · detalhe do Singular com versões, campos C1 e conselhos. */
+export function useSingularDetalheCoordenacao(jornadaId: string | undefined) {
+  return useLeitura<AcompanhamentoSingularServidor>(
+    jornadaId ? `/api/coordenacao/singular/${jornadaId}/` : null,
+  );
+}
+
+/** C-11 · discussões do Conselho Pedagógico Singular. */
+export function useConselhosCoordenacao() {
+  return useLeitura<ConselhoListaItemServidor[]>("/api/coordenacao/conselhos/");
+}
+
+/** C-11 · discussão detalhada do Conselho com contribuições e síntese. */
+export function useConselhoDetalheCoordenacao(id: string | undefined) {
+  return useLeitura<ConselhoSingularDetalheServidor>(
+    id ? `/api/coordenacao/conselhos/${id}/` : null,
+  );
+}
+
+/** C-12 · edições do Recital Larmonia. */
+export function useEdicoesRecitalCoordenacao() {
+  return useLeitura<EdicaoRecitalServidor[]>("/api/coordenacao/recital/edicoes/");
+}
+
+/** C-12 · detalhe de uma edição do Recital com histórico. */
+export function useEdicaoRecitalCoordenacao(id: string | undefined) {
+  return useLeitura<EdicaoRecitalDetalheServidor>(
+    id ? `/api/coordenacao/recital/edicoes/${id}/` : null,
+  );
+}
+
+/** C-12 · apresentações do Recital (opcionalmente filtradas por edição). */
+export function useApresentacoesRecital(edicaoId?: string) {
+  const qs = edicaoId ? `?edicaoId=${encodeURIComponent(edicaoId)}` : "";
+  return useLeitura<ApresentacaoRecitalServidor[]>(`/api/recital/apresentacoes/${qs}`);
+}
+
+/** C-13 · ofertas de Encontros e Sessões nos núcleos da sessão. */
+export function useOfertasCoordenacao() {
+  return useLeitura<OfertaResumoServidor[]>("/api/coordenacao/ofertas/");
+}
+
+/** C-13 · detalhe da oferta com histórico e participações docentes. */
+export function useOfertaDetalheCoordenacao(id: string | undefined) {
+  return useLeitura<OfertaDetalheServidor>(
+    id ? `/api/coordenacao/ofertas/${id}/` : null,
+  );
 }

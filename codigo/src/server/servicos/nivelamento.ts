@@ -28,6 +28,7 @@ import { erro, ErroServico } from "../erros.ts";
 import type { SessaoPortal } from "../identidade/sessao.ts";
 import { carregarPedido, estadoDominio, gravarConducao, gravarEntradasNovas } from "./apoio/pedido-db.ts";
 import { atuacaoNoNucleo, NEGADO, nucleosDaGestao } from "./coordenacao/comum.ts";
+import { listarObservacoesMisa, type ObservacaoMisaLida } from "./professor/misa.ts";
 import { matrizVigente, type MatrizPublicada } from "./matrizes.ts";
 import { comChaveOperacao, exigirTitularVigente, hoje, registrarEvento, textoObrigatorio } from "./professor/comum.ts";
 
@@ -174,6 +175,7 @@ export interface MapaLido {
   titularNome?: string | null;
   /** Iniciação Musical: usa a Evolução da criança (MISA), sem níveis. */
   misa: boolean;
+  observacoesMisa?: ObservacaoMisaLida[];
   matriz: MatrizPublicada | null;
   /** 0 sem mapa: enviar como `versaoEsperada`. */
   versao: number;
@@ -272,6 +274,7 @@ export async function lerMapa(db: pg.Pool, sessao: SessaoPortal, jornadaId: stri
     etapa: meta.etapa,
     titularNome: meta.titularNome,
     misa,
+    ...(misa ? { observacoesMisa: await listarObservacoesMisa(db, sessao, jornadaId) } : {}),
     matriz,
     versao: m?.versao ?? 0,
     versaoConteudo: m?.versao_conteudo ?? 0,

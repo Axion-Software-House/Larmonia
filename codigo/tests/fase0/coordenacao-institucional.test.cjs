@@ -38,24 +38,26 @@ test("ESC-27 · C-06 controle do ciclo: encerrar exige atividades concluídas; r
   await assert.rejects(() => f.onSubmit({ action: "Atualizar prazo", deadline: "2026-10-20", reason: "x" }), /mudou/);
 });
 
-test("ESC-29 · C-08 validar exceção Não aplicável exige justificativa e revisão futura", () => {
+test("ESC-29 · C-08 validar exceção Não aplicável exige justificativa e revisão futura", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const key = "0-1-0";
   h.state.maps["helena-v"] = { ...(h.state.maps["helena-v"] || {}), version: 3, contents: { [key]: { state: "Não aplicável", reason: "", duration: "Temporária", review: "2026-09-01" } } };
   const { ExceptionForm } = h.load("src/features/coordenacao/closure.tsx");
   const v = h.state.maps["helena-v"].contents[key];
-  h.renderComponent(ExceptionForm, { personId: "helena-v", k: key, v });
+  h.renderComponent(ExceptionForm, { personId: "helena-v", k: key, v, versaoEsperada: 3 });
   const f = h.forms.find((x) => String(x.id).startsWith("exception:helena-v"));
-  assert.throws(() => f.onSave(h.state, { decision: "Validado", note: "ok" }), /justificativa e data futura/);
-  const s1 = f.onSave(h.state, { decision: "Devolvido para ajuste", note: "rever" });
-  const c = s1.maps["helena-v"].contents[key];
+  await assert.rejects(() => f.onSubmit({ decision: "Validado", note: "ok" }), /justificativa e data futura/);
+  await f.onSubmit({ decision: "Devolvido para ajuste", note: "rever" });
+  const c = h.state.maps["helena-v"].contents[key];
   assert.equal(c.validation.state, "Devolvido para ajuste");
   assert.equal(c.validationHistory.length, 1);
   const good = { ...v, reason: "Motivo", review: "2026-12-01" };
   h.state.maps["helena-v"].contents[key] = good;
-  h.renderComponent(ExceptionForm, { personId: "helena-v", k: key, v: good });
+  h.renderComponent(ExceptionForm, { personId: "helena-v", k: key, v: good, versaoEsperada: 4 });
   const f2 = h.forms.find((x) => String(x.id).startsWith("exception:helena-v"));
-  assert.equal(f2.onSave(h.state, { decision: "Validado", note: "ok" }).maps["helena-v"].contents[key].validation.state, "Validado");
+  await f2.onSubmit({ decision: "Validado", note: "ok" });
+  assert.equal(h.state.maps["helena-v"].contents[key].validation.state, "Validado");
 });
 
 test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem e conferência; histórico com de/para", async () => {

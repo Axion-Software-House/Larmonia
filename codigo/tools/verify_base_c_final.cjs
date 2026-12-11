@@ -18,14 +18,16 @@ function load(file){file=path.resolve(file);if(file.endsWith('.json'))return JSO
 const apiStub={
  useLeitura:p=>({dados:p?apiLer(p):undefined,erro:'',carregando:false,recarregar(){}}),
  lerApi:async p=>apiLer(p),
- enviarApi:async(p,corpo)=>apiEnviar(p,corpo),
+ enviarApi:async(p,corpo)=>apiCoord.trata(p)?apiCoord.enviar(p,corpo):apiEnviar(p,corpo),
  novaChave:()=>'chave-verificador',ErroApi:Error};
+const apiCoord=require('./api-simulada-coordenacao.cjs').criarApiCoordenacao({load,getState:()=>state,setState:x=>{state=x},autor:'Coordenação',getParams:()=>params});
 function apiItem(s){const SP=load('src/domain/support.ts'),Q=load('src/domain/support-queue.ts'),{personById}=load('src/data/catalog.ts');const pe=personById(s.person);
  return {id:s.id,jornadaId:s.person,pessoaNome:pe?.name||'',descricao:pe?.instrument||'',nucleoId:'',nucleoNome:pe?.nucleus||'',assunto:s.kind,prioridadeProfessor:s.priority,prioridadeCoordenacao:s.coordPriority||null,situacao:s.state,responsavel:s.responsible||null,docente:s.log.find(l=>l.kind==='request')?.author||null,ator:SP.actor(s),fila:Q.queueStatus(s),responsavelPrincipal:s.holder?{id:s.holder.id,nome:s.holder.name}:null,novidade:'',prazo:s.deadline||null,criadoEm:s.log[0]?.at||'',encaminhamento:null,podeAssumir:false,historicoEsperado:s.log.length};}
 function apiLer(p){let m;
  if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};
  if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);
  if((m=p.match(/^\/api\/coordenacao\/apoio\/([^/]+)\/$/))){const s=state.supports.find(x=>x.id===m[1]);return s&&{...apiItem(s),contexto:s.context,estrategias:s.strategies,destinosTransferencia:[],avaliarNaReabertura:[],historico:[],registro:s.log,encaminhamentos:[],souResponsavel:false,podeReatribuir:false};}
+ const c=apiCoord.ler(p);if(c!==undefined)return c;
  return undefined;}
 function apiEnviar(p,c){let m;
  if((m=p.match(/^\/api\/coordenacao\/apoio\/([^/]+)\/conducao\/$/)))state=load('src/domain/support.ts').decide(state,m[1],{action:c.acao,internal:false,text:c.texto,justification:c.justificativa,owner:c.responsavel,priority:c.prioridade,deadline:c.prazo||'',expectedLogLength:c.historicoEsperado,purpose:c.finalidade,reason:c.motivo,requestReply:c.solicitarResposta,pertinence:c.pertinencia},'2026-09-20T12:30:00Z','Coordenação','coordenacao');
@@ -33,6 +35,7 @@ function apiEnviar(p,c){let m;
 const {ScreenPage}=load('src/components/templates/screen-page.tsx');
 const {screenRoutes}=load('src/domain/navigation.ts');
 function render(screen,j='helena-v',o,extra={}){forms=[];params=new URLSearchParams({...j?{j}:{},...(o?{o}:{}),...extra});pathname=screenRoutes[screen];return renderToStaticMarkup(React.createElement(ScreenPage,{screen}));}
+(async () => {
 const main=html=>html.split('<main')[1]?.split('</main>')[0]||html;
 const text=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
@@ -97,19 +100,19 @@ const S='helena-v';
 state=saveIndication(S)(state,{type:'Recital / apresentação',edition:'Recital Larmonia 2026',reading:'Apto com acompanhamento',contribution:'CONTRIBUICAO',evidence:'EVIDENCIA'});
 let ind=state.indications.at(-1);
 ok(ind.state==='Em análise'&&ind.participation==='Não confirmada'&&!ind.family,'1. P-07 indica: sem aprovação, vaga ou participação');
-const decision=(values)=>{render('C-12','',undefined,{'item-experiences':ind.id});const f=forms.find(f=>f.id==='experience-decision:'+ind.id);assert(f,'form C-12');state=f.onSave(state,values);ind=state.indications.find(i=>i.id===ind.id);};
+const decision=async (values)=>{render('C-12','',undefined,{'item-experiences':ind.id});const f=forms.find(f=>f.id==='experience-decision:'+ind.id);assert(f,'form C-12');await f.onSubmit(values);ind=state.indications.find(i=>i.id===ind.id);};
 render('C-12','',undefined,{'item-experiences':ind.id});
 ok(forms.some(f=>f.id==='experience-decision:'+ind.id),'2. C-12 recebe a indicação');
 const base={decision:'Em análise',family:'Aguardando',conditions:'Não',participation:'Não confirmada',text:'Em análise inicial'};
 ok(ind.reading==='Apto com acompanhamento','3. leitura pedagógica registrada pelo professor e preservada');
-assert.throws(()=>decision({...base,participation:'Confirmada'}),/Confirmação requer/);n++;
-decision({...base,decision:'Favorável',conditions:'Sim',text:'DECISAO FAVORAVEL'});
+await assert.rejects(()=>decision({...base,participation:'Confirmada'}),/Confirmação requer/);n++;
+await decision({...base,decision:'Favorável',conditions:'Sim',text:'DECISAO FAVORAVEL'});
 ok(ind.state==='Favorável'&&ind.participation==='Não confirmada'&&ind.family==='Aguardando'&&ind.reading==='Apto com acompanhamento','4. decisão favorável não confirma participação nem altera família/leitura');
 let t=ind.history[0].transition;ok(t.author&&t.at&&t.changes.join('|')==='Decisão: Em análise → Favorável|Condições: Não → Sim'&&t.justification==='DECISAO FAVORAVEL','4. histórico com autoria, data, anterior → posterior e justificativa');
-decision({...base,decision:'Favorável',conditions:'Sim',family:'Confirmou interesse',text:'DECISAO FAVORAVEL'});
+await decision({...base,decision:'Favorável',conditions:'Sim',family:'Confirmou interesse',text:'DECISAO FAVORAVEL'});
 ok(ind.family==='Confirmou interesse'&&ind.participation==='Não confirmada'&&ind.history[0].transition.changes.join()==='Família: Aguardando → Confirmou interesse','5. resposta da família é camada própria');
 const presBefore=(state.presentations||[]).length;
-decision({...base,decision:'Favorável',conditions:'Sim',family:'Confirmou interesse',participation:'Confirmada',text:'DECISAO FAVORAVEL'});
+await decision({...base,decision:'Favorável',conditions:'Sim',family:'Confirmou interesse',participation:'Confirmada',text:'DECISAO FAVORAVEL'});
 ok(ind.participation==='Confirmada'&&ind.history[0].transition.changes.join()==='Participação: Não confirmada → Confirmada'&&(state.presentations||[]).length===presBefore,'6. confirmação não cria apresentação automaticamente');
 ok(ind.history.length===3&&ind.history[2].state==='Em análise','decisões anteriores preservadas (sem sobrescrita)');
 /* F2 (09/12/2026, autorizado pelo responsável): a P-07 prepara a apresentação no servidor (ESC-16: duração, formação e confirmados na edição em tests/fase1/coordenacao-recital.test.ts e tests/fase0 ESC-16/17); a C-12 segue no estado, então a apresentação preparada entra direto nele. */
@@ -118,7 +121,7 @@ const pres=state.presentations[0];ind=state.indications.find(i=>i.id===ind.id);
 ok(pres.preparation==='Em ensaio'&&ind.participation==='Confirmada'&&ind.state==='Favorável','7. preparação registrada sem alterar confirmação/decisão (regra de 3 minutos mantida)');
 render('C-12','',undefined,{'item-experiences':ind.id,'item-presentations':pres.id});
 f=forms.find(f=>f.id==='performance:'+pres.id);ok(f,'8. formulário de realização');
-state=f.onSave(state,{text:'REALIZACAO',['presence-'+S]:'Presente',['note-'+S]:''});
+await f.onSubmit({text:'REALIZACAO',['presence-'+S]:'Presente',['note-'+S]:''});
 ind=state.indications.find(i=>i.id===ind.id);
 ok(state.presentations[0].preparation==='Realizada'&&ind.participation==='Confirmada'&&ind.history.length===3,'8. realização registrada sem reescrever as outras camadas');
 const html=render('C-12','',undefined,{'item-experiences':ind.id});
@@ -149,3 +152,4 @@ ok(!presentationsOf(state,ind).some(p=>p.id==='legacy-p'),'apresentação sem ed
 }
 console.log(`C-12/P-07: ${n-n5} verificações (1–8, edição, leitura inicial, independência e histórico).`);
 console.log(`BASE C FINAL: ${n} verificações OK.`);
+})().catch((e)=>{console.error(e);process.exit(1);});

@@ -426,3 +426,390 @@ export interface ProfessorCoordenacaoServidor {
     fim: string | null;
   }[];
 }
+
+// ---------------------------------------------------------------------------
+// C-08 · Nivelamentos e MISA
+// ---------------------------------------------------------------------------
+
+export interface ItemNivelamentoInstrumentalServidor {
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  nucleoNome: string;
+  etapa: string | null;
+  titularNome: string | null;
+  versao: number;
+  versaoConteudo: number;
+  dataUltimaRevisao: string | null;
+  resumoEstados: Record<string, number>;
+  excecoes: { total: number; aguardando: number; devolvidas: number; vencidas: number; validadas: number };
+  situacaoCiclo: string | null;
+}
+
+export interface ItemNivelamentoMisaServidor {
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  etapa: string;
+  titularNome: string | null;
+  totalObservacoes: number;
+  ultimaObservacaoEm: string | null;
+  dimensoesObservadas: string[];
+}
+
+export interface ExcecaoNivelamentoServidor {
+  chave: string;
+  titulo: string;
+  justificativa: string;
+  duracao: string;
+  revisao: string | null;
+  situacao: string;
+  nota: string | null;
+}
+
+export interface ObservacaoMisaServidor {
+  id: string;
+  autorNome: string;
+  versao: number;
+  data: string;
+  etapa: string;
+  referencia: string;
+  descricao: string;
+  mediacao: string | null;
+  dimensoes: string[];
+  proximoConvite: string | null;
+  editadaEm: string | null;
+  anteriores: {
+    versao: number;
+    data: string;
+    etapa: string;
+    referencia: string;
+    descricao: string;
+    mediacao: string | null;
+    dimensoes: string[];
+    proximoConvite: string | null;
+  }[];
+}
+
+export interface MapaNivelamentoServidor {
+  jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  etapa?: string | null;
+  titularNome?: string | null;
+  misa: boolean;
+  observacoesMisa?: ObservacaoMisaServidor[];
+  matriz: {
+    id: string;
+    instrumento: string;
+    versao: number;
+    grupos: {
+      dimensao: string;
+      niveis: number[];
+      itens: { chave: string; titulo: string; nivel: number }[];
+    }[];
+  } | null;
+  versao: number;
+  versaoConteudo: number;
+  conteudos: Record<string, { estado?: string; justificativa?: string; duracao?: string; revisao?: string | null }>;
+  notas: Record<string, string>;
+  revisados: Record<string, boolean>;
+  autorNome: string | null;
+  data: string | null;
+  excecoes: ExcecaoNivelamentoServidor[];
+  pedidoLeituraAberto?: { id: string; historicoEsperado: number } | null;
+  tarefaCicloAberta?: {
+    cicloId: string;
+    cicloNome: string;
+    tarefaId: string;
+    situacao: string;
+    versao: number;
+    notaDevolucao: string | null;
+  } | null;
+  versoesAnteriores?: { versaoConteudo: number; data: string; autorNome: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// C-09 / C-12 / C-13 · Indicações, Recital e Ofertas
+// ---------------------------------------------------------------------------
+
+export interface IndicacaoGestaoServidor {
+  id: string;
+  jornadaId: string;
+  pessoaNome: string;
+  nucleoId: string;
+  nucleoNome: string;
+  descricaoJornada: string;
+  etapa: string | null;
+  momentoAtual: string | null;
+  momentoVersao: number | null;
+  titularNome: string | null;
+  tipo: string;
+  edicao: string;
+  edicaoId: string | null;
+  ofertaId: string | null;
+  outraExperiencia: string | null;
+  leitura: string;
+  contribuicao: string;
+  evidencias: string;
+  cuidados: string | null;
+  funcaoBanda: string | null;
+  decisao: string;
+  disponibilidade: string | null;
+  motivoEspera: string | null;
+  familia: string;
+  condicoes: boolean;
+  participacao: string;
+  devolutiva: string | null;
+  presenca: string | null;
+  presencaNota: string | null;
+  autorNome: string;
+  versao: number;
+  criadaEm: string;
+  situacao: string;
+}
+
+export interface IndicacaoDetalheServidor extends IndicacaoGestaoServidor {
+  historico: {
+    versao: number;
+    decisaoAntes: string;
+    decisaoDepois: string;
+    familiaAntes: string;
+    familiaDepois: string;
+    condicoesAntes: boolean;
+    condicoesDepois: boolean;
+    participacaoAntes: string;
+    participacaoDepois: string;
+    mudancas: string[];
+    devolutiva: string;
+    origem: string;
+    autorNome: string;
+    registradaEm: string;
+  }[];
+  justificativaInterna: { versao: number; texto: string; autorNome: string; registradoEm: string }[];
+}
+
+export interface EdicaoRecitalServidor {
+  id: string;
+  nome: string;
+  periodo: string;
+  local: string;
+  situacao: "Em preparação" | "Realizada" | "Encerrada";
+  versao: number;
+}
+
+export interface EdicaoRecitalDetalheServidor extends EdicaoRecitalServidor {
+  historico: {
+    versao: number;
+    acao: string;
+    antes: Record<string, unknown> | null;
+    depois: Record<string, unknown> | null;
+    texto: string | null;
+    autorNome: string;
+    registradoEm: string;
+  }[];
+}
+
+export interface ApresentacaoRecitalServidor {
+  id: string;
+  edicaoId: string;
+  edicaoNome: string;
+  musica: string;
+  autoria: string;
+  arranjo: string | null;
+  duracao: number;
+  formacao: string;
+  dataApresentacao: string | null;
+  preparacao: string;
+  acompanhamento: string | null;
+  cuidados: string | null;
+  participantes: {
+    jornadaId: string;
+    pessoaNome: string;
+    funcao: string;
+    presenca: string | null;
+    observacao?: string | null;
+  }[];
+  versao: number;
+  realizacao: { texto: string; data: string; autorNome: string; registradoEm: string } | null;
+  versoes: { versao: number; motivo: string | null; origem: string; autorNome: string; registradoEm: string }[];
+}
+
+export interface OfertaResumoServidor {
+  id: string;
+  tipo: string;
+  titulo: string;
+  objetivo: string;
+  publico: string;
+  condicao: string;
+  detalheCondicao: string;
+  vagas: number;
+  grupo: string;
+  situacao: string;
+  fase: string;
+  versao: number;
+  criadaPor: string;
+  criadaPorNome: string;
+  publicadaEm: string | null;
+  datas: { id: string; data: string; hora: string }[];
+  nucleos: {
+    nucleoId: string;
+    nucleoNome: string;
+    resposta: "Pendente" | "Confirmado" | "Recusou";
+    respondidoPor: string | null;
+    respondidoEm: string | null;
+    publicado: boolean;
+  }[];
+  confirmados: number;
+  pendenciasDocentes: number;
+}
+
+export interface OfertaDetalheServidor extends OfertaResumoServidor {
+  historico: {
+    versao: number;
+    acao: string;
+    nucleoId: string | null;
+    detalhe: Record<string, unknown>;
+    texto: string | null;
+    origem: "coordenacao" | "direcao";
+    autorNome: string;
+    registradoEm: string;
+  }[];
+  participacoes: {
+    id: string;
+    ofertaDataId: string;
+    profissionalId: string;
+    professorNome: string;
+    resposta: string;
+    confirmacao: string | null;
+    confirmadaPor: string | null;
+    sinal: string | null;
+    sinalEm: string | null;
+    confirmadaEm: string | null;
+    situacao: string;
+    versao: number;
+    historico: {
+      versao: number;
+      acao: string;
+      resposta: string | null;
+      decisao: string | null;
+      justificativa: string | null;
+      autorNome: string;
+      registradoEm: string;
+    }[];
+  }[];
+}
+
+// ---------------------------------------------------------------------------
+// C-11 · Núcleo Singular e Conselho Pedagógico Singular
+// ---------------------------------------------------------------------------
+
+export interface ItemSingularServidor {
+  jornadaId: string;
+  pessoaNome: string;
+  nucleoId: string;
+  descricao: string;
+  situacao: string;
+  nivel: string;
+  responsavel: string;
+  revisao: string | null;
+  versao: number;
+}
+
+export interface VersaoSingularServidor {
+  versao: number;
+  ativo: boolean;
+  foco: string;
+  nivel: string;
+  especialista: string;
+  estrategias: string[];
+  responsavel: string;
+  revisao: string | null;
+  decisao: string;
+  origem: "coordenacao" | "direcao";
+  situacaoAntes: string;
+  situacaoDepois: string;
+  autorNome: string;
+  registradoEm: string;
+  pedidoId: string | null;
+  barreira: string | null;
+  sintese: string | null;
+  decisaoConjunta: string | null;
+  comunicacaoFamilia: string | null;
+}
+
+export interface ConselhoSingularDetalheServidor {
+  id: string;
+  jornadaId: string;
+  situacao: string;
+  finalidade: string;
+  responsavelId: string;
+  responsavelNome: string;
+  souResponsavel: boolean;
+  criadoEm: string;
+  encerradoEm: string | null;
+  versaoEsperada: number;
+  recorte: { chave: string; rotulo: string; valor: string }[];
+  contribuicoes: {
+    id: string;
+    autorId: string;
+    autorNome: string;
+    texto: string;
+    versao: number;
+    registradoEm: string;
+    minha: boolean;
+    versoesAnteriores: { versao: number; texto: string; registradoEm: string }[];
+  }[];
+  sintese: string | null;
+  encaminhamentos: string[];
+}
+
+export interface AcompanhamentoSingularServidor {
+  jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  etapa?: string | null;
+  titularNome?: string | null;
+  situacao: string;
+  desde: string | null;
+  versaoAtual: number;
+  decisoes: string[];
+  pedidoVinculado: { id: string; situacao: string; historicoEsperado: number } | null;
+  historico: VersaoSingularServidor[];
+  conselhos?: ConselhoSingularDetalheServidor[];
+  aulasSingulares?: {
+    id: string;
+    data: string;
+    autorNome: string;
+    presenca: string;
+    nivelSuporte: string | null;
+  }[];
+  nivel3?: {
+    ativo: boolean;
+    nivelEm: string;
+    titularAtual: string;
+    troca: { anterior: string; novo: string; inicio: string } | null;
+    programada: { novo: string; inicio: string } | null;
+    registrosNovoTitular: number;
+  } | null;
+}
+
+export interface ConselhoListaItemServidor {
+  id: string;
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  nucleoNome: string;
+  situacao: string;
+  finalidade: string;
+  responsavelNome: string;
+  criadoEm: string;
+  encerradoEm: string | null;
+  contribuicoes: number;
+  recorte: { chave: string; rotulo: string }[];
+}

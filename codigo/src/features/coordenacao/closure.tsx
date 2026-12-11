@@ -1,26 +1,13 @@
 "use client";
 import { initials } from "@/components/atoms/initials";
 import { ShieldCheck as ShieldCheckIcon } from "lucide-react";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { RecordForm } from "@/components/organisms/record-form";
 import { Section, Disclosure } from "@/components/molecules/section";
 import { Collection } from "@/components/organisms/collection";
-import {
-  obj,
-  list,
-  str,
-  stamp,
-  assertVersion,
-  type RecordData,
-  today,
-} from "@/domain/records";
-import {
-  taskStatus,
-  exceptionStatus,
-  exceptionSignature,
-} from "@/domain/closure";
+import { obj, list, str, type RecordData } from "@/domain/records";
+import { taskStatus, exceptionStatus } from "@/domain/closure";
 import { personById } from "@/data/catalog";
 import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import type {
@@ -147,19 +134,20 @@ export function ExceptionForm({
   personId,
   k,
   v,
+  versaoEsperada = 0,
+  onSaved,
 }: {
   personId: string;
   k: string;
-  v: unknown;
+  v?: unknown;
+  versaoEsperada?: number;
+  onSaved?: () => void;
 }) {
-  const { state } = usePortal();
-  const { author } = useActingAuthor();
-  const r = state.maps[personId];
-  if (!r) return null;
+  const { atuacao } = useAtuacao();
   return (
     <RecordForm
-      key={JSON.stringify(r)}
-      id={"exception:" + personId + ":" + k + ":" + r.version}
+      key={`${personId}:${k}:${versaoEsperada}:${JSON.stringify(v ?? null)}`}
+      id={"exception:" + personId + ":" + k + ":" + versaoEsperada}
       fields={[
         {
           name: "decision",
@@ -173,46 +161,16 @@ export function ExceptionForm({
           required: true,
         },
       ]}
-      onSave={(s, values) => {
-        assertVersion(s.maps[personId], r);
-        const c = obj(v);
-        if (
-          values.decision === "Validado" &&
-          (!str(c.reason).trim() ||
-            (c.duration !== "Permanente" && str(c.review) <= today))
-        )
-          throw Error("Confira justificativa e data futura de revisão.");
-        return {
-          ...s,
-          maps: {
-            ...s.maps,
-            [personId]: {
-              ...r,
-              contents: {
-                ...obj(r.contents),
-                [k]: {
-                  ...c,
-                  validation: {
-                    state: values.decision,
-                    note: values.note,
-                    signature: exceptionSignature(c),
-                    at: stamp(),
-                    author,
-                  },
-                  validationHistory: [
-                    ...list(c.validationHistory),
-                    {
-                      state: values.decision,
-                      note: values.note,
-                      at: stamp(),
-                      author,
-                    },
-                  ],
-                },
-              },
-            },
-          },
-        };
+      onSubmit={async (values) => {
+        await enviarApi(`/api/coordenacao/nivelamento/${personId}/excecao/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada,
+          chave: k,
+          decisao: values.decision,
+          nota: values.note,
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSaved?.();
       }}
     />
   );

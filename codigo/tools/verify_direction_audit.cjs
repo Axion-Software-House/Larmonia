@@ -121,8 +121,8 @@ ok(requester(state, { ...sup, log: [{ text: "x", at: "2026-09-01", author: "Prof
 const ev2 = R.event(state, "Decisão da experiência", "x", ["helena-v"], "Coordenação").events[0];
 ok(ev2.author === "Coordenação", "evento aceita o autor de quem age");
 const src = fs.readFileSync("src/features/professor/experiences.tsx", "utf8");
-const block = src.slice(src.indexOf('"Decisão da experiência"'), src.indexOf('"Decisão da experiência"') + 400);
-ok(/actingAuthor,?\s*\)/.test(block), "decisão de experiência grava o evento com actingAuthor");
+const indSrv = fs.readFileSync("src/server/servicos/coordenacao/indicacoes.ts", "utf8");
+ok(src.includes("/api/coordenacao/indicacoes/${str(i.id)}/decisao/") && !src.includes('"Decisão da experiência"') && indSrv.includes("sessao?.profissionalId"), "decisão de experiência envia para o servidor (atuacao) e grava autoria pela sessão");
 ok(!fs.readFileSync("src/features/professor/journey.tsx", "utf8").includes('|| "Prof(a) Marina Alves"'), "P-03 sem nome fixo na indicação");
 ok(!fs.readFileSync("src/features/institutional/technical-support.tsx", "utf8").includes('str(t.author) || "Prof(a) Marina Alves"'), "chamado sem nome fixo");
 ok(!fs.readFileSync("src/features/coordenacao/levelings-view.tsx", "utf8").includes("author || teacherOf(state, p)"), "C-08 sem titular como reserva de autoria");

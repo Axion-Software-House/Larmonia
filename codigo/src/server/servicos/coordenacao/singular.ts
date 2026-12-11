@@ -200,6 +200,21 @@ export interface AcompanhamentoSingular {
   pedidoVinculado: { id: string; situacao: string; historicoEsperado: number } | null;
   historico: VersaoSingular[];
   conselhos?: Awaited<ReturnType<typeof conselhosDaJornada>>;
+  aulasSingulares?: {
+    id: string;
+    data: string;
+    autorNome: string;
+    presenca: string;
+    nivelSuporte: string | null;
+  }[];
+  nivel3?: {
+    ativo: boolean;
+    nivelEm: string;
+    titularAtual: string;
+    troca: { anterior: string; novo: string; inicio: string } | null;
+    programada: { novo: string; inicio: string } | null;
+    registrosNovoTitular: number;
+  } | null;
 }
 
 const compartilhado = (v: LinhaVersao): PlanoCompartilhado => ({
@@ -263,6 +278,84 @@ export async function lerSingular(
   const vs = await versoes(db, jornadaId);
   const aberto = await pedidoAberto(db, vs[0]);
   const conselhos = await conselhosDaJornada(db, sessao, jornadaId);
+  const aulasRaw = (
+    await db.query<{
+      id: string;
+      data: string;
+      autorNome: string;
+      presenca: string;
+      nivelSuporte: number | null;
+    }>(
+      `SELECT ra.id, rav.data_referencia::text AS data, pr.nome_exibicao AS "autorNome",
+              rap.presenca, rap.nivel_suporte AS "nivelSuporte"
+         FROM registro_aula ra
+         JOIN registro_aula_versao rav
+           ON rav.registro_id = ra.id AND rav.versao = ra.versao
+         JOIN registro_aula_participacao rap ON rap.versao_id = rav.id
+         JOIN profissional pr ON pr.id = ra.autor_id
+        WHERE rap.jornada_id = $1 AND rap.natureza = 'atendimento_singular'
+        ORDER BY rav.data_referencia DESC, rav.registrado_em DESC`,
+      [jornadaId],
+    )
+  ).rows;
+  const aulasSingulares = aulasRaw.map((r) => ({
+    id: r.id,
+    data: r.data,
+    autorNome: r.autorNome,
+    presenca:
+      r.presenca === "presente"
+        ? "Presente"
+        : r.presenca === "ausente"
+          ? "Ausente"
+          : r.presenca,
+    nivelSuporte: r.nivelSuporte ? rotuloNivel(r.nivelSuporte) : null,
+  }));
+  let nivel3: AcompanhamentoSingular["nivel3"] = null;
+  const vigente = vs[0];
+  if (vigente && vigente.nivel === 3) {
+    const periodos = (
+      await db.query<{
+        nome: string;
+        inicio: string;
+        registradoEm: string;
+      }>(
+        `SELECT pr.nome_exibicao AS nome, pt.inicio::text AS inicio, pt.registrado_em::text AS "registradoEm"
+           FROM periodo_titularidade pt
+           JOIN profissional pr ON pr.id = pt.profissional_id
+          WHERE pt.jornada_id = $1 AND pt.tipo = 'titular'
+          ORDER BY pt.inicio ASC, pt.registrado_em ASC`,
+        [jornadaId],
+      )
+    ).rows;
+    const nivelEm = vigente.registrado_em;
+    const trocaIdx = periodos.findIndex(
+      (pt, i) => i > 0 && pt.registradoEm >= nivelEm,
+    );
+    let troca: { anterior: string; novo: string; inicio: string } | null = null;
+    let programada: { novo: string; inicio: string } | null = null;
+    if (trocaIdx > 0) {
+      const pt = periodos[trocaIdx];
+      const anterior = periodos[trocaIdx - 1].nome;
+      if (pt.inicio <= dataRef) {
+        troca = { anterior, novo: pt.nome, inicio: pt.inicio };
+      } else {
+        programada = { novo: pt.nome, inicio: pt.inicio };
+      }
+    }
+    const registrosNovoTitular = troca
+      ? aulasSingulares.filter(
+          (a) => a.autorNome === troca.novo && a.data >= troca.inicio,
+        ).length
+      : 0;
+    nivel3 = {
+      ativo: vigente.ativo,
+      nivelEm,
+      titularAtual: meta?.titularNome || "Não atribuído",
+      troca,
+      programada,
+      registrosNovoTitular,
+    };
+  }
   return {
     jornadaId,
     pessoaNome: meta?.pessoaNome,
@@ -293,6 +386,8 @@ export async function lerSingular(
       comunicacaoFamilia: v.comunicacao_familia,
     })),
     conselhos,
+    aulasSingulares,
+    nivel3,
   };
 }
 

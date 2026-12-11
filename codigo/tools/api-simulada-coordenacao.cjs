@@ -15,6 +15,19 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
   const GUD = () => load("src/domain/guidance.ts");
   const PEO = () => load("src/domain/people.ts");
   const ACC = () => load("src/data/coordination-accounts.ts");
+  const PED = () => load("src/data/pedagogy.json");
+  const LEV = () => load("src/domain/levelings.ts");
+  const EXP = () => load("src/domain/experiences.ts");
+  const EIN = () => load("src/domain/experience-internal-note.ts");
+  const SNG = () => load("src/domain/singular.ts");
+  const SGC = () => load("src/domain/singular-council.ts");
+  const RCT = () => load("src/domain/recital.ts");
+  const RCE = () => load("src/domain/recital-editions.ts");
+  const ENC = () => load("src/domain/encounters.ts");
+  const ENF = () => load("src/domain/encounter-flow.ts");
+  const SUP = () => load("src/domain/support.ts");
+  const SLV = () => load("src/data/singular.ts");
+  const SL3 = () => load("src/domain/singular-level3.ts");
 
   const comCodigo = (e) => {
     const m = /^(E-[A-Z]+)/.exec(String(e && e.message));
@@ -388,6 +401,568 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
     if (p === "/api/coordenacao/mural") return muralLista(s);
     if (p === "/api/coordenacao/jornadas") return jornadasLista(s);
     if (p === "/api/coordenacao/professores") return professoresLista(s);
+
+    if (p === "/api/coordenacao/nivelamento") {
+      const today = REC().today;
+      const maps = s.maps || {};
+      const evs = REC().list(REC().approved(s).evolution);
+      const instrumental = [];
+      const misa = [];
+      for (const pe of CAT().people.filter((x) => !x.other)) {
+        if (LEV().isMisa(pe)) {
+          const rows = evs.filter((e) => e.person === pe.id);
+          const dims = [...new Set(rows.flatMap((e) => (Array.isArray(e.dimensions) ? e.dimensions : [])))];
+          misa.push({
+            jornadaId: pe.id,
+            pessoaNome: pe.name,
+            descricao: pe.instrument,
+            nucleoId: pe.nucleus,
+            etapa: LEV().stageOf(pe) || "IM1",
+            titularNome: PEO().journeyTeacher(s, pe),
+            totalObservacoes: rows.length,
+            ultimaObservacaoEm: rows[0]?.date || null,
+            dimensoesObservadas: dims,
+          });
+        } else {
+          const map = maps[pe.id] || {};
+          const exs = LEV().exceptionsOf(s, pe, today);
+          const counts = { "Em desenvolvimento": 0, Alcançado: 0, Consolidado: 0, "Não aplicável": 0 };
+          for (const v of Object.values(map.contents || {})) {
+            if (v && v.state && counts[v.state] !== undefined) counts[v.state]++;
+          }
+          const cyc = LEV().mapCycles(s)[0];
+          const task = cyc ? LEV().mapTaskOf(cyc, pe.id) : null;
+          instrumental.push({
+            jornadaId: pe.id,
+            pessoaNome: pe.name,
+            descricao: pe.instrument,
+            nucleoId: pe.nucleus,
+            nucleoNome: pe.nucleus,
+            etapa: LEV().stageOf(pe) || null,
+            titularNome: PEO().journeyTeacher(s, pe),
+            versao: Number(map.version || 0),
+            versaoConteudo: Number(map.version || 0),
+            dataUltimaRevisao: map.date || null,
+            resumoEstados: counts,
+            excecoes: {
+              total: exs.length,
+              aguardando: exs.filter((e) => e.status === "Aguardando validação").length,
+              devolvidas: exs.filter((e) => e.status === "Devolvido para ajuste").length,
+              vencidas: exs.filter((e) => e.status === "Revisão vencida").length,
+              validadas: exs.filter((e) => e.status === "Validado").length,
+            },
+            situacaoCiclo: task ? task.status || "Em andamento" : null,
+          });
+        }
+      }
+      return { dataReferencia: today, instrumental, misa };
+    }
+
+    m = /^\/api\/coordenacao\/nivelamento\/([^/]+)$/.exec(p);
+    if (m) {
+      const pid = m[1];
+      const pe = CAT().personById(pid);
+      if (!pe) return { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+      const today = REC().today;
+      const misa = LEV().isMisa(pe);
+      const map = (s.maps || {})[pid] || {};
+      const st = misa ? null : LEV().structureOf(pe);
+      const exs = misa ? [] : LEV().exceptionsOf(s, pe, today);
+      const pedidoAberto = (s.supports || []).find(
+        (x) => x.person === pid && x.kind === "Leitura pedagógica" && !["Concluído", "Cancelado"].includes(x.state),
+      );
+      const cyc = LEV().mapCycles(s)[0];
+      const task = cyc ? LEV().mapTaskOf(cyc, pid) : null;
+      const evs = misa ? REC().list(REC().approved(s).evolution).filter((e) => e.person === pid) : [];
+      return {
+        jornadaId: pid,
+        pessoaNome: pe.name,
+        descricao: pe.instrument,
+        nucleoNome: pe.nucleus,
+        etapa: LEV().stageOf(pe) || null,
+        titularNome: PEO().journeyTeacher(s, pe),
+        misa,
+        ...(misa
+          ? {
+              observacoesMisa: evs.map((e) => ({
+                id: String(e.id),
+                autorNome: String(e.author || ""),
+                versao: Number(e.version || 1),
+                data: String(e.date || ""),
+                etapa: String(e.stage || ""),
+                referencia: String(e.reference || ""),
+                descricao: String(e.text || ""),
+                mediacao: e.support ? String(e.support) : null,
+                dimensoes: Array.isArray(e.dimensions) ? e.dimensions : [],
+                proximoConvite: e.next ? String(e.next) : null,
+                editadaEm: Number(e.version || 1) > 1 ? String(e.at || "") : null,
+                anteriores: Array.isArray(e.previous)
+                  ? e.previous.map((pv) => ({
+                      versao: Number(pv.version || 1),
+                      data: String(pv.date || ""),
+                      etapa: String(pv.stage || ""),
+                      referencia: String(pv.reference || ""),
+                      descricao: String(pv.text || ""),
+                      mediacao: pv.support ? String(pv.support) : null,
+                      dimensoes: Array.isArray(pv.dimensions) ? pv.dimensions : [],
+                      proximoConvite: pv.next ? String(pv.next) : null,
+                    }))
+                  : [],
+              })),
+            }
+          : {}),
+        matriz: st && Array.isArray(st.dims)
+          ? {
+              id: pid,
+              instrumento: pe.instrument,
+              versao: 1,
+              grupos: st.dims.map((d) => ({
+                dimensao: d,
+                niveis: [1, 2, 3, 4, 5],
+                itens: (st.groups || [])
+                  .filter((g) => g.dim === d)
+                  .flatMap((g) =>
+                    g.items.map((it) => ({
+                      chave: LEV().itemKey(d, g.level, it),
+                      titulo: `${it} (Nível ${g.level})`,
+                      nivel: g.level,
+                    })),
+                  ),
+              })),
+            }
+          : null,
+        versao: Number(map.version || 0),
+        versaoConteudo: Number(map.version || 0),
+        conteudos: Object.fromEntries(
+          Object.entries(map.contents || {}).map(([k, val]) => [
+            k,
+            {
+              estado: val?.state,
+              justificativa: val?.reason,
+              duracao: val?.duration,
+              revisao: val?.review || null,
+            },
+          ]),
+        ),
+        notas: map.notes || {},
+        revisados: Object.fromEntries(Object.keys(map.contents || {}).map((k) => [k, true])),
+        autorNome: map.author || null,
+        data: map.date || null,
+        excecoes: exs.map((e) => ({
+          chave: e.key,
+          titulo: e.item,
+          justificativa: e.reason,
+          duracao: e.duration,
+          revisao: e.review || null,
+          situacao: e.status,
+          nota: e.note || null,
+        })),
+        pedidoLeituraAberto: pedidoAberto
+          ? { id: pedidoAberto.id, historicoEsperado: (pedidoAberto.log || []).length }
+          : null,
+        tarefaCicloAberta: task
+          ? {
+              cicloId: cyc.id,
+              cicloNome: cyc.name,
+              tarefaId: task.id,
+              situacao: task.status || "Em andamento",
+              versao: Number(task.version || 1),
+              notaDevolucao: task.note || null,
+            }
+          : null,
+        versoesAnteriores: (Array.isArray(map.previous) ? map.previous : REC().versions(map.previous || null)).map((pv, idx) => ({
+          versaoConteudo: Number(pv.version || idx + 1),
+          data: pv.date || "",
+          autorNome: pv.author || "",
+        })),
+      };
+    }
+
+    const indItem = (i) => {
+      const pe = CAT().personById(i.person);
+      const edName = String(i.edition || "");
+      const eds = RCE().editionsOf(s);
+      const ed = eds.find((x) => x.name === edName || x.id === i.editionId);
+      const mom = PEO().registeredMoment(s, i.person);
+      const rawNote = i.internalNotes || i.internalNote;
+      const notesList = Array.isArray(rawNote)
+        ? rawNote
+        : rawNote
+          ? [{ version: 1, text: String(rawNote), author: i.author || "Coordenação", at: i.at || REC().today }]
+          : [];
+      return {
+        id: String(i.id),
+        jornadaId: String(i.person),
+        pessoaNome: pe?.name || "",
+        nucleoId: pe?.nucleus || "",
+        nucleoNome: pe?.nucleus || "",
+        descricaoJornada: pe?.instrument || "",
+        etapa: LEV().stageOf(pe) || null,
+        momentoAtual: mom ? CAT().momentLabels[mom.moment] || mom.moment : null,
+        momentoVersao: mom ? Number(mom.version || 1) : null,
+        titularNome: pe ? PEO().currentTeacher(s, pe) : null,
+        tipo: String(i.type || ""),
+        edicao: edName,
+        edicaoId: ed?.id || i.editionId || null,
+        ofertaId: i.offerId ? String(i.offerId) : null,
+        outraExperiencia: i.other ? String(i.other) : null,
+        leitura: String(i.reading || ""),
+        contribuicao: String(i.contribution || ""),
+        evidencias: String(i.evidence || ""),
+        cuidados: i.care ? String(i.care) : null,
+        funcaoBanda: i.bandRole ? String(i.bandRole) : null,
+        decisao: String(i.state || "Em análise"),
+        disponibilidade: i.availability ? String(i.availability) : null,
+        motivoEspera: i.waitReason ? String(i.waitReason) : null,
+        familia: String(i.family || "Aguardando"),
+        condicoes: i.conditions === "Sim" || i.conditions === true,
+        participacao: String(i.participation || "Não confirmada"),
+        devolutiva: i.feedback ? String(i.feedback) : null,
+        presenca: i.attendance ? String(i.attendance) : null,
+        presencaNota: i.attendanceNote ? String(i.attendanceNote) : null,
+        autorNome: String(i.author || ""),
+        versao: Number(i.version || 1),
+        criadaEm: String(i.at || ""),
+        situacao: EXP().experienceStatus(i, s),
+        historico: (i.history || []).map((h, idx) => ({
+          versao: idx + 1,
+          decisaoAntes: h.transition?.changes?.[0] || h.state || "",
+          decisaoDepois: h.newState || h.state || "",
+          familiaAntes: "",
+          familiaDepois: h.family || "",
+          condicoesAntes: false,
+          condicoesDepois: h.conditions === "Sim",
+          participacaoAntes: "",
+          participacaoDepois: h.participation || "",
+          mudancas: h.transition?.changes || [],
+          devolutiva: h.feedback || h.transition?.justification || "",
+          origem: h.origin || "coordenacao",
+          autorNome: h.author || h.transition?.author || "",
+          registradaEm: h.at || h.transition?.at || "",
+        })),
+        justificativaInterna: notesList.map((n, idx) => ({
+          versao: Number(n.version || idx + 1),
+          texto: String(n.text || n),
+          autorNome: String(n.author || "Coordenação"),
+          registradoEm: String(n.at || ""),
+        })),
+      };
+    };
+
+    if (p === "/api/coordenacao/indicacoes") {
+      return REC().list(s.indications).map(indItem);
+    }
+    m = /^\/api\/coordenacao\/indicacoes\/([^/]+)$/.exec(p);
+    if (m) {
+      const i = REC().list(s.indications).find((x) => x.id === m[1]);
+      return i ? indItem(i) : { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+    }
+
+    const singularObj = (pid) => {
+      const pe = CAT().personById(pid);
+      if (!pe) return null;
+      const sg = (s.professor?.singular || {})[pid] || {};
+      const st = SNG().singularStatus(sg);
+      const vers = sg ? REC().versions(sg) : [];
+      const hist = vers.map((rec, idx, arr) => ({
+        versao: arr.length - idx,
+        ativo: !!rec.active,
+        foco: String(rec.focus || ""),
+        nivel: String(rec.level || ""),
+        especialista: String(rec.specialist || ""),
+        estrategias: Array.isArray(rec.strategies) ? rec.strategies : [],
+        responsavel: String(rec.owner || ""),
+        revisao: rec.review ? String(rec.review) : null,
+        decisao: String(rec.decision || rec.action || "Manter acompanhamento"),
+        origem: rec.origin || "coordenacao",
+        situacaoAntes: String(rec.before || ""),
+        situacaoDepois: String(rec.after || st),
+        autorNome: String(rec.author || ""),
+        registradoEm: String(rec.at || ""),
+        pedidoId: sg.supportId ? String(sg.supportId) : null,
+        barreira: rec.barrier ? String(rec.barrier) : null,
+        sintese: rec.summary || rec.text || null,
+        decisaoConjunta: rec.jointDecision ? String(rec.jointDecision) : null,
+        comunicacaoFamilia: rec.familyCommunication ? String(rec.familyCommunication) : null,
+      }));
+      const sup = sg.supportId ? (s.supports || []).find((x) => x.id === sg.supportId) : null;
+      const decs = !sg || !vers.length
+        ? ["Ativar acompanhamento"]
+        : sg.active
+          ? ["Manter acompanhamento", "Ajustar plano", "Encerrar acompanhamento"]
+          : ["Reabrir acompanhamento"];
+      const aulasSingulares = SL3().singularLessons(s, pid).map((r) => ({
+        id: String(r.id),
+        data: String(r.date || ""),
+        autorNome: String(r.author || ""),
+        presenca: String(r.presence || ""),
+        nivelSuporte: r.supportLevel ? String(r.supportLevel) : null,
+      }));
+      const tr = SL3().levelThreeTrack(s, pe);
+      const nivel3 = tr
+        ? {
+            ativo: !!tr.active,
+            nivelEm: String(tr.levelAt || ""),
+            titularAtual: String(tr.titular || ""),
+            troca: tr.swap ? { anterior: tr.swap.from, novo: tr.swap.teacher, inicio: tr.swap.start } : null,
+            programada: tr.scheduled ? { novo: tr.scheduled.teacher, inicio: tr.scheduled.start } : null,
+            registrosNovoTitular: tr.newTitularRecords.length,
+          }
+        : null;
+      return {
+        jornadaId: pid,
+        pessoaNome: pe.name,
+        descricao: pe.instrument,
+        nucleoNome: pe.nucleus,
+        etapa: LEV().stageOf(pe) || null,
+        titularNome: PEO().currentTeacher(s, pe),
+        situacao: st,
+        desde: sg.at || null,
+        versaoAtual: Number(sg.version || 0),
+        decisoes: decs,
+        pedidoVinculado: sup && !["Concluído", "Cancelado"].includes(sup.state)
+          ? { id: sup.id, situacao: sup.state, historicoEsperado: (sup.log || []).length }
+          : null,
+        historico: hist,
+        aulasSingulares,
+        nivel3,
+        conselhos: SGC().councilsOf(s, pid).map((c) => ({
+          id: c.id,
+          jornadaId: pid,
+          situacao: c.state,
+          finalidade: c.purpose,
+          responsavelId: c.ownerId || "coord-1",
+          responsavelNome: c.responsible || c.owner || "",
+          souResponsavel: !isDirecao(),
+          criadoEm: c.at,
+          encerradoEm: c.closedAt || null,
+          versaoEsperada: Number(c.version || 1) + (c.contributions || []).length,
+          recorte: SGC().councilExcerpt(s, c).map((x) => ({
+            chave: x.key,
+            rotulo: x.label,
+            valor: x.value,
+          })),
+          contribuicoes: (c.contributions || []).map((ct) => ({
+            id: ct.id,
+            autorId: ct.authorId || "coord-1",
+            autorNome: ct.author,
+            texto: ct.text,
+            versao: Number(ct.version || 1),
+            registradoEm: ct.at,
+            minha: true,
+            versoesAnteriores: (ct.previous || []).map((pv) => ({
+              versao: Number(pv.version || 1),
+              texto: pv.text,
+              registradoEm: pv.at,
+            })),
+          })),
+          sintese: c.synthesis || null,
+          encaminhamentos: c.referrals || c.followUps || [],
+        })),
+      };
+    };
+
+    if (p === "/api/coordenacao/singular") {
+      return CAT().people
+        .filter((pe) => !pe.other && (s.professor?.singular || {})[pe.id])
+        .map((pe) => {
+          const sg = s.professor.singular[pe.id];
+          return {
+            jornadaId: pe.id,
+            pessoaNome: pe.name,
+            nucleoId: pe.nucleus,
+            descricao: pe.instrument,
+            situacao: SNG().singularStatus(sg),
+            nivel: String(sg.level || ""),
+            responsavel: String(sg.owner || ""),
+            revisao: sg.review || null,
+            versao: Number(sg.version || 1),
+          };
+        });
+    }
+    m = /^\/api\/coordenacao\/singular\/([^/]+)$/.exec(p);
+    if (m) {
+      const out = singularObj(m[1]);
+      return out || { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+    }
+    if (p === "/api/coordenacao/conselhos") {
+      return REC().list(s.coordination?.singularCouncils).map((c) => {
+        const pe = CAT().personById(c.person);
+        return {
+          id: c.id,
+          jornadaId: c.person,
+          pessoaNome: pe?.name || "",
+          descricao: pe?.instrument || "",
+          nucleoId: pe?.nucleus || "",
+          nucleoNome: pe?.nucleus || "",
+          situacao: c.status,
+          finalidade: c.purpose,
+          responsavelNome: c.owner,
+          criadoEm: c.at,
+          encerradoEm: c.closedAt || null,
+          contribuicoes: (c.contributions || []).length,
+          recorte: (c.excerptKeys || []).map((k) => ({
+            chave: k,
+            rotulo: SGC().EXCERPT_FIELDS.find((f) => f.key === k)?.label || k,
+          })),
+        };
+      });
+    }
+    m = /^\/api\/coordenacao\/conselhos\/([^/]+)$/.exec(p);
+    if (m) {
+      const c = SGC().councilsOf(s).find((x) => x.id === m[1]);
+      if (!c) return { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+      return singularObj(c.person)?.conselhos.find((x) => x.id === c.id);
+    }
+
+    if (p === "/api/coordenacao/recital/edicoes") {
+      return RCE().editionsOf(s).map((e) => ({
+        id: e.id,
+        nome: e.name,
+        periodo: e.period || "",
+        local: e.place || "",
+        situacao: e.status,
+        versao: Number(e.version || 1),
+      }));
+    }
+    m = /^\/api\/coordenacao\/recital\/edicoes\/([^/]+)$/.exec(p);
+    if (m) {
+      const e = RCE().editionsOf(s).find((x) => x.id === m[1]);
+      if (!e) return { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+      return {
+        id: e.id,
+        nome: e.name,
+        periodo: e.period || "",
+        local: e.place || "",
+        situacao: e.status,
+        versao: Number(e.version || 1),
+        historico: (e.history || []).map((h, idx) => ({
+          versao: Number(h.version || idx + 1),
+          acao: String(h.action || ""),
+          antes: h.before || null,
+          depois: h.after || null,
+          texto: h.text || h.note || null,
+          autorNome: String(h.author || ""),
+          registradoEm: String(h.at || ""),
+        })),
+      };
+    }
+    if (p === "/api/recital/apresentacoes") {
+      const eds = RCE().editionsOf(s);
+      return REC().list(s.presentations).map((pr) => {
+        const ed = eds.find((e) => e.name === pr.edition || e.id === pr.editionId);
+        const rel = pr.realization || null;
+        return {
+          id: String(pr.id),
+          edicaoId: ed?.id || String(pr.editionId || pr.edition || ""),
+          edicaoNome: String(pr.edition || ""),
+          musica: String(pr.song || ""),
+          autoria: String(pr.composer || ""),
+          arranjo: pr.arrangement ? String(pr.arrangement) : null,
+          duracao: Number(pr.duration || 0),
+          formacao: String(pr.formation || ""),
+          dataApresentacao: pr.eventDate ? String(pr.eventDate) : null,
+          preparacao: String(pr.preparation || ""),
+          acompanhamento: pr.accompaniment ? String(pr.accompaniment) : null,
+          cuidados: pr.care ? String(pr.care) : null,
+          participantes: (Array.isArray(pr.members) ? pr.members : []).map((pid) => ({
+            jornadaId: String(pid),
+            pessoaNome: CAT().personById(pid)?.name || String(pid),
+            funcao: String((pr.roles || {})[pid] || ""),
+            presenca: (pr.attendance || {})[pid] || null,
+            observacao: (pr.attendanceNotes || {})[pid] || null,
+          })),
+          versao: Number(pr.version || 1),
+          realizacao: rel
+            ? {
+                texto: String(rel.text || ""),
+                data: String(rel.date || rel.at || ""),
+                autorNome: String(rel.author || ""),
+                registradoEm: String(rel.at || ""),
+              }
+            : null,
+          versoes: (pr.previous || []).map((pv, idx) => ({
+            versao: idx + 1,
+            motivo: pv.reason || null,
+            origem: pv.origin || "coordenacao",
+            autorNome: pv.author || "",
+            registradoEm: pv.at || "",
+          })),
+        };
+      });
+    }
+
+    const ofertaItem = (o) => {
+      const nucleiList = ENF().offerNuclei(o);
+      const responses = o.nucleusResponses || {};
+      const published = ENF().publishedNuclei(o);
+      const staff = (s.coordination?.staffParticipations || []).filter((sp) => sp.offerId === o.id);
+      return {
+        id: String(o.id),
+        tipo: String(o.type || ""),
+        titulo: String(o.title || ""),
+        objetivo: String(o.objective || ""),
+        publico: String(o.audience || ""),
+        condicao: String(o.access || ""),
+        detalheCondicao: String(o.conditions || ""),
+        vagas: Number(o.capacity || 0),
+        grupo: String(o.group || ""),
+        situacao: String(o.state || "Proposta"),
+        fase: ENF().offerPhase(o),
+        versao: Number(o.version || 1),
+        criadaPor: "coord-1",
+        criadaPorNome: String(o.author || "Coordenação"),
+        publicadaEm: o.publishedAt ? String(o.publishedAt) : null,
+        datas: Array.isArray(o.dates) && o.dates.length
+          ? o.dates.map((d, idx) => ({ id: String(d.id || `${o.id}:d${idx}`), data: String(d.date || ""), hora: String(d.time || "") }))
+          : [{ id: `${o.id}:d0`, data: String(o.date || ""), hora: String(o.time || "") }],
+        nucleos: nucleiList.map((n) => {
+          const resp = responses[n];
+          return {
+            nucleoId: n,
+            nucleoNome: n,
+            resposta: resp?.answer || "Pendente",
+            respondidoPor: resp?.author || null,
+            respondidoEm: resp?.at || null,
+            publicado: published.includes(n),
+          };
+        }),
+        confirmados: REC().list(s.indications).filter((i) => i.offerId === o.id && i.participation === "Confirmada").length,
+        pendenciasDocentes: staff.filter((sp) => ENF().staffStatus(sp) === "Pendente de confirmação").length,
+        historico: (o.history || []).map((h, idx) => ({
+          versao: idx + 1,
+          acao: String(h.action || h.state || ""),
+          nucleoId: h.nucleus || null,
+          detalhe: h,
+          texto: h.note || null,
+          origem: h.origin || "coordenacao",
+          autorNome: String(h.author || ""),
+          registradoEm: String(h.at || ""),
+        })),
+        participacoes: staff.map((sp) => ({
+          id: String(sp.id),
+          ofertaDataId: String(sp.dateId || `${o.id}:d0`),
+          profissionalId: String(sp.teacherId || sp.teacher || ""),
+          professorNome: String(sp.teacherName || sp.teacher || ""),
+          resposta: String(sp.answer || ""),
+          confirmacao: sp.confirmation || null,
+          confirmadaPor: sp.confirmedBy || null,
+          sinal: sp.signal || null,
+          sinalEm: sp.signalAt || null,
+          confirmadaEm: sp.confirmedAt || null,
+          situacao: ENF().staffStatus(sp),
+          versao: Number(sp.version || 1),
+          historico: sp.history || [],
+        })),
+      };
+    };
+
+    if (p === "/api/coordenacao/ofertas") return ENC().offersOf(s).map(ofertaItem);
+    m = /^\/api\/coordenacao\/ofertas\/([^/]+)$/.exec(p);
+    if (m) {
+      const o = ENC().offersOf(s).find((x) => x.id === m[1]);
+      return o ? ofertaItem(o) : { __erro: { codigo: "E-PERM", mensagem: "Acesso não autorizado." } };
+    }
     return undefined;
   };
 
@@ -400,7 +975,18 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
       /^\/api\/coordenacao\/ciclos\/[^/]+\/alteracao$/.test(p) ||
       /^\/api\/coordenacao\/ciclos\/tarefas\/[^/]+\/analise$/.test(p) ||
       p === "/api/coordenacao/orientacoes" ||
-      p === "/api/coordenacao/mural"
+      p === "/api/coordenacao/mural" ||
+      /^\/api\/coordenacao\/nivelamento\/[^/]+\/(excecao|orientacao)$/.test(p) ||
+      /^\/api\/coordenacao\/indicacoes\/[^/]+\/(decisao|presenca)$/.test(p) ||
+      /^\/api\/coordenacao\/singular\/[^/]+$/.test(p) ||
+      /^\/api\/coordenacao\/singular\/[^/]+\/conselho$/.test(p) ||
+      /^\/api\/coordenacao\/conselhos\/[^/]+\/(contribuicao|encerramento)$/.test(p) ||
+      p === "/api/coordenacao/recital/edicoes" ||
+      /^\/api\/coordenacao\/recital\/edicoes\/[^/]+\/(alteracao|retificacao)$/.test(p) ||
+      /^\/api\/recital\/apresentacoes\/[^/]+\/realizacao$/.test(p) ||
+      p === "/api/coordenacao/ofertas" ||
+      /^\/api\/coordenacao\/ofertas\/[^/]+\/(alteracao|publicacao|resposta-nucleo)$/.test(p) ||
+      /^\/api\/coordenacao\/participacoes\/[^/]+\/(confirmacao|decisao)$/.test(p)
     );
   };
 
@@ -727,6 +1313,406 @@ function criarApiCoordenacao({ load, getState, setState, autor, getParams }) {
           institutional: { ...(s.institutional || {}), [key]: saved },
         });
         return { publicacaoId: key, versao: nextVer, repetida: false };
+      }
+
+      // C-08 · Exceção "Não aplicável"
+      m = /^\/api\/coordenacao\/nivelamento\/([^/]+)\/excecao$/.exec(p);
+      if (m) {
+        const pid = m[1];
+        const map = (s.maps || {})[pid] || {};
+        if (Number(map.version || 0) !== Number(corpo.versaoEsperada || 0)) {
+          throw new Error("E-VER · O mapa mudou depois da leitura.");
+        }
+        const k = String(corpo.chave || "");
+        const prev = (map.contents || {})[k];
+        if (!prev || prev.state !== "Não aplicável") {
+          throw new Error("E-VAL · Item sem exceção ativa.");
+        }
+        const sig = CLO().exceptionSignature(prev);
+        const nota = String(corpo.nota || "").trim();
+        if (!nota) throw new Error("E-VAL · Registre a justificativa da decisão.");
+        if (corpo.decisao === "Validado" && (!String(prev.reason || "").trim() || (prev.duration === "Temporária" && !(prev.review > today)))) {
+          throw new Error("E-VAL · Exceção Não aplicável exige justificativa e data futura.");
+        }
+        const nextContents = {
+          ...(map.contents || {}),
+          [k]: {
+            ...prev,
+            validation: { state: corpo.decisao, note: nota, signature: sig, author, at: today },
+            validationHistory: [{ state: corpo.decisao, note: nota, author, at: today }, ...(prev.validationHistory || [])],
+          },
+        };
+        const nextMap = { ...map, contents: nextContents, version: Number(map.version || 0) + 1 };
+        setState({ ...s, maps: { ...(s.maps || {}), [pid]: nextMap } });
+        return { situacao: corpo.decisao, versao: nextMap.version, repetida: false };
+      }
+
+      // C-08 · Orientação da leitura
+      m = /^\/api\/coordenacao\/nivelamento\/([^/]+)\/orientacao$/.exec(p);
+      if (m) {
+        const pid = m[1];
+        const pe = CAT().personById(pid);
+        if (!pe) throw new Error("E-PERM · Acesso não autorizado.");
+        const texto = String(corpo.texto || "").trim();
+        if (!texto) throw new Error("E-VAL · Escreva a orientação.");
+        const sup = SUP().openReading(s.supports || [], pid);
+        const nextState = SUP().orientReading(
+          s,
+          pid,
+          {
+            text: texto,
+            deadline: corpo.prazo || "",
+            at: today,
+            author,
+            origin,
+            newId: sup?.id || REC().uid(),
+            purpose: corpo.finalidade,
+          },
+          Number(corpo.historicoEsperado || 0),
+        );
+        setState(nextState);
+        const savedSup = SUP().openReading(nextState.supports || [], pid);
+        return { pedidoId: savedSup?.id || sup?.id || null, repetida: false };
+      }
+
+      // C-09 / C-12 · Decisão sobre indicação
+      m = /^\/api\/coordenacao\/indicacoes\/([^/]+)\/decisao$/.exec(p);
+      if (m) {
+        const id = m[1];
+        const list = REC().list(s.indications);
+        const i = list.find((x) => x.id === id);
+        if (!i) throw new Error("E-PERM · Acesso não autorizado.");
+        if (Number(i.version || 1) !== Number(corpo.versaoEsperada || 1)) {
+          throw new Error("E-VER · A indicação mudou depois da leitura.");
+        }
+        if (!String(corpo.devolutiva || "").trim()) throw new Error("E-VAL · Escreva a devolutiva ao professor.");
+        if (corpo.disponibilidade === "Aguardando vaga") {
+          if (corpo.decisao !== "Favorável") {
+            throw new Error("E-VAL · Aguardando vaga exige decisão favorável.");
+          }
+          if (!String(corpo.motivoEspera || "").trim()) {
+            throw new Error("E-VAL · Informe o motivo da espera.");
+          }
+        }
+        if (corpo.participacao === "Confirmada") {
+          if (corpo.decisao !== "Favorável" || !corpo.condicoes || !["Confirmou interesse", "Não se aplica"].includes(corpo.familia)) {
+            throw new Error("E-VAL · Confirmação requer decisão favorável, condições conferidas e resposta aplicável da família.");
+          }
+          const offerId = corpo.ofertaId !== undefined ? corpo.ofertaId : i.offerId;
+          if (offerId) {
+            const offer = REC().list(s.coordination?.offers).find((o) => o.id === offerId);
+            if (offer) {
+              const confirmed = list.filter((x) => x.id !== id && x.offerId === offerId && x.participation === "Confirmada").length;
+              if (confirmed >= Number(offer.capacity || 0)) {
+                throw new Error("E-VAL · Esta oferta não possui vagas disponíveis.");
+              }
+            }
+          }
+        }
+        const changes = [];
+        if (i.state !== corpo.decisao) changes.push(`Decisão: ${i.state || "Em análise"} → ${corpo.decisao}`);
+        if ((i.conditions === "Sim") !== !!corpo.condicoes) changes.push(`Condições: ${i.conditions === "Sim" ? "Sim" : "Não"} → ${corpo.condicoes ? "Sim" : "Não"}`);
+        if ((i.family || "Aguardando") !== corpo.familia) changes.push(`Família: ${i.family || "Aguardando"} → ${corpo.familia}`);
+        if ((i.participation || "Não confirmada") !== corpo.participacao) changes.push(`Participação: ${i.participation || "Não confirmada"} → ${corpo.participacao}`);
+        const prevNotes = Array.isArray(i.internalNotes) ? i.internalNotes : undefined;
+        const nextNotes = corpo.justificativaInterna !== undefined
+          ? EIN().appendInternalNote(i, corpo.justificativaInterna, today, author)
+          : prevNotes;
+        if (nextNotes && nextNotes.length > (prevNotes?.length || 0)) {
+          changes.push("Justificativa interna atualizada");
+        }
+        const entry = {
+          state: i.state || "Em análise",
+          newState: corpo.decisao,
+          family: corpo.familia,
+          conditions: corpo.condicoes ? "Sim" : "Não",
+          participation: corpo.participacao,
+          feedback: corpo.devolutiva,
+          author,
+          origin,
+          at: today,
+          transition: { author, at: today, changes, justification: corpo.devolutiva },
+        };
+        const updated = {
+          ...i,
+          state: corpo.decisao,
+          availability: corpo.disponibilidade ?? i.availability,
+          waitReason: corpo.motivoEspera ?? i.waitReason,
+          family: corpo.familia,
+          conditions: corpo.condicoes ? "Sim" : "Não",
+          participation: corpo.participacao,
+          feedback: corpo.devolutiva,
+          response: corpo.devolutiva,
+          offerId: corpo.ofertaId !== undefined ? corpo.ofertaId : i.offerId,
+          version: Number(i.version || 1) + 1,
+          history: [entry, ...(i.history || [])],
+          ...(nextNotes && nextNotes.length ? { internalNotes: nextNotes } : {}),
+        };
+        setState({ ...s, indications: list.map((x) => (x.id === id ? updated : x)) });
+        return { versao: updated.version, repetida: false };
+      }
+
+      // C-13 · Presença na indicação
+      m = /^\/api\/coordenacao\/indicacoes\/([^/]+)\/presenca$/.exec(p);
+      if (m) {
+        const id = m[1];
+        const list = REC().list(s.indications);
+        const i = list.find((x) => x.id === id);
+        if (!i) throw new Error("E-PERM · Acesso não autorizado.");
+        if (Number(i.version || 1) !== Number(corpo.versaoEsperada || 1)) {
+          throw new Error("E-VER · A indicação mudou depois da leitura.");
+        }
+        const updated = { ...i, attendance: corpo.presenca, attendanceNote: corpo.observacao || "", version: Number(i.version || 1) + 1 };
+        setState({ ...s, indications: list.map((x) => (x.id === id ? updated : x)) });
+        return { versao: updated.version, repetida: false };
+      }
+
+      // C-11 · Decisão Singular
+      m = /^\/api\/coordenacao\/singular\/([^/]+)$/.exec(p);
+      if (m) {
+        const pid = m[1];
+        const cur = (s.professor?.singular || {})[pid] || {};
+        if (Number(cur.version || 0) !== Number(corpo.versaoEsperada || 0)) {
+          throw new Error("E-VER · O acompanhamento Singular mudou depois da leitura.");
+        }
+        const ativo = corpo.decisao !== "Encerrar acompanhamento";
+        const nivelVal = String(corpo.nivel ?? cur.level ?? "").trim();
+        const espVal = String(corpo.especialista ?? cur.specialist ?? "").trim();
+        if (ativo && (!nivelVal || !espVal)) {
+          throw new Error("E-VAL · Informe o nível de suporte e o professor especialista.");
+        }
+        let supportId = cur.supportId || undefined;
+        if (ativo && corpo.decisao !== "Manter acompanhamento") {
+          const openSup = supportId
+            ? (s.supports || []).find((x) => x.id === supportId && !["Concluído", "Cancelado"].includes(x.state))
+            : null;
+          const em = SUP().orientSingular(
+            s,
+            pid,
+            {
+              supportId: openSup?.id,
+              focus: String(corpo.foco ?? cur.focus ?? ""),
+              plan: (corpo.estrategias ?? cur.strategies ?? []).join("; ") || String(corpo.sintese || ""),
+              review: String(corpo.revisao ?? cur.review ?? ""),
+              owner: String(corpo.responsavel ?? cur.owner ?? author),
+              at: today,
+              author,
+              origin,
+              newId: REC().uid(),
+              purpose: corpo.finalidade,
+            },
+            openSup ? (openSup.log || []).length : 0,
+          );
+          s = em.state;
+          supportId = em.supportId;
+        }
+        const nextVer = Number(cur.version || 0) + 1;
+        const rec = {
+          active: ativo,
+          focus: corpo.foco ?? cur.focus ?? "",
+          level: nivelVal,
+          specialist: espVal,
+          strategies: corpo.estrategias ?? cur.strategies ?? [],
+          owner: corpo.responsavel ?? cur.owner ?? author,
+          review: corpo.revisao ?? cur.review ?? "",
+          decision: corpo.decisao,
+          origin,
+          before: cur.focus ? SNG().singularStatus(cur) : "Sem acompanhamento",
+          after: ativo ? "Em acompanhamento" : "Encerrado",
+          author,
+          at: today,
+          barrier: corpo.barreira ?? cur.barrier ?? null,
+          summary: corpo.sintese ?? "",
+          jointDecision: corpo.decisaoConjunta ?? null,
+          familyCommunication: corpo.comunicacaoFamilia ?? null,
+        };
+        const nextSg = {
+          ...cur,
+          ...rec,
+          ...(supportId ? { supportId } : {}),
+          version: nextVer,
+          history: [rec, ...(cur.history || [])],
+        };
+        setState({
+          ...s,
+          professor: { ...s.professor, singular: { ...(s.professor?.singular || {}), [pid]: nextSg } },
+        });
+        return { versao: nextVer, pedidoId: supportId || null, repetida: false };
+      }
+
+      // C-11 · Conselho Singular: abrir, contribuir, encerrar
+      m = /^\/api\/coordenacao\/singular\/([^/]+)\/conselho$/.exec(p);
+      if (m) {
+        const pid = m[1];
+        const next = SGC().openCouncil(s, pid, { purpose: corpo.finalidade, excerpt: corpo.recorte || [] }, author, origin);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/conselhos\/([^/]+)\/contribuicao$/.exec(p);
+      if (m) {
+        const cid = m[1];
+        const c = SGC().councilById(s, cid);
+        const oldContrib = corpo.contribuicaoId && c ? (c.contributions || []).find((x) => x.id === corpo.contribuicaoId) : null;
+        const next = corpo.contribuicaoId
+          ? SGC().reviseContribution(s, cid, oldContrib, corpo.texto, author, origin)
+          : SGC().contributeCouncil(s, cid, corpo.texto, author, origin);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/conselhos\/([^/]+)\/encerramento$/.exec(p);
+      if (m) {
+        const cid = m[1];
+        const c = SGC().councilById(s, cid);
+        const next = SGC().closeCouncil(s, c, { synthesis: corpo.sintese, referrals: corpo.encaminhamentos || "" }, author, origin);
+        setState(next);
+        return { repetida: false };
+      }
+
+      // C-12 · Edições do Recital
+      if (p === "/api/coordenacao/recital/edicoes") {
+        const next = RCE().createEdition(s, { name: corpo.nome, period: corpo.periodo || "", place: corpo.local || "" }, author, today);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/recital\/edicoes\/([^/]+)\/alteracao$/.exec(p);
+      if (m) {
+        const next = RCE().updateEdition(s, m[1], {
+          action: corpo.acao,
+          period: corpo.periodo,
+          place: corpo.local,
+          note: corpo.observacao,
+        }, author, today);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/recital\/edicoes\/([^/]+)\/retificacao$/.exec(p);
+      if (m) {
+        const next = RCE().rectifyEdition(s, m[1], {
+          period: corpo.periodo,
+          place: corpo.local,
+          justification: corpo.justificativa,
+        }, author, today);
+        setState(next);
+        return { repetida: false };
+      }
+
+      // C-12 · Realização da apresentação
+      m = /^\/api\/recital\/apresentacoes\/([^/]+)\/realizacao$/.exec(p);
+      if (m) {
+        const id = m[1];
+        const list = REC().list(s.presentations);
+        const pr = list.find((x) => x.id === id);
+        if (!pr) throw new Error("E-PERM · Acesso não autorizado.");
+        if (pr.preparation === "Realizada") {
+          throw new Error("E-VAL · A realização já está registrada.");
+        }
+        if (Number(pr.version || 1) !== Number(corpo.versaoEsperada || 1)) {
+          throw new Error("E-VER · A apresentação mudou depois da leitura.");
+        }
+        const att = {};
+        const notes = {};
+        for (const pt of corpo.participantes || []) {
+          att[pt.jornadaId] = pt.presenca;
+          if (pt.observacao) notes[pt.jornadaId] = pt.observacao;
+        }
+        const updated = {
+          ...pr,
+          preparation: "Realizada",
+          attendance: att,
+          attendanceNotes: notes,
+          realization: { text: corpo.texto || "", author, at: today, date: today },
+          version: Number(pr.version || 1) + 1,
+        };
+        setState({ ...s, presentations: list.map((x) => (x.id === id ? updated : x)) });
+        return { versao: updated.version, repetida: false };
+      }
+
+      // C-13 · Ofertas e Participações
+      if (p === "/api/coordenacao/ofertas") {
+        const id = REC().uid();
+        const datas = Array.isArray(corpo.datas) && corpo.datas.length ? corpo.datas : [{ data: corpo.data || "", hora: corpo.hora || "" }];
+        const data0 = datas[0]?.data || "";
+        if (REC().list(REC().obj(s.coordination).offers).some((o) => o.title === corpo.titulo && o.date === data0)) {
+          throw new Error("E-DUP · Já existe oferta com esse nome e data. Use um nome que identifique a turma.");
+        }
+        const created = {
+          id,
+          type: corpo.tipo,
+          title: corpo.titulo,
+          objective: corpo.objetivo,
+          audience: corpo.publico,
+          nuclei: Array.isArray(corpo.nucleos) ? corpo.nucleos.join(", ") : String(corpo.nucleos || ""),
+          nucleusResponses: {},
+          access: corpo.condicao,
+          conditions: corpo.detalheCondicao,
+          date: datas[0]?.data || "",
+          time: datas[0]?.hora || "",
+          dates: datas.map((d, idx) => ({ id: `${id}:d${idx}`, date: d.data, time: d.hora })),
+          capacity: String(corpo.vagas),
+          group: corpo.grupo,
+          state: "Proposta",
+          version: 1,
+          at: today,
+          author,
+          history: [],
+        };
+        setState({
+          ...s,
+          coordination: { ...REC().obj(s.coordination), offers: [...REC().list(REC().obj(s.coordination).offers), created] },
+        });
+        return { ofertaId: id, versao: 1, repetida: false };
+      }
+      m = /^\/api\/coordenacao\/ofertas\/([^/]+)\/alteracao$/.exec(p);
+      if (m) {
+        const oid = m[1];
+        const offers = REC().list(REC().obj(s.coordination).offers);
+        const o = offers.find((x) => x.id === oid);
+        if (!o) throw new Error("E-PERM · Acesso não autorizado.");
+        if (Number(o.version || 1) !== Number(corpo.versaoEsperada || 1)) {
+          throw new Error("E-VER · A oferta mudou depois da leitura.");
+        }
+        const confirmed = REC().list(s.indications).filter((x) => x.offerId === oid && x.participation === "Confirmada");
+        if (!Number.isInteger(Number(corpo.vagas)) || Number(corpo.vagas) < Math.max(1, confirmed.length)) {
+          throw new Error("E-VAL · As vagas não podem ser inferiores às confirmações.");
+        }
+        const novaData = Array.isArray(corpo.datas) && corpo.datas[0]?.data ? corpo.datas[0].data : o.date;
+        if (corpo.situacao === "Realizada" && (String(novaData || "") > today || confirmed.some((x) => !["Presente", "Ausente"].includes(String(x.attendance || ""))))) {
+          throw new Error("E-VAL · Confira a data e registre a presença de todos antes de concluir.");
+        }
+        const updated = {
+          ...o,
+          state: corpo.situacao ?? o.state,
+          capacity: String(corpo.vagas ?? o.capacity),
+          group: corpo.grupo ?? o.group,
+          version: Number(o.version || 1) + 1,
+          history: [...(o.history || []), { action: "Alterar oferta", state: corpo.situacao, note: corpo.sintese || "", origin, author, at: today }],
+        };
+        setState({ ...s, coordination: { ...REC().obj(s.coordination), offers: offers.map((x) => (x.id === oid ? updated : x)) } });
+        return { versao: updated.version, repetida: false };
+      }
+      m = /^\/api\/coordenacao\/ofertas\/([^/]+)\/publicacao$/.exec(p);
+      if (m) {
+        const next = ENF().publishOffer(s, m[1], author, today);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/ofertas\/([^/]+)\/resposta-nucleo$/.exec(p);
+      if (m) {
+        const next = ENF().respondNucleus(s, m[1], corpo.nucleoId, corpo.resposta, author, today, corpo.observacao || "");
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/participacoes\/([^/]+)\/confirmacao$/.exec(p);
+      if (m) {
+        const next = ENF().confirmParticipation(s, m[1], author, today);
+        setState(next);
+        return { repetida: false };
+      }
+      m = /^\/api\/coordenacao\/participacoes\/([^/]+)\/decisao$/.exec(p);
+      if (m) {
+        const next = ENF().decideSignal(s, m[1], corpo.decisao, corpo.justificativa, author, today);
+        setState(next);
+        return { repetida: false };
       }
 
       return { repetida: false };

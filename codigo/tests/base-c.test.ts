@@ -74,7 +74,7 @@ test("C-08 consome o mesmo registro da P-16 (sem estrutura paralela)", () => {
     "src/features/coordenacao/misa-reading.tsx",
     "utf8",
   );
-  assert.match(reading, /approved\(state\)\.evolution/);
+  assert.match(reading, /useNivelamentoCoordenacao|observacoesMisa/);
   assert.doesNotMatch(reading, /patchApproved|update\(|RecordForm/);
 });
 
