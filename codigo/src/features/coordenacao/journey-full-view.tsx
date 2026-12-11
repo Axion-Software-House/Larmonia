@@ -1,53 +1,18 @@
 "use client";
 /**
- * C-05 · Jornada completa (VT-14, D-PD-07). Composição sobre a lista e o
- * detalhe aprovados da C-05 (`students-view.tsx`, classes `.lr-*`), sem
- * referência Stitch própria: reconstrução pelos padrões aprovados.
+ * C-05 · Jornada completa (VT-14, D-PD-07), ligada ao servidor
+ * (`GET /api/coordenacao/jornadas/{id}/`, `/momento-atual/`, `/singular/`,
+ * `/orientacoes/`, `/apoio/`).
  *
- * Conteúdo e regras da vista anterior, sem ampliar escopo:
- * - Jornada: titular atual (`currentTeacher`, fonte única), histórico de
- *   trocas definitivas, próxima aula e formatos de aula;
- * - núcleo de formação com os nomes da D-PD-25 e a etapa da MIL;
- * - Momento Atual registrado (sem registro, ausência);
- * - Núcleo Singular com "Responsável pelo acompanhamento" e, no Nível 3, um
- *   só titular (SIN-F; CT v1.6, regras de exibição);
- * - orientações pedagógicas aplicáveis à Jornada; publicar (ESC-37) só para
- *   destinos nos núcleos do coordenador (GOV-03);
- * - responsável da matrícula como "responsável financeiro (contratante)"
- *   (PDV-03), só no escopo do coordenador; o contato vem do Emusys;
- * - Evolução MISA (Iniciação Musical) e registros da Jornada, pelos mesmos
- *   componentes da C-08 e da vista anterior.
  * Situação institucional sem conteúdo restrito (DI-02). Nada é gravado aqui.
  */
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  people,
-  personById,
-  momentLabels,
-  journeyLabel,
-  occurrences,
-} from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useRouter } from "next/navigation";
+import { momentLabels } from "@/data/catalog";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { hrefFor } from "@/domain/navigation";
 import { dateLabel } from "@/domain/selectors";
-import { applicableGuidance, guidanceLabel } from "@/domain/guidance";
-import {
-  currentTeacher,
-  followUps,
-  isTestRecord,
-  lessonKinds,
-  nextLesson,
-  personKey,
-  registeredMoment,
-  shortDay,
-  teacherHistory,
-} from "@/domain/people";
-import { NUCLEI } from "@/domain/encounter-flow";
-import {
-  COORDINATION_ACCOUNTS,
-  DEMO_COORDINATION_ACCOUNT,
-} from "@/data/coordination-accounts";
+import { guidanceLabel } from "@/domain/guidance";
+import { shortDay } from "@/domain/people";
 import {
   FINANCIAL_GUARDIAN,
   ROLE_TITULAR,
@@ -56,6 +21,15 @@ import {
   singularRoles,
 } from "@/domain/journey-view";
 import type { Person } from "@/domain/models";
+import {
+  useAtuacao,
+  useFilaCoordenacao,
+  useJornadaDetalheCoordenacao,
+  useJornadasCoordenacao,
+  useMomentoDaJornada,
+  useOrientacoesCoordenacao,
+  useSingularDetalheCoordenacao,
+} from "./servidor";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -65,18 +39,26 @@ import { institutionalReference } from "@/features/professor/journey";
 import { MisaJourneySummary } from "./misa-reading";
 import { Fold, Pill } from "./registry-ui";
 
-const modalityIcon = (p: Person) =>
-  /IM[123]/.test(p.nucleus)
+const modalityIcon = (nucleoNome: string, instrumento: string) =>
+  /IM[123]|KIDS/i.test(nucleoNome)
     ? "child_care"
-    : p.instrument === "Canto"
+    : instrumento === "Canto"
       ? "mic"
-      : p.instrument === "Bateria"
+      : instrumento === "Bateria"
         ? "graphic_eq"
-        : /Piano|Teclado/.test(p.instrument)
+        : /Piano|Teclado/.test(instrumento)
           ? "piano"
           : "music_note";
 
-/** Destinos de acompanhamento desta Jornada (os mesmos da vista anterior). */
+const journeyTone = (nucleoNome: string) =>
+  /IM[123]/i.test(nucleoNome)
+    ? "yellow"
+    : /Base/i.test(nucleoNome)
+      ? "green"
+      : /Kids/i.test(nucleoNome)
+        ? "coral"
+        : "blue";
+
 const actions = [
   ["C-06", "Ciclos e orientações", "autorenew", "blue"],
   ["C-07", "Relatório", "description", "green"],
@@ -85,51 +67,126 @@ const actions = [
   ["C-14", "Substituição ou transição", "swap_horiz", "blue"],
 ] as const;
 
-/**
- * Núcleos de quem atua (demonstração, sem sessão): a Direção tem visão
- * consolidada (GOV-03); a Coordenação, os núcleos da conta de demonstração
- * em uso (`data/coordination-accounts.ts`, a mesma da fila da C-02). No
- * servidor, a atribuição vigente registrada (`nucleosVigentes`).
- */
-export function useActingNuclei(): readonly string[] {
-  const { direction } = useActingAuthor();
-  if (direction) return NUCLEI;
-  return (
-    COORDINATION_ACCOUNTS.find((a) => a.id === DEMO_COORDINATION_ACCOUNT)
-      ?.nuclei || []
-  );
-}
-
 export function JourneyFullView({ personId }: { personId: string }) {
-  const { state } = usePortal();
+  const detalheLeitura = useJornadaDetalheCoordenacao(personId);
+  const jornadasLista = useJornadasCoordenacao();
+  const momentoLeitura = useMomentoDaJornada(personId);
+  const singularLeitura = useSingularDetalheCoordenacao(personId);
+  const orientLeitura = useOrientacoesCoordenacao();
+  const apoioLeitura = useFilaCoordenacao();
   const { direction } = useActingAuthor();
+  const { direcao, nucleosVigentes } = useAtuacao();
   const router = useRouter();
-  const q = useSearchParams();
-  const p = personById(personId) || people[0];
-  const teacher = currentTeacher(state, p);
-  const nucleus = formationNucleus(p.nucleus);
-  const inScope = inCoordinationScope(useActingNuclei(), p.nucleus);
-  const moment = registeredMoment(state, p.id);
-  const history = teacherHistory(state, p);
-  const open = followUps(state, p);
-  const singular = state.professor.singular[p.id];
-  const roles = singular?.active ? singularRoles(singular, teacher) : [];
-  const guidance = applicableGuidance(state, p, occurrences);
-  const reference = institutionalReference(p);
-  const n = nextLesson(p.id);
-  const kinds = lessonKinds(p.id);
-  const test = isTestRecord(p);
-  // Mesmo recorte da lista: registros de teste só com `?registros=teste`.
-  const tests = q.get("registros") === "teste";
-  const options = people.filter(
-    (x) => x.id === p.id || (!x.other && (tests || test || !isTestRecord(x))),
+
+  const detalhe = detalheLeitura.dados;
+  if (!detalhe || detalheLeitura.erro) {
+    return (
+      <div className="lr-page lr-page--students lj-page ct-page ca-page dv ch">
+        <p className="lr-empty">Jornada não encontrada.</p>
+      </div>
+    );
+  }
+
+  const j = detalhe.jornada;
+  const teacher = detalhe.titular?.nome || "";
+  const nucleusInput =
+    j.etapa && !j.nucleoNome.includes(j.etapa)
+      ? `${j.nucleoNome} · ${j.etapa}`
+      : j.nucleoNome;
+  const nucleus = formationNucleus(nucleusInput);
+  const inScope =
+    direcao ||
+    nucleosVigentes.includes(j.nucleoId) ||
+    inCoordinationScope(nucleosVigentes, nucleusInput);
+  const moment = momentoLeitura.momento;
+  const singular = singularLeitura.dados;
+  const verAtiva = singular?.historico[0];
+  const roles =
+    singular?.situacao === "Em acompanhamento" && verAtiva
+      ? singularRoles(
+          {
+            level: verAtiva.nivel,
+            responsible: verAtiva.responsavel,
+            specialist: verAtiva.especialista,
+          },
+          teacher,
+        )
+      : [];
+
+  const titulares = detalhe.historicoTitularidade.filter(
+    (pt) => pt.tipo === "titular",
   );
-  const tone = journeyTone(p);
+  const swapHistory = titulares.slice(1).map((pt, idx) => ({
+    id: pt.id,
+    from: titulares[idx]?.profissionalNome || "não informado",
+    start: pt.inicio,
+  }));
+
+  const apoiosAbertos = (apoioLeitura.dados ?? []).filter(
+    (a) =>
+      a.jornadaId === j.id &&
+      !["Concluído", "Cancelado"].includes(a.situacao),
+  );
+  const openItems: {
+    id: string;
+    kind: string;
+    status: string;
+    when?: string;
+    screen: string;
+    params: Record<string, string>;
+    action: string;
+  }[] = apoiosAbertos.map((a) => ({
+    id: a.id,
+    kind: a.assunto,
+    status: a.situacao,
+    when: a.prazo || undefined,
+    screen: "C-03",
+    params: { j: j.id, s: a.id },
+    action: "Abrir apoio",
+  }));
+  if (
+    ["Enviado", "Em análise", "Devolvido para ajuste"].includes(
+      detalhe.acompanhamentos.relatorioSituacao,
+    )
+  ) {
+    openItems.push({
+      id: "rel-" + j.id,
+      kind: "Relatório semestral",
+      status: detalhe.acompanhamentos.relatorioSituacao,
+      screen: "C-07",
+      params: { j: j.id },
+      action: "Revisar relatório",
+    });
+  }
+
+  const guidance = (orientLeitura.dados ?? []).filter(
+    (g) =>
+      (!g.nucleoNome || g.nucleoNome === j.nucleoNome) &&
+      (!g.etapa || g.etapa === j.etapa) &&
+      (!g.jornadaId || g.jornadaId === j.id),
+  );
+
+  const reference = institutionalReference({
+    id: j.id,
+    name: j.pessoaNome,
+    instrument: j.descricao,
+    nucleus: nucleusInput,
+    age: 0,
+    teacher,
+  } as Person);
+
+  const n = detalhe.proximasAulas[0];
+  const kinds = detalhe.formatosAula;
+  const options = jornadasLista.dados?.jornadas ?? [];
+  const labelOf = (x: { id: string; pessoaNome: string; descricao: string }) =>
+    `${x.pessoaNome} · ${x.descricao}`;
+  const tone = journeyTone(nucleusInput);
   const empty = "Sem aula prevista";
+
   const kpis = [
     {
       label: "Próxima aula",
-      value: n ? `${shortDay(n.date)}, ${n.time}` : empty,
+      value: n ? `${shortDay(n.data)}, ${n.horaInicio}` : empty,
       note: kinds.length
         ? "Aula " + kinds.join(", ").toLowerCase()
         : "Agenda do Emusys",
@@ -147,12 +204,14 @@ export function JourneyFullView({ personId }: { personId: string }) {
     },
     {
       label: "Acompanhamentos",
-      value: open.length ? `${open.length} em aberto` : "Nenhum em aberto",
-      note: open.length
-        ? open.map((x) => x.kind).join(" · ")
+      value: openItems.length
+        ? `${openItems.length} em aberto`
+        : "Nenhum em aberto",
+      note: openItems.length
+        ? openItems.map((x) => x.kind).join(" · ")
         : "Jornada em dia",
       icon: "flag",
-      tone: open.length ? "coral" : "green",
+      tone: openItems.length ? "coral" : "green",
       none: false,
     },
     {
@@ -166,56 +225,58 @@ export function JourneyFullView({ personId }: { personId: string }) {
       none: !guidance.length,
     },
   ];
+
   return (
     <div className="lr-page lr-page--students lj-page ct-page ca-page dv ch">
       <ScreenHero
         className="dv-hero ch-hero cd-hero lj-hero"
         title="Jornada completa"
-        lead={`${p.name} · ${p.instrument} · ${nucleus.label}`}
+        lead={`${j.pessoaNome} · ${j.descricao} · ${nucleus.label}`}
       >
         <p className="cd-hero-tags">
           <span className={`ca-chip tone-${tone}`}>
-            <Icon name={modalityIcon(p)} size={14} />
-            {p.instrument}
+            <Icon name={modalityIcon(j.nucleoNome, j.descricao)} size={14} />
+            {j.descricao}
           </span>
           <span className="ca-chip">
             {nucleus.nucleus ? "Núcleo " + nucleus.nucleus : nucleus.label}
           </span>
-          {nucleus.stage && (
-            <span className="ca-chip tone-yellow">Etapa {nucleus.stage}</span>
+          {(nucleus.stage || j.etapa) && (
+            <span className="ca-chip tone-yellow">
+              Etapa {nucleus.stage || j.etapa}
+            </span>
           )}
-          <span className="ca-chip tone-green">{p.age} anos</span>
-          {test && <span className="lr-tag lr-test">Registro de teste</span>}
         </p>
         <div className="tv-welcome-actions dv-hero-actions lj-hero-actions">
           <PortalLink
             screen="C-05"
-            params={{ a: personKey(p), registros: tests ? "teste" : undefined }}
+            params={{ a: j.pessoaId }}
             className="tv-btn tv-btn-ghost"
           >
             <Icon name="arrow_back" size={18} />
             <span className="d-only">Voltar à lista de alunos</span>
             <span className="m-only">Alunos</span>
           </PortalLink>
-          <div className="lj-select">
-            <Pill
-              label="Selecionar jornada"
-              shown="Jornada"
-              value={journeyLabel(p)}
-              options={options.map((x) => journeyLabel(x))}
-              onChange={(v) => {
-                const target = options.find((x) => journeyLabel(x) === v);
-                if (target)
-                  router.push(
-                    hrefFor("C-05", {
-                      j: target.id,
-                      acting: direction ? "direcao" : undefined,
-                      registros: tests ? "teste" : undefined,
-                    }),
-                  );
-              }}
-            />
-          </div>
+          {options.length > 0 && (
+            <div className="lj-select">
+              <Pill
+                label="Selecionar jornada"
+                shown="Jornada"
+                value={labelOf(j)}
+                options={options.map(labelOf)}
+                onChange={(val) => {
+                  const target = options.find((x) => labelOf(x) === val);
+                  if (target)
+                    router.push(
+                      hrefFor("C-05", {
+                        j: target.id,
+                        acting: direction ? "direcao" : undefined,
+                      }),
+                    );
+                }}
+              />
+            </div>
+          )}
         </div>
       </ScreenHero>
 
@@ -241,14 +302,14 @@ export function JourneyFullView({ personId }: { personId: string }) {
         <div className="lr-detail lj-main">
           <article
             className={`lr-card lr-journey ca-journey tone-${tone}`}
-            data-journey={p.id}
+            data-journey={j.id}
           >
             <header className="ca-journey-top">
               <span className="lr-journey-icon" aria-hidden>
-                <Icon name={modalityIcon(p)} size={24} />
+                <Icon name={modalityIcon(j.nucleoNome, j.descricao)} size={24} />
               </span>
               <div className="ca-journey-title">
-                <h2 className="lj-journey-title">{p.instrument}</h2>
+                <h2 className="lj-journey-title">{j.descricao}</h2>
                 <p>{nucleus.label}</p>
               </div>
             </header>
@@ -271,7 +332,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
                 <span>
                   <small>Próxima aula:</small>{" "}
                   <strong>
-                    {n ? `${shortDay(n.date)}, ${n.time}` : empty}
+                    {n ? `${shortDay(n.data)}, ${n.horaInicio}` : empty}
                   </strong>
                 </span>
               </p>
@@ -289,11 +350,11 @@ export function JourneyFullView({ personId }: { personId: string }) {
                 </span>
               </p>
             </div>
-            {history.map((t) => (
+            {swapHistory.map((t) => (
               <p className="lr-journey-history ca-history" key={t.id}>
                 <Icon name="swap_horiz" size={15} />
-                Professor anterior: {t.from || "não informado"} · troca
-                definitiva em {dateLabel(t.start)}
+                Professor anterior: {t.from} · troca definitiva em{" "}
+                {dateLabel(t.start)}
               </p>
             ))}
             <div className="ca-journey-grid">
@@ -304,7 +365,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
                 </p>
                 {moment ? (
                   <dl className="lr-moment">
-                    {moment.values.map((v, i) => (
+                    {moment.values.map((v: string, i: number) => (
                       <div key={i}>
                         <dt>{momentLabels[i]}</dt>
                         <dd>
@@ -332,18 +393,18 @@ export function JourneyFullView({ personId }: { personId: string }) {
                   <Icon name="monitoring" size={16} />
                   Situação
                 </p>
-                {open.length ? (
+                {openItems.length ? (
                   <p className="lr-flag tone-secondary">
                     <Icon name="error" size={18} />
                     <span>
                       <strong>
-                        {open.length}{" "}
-                        {open.length === 1
+                        {openItems.length}{" "}
+                        {openItems.length === 1
                           ? "acompanhamento em aberto"
                           : "acompanhamentos em aberto"}{" "}
                         nesta Jornada
                       </strong>
-                      <small>{open.map((x) => x.kind).join(" · ")}</small>
+                      <small>{openItems.map((x) => x.kind).join(" · ")}</small>
                     </span>
                   </p>
                 ) : (
@@ -352,22 +413,22 @@ export function JourneyFullView({ personId }: { personId: string }) {
                     Sem acompanhamentos em aberto nesta Jornada.
                   </p>
                 )}
-                {singular?.active && (
-                  <p className="lr-flag tone-primary" data-singular={p.id}>
+                {singular?.situacao === "Em acompanhamento" && (
+                  <p className="lr-flag tone-primary" data-singular={j.id}>
                     <Icon name="diversity_3" size={18} />
                     <span>
                       <strong>
                         Núcleo Singular: acompanhamento ativo nesta Jornada
                       </strong>
-                      {singular.level && <small>{singular.level}</small>}
+                      {verAtiva?.nivel && <small>{verAtiva.nivel}</small>}
                       {roles.map((r) => (
                         <small key={r.label}>
                           {r.label}: {r.value}
                         </small>
                       ))}
-                      {singular.review && (
+                      {verAtiva?.revisao && (
                         <small>
-                          Próxima revisão: {dateLabel(singular.review)}
+                          Próxima revisão: {dateLabel(verAtiva.revisao)}
                         </small>
                       )}
                     </span>
@@ -387,14 +448,21 @@ export function JourneyFullView({ personId }: { personId: string }) {
           >
             {guidance.length ? (
               <ul className="lr-items">
-                {guidance.map(([key, g]) => (
-                  <li key={key}>
+                {guidance.map((g) => (
+                  <li key={g.id}>
                     <div>
-                      <small className="lr-kicker">{guidanceLabel(g)}</small>
-                      <strong>{g.title || guidanceLabel(g)}</strong>
-                      <p className="lj-text">{g.text}</p>
+                      <small className="lr-kicker">
+                        {guidanceLabel({
+                          nucleus: g.nucleoNome,
+                          stage: g.etapa,
+                          person: g.jornadaId,
+                        })}
+                      </small>
+                      <strong>{g.titulo || "Orientação pedagógica"}</strong>
+                      <p className="lj-text">{g.texto}</p>
                       <small>
-                        {g.author || "Autoria não informada"} · {g.date}
+                        {g.autorNome || "Autoria não informada"} ·{" "}
+                        {dateLabel(g.registradoEm.slice(0, 10))}
                       </small>
                     </div>
                   </li>
@@ -422,7 +490,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
             {inScope && (
               <PortalLink
                 screen="C-06"
-                params={{ j: p.id }}
+                params={{ j: j.id }}
                 className="lr-link lj-publish"
               >
                 <Icon name="edit_note" size={18} />
@@ -431,29 +499,28 @@ export function JourneyFullView({ personId }: { personId: string }) {
             )}
           </Fold>
 
-          {nucleus.stage && (
+          {(nucleus.stage || j.etapa) && (
             <div className="lj-embed tone-yellow">
-              <MisaJourneySummary personId={p.id} />
+              <MisaJourneySummary personId={j.id} />
             </div>
           )}
           <div className="lj-embed tone-blue">
-            <JourneyHistory personId={p.id} coordination />
+            <JourneyHistory personId={j.id} coordination />
           </div>
         </div>
 
         <aside className="lj-side" aria-label="Contexto da Jornada">
           <section
             className="lr-card lr-profile lr-person lj-person"
-            aria-label={"Aluno: " + p.name}
+            aria-label={"Aluno: " + j.pessoaNome}
           >
             <div className="lj-person-id">
               <span className={`lr-avatar lj-avatar tone-${tone}`} aria-hidden>
-                {initials(p.name)}
+                {initials(j.pessoaNome)}
               </span>
               <div>
-                <h2 className="lr-profile-name">{p.name}</h2>
+                <h2 className="lr-profile-name">{j.pessoaNome}</h2>
                 <p>
-                  {p.age} anos ·{" "}
                   {nucleus.nucleus
                     ? "Núcleo " + nucleus.nucleus
                     : nucleus.label}
@@ -464,9 +531,8 @@ export function JourneyFullView({ personId }: { personId: string }) {
               <Icon name="sync_alt" size={18} />
               <span>
                 <strong>Dados administrativos</strong>
-                Cadastro, matrícula, modalidade e agenda vêm do Emusys. Nesta
-                demonstração, a integração não está conectada; o Portal não
-                altera esses dados.
+                Cadastro, matrícula, modalidade e agenda vêm do Emusys; o Portal
+                não altera esses dados.
               </span>
             </p>
           </section>
@@ -486,7 +552,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
                 <PortalLink
                   key={s}
                   screen={s}
-                  params={{ j: p.id }}
+                  params={{ j: j.id }}
                   className={`lj-action tone-${t}`}
                 >
                   <span className="lj-action-icon" aria-hidden>
@@ -499,17 +565,17 @@ export function JourneyFullView({ personId }: { personId: string }) {
             </nav>
           </section>
 
-          {open.length > 0 && (
+          {openItems.length > 0 && (
             <section className="lr-card lr-fold" aria-labelledby="lj-open">
               <div className="lr-fold-head">
                 <span className="lr-fold-icon tone-secondary" aria-hidden>
                   <Icon name="assignment_turned_in" size={20} />
                 </span>
                 <h2 id="lj-open">Acompanhamentos em aberto</h2>
-                <span className="lr-count">{open.length}</span>
+                <span className="lr-count">{openItems.length}</span>
               </div>
               <ul className="lr-items">
-                {open.map((x) => (
+                {openItems.map((x) => (
                   <li key={x.id}>
                     <div>
                       <small className="lr-kicker">{x.kind}</small>
@@ -533,7 +599,7 @@ export function JourneyFullView({ personId }: { personId: string }) {
             <section
               className="lr-card lr-fold"
               aria-labelledby="lj-guardian"
-              data-guardian={p.id}
+              data-guardian={j.id}
             >
               <div className="lr-fold-head">
                 <span className="lr-fold-icon tone-green" aria-hidden>
@@ -544,9 +610,8 @@ export function JourneyFullView({ personId }: { personId: string }) {
               <p className="lj-reference">
                 <Icon name="cloud_sync" size={18} />
                 <span>
-                  Contato do responsável da matrícula no Emusys. Nesta
-                  demonstração, a integração não está conectada e nenhum contato
-                  é exibido.
+                  Contato do responsável da matrícula no Emusys; exibido quando a
+                  integração estiver conectada.
                 </span>
               </p>
             </section>
@@ -571,13 +636,3 @@ export function JourneyFullView({ personId }: { personId: string }) {
     </div>
   );
 }
-
-/** Cor da Jornada pelo núcleo (só aparência; a mesma da lista de alunos). */
-const journeyTone = (p: Person) =>
-  /IM[123]/.test(p.nucleus)
-    ? "yellow"
-    : /Base/.test(p.nucleus)
-      ? "green"
-      : /Kids/i.test(p.nucleus)
-        ? "coral"
-        : "blue";

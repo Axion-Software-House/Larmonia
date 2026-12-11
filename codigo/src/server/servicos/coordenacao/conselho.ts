@@ -182,20 +182,27 @@ export async function encerrarConselho(
   );
 }
 
-/** Leitura: o recorte (valores da versão referenciada), contribuições e síntese. */
-export async function lerConselho(db: pg.Pool, sessao: SessaoPortal, id: string) {
-  garantirSessaoApta(sessao);
-  const direcao = temCompetencia(sessao, "direcao");
-  if (!direcao) await exigirCoordenacao(db, sessao);
+async function montarConselho(db: Executor, sessao: SessaoPortal, id: string) {
   const c = (
-    await db.query<Linha & { finalidade: string; sintese: string | null; encaminhamentos: string[]; responsavel: string }>(
+    await db.query<
+      Linha & {
+        finalidade: string;
+        sintese: string | null;
+        encaminhamentos: string[];
+        responsavel: string;
+        criadoEm: string;
+        encerradoEm: string | null;
+      }
+    >(
       `SELECT cs.id, cs.jornada_id, cs.singular_versao, cs.recorte, cs.responsavel_id, cs.situacao, cs.versao, cs.finalidade,
-              cs.sintese, cs.encaminhamentos, p.nome_exibicao AS responsavel
+              cs.sintese, cs.encaminhamentos, p.nome_exibicao AS responsavel,
+              to_char(cs.criado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "criadoEm",
+              to_char(cs.encerrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "encerradoEm"
          FROM conselho_singular cs JOIN profissional p ON p.id = cs.responsavel_id WHERE cs.id::text = $1`,
       [id],
     )
   ).rows[0];
-  if (!c) throw erro("E-PERM", NEGADO);
+  if (!c) return null;
   const plano = (
     await db.query<{ foco: string; nivel: number | null; especialista: string | null; estrategias: string[]; responsavel: string; revisao: string | null }>(
       `SELECT foco, nivel, especialista, estrategias, responsavel, revisao::text AS revisao FROM singular_versao
@@ -211,23 +218,58 @@ export async function lerConselho(db: pg.Pool, sessao: SessaoPortal, id: string)
     responsible: plano.responsavel,
     review: plano.revisao ?? "",
   };
-  const contribuicoes = (
-    await db.query<{ contribuicaoId: string; versao: number; texto: string; autorNome: string; registradoEm: string }>(
-      `SELECT DISTINCT ON (cc.contribuicao_id) cc.contribuicao_id AS "contribuicaoId", cc.versao, cc.texto,
-              p.nome_exibicao AS "autorNome",
+  const todasContribs = (
+    await db.query<{
+      contribuicaoId: string;
+      versao: number;
+      texto: string;
+      autorId: string;
+      autorNome: string;
+      registradoEm: string;
+    }>(
+      `SELECT cc.contribuicao_id AS "contribuicaoId", cc.versao, cc.texto,
+              cc.autor_id AS "autorId", p.nome_exibicao AS "autorNome",
               to_char(cc.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
          FROM conselho_contribuicao cc JOIN profissional p ON p.id = cc.autor_id
         WHERE cc.conselho_id = $1 ORDER BY cc.contribuicao_id, cc.versao DESC`,
       [c.id],
     )
-  ).rows.sort((a, b) => a.registradoEm.localeCompare(b.registradoEm));
-  const total = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM conselho_contribuicao WHERE conselho_id = $1`, [c.id]))
-    .rows[0].n;
+  ).rows;
+  const porId = new Map<string, typeof todasContribs>();
+  for (const row of todasContribs) {
+    const arr = porId.get(row.contribuicaoId) ?? [];
+    arr.push(row);
+    porId.set(row.contribuicaoId, arr);
+  }
+  const contribuicoes = [...porId.values()]
+    .map((versoes) => {
+      const atual = versoes[0];
+      return {
+        contribuicaoId: atual.contribuicaoId,
+        versao: atual.versao,
+        texto: atual.texto,
+        autorNome: atual.autorNome,
+        souAutor: atual.autorId === sessao.profissionalId,
+        registradoEm: atual.registradoEm,
+        anteriores: versoes.slice(1).map((v) => ({
+          versao: v.versao,
+          texto: v.texto,
+          registradoEm: v.registradoEm,
+        })),
+      };
+    })
+    .sort((a, b) => a.registradoEm.localeCompare(b.registradoEm));
+  const total = todasContribs.length;
   return {
     id: c.id,
+    jornadaId: c.jornada_id,
     situacao: c.situacao,
     finalidade: c.finalidade,
+    responsavelId: c.responsavel_id,
     responsavelNome: c.responsavel,
+    souResponsavel: c.responsavel_id === sessao.profissionalId,
+    criadoEm: c.criadoEm,
+    encerradoEm: c.encerradoEm,
     /** Enviar como `versaoEsperada` ao encerrar. */
     versaoEsperada: c.versao + total,
     recorte: c.recorte.map((k) => ({ chave: k, rotulo: EXCERPT_FIELDS.find((f) => f.key === k)?.label ?? k, valor: valor[k] })),
@@ -235,4 +277,61 @@ export async function lerConselho(db: pg.Pool, sessao: SessaoPortal, id: string)
     sintese: c.sintese,
     encaminhamentos: c.encaminhamentos,
   };
+}
+
+/** Leitura: o recorte (valores da versão referenciada), contribuições e síntese. */
+export async function lerConselho(db: pg.Pool, sessao: SessaoPortal, id: string) {
+  garantirSessaoApta(sessao);
+  const direcao = temCompetencia(sessao, "direcao");
+  if (!direcao) await exigirCoordenacao(db, sessao);
+  const c = await montarConselho(db, sessao, id);
+  if (!c) throw erro("E-PERM", NEGADO);
+  return c;
+}
+
+/** Lista todos os conselhos da Jornada (para compor `lerSingular`, mantendo só o recorte). */
+export async function conselhosDaJornada(db: Executor, sessao: SessaoPortal, jornadaId: string) {
+  const ids = (
+    await db.query<{ id: string }>(
+      `SELECT id FROM conselho_singular WHERE jornada_id = $1 ORDER BY criado_em DESC`,
+      [jornadaId],
+    )
+  ).rows;
+  const lista = [];
+  for (const row of ids) {
+    const item = await montarConselho(db, sessao, row.id);
+    if (item) lista.push(item);
+  }
+  return lista;
+}
+
+/** C-11 · CT-20 · Lista todas as discussões do Conselho com apenas o recorte compartilhável. */
+export async function listarConselhos(db: pg.Pool, sessao: SessaoPortal) {
+  garantirSessaoApta(sessao);
+  const direcao = temCompetencia(sessao, "direcao");
+  if (!direcao) await exigirCoordenacao(db, sessao);
+  const rows = (
+    await db.query<{
+      id: string;
+      jornadaId: string;
+      pessoaNome: string;
+      descricao: string;
+      nucleoId: string;
+      nucleoNome: string;
+    }>(
+      `SELECT cs.id, cs.jornada_id AS "jornadaId", pe.nome AS "pessoaNome",
+              j.descricao, j.nucleo_id AS "nucleoId", n.nome AS "nucleoNome"
+         FROM conselho_singular cs
+         JOIN jornada j ON j.id = cs.jornada_id
+         JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id
+        ORDER BY cs.criado_em DESC`,
+    )
+  ).rows;
+  const out = [];
+  for (const r of rows) {
+    const c = await montarConselho(db, sessao, r.id);
+    if (c) out.push({ ...c, pessoaNome: r.pessoaNome, descricao: r.descricao, nucleoId: r.nucleoId, nucleoNome: r.nucleoNome });
+  }
+  return out;
 }

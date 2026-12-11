@@ -20,32 +20,25 @@
  */
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById, journeyLabel, calendarOffers } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { personById, journeyLabel } from "@/data/catalog";
 import {
   AVAILABLE,
-  confirmParticipation,
-  decideSignal,
   isLegacyOffer,
   isProposal,
-  nucleusAnswer,
-  offerNuclei,
   offerPhase,
   participationLabel,
-  publishOffer,
-  publishedNuclei,
-  respondNucleus,
-  staffResponses,
-  staffStatus,
 } from "@/domain/encounter-flow";
+import type {
+  IndicacaoGestaoServidor,
+  OfertaDetalheServidor,
+  OfertaResumoServidor,
+} from "@/domain/coordenacao-servidor";
 import { RecordForm } from "@/components/organisms/record-form";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
 import { list, str, today, type RecordData } from "@/domain/records";
-import { isTestRecord, currentTeacher } from "@/domain/people";
-import { nucleusOf } from "@/domain/guidance";
+import { isTestRecord } from "@/domain/people";
 import { experienceStatus, vacancies } from "@/domain/experiences";
 import {
   ENCOUNTER,
@@ -57,10 +50,9 @@ import {
   confirmedIn,
   kindPlural,
   linkedTo,
-  offersOf,
   withoutOffer,
 } from "@/domain/encounters";
-import type { Person } from "@/domain/models";
+import type { Person, PortalState } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Dropdown } from "@/components/molecules/dropdown";
@@ -79,6 +71,13 @@ import {
 } from "@/features/institutional/direction-light";
 import { AdjustPills, Pages, Pill } from "./registry-ui";
 import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import {
+  useAtuacao,
+  useIndicacoesCoordenacao,
+  useOfertaDetalheCoordenacao,
+  useOfertasCoordenacao,
+} from "./servidor";
 
 const initial = { query: "", kind: "Todos", state: "Todas", page: 1 };
 const STATES = [
@@ -128,16 +127,87 @@ const when = (o: RecordData) =>
   [dateLabel(str(o.date)), str(o.time)].filter(Boolean).join(" · ") ||
   "Data não registrada";
 
+const mapOferta = (x: OfertaResumoServidor): RecordData => ({
+  id: x.id,
+  versao: x.versao,
+  type: x.tipo,
+  title: x.titulo,
+  objective: x.objetivo,
+  audience: x.publico,
+  access: x.condicao,
+  conditions: x.detalheCondicao,
+  capacity: x.vagas,
+  group: x.grupo,
+  state: x.situacao,
+  fase: x.fase,
+  author: x.criadaPorNome,
+  at: x.publicadaEm || "",
+  date: x.datas[0]?.data || "",
+  time: x.datas[0]?.hora || "",
+  nuclei: x.nucleos.map((n) => n.nucleoNome).join(", "),
+  nucleusResponses: Object.fromEntries(
+    x.nucleos.map((n) => [
+      n.nucleoNome,
+      {
+        answer: n.resposta,
+        author: n.respondidoPor || "",
+        at: n.respondidoEm || "",
+      },
+    ]),
+  ),
+  publishedNuclei: x.nucleos.filter((n) => n.publicado).map((n) => n.nucleoNome),
+  confirmadas: x.confirmados,
+});
+
+const mapIndicacao = (x: IndicacaoGestaoServidor): RecordData => ({
+  id: x.id,
+  versao: x.versao,
+  person: x.jornadaId,
+  pessoaNome: x.pessoaNome,
+  nucleoNome: x.nucleoNome,
+  descricaoJornada: x.descricaoJornada,
+  titularNome: x.titularNome || "",
+  type: x.tipo,
+  edition: x.edicao,
+  offerId: x.ofertaId || "",
+  contribution: x.contribuicao,
+  evidence: x.evidencias,
+  care: x.cuidados || "",
+  decision: x.decisao,
+  availability: x.disponibilidade || "",
+  availabilityReason: x.motivoEspera || "",
+  family: x.familia,
+  conditions: x.condicoes ? "Sim" : "Não",
+  participation: x.participacao,
+  attendance: x.presenca || "",
+  attendanceNote: x.presencaNota || "",
+  author: x.autorNome,
+  date: x.criadaEm.slice(0, 10),
+  at: x.criadaEm,
+  situacao: x.situacao,
+});
+
 export function EncountersView() {
-  const { state } = usePortal();
+  const ofertasLeitura = useOfertasCoordenacao();
+  const indicacoesLeitura = useIndicacoesCoordenacao();
   const q = useSearchParams();
   const draft = useDraft("c13-encounters", initial);
   const v = { ...initial, ...draft.value };
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const offers = offersOf(state);
+  const ofertasBrutas = ofertasLeitura.dados ?? [];
+  const offers = ofertasBrutas.map(mapOferta);
+  const indications = (indicacoesLeitura.dados ?? []).map(mapIndicacao);
+  const serverState = {
+    indications,
+    coordination: { offers },
+  } as unknown as PortalState;
+  const recarregarTudo = () => {
+    ofertasLeitura.recarregar();
+    indicacoesLeitura.recarregar();
+  };
   // Indicação encaminhada pela C-09: abre a oferta vinculada, se houver.
-  const fromIndication = list(state.indications).find(
+  const fromIndication = indications.find(
     (i) => str(i.id) === (q.get("item-experiences") || ""),
   );
   const picked =
@@ -163,11 +233,10 @@ export function EncountersView() {
         str(a.date).localeCompare(str(b.date)),
     );
   const slice = pageSlice(rows, v.page, 20);
-  const pending = withoutOffer(state).filter((i) => {
+  const pending = withoutOffer(serverState).filter((i) => {
     const p = personById(str(i.person));
     return (
-      !!p &&
-      !isTestRecord(p) &&
+      (!p || !isTestRecord(p)) &&
       (v.kind === "Todos" || str(i.type) === v.kind) &&
       str(i.participation) !== "Cancelada"
     );
@@ -275,7 +344,12 @@ export function EncountersView() {
         closeLabel="Fechar nova oferta"
         className="ev-modal"
       >
-        <OfferCreateForm onSaved={() => setCreating(false)} />
+        <OfferCreateForm
+          onSaved={() => {
+            setCreating(false);
+            recarregarTudo();
+          }}
+        />
       </Modal>
 
       {picked ? (
@@ -283,6 +357,8 @@ export function EncountersView() {
           key={str(picked.id)}
           o={picked}
           from={fromIndication}
+          serverState={serverState}
+          onSaved={recarregarTudo}
           nav={
             <ReaderNav
               prev={idx > 0 ? rows[idx - 1] : undefined}
@@ -419,7 +495,7 @@ export function EncountersView() {
             {slice.total ? (
               <div className="ev-tickets">
                 {slice.rows.map((o) => {
-                  const vac = vacancies(state, o);
+                  const vac = vacancies(serverState, o);
                   const lk = stateLook(str(o.state));
                   const d = str(o.date);
                   const pct = vac.capacity
@@ -531,6 +607,7 @@ export function EncountersView() {
                   <IndicationRow
                     key={str(i.id)}
                     i={i}
+                    status={experienceStatus(serverState, i)}
                     highlight={str(i.id) === str(fromIndication?.id)}
                   />
                 ))}
@@ -542,7 +619,7 @@ export function EncountersView() {
             )}
           </section>
 
-          <StaffAvailability />
+          <StaffAvailability ofertas={ofertasBrutas} onSaved={recarregarTudo} />
         </>
       )}
     </div>
@@ -694,25 +771,41 @@ function Fold({
 function OfferDetail({
   o,
   from,
+  serverState,
+  onSaved,
   nav,
 }: {
   o: RecordData;
   from?: RecordData;
+  serverState: PortalState;
+  onSaved: () => void;
   nav: ReactNode;
 }) {
-  const { state } = usePortal();
-  const vac = vacancies(state, o);
-  const linked = linkedTo(state, o);
-  const confirmed = confirmedIn(state, o);
+  const detalhe = useOfertaDetalheCoordenacao(str(o.id));
+  const vac = vacancies(serverState, o);
+  const linked = linkedTo(serverState, o);
+  const confirmed = confirmedIn(serverState, o);
   const awaiting = linked.filter(
     (i) => str(i.participation) === "Não confirmada",
   );
   const cancelled = linked.filter((i) => str(i.participation) === "Cancelada");
   const access = accessOf(o);
-  const att = attendanceCount(state, o);
+  const att = attendanceCount(serverState, o);
   const people = confirmed
     .map((i) => personById(str(i.person)))
     .filter((p): p is Person => !!p);
+  const confirmedInstruments = people.length
+    ? people.map((p) => p.instrument)
+    : confirmed
+        .map((i) => str(i.descricaoJornada).split("·")[0]?.trim() || "")
+        .filter(Boolean);
+  const confirmedNuclei = confirmed
+    .map((i) => str(i.nucleoNome) || personById(str(i.person))?.nucleus || "")
+    .filter(Boolean);
+  const recarregarTudo = () => {
+    detalhe.recarregar();
+    onSaved();
+  };
   const count = (xs: string[]) =>
     Object.entries(
       xs.reduce<Record<string, number>>(
@@ -804,7 +897,8 @@ function OfferDetail({
             <Icon name="link" size={18} />
           </span>
           <span>
-            Aberta a partir da indicação de {personById(str(from.person))?.name}{" "}
+            Aberta a partir da indicação de{" "}
+            {str(from.pessoaNome) || personById(str(from.person))?.name}{" "}
             ({str(from.type)}).{" "}
             <PortalLink
               screen="C-09"
@@ -832,11 +926,29 @@ function OfferDetail({
             para os núcleos confirmados.
           </p>
         ) : (
-          <OfferManageForm offer={o} />
+          <OfferManageForm
+            offer={{
+              ...o,
+              confirmadas: confirmed.length,
+              pendenciasPresenca: confirmed.some(
+                (i) => !["Presente", "Ausente"].includes(str(i.attendance)),
+              ),
+            }}
+            onSaved={() => {
+              setManaging(false);
+              recarregarTudo();
+            }}
+          />
         )}
       </Modal>
       <div className="ev-detail">
-        {!isLegacyOffer(o) && <NucleiFold o={o} />}
+        {!isLegacyOffer(o) && (
+          <NucleiFold
+            o={o}
+            detalhe={detalhe.dados ?? null}
+            onSaved={recarregarTudo}
+          />
+        )}
 
         <Fold
           id="objetivo"
@@ -935,7 +1047,12 @@ function OfferDetail({
           </p>
           <ul className="le-people">
             {[...confirmed, ...awaiting, ...cancelled].map((i) => (
-              <ParticipantRow key={str(i.id)} i={i} o={o} />
+              <ParticipantRow
+                key={str(i.id)}
+                i={i}
+                o={o}
+                onSaved={recarregarTudo}
+              />
             ))}
           </ul>
           {!linked.length && (
@@ -951,16 +1068,16 @@ function OfferDetail({
             <div className="le-box">
               <p className="ln-box-label">Modalidades dos confirmados</p>
               <p>
-                {people.length
-                  ? count(people.map((p) => p.instrument))
+                {confirmedInstruments.length
+                  ? count(confirmedInstruments)
                   : "Sem participantes confirmados."}
               </p>
             </div>
             <div className="le-box">
               <p className="ln-box-label">Núcleos dos confirmados</p>
               <p>
-                {people.length
-                  ? count(people.map(nucleusOf))
+                {confirmedNuclei.length
+                  ? count(confirmedNuclei)
                   : "Sem participantes confirmados."}
               </p>
             </div>
@@ -1058,10 +1175,18 @@ function OfferDetail({
   );
 }
 
-function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
-  const { state } = usePortal();
+function ParticipantRow({
+  i,
+  o,
+  onSaved,
+}: {
+  i: RecordData;
+  o: RecordData;
+  onSaved: () => void;
+}) {
   const p = personById(str(i.person));
-  if (!p) return null;
+  const nome = str(i.pessoaNome) || p?.name;
+  if (!nome) return null;
   const part = str(i.participation) || "Não confirmada";
   const confirmed = part === "Confirmada";
   const status = confirmed
@@ -1069,25 +1194,28 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
     : part === "Cancelada"
       ? "Cancelada"
       : "Aguardando confirmação";
+  const subtitulo =
+    str(i.descricaoJornada) ||
+    (p
+      ? `${journeyLabel(p).replace(p.name + " · ", "")} · ${p.nucleus}`
+      : str(i.nucleoNome));
+  const titular = str(i.titularNome) || "Não atribuído";
   return (
     <li
       className={`le-person ${confirmed ? "" : "is-waiting"}`}
       data-indication={str(i.id)}
-      data-journey={p.id}
+      data-journey={str(i.person)}
     >
       <span className="lr-avatar" aria-hidden>
-        {initials(p.name)}
+        {initials(nome)}
       </span>
       <div className="le-person-main">
         <p className="le-person-name">
-          <strong>{p.name}</strong>
-          <span className="le-chip">
-            {journeyLabel(p).replace(p.name + " · ", "")} · {p.nucleus}
-          </span>
+          <strong>{nome}</strong>
+          <span className="le-chip">{subtitulo}</span>
         </p>
         <p className="lx-meta">
-          {p.age ? p.age + " anos · " : ""}Professor titular:{" "}
-          {currentTeacher(state, p)}
+          {p?.age ? p.age + " anos · " : ""}Professor titular: {titular}
         </p>
         {confirmed && (
           <p className="lx-meta">
@@ -1103,7 +1231,7 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
         {confirmed && str(o.state) !== "Cancelada" && str(o.date) <= today && (
           <details className="le-attendance">
             <summary>Registrar presença</summary>
-            <AttendanceForm offer={o} i={i} />
+            <AttendanceForm offer={o} i={i} onSaved={onSaved} />
           </details>
         )}
       </div>
@@ -1127,34 +1255,37 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
 
 function IndicationRow({
   i,
+  status,
   highlight,
 }: {
   i: RecordData;
+  status: string;
   highlight: boolean;
 }) {
-  const { state } = usePortal();
-  const p = personById(str(i.person))!;
+  const p = personById(str(i.person));
+  const nome = str(i.pessoaNome) || p?.name || "Pessoa não identificada";
+  const subtitulo =
+    str(i.descricaoJornada) ||
+    (p
+      ? `${journeyLabel(p).replace(p.name + " · ", "")} · ${p.nucleus}`
+      : str(i.nucleoNome));
   return (
     <li
       className={`le-indication ${highlight ? "is-selected" : ""}`}
       data-indication={str(i.id)}
-      data-journey={p.id}
+      data-journey={str(i.person)}
       data-kind={str(i.type)}
     >
       <p className="le-offer-top">
         <span className={`le-kind ${kindTag(str(i.type))}`}>{str(i.type)}</span>
-        <span className="le-state tone-neutral">
-          {experienceStatus(state, i)}
-        </span>
+        <span className="le-state tone-neutral">{status}</span>
       </p>
       <p className="le-person-name">
-        <strong>{p.name}</strong>
-        <span className="le-chip">
-          {journeyLabel(p).replace(p.name + " · ", "")} · {p.nucleus}
-        </span>
+        <strong>{nome}</strong>
+        <span className="le-chip">{subtitulo}</span>
       </p>
       <p className="lx-meta">
-        {p.age ? p.age + " anos · " : ""}Indicada por{" "}
+        {p?.age ? p.age + " anos · " : ""}Indicada por{" "}
         {str(i.author) || "autoria não registrada"} em{" "}
         {dateLabel(str(i.date || i.at))}
       </p>
@@ -1195,17 +1326,23 @@ function IndicationRow({
  * VC-04 · Núcleos participantes da oferta (CT-02, CT-16): resposta por núcleo
  * (basta um coordenador do núcleo) e publicação só para os confirmados.
  */
-function NucleiFold({ o }: { o: RecordData }) {
-  const { update } = usePortal();
-  const { author } = useActingAuthor();
+function NucleiFold({
+  o,
+  detalhe,
+  onSaved,
+}: {
+  o: RecordData;
+  detalhe: OfertaDetalheServidor | null;
+  onSaved: () => void;
+}) {
+  const { atuacao } = useAtuacao();
   const [error, setError] = useState("");
-  const nuclei = offerNuclei(o);
-  const pending = nuclei.filter((n) => nucleusAnswer(o, n) === "Pendente");
-  const confirmed = nuclei.filter((n) => nucleusAnswer(o, n) === "Confirmado");
-  const published = publishedNuclei(o);
+  const nuclei = detalhe?.nucleos ?? [];
+  const pending = nuclei.filter((n) => n.resposta === "Pendente");
+  const confirmed = nuclei.filter((n) => n.resposta === "Confirmado");
   const canPublish =
     confirmed.length > 0 &&
-    (isProposal(o) || confirmed.some((n) => !published.includes(n)));
+    (isProposal(o) || confirmed.some((n) => !n.publicado));
   return (
     <Fold
       id="nucleos"
@@ -1219,15 +1356,15 @@ function NucleiFold({ o }: { o: RecordData }) {
     >
       <ul className="le-nuclei">
         {nuclei.map((n) => {
-          const a = nucleusAnswer(o, n);
+          const a = n.resposta;
           return (
-            <li key={n}>
-              <strong>{n}</strong>
+            <li key={n.nucleoId}>
+              <strong>{n.nucleoNome}</strong>
               <span
                 className={`le-state tone-${a === "Confirmado" ? "primary" : a === "Recusou" ? "neutral" : "secondary"}`}
               >
                 {a}
-                {published.includes(n) ? " · publicada" : ""}
+                {n.publicado ? " · publicada" : ""}
               </span>
             </li>
           );
@@ -1240,15 +1377,16 @@ function NucleiFold({ o }: { o: RecordData }) {
       </p>
       {pending.length > 0 && (
         <RecordForm
-          key={JSON.stringify(o.nucleusResponses)}
+          key={JSON.stringify(nuclei)}
           id={"offer-nucleus:" + str(o.id)}
           submit="Conferir resposta do núcleo"
           reviewTitle="Conferir resposta pelo núcleo"
+          onSaved={onSaved}
           fields={[
             {
               name: "nucleus",
               label: "Núcleo",
-              options: pending,
+              options: pending.map((n) => n.nucleoNome),
               required: true,
             },
             {
@@ -1259,15 +1397,21 @@ function NucleiFold({ o }: { o: RecordData }) {
             },
             { name: "note", label: "Observação · opcional" },
           ]}
-          initial={{ nucleus: pending[0], answer: "Confirmado" }}
-          onSave={(s, v) =>
-            respondNucleus(
-              s,
-              o,
-              { nucleus: v.nucleus, answer: v.answer, note: v.note },
-              author,
-            )
-          }
+          initial={{ nucleus: pending[0].nucleoNome, answer: "Confirmado" }}
+          onSubmit={async (v) => {
+            const target = pending.find((n) => n.nucleoNome === v.nucleus);
+            if (!target) throw Error("Escolha um núcleo pendente.");
+            await enviarApi(
+              `/api/coordenacao/ofertas/${str(o.id)}/resposta-nucleo/`,
+              {
+                chaveOperacao: novaChave(),
+                versaoEsperada: Number(detalhe?.versao ?? o.versao ?? 0),
+                nucleoId: target.nucleoId,
+                resposta: v.answer,
+                observacao: v.note || undefined,
+              },
+            );
+          }}
         />
       )}
       {canPublish && (
@@ -1275,10 +1419,18 @@ function NucleiFold({ o }: { o: RecordData }) {
           <button
             type="button"
             className="lr-btn"
-            onClick={() => {
+            onClick={async () => {
               try {
-                update((s) => publishOffer(s, o, author));
+                await enviarApi(
+                  `/api/coordenacao/ofertas/${str(o.id)}/publicacao/`,
+                  {
+                    chaveOperacao: novaChave(),
+                    versaoEsperada: Number(detalhe?.versao ?? o.versao ?? 0),
+                    atuacao: atuacao || undefined,
+                  },
+                );
                 setError("");
+                onSaved();
               } catch (e) {
                 setError((e as Error).message);
               }
@@ -1305,10 +1457,14 @@ function NucleiFold({ o }: { o: RecordData }) {
  * (CT-03, CT-04, CT-05, CT-17): respostas por data com o professor
  * identificado, confirmação pela Coordenação e decisão sobre a sinalização.
  */
-function StaffAvailability() {
-  const { state, update } = usePortal();
-  const { author } = useActingAuthor();
-  const [error, setError] = useState("");
+function StaffAvailability({
+  ofertas,
+  onSaved,
+}: {
+  ofertas: OfertaResumoServidor[];
+  onSaved: () => void;
+}) {
+  const encontros = ofertas.filter((o) => o.tipo === ENCOUNTER);
   return (
     <section
       className="lr-card le-staff ev-staff"
@@ -1325,106 +1481,134 @@ function StaffAvailability() {
         participação; depois disso, uma mudança do professor chega como
         sinalização e a participação continua até a decisão daqui.
       </p>
+      <ul className="le-staff-list">
+        {encontros.map((e) => (
+          <StaffOfferAvailability key={e.id} offer={e} onSaved={onSaved} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function StaffOfferAvailability({
+  offer: e,
+  onSaved,
+}: {
+  offer: OfertaResumoServidor;
+  onSaved: () => void;
+}) {
+  const detalhe = useOfertaDetalheCoordenacao(e.id);
+  const { atuacao } = useAtuacao();
+  const [error, setError] = useState("");
+  const rows = detalhe.dados?.participacoes ?? [];
+  const can = rows.filter((r) => r.resposta === AVAILABLE).length;
+  const recarregar = () => {
+    detalhe.recarregar();
+    onSaved();
+  };
+  return (
+    <li className="le-staff-item">
+      <p className="le-staff-head">
+        <strong>{e.titulo}</strong>
+        <span className="lx-meta">
+          {e.datas[0]?.data || ""} · {e.datas[0]?.hora || ""} ·{" "}
+          {pl(can, "pode", "podem")} participar
+        </span>
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <ul className="le-staff-list">
-        {calendarOffers.map((e) => {
-          const rows = staffResponses(state, String(e.id));
-          const can = rows.filter((r) => r.answer === AVAILABLE).length;
-          return (
-            <li key={e.id} className="le-staff-item">
-              <p className="le-staff-head">
-                <strong>{e.title}</strong>
-                <span className="lx-meta">
-                  {e.date} · {e.time} · {pl(can, "pode", "podem")} participar
-                </span>
-              </p>
-              {rows.length ? (
-                <ul className="le-staff-rows">
-                  {rows.map((r) => (
-                    <li key={r.teacher}>
-                      <span className="le-staff-who">
-                        <strong>{r.teacher}</strong>
-                        <small>{staffStatus(r)}</small>
-                      </span>
-                      {r.answer === AVAILABLE && !r.confirmation && (
-                        <button
-                          type="button"
-                          className="lr-btn"
-                          onClick={() => {
-                            try {
-                              update((s) =>
-                                confirmParticipation(
-                                  s,
-                                  String(e.id),
-                                  r.teacher,
-                                  author,
-                                ),
-                              );
-                              setError("");
-                            } catch (x) {
-                              setError((x as Error).message);
-                            }
-                          }}
-                        >
-                          <Icon name="how_to_reg" size={18} />
-                          Confirmar participação
-                        </button>
-                      )}
-                      {r.signal && (
-                        <div className="le-staff-signal">
-                          <p className="lx-meta">
-                            Sinalizou: {r.signal.answer}. A participação
-                            continua {r.confirmation.toLowerCase()} até a
-                            decisão.
-                          </p>
-                          <RecordForm
-                            key={r.signal.at}
-                            id={"staff-signal:" + e.id + ":" + r.teacher}
-                            submit="Conferir decisão"
-                            reviewTitle="Conferir decisão sobre a sinalização"
-                            fields={[
-                              {
-                                name: "decision",
-                                label: "Decisão",
-                                options: ["Manter", "Alterar", "Cancelar"],
-                                required: true,
-                              },
-                              {
-                                name: "note",
-                                label: "Justificativa",
-                                required: true,
-                              },
-                            ]}
-                            initial={{ decision: "Manter" }}
-                            onSave={(s, v) =>
-                              decideSignal(
-                                s,
-                                String(e.id),
-                                r.teacher,
-                                { decision: v.decision, note: v.note },
-                                author,
-                              )
-                            }
-                          />
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="lr-empty-inline">
-                  Nenhum professor respondeu ainda. As respostas chegam pela
-                  agenda do professor.
-                </p>
+      {rows.length ? (
+        <ul className="le-staff-rows">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <span className="le-staff-who">
+                <strong>{r.professorNome}</strong>
+                <small>
+                  {r.confirmacao === "Confirmada"
+                    ? r.sinal
+                      ? "Confirmada · sinalização pendente"
+                      : "Confirmada"
+                    : r.resposta}
+                </small>
+              </span>
+              {r.resposta === AVAILABLE && !r.confirmacao && (
+                <button
+                  type="button"
+                  className="lr-btn"
+                  onClick={async () => {
+                    try {
+                      await enviarApi(
+                        `/api/coordenacao/participacoes/${r.id}/confirmacao/`,
+                        {
+                          chaveOperacao: novaChave(),
+                          versaoEsperada: r.versao,
+                          atuacao: atuacao || undefined,
+                        },
+                      );
+                      setError("");
+                      recarregar();
+                    } catch (x) {
+                      setError((x as Error).message);
+                    }
+                  }}
+                >
+                  <Icon name="how_to_reg" size={18} />
+                  Confirmar participação
+                </button>
+              )}
+              {r.sinal && (
+                <div className="le-staff-signal">
+                  <p className="lx-meta">
+                    Sinalizou: {r.sinal}. A participação continua{" "}
+                    {(r.confirmacao || "").toLowerCase()} até a decisão.
+                  </p>
+                  <RecordForm
+                    key={r.sinalEm || r.id}
+                    id={"staff-signal:" + e.id + ":" + r.professorNome}
+                    submit="Conferir decisão"
+                    reviewTitle="Conferir decisão sobre a sinalização"
+                    onSaved={recarregar}
+                    fields={[
+                      {
+                        name: "decision",
+                        label: "Decisão",
+                        options: ["Manter", "Alterar", "Cancelar"],
+                        required: true,
+                      },
+                      {
+                        name: "note",
+                        label: "Justificativa",
+                        required: true,
+                      },
+                    ]}
+                    initial={{ decision: "Manter" }}
+                    onSubmit={async (v) => {
+                      await enviarApi(
+                        `/api/coordenacao/participacoes/${r.id}/decisao/`,
+                        {
+                          chaveOperacao: novaChave(),
+                          versaoEsperada: r.versao,
+                          decisao: v.decision,
+                          justificativa: v.note,
+                          atuacao: atuacao || undefined,
+                        },
+                      );
+                    }}
+                  />
+                </div>
               )}
             </li>
-          );
-        })}
-      </ul>
-    </section>
+          ))}
+        </ul>
+      ) : (
+        <p className="lr-empty-inline">
+          Nenhum professor respondeu ainda. As respostas chegam pela agenda do
+          professor.
+        </p>
+      )}
+    </li>
   );
 }

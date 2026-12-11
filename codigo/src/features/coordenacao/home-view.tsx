@@ -1,53 +1,21 @@
 "use client";
 /**
- * C-01 · Início da Coordenação, padrão leve (09/12/2026): painel com a logo
- * (ScreenHero) e atalhos, quatro números de relance, gráficos curtos e, em
- * fluxo contínuo, a lista do que precisa da Coordenação com uma coluna
- * lateral de prazos, ciclos e Recital. Mesmo padrão da D-01 (escopo `.dv`);
- * o que é só desta tela fica em `ch-coordenacao-inicio.css` (escopo `.ch`).
+ * C-01 · Início da Coordenação, padrão leve (09/12/2026), ligado ao servidor
+ * (`GET /api/coordenacao/visao/`).
  *
- * Só apresenta dados que já existem no domínio; nada é criado para imitar os
- * exemplos do Stitch. Fontes:
- * - Pedidos de apoio (`supports`): com a Coordenação (`actor`) e prioridade da
- *   coordenação definida → "Precisa da sua atenção"; ainda sem prioridade
- *   definida (triagem) → "Aguardando triagem".
- * - Encaminhamentos da Direção pendentes com a Coordenação → atenção.
- * - Relatórios (`professor.reports`) em "Em análise" → atenção (revisão C-07).
- * - Núcleo Singular (`professor.singular`): ativo com data de revisão já
- *   alcançada → atenção; revisões futuras → prazos e marcos.
- * - Inconsistências abertas que não estão com o Atendimento → atenção (C-10).
- * - Indicações de experiências em "Em análise" → triagem (C-09 / C-12).
- * - Ciclos (`coordination.cycles`) não encerrados → ciclos em andamento.
- * - Datas futuras reais (prazo de pedido, revisão Singular, prazo de ciclo,
- *   fim de acesso temporário) → próximos prazos e marcos.
- * Os gráficos só contam esses mesmos registros (nunca meta nem desempenho
- * docente).
- *
- * Referência temporal única: toda leitura de "hoje" nesta tela usa `today`
- * de `domain/records`, a data de referência do portal, a mesma convenção das
- * telas P. Nenhum ponto da C-01 compara com a data do navegador.
+ * Escopo estrito pelos núcleos vigentes da sessão; datas e prazos avaliados
+ * pela `dataReferencia` do servidor (nunca pela data do navegador).
  */
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { personById } from "@/data/catalog";
-import { actor, closed } from "@/domain/support";
-import {
-  forwardingCurrent,
-  forwardingStatus,
-  forwardings,
-  pendingWithCoordination,
-} from "@/domain/forwarding";
-import { exceptionStatus } from "@/domain/closure";
 import { dateLabel } from "@/domain/selectors";
-import { list, obj, str, today } from "@/domain/records";
-import {
-  openCycles,
-  periodOf,
-  reportSummary,
-  supportSummary,
-} from "@/domain/institutional-overview";
-import type { Person, PortalState } from "@/domain/models";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { teacherOf } from "@/features/coordenacao/directory";
+import { today } from "@/domain/records";
+import { periodOf } from "@/domain/institutional-overview";
+import type {
+  ItemAtencaoCoordenacaoServidor,
+  MarcoCalendarioCoordenacaoServidor,
+} from "@/domain/coordenacao-servidor";
+import { useVisaoCoordenacao } from "./servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import {
@@ -64,42 +32,10 @@ import {
   SectionHead,
   type Tone,
 } from "@/features/institutional/direction-light";
-import type { RouteParams } from "@/domain/navigation";
 
-type Item = {
-  id: string;
-  /** Categoria (nome completo, nome curto). */
-  kind: [string, string];
-  tone: Tone;
-  status: string;
-  /** Prioridade da coordenação (só pedidos de apoio). */
-  priority?: string;
-  icon: string;
-  when: string;
-  person?: Person;
-  /** Rótulo conforme a natureza do registro (autoria não é titularidade). */
-  teacherLabel: string;
-  teacher: string;
-  text: string;
-  action: string;
-  screen: string;
-  params: RouteParams;
-};
-const rank: Record<string, number> = { Urgente: 0, Alta: 1, Regular: 2 };
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
-const short = (iso: string) =>
-  iso
-    ? dateLabel(iso.slice(0, 10)) +
-      (iso.length > 10
-        ? ", " +
-          new Date(iso).toLocaleTimeString("pt-BR", {
-            timeZone: "America/Fortaleza",
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-        : "")
-    : "";
+
 const months = [
   "Jan",
   "Fev",
@@ -114,274 +50,78 @@ const months = [
   "Nov",
   "Dez",
 ];
-const addDays = (date: string, n: number) => {
-  const d = new Date(date + "T12:00:00Z");
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
+
+const daysInMonth = (y: number, m: number) =>
+  [31, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] || 30;
+
+const addDays = (date: string, delta: number) => {
+  const [y0, m0, d0] = date.split("-").map(Number);
+  if (!y0 || !m0 || !d0) return date;
+  let y = y0;
+  let m = m0;
+  let d = d0 + delta;
+  while (d > daysInMonth(y, m)) {
+    d -= daysInMonth(y, m);
+    m++;
+    if (m > 12) {
+      m = 1;
+      y++;
+    }
+  }
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 };
+
+const weekdayOf = (iso: string) => {
+  const [y0, m, d] = iso.split("-").map(Number);
+  if (!y0 || !m || !d) return 0;
+  const t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+  const y = m < 3 ? y0 - 1 : y0;
+  return (y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) + t[m - 1] + d) % 7;
+};
+
 const monthDay = (date: string) =>
   date.slice(8, 10) + " " + months[Number(date.slice(5, 7)) - 1];
-const dayTag = (date: string) =>
-  date === today
+
+const dayTag = (date: string, refToday: string) =>
+  date === refToday
     ? "Hoje"
-    : date === addDays(today, 1)
+    : date === addDays(refToday, 1)
       ? "Amanhã"
       : monthDay(date);
 
-function attentionItems(state: PortalState): Item[] {
-  const out: Item[] = [];
-  state.supports
-    .filter((s) => actor(s) === "Ação da coordenação" && !!s.coordPriority)
-    .sort(
-      (a, b) =>
-        (rank[a.coordPriority || ""] ?? 3) -
-          (rank[b.coordPriority || ""] ?? 3) ||
-        (a.deadline || "9999").localeCompare(b.deadline || "9999"),
-    )
-    .forEach((s) =>
-      out.push({
-        id: s.id,
-        kind: ["Pedido de apoio", "Apoio"],
-        tone: "blue",
-        status: s.state,
-        priority: s.coordPriority,
-        icon: "support",
-        when: s.deadline
-          ? "Prazo: " + dateLabel(s.deadline)
-          : short(s.log.filter((l) => !l.internal).at(-1)?.at || ""),
-        person: personById(s.person),
-        teacherLabel: "Pedido de",
-        teacher: s.log[0]?.author || "",
-        text: s.kind,
-        action: "Ver situação",
-        screen: "C-03",
-        params: { j: s.person, s: s.id },
-      }),
-    );
-  // Encaminhamentos da Direção pendentes com a Coordenação (B2.2, VIS-02):
-  // item próprio, separado de pedido novo e de retorno do professor.
-  forwardings(state)
-    .filter(pendingWithCoordination)
-    .forEach((f) => {
-      const cur = forwardingCurrent(f);
-      const s = state.supports.find((x) => x.id === f.supportId);
-      out.push({
-        id: "forwarding-" + f.id,
-        kind: ["Encaminhamento da Direção", "Encaminhamento"],
-        tone: "coral",
-        status: forwardingStatus(f),
-        icon: "assignment_turned_in",
-        when: cur.due ? "Prazo: " + dateLabel(cur.due) : "Sem prazo registrado",
-        person: personById(f.person),
-        teacherLabel: "Responsável",
-        teacher: cur.responsible || "Não informado",
-        text: (s ? s.kind + " · " : "") + cur.request,
-        action: "Ver encaminhamento",
-        screen: "C-03",
-        params: { j: f.person, s: f.supportId },
-      });
-    });
-  Object.entries(state.professor.reports)
-    .filter(([, r]) => str(obj(r).state) === "Em análise")
-    .forEach(([pid, r]) => {
-      const rec = obj(r);
-      out.push({
-        id: "report-" + pid,
-        kind: ["Relatório semestral", "Relatório"],
-        tone: "green",
-        status: "Em análise · versão " + str(rec.version),
-        icon: "description",
-        when: dateLabel(str(rec.date)),
-        person: personById(pid),
-        teacherLabel: "Autor",
-        teacher: str(rec.author) || "Autoria não informada",
-        text: "Versão enviada pelo professor aguardando revisão da Coordenação.",
-        action: "Revisar relatório",
-        screen: "C-07",
-        params: { j: pid },
-      });
-    });
-  Object.entries(state.professor.singular)
-    .filter(([, g]) => g?.active && !!g.review && g.review <= today)
-    .forEach(([pid, g]) => {
-      const p = personById(pid);
-      out.push({
-        id: "singular-" + pid,
-        kind: ["Núcleo Singular", "Singular"],
-        tone: "yellow",
-        status: g.review < today ? "Revisão vencida" : "Revisão hoje",
-        icon: "psychology",
-        when: "Revisão: " + dateLabel(g.review),
-        person: p,
-        teacherLabel: "Professor titular",
-        teacher: p ? teacherOf(state, p) : "",
-        text: str(g.focus),
-        action: "Acompanhar Singular",
-        screen: "C-11",
-        params: { j: pid },
-      });
-    });
-  list(state.inconsistencies)
-    .filter(
-      (i) => !["Encerrada", "Aguardando Atendimento"].includes(str(i.state)),
-    )
-    .forEach((i) => {
-      out.push({
-        id: "issue-" + str(i.id),
-        kind: ["Inconsistência", "Inconsistência"],
-        tone: "neutral",
-        status: str(i.state),
-        icon: "flag",
-        when: dateLabel(str(i.date)),
-        person: personById(str(i.person)),
-        teacherLabel: "Registrado por",
-        teacher: str(i.author),
-        text: [str(i.issue || i.kind), str(i.text)].filter(Boolean).join(": "),
-        action: "Ver inconsistência",
-        screen: "C-10",
-        params: { "item-issues": str(i.id) },
-      });
-    });
-  return out;
-}
-
-function triageItems(state: PortalState) {
-  const supports = state.supports
-    .filter((s) => actor(s) === "Ação da coordenação" && !s.coordPriority)
-    .map((s) => ({
-      id: s.id,
-      person: personById(s.person),
-      icon: "help_outline",
-      tone: "blue" as Tone,
-      what: "Pedido de apoio",
-      teacher: s.log[0]?.author || "",
-      when: dateLabel(s.log[0]?.at || ""),
-      screen: "C-03",
-      params: { j: s.person, s: s.id } as RouteParams,
-    }));
-  const indications = list(state.indications)
-    .filter((i) => str(i.state) === "Em análise")
-    .map((i) => ({
-      id: str(i.id),
-      person: personById(str(i.person)),
-      icon: "recommend",
-      tone: "yellow" as Tone,
-      what: "Indicação: " + str(i.type),
-      teacher: str(i.author),
-      when: dateLabel(str(i.date)),
-      screen: i.type === "Recital / apresentação" ? "C-12" : "C-09",
-      params: { "item-experiences": str(i.id) } as RouteParams,
-    }));
-  return { supports, indications, all: [...supports, ...indications] };
-}
-
-function milestones(state: PortalState) {
-  const rows: { date: string; title: string; detail: string; tone: Tone }[] =
-    [];
-  const who = (id?: string) => {
-    const p = id ? personById(id) : undefined;
-    return p ? p.name + " · " + p.instrument : "";
-  };
-  state.supports
-    .filter((s) => !closed(s) && s.deadline)
-    .forEach((s) =>
-      rows.push({
-        date: s.deadline!,
-        title: "Prazo do pedido de apoio",
-        detail: [who(s.person), s.kind].filter(Boolean).join(" · "),
-        tone: "blue",
-      }),
-    );
-  Object.entries(state.professor.singular)
-    .filter(([, g]) => g?.active && g.review)
-    .forEach(([pid, g]) =>
-      rows.push({
-        date: g.review,
-        title: "Revisão do acompanhamento Singular",
-        detail: who(pid),
-        tone: "yellow",
-      }),
-    );
-  list(obj(state.coordination).cycles)
-    .filter((c) => str(c.state) !== "Encerrado" && str(c.deadline))
-    .forEach((c) =>
-      rows.push({
-        date: str(c.deadline),
-        title: "Prazo do ciclo · " + str(c.name),
-        detail: str(c.kind),
-        tone: "green",
-      }),
-    );
-  list(obj(state.coordination).transitions)
-    .filter((t) => str(t.end))
-    .forEach((t) =>
-      rows.push({
-        date: str(t.end),
-        title: "Fim do acesso temporário",
-        detail: [who(str(t.pid)), str(t.teacher)].filter(Boolean).join(" · "),
-        tone: "coral",
-      }),
-    );
-  return rows
-    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date >= today)
-    .sort((a, b) => a.date.localeCompare(b.date));
-}
-
-/**
- * Nivelamento e Recital (mesmas leituras da C-08 e da C-12):
- * - exceções "Não aplicável" dos mapas, contadas com `exceptionStatus` (a
- *   mesma função que a C-08 usa para cada exceção);
- * - indicações ao Recital que não estão canceladas; a edição vem do campo
- *   `edition` das próprias indicações. A data do evento não tem fonte de
- *   dados e é omitida.
- */
-function themeCards(state: PortalState) {
-  const exceptions = Object.entries(state.maps)
-    .filter(([pid]) => !!personById(pid))
-    .flatMap(([, m]) =>
-      Object.values(obj(m?.contents)).filter(
-        (c) => obj(c).state === "Não aplicável",
-      ),
-    )
-    .map((c) => exceptionStatus(obj(c), today));
-  const leveling = {
-    waiting: exceptions.filter((x) => x === "Aguardando validação").length,
-    overdue: exceptions.filter((x) => x === "Revisão vencida").length,
-  };
-  const indications = list(state.indications).filter(
-    (i) =>
-      str(i.type) === "Recital / apresentação" &&
-      str(i.participation) !== "Cancelada" &&
-      str(i.state) !== "Cancelada",
-  );
-  const editions = [
-    ...new Set(indications.map((i) => str(i.edition)).filter(Boolean)),
-  ];
-  const recital = {
-    count: indications.length,
-    confirmed: indications.filter((i) => str(i.participation) === "Confirmada")
-      .length,
-    title: editions.length === 1 ? editions[0] : "Recital Larmonia",
-  };
-  return { leveling, recital };
-}
-
-/** Quantas linhas aparecem antes de "Mostrar mais" (lista curta). */
 const VISIBLE = 5;
 
-/** Cor e nome de cada tipo de situação (rosca e linhas usam os mesmos). */
-const KIND_ORDER: [string, Tone][] = [
-  ["Pedido de apoio", "blue"],
-  ["Encaminhamento da Direção", "coral"],
-  ["Relatório semestral", "green"],
-  ["Núcleo Singular", "yellow"],
-  ["Inconsistência", "neutral"],
+const KIND_ORDER: [string, string, Tone, string][] = [
+  ["apoio", "Pedido de apoio", "blue", "support"],
+  ["encaminhamento", "Encaminhamento da Direção", "coral", "forward_to_inbox"],
+  ["relatorio", "Relatório semestral", "green", "description"],
+  ["singular", "Núcleo Singular", "yellow", "psychology"],
+  ["inconsistencia", "Inconsistência", "neutral", "report_problem"],
 ];
+
+const kindMeta = (tipo: string): { label: string; short: string; tone: Tone; icon: string } => {
+  const found = KIND_ORDER.find(([k]) => k === tipo);
+  if (!found) return { label: "Acompanhamento", short: "Apoio", tone: "neutral", icon: "info" };
+  return {
+    label: found[1],
+    short: tipo === "encaminhamento" ? "Direção" : tipo === "relatorio" ? "Relatório" : tipo === "singular" ? "Singular" : tipo === "inconsistencia" ? "Inconsist." : "Apoio",
+    tone: found[2],
+    icon: found[3],
+  };
+};
+
+const MARK_TONE: Record<string, Tone> = {
+  apoio: "blue",
+  singular: "yellow",
+  ciclo: "green",
+  transicao: "coral",
+};
+
 const MARK_LEGEND: [string, Tone][] = [
   ["Pedido de apoio", "blue"],
   ["Revisão Singular", "yellow"],
   ["Ciclo", "green"],
-  ["Acesso temporário", "coral"],
+  ["Transição", "coral"],
 ];
 
 const WEEKDAYS_LONG = [
@@ -393,18 +133,21 @@ const WEEKDAYS_LONG = [
   "Sexta",
   "Sábado",
 ];
-const dayLong = (date: string) =>
-  WEEKDAYS_LONG[new Date(date + "T12:00:00Z").getUTCDay()] +
+
+const dayLong = (date: string, refToday: string) =>
+  WEEKDAYS_LONG[weekdayOf(date)] +
   ", " +
   monthDay(date) +
-  (date === today ? " · hoje" : "");
+  (date === refToday ? " · hoje" : "");
+
 const MARK_ICON: Record<Tone, string> = {
   blue: "support",
   yellow: "psychology",
   green: "sync_alt",
-  coral: "key",
+  coral: "swap_horiz",
   neutral: "event",
 };
+
 const cycleIcon = (kind: string) =>
   kind === "Relatório semestral"
     ? "description"
@@ -412,7 +155,6 @@ const cycleIcon = (kind: string) =>
       ? "stairs"
       : "sync_alt";
 
-/** Seção do painel único que abre e fecha (atenção e triagem). */
 function Fold({
   id,
   icon,
@@ -479,7 +221,6 @@ function Fold({
   );
 }
 
-/** Aviso de seção vazia (centralizado, com ícone em tom suave). */
 function FoldEmpty({ title, text }: { title: string; text: string }) {
   return (
     <div className="ch-fold-empty">
@@ -494,89 +235,107 @@ function FoldEmpty({ title, text }: { title: string; text: string }) {
   );
 }
 
-function AttentionRow({ item }: { item: Item }) {
-  const high = item.priority === "Urgente" || item.priority === "Alta";
+function AttentionRow({ item }: { item: ItemAtencaoCoordenacaoServidor }) {
+  const m = kindMeta(item.tipo);
   return (
-    <li className="ch-row" data-tone={item.tone}>
-      <span className={`ch-row-icon tone-${item.tone}`} aria-hidden>
-        <Icon name={item.icon} size={18} />
+    <li className="ch-row" data-tone={m.tone}>
+      <span className={`ch-row-icon tone-${m.tone}`} aria-hidden>
+        <Icon name={m.icon} size={18} />
       </span>
       <div className="ch-row-body">
         <p className="ch-row-top">
-          <strong>
-            {item.person ? item.person.name : item.kind[0]}
-            {item.person && (
-              <span className="ch-row-inst"> · {item.person.instrument}</span>
-            )}
-          </strong>
-          {high && (
-            <span className="ch-prio" data-p={item.priority}>
+          <strong>{item.titulo}</strong>
+          {item.urgente && (
+            <span className="ch-prio" data-p="Urgente">
               <Icon name="priority_high" size={14} />
-              {item.priority}
+              Urgente
             </span>
           )}
-          {item.status && <span className="ch-pill">{item.status}</span>}
+          {item.subtitulo && <span className="ch-pill">{item.subtitulo}</span>}
         </p>
         <p className="ch-row-sub">
-          <span className={`ch-kind tone-${item.tone}`}>
-            <span className="d-only">{item.kind[0]}</span>
-            <span className="m-only">{item.kind[1]}</span>
+          <span className={`ch-kind tone-${m.tone}`}>
+            <span className="d-only">{m.label}</span>
+            <span className="m-only">{m.short}</span>
           </span>
-          {item.when && <span>{item.when}</span>}
-          {item.teacher && (
-            <span className="d-only">
-              {item.teacherLabel}: {item.teacher}
-            </span>
-          )}
+          {item.data && <span>{dateLabel(item.data.slice(0, 10))}</span>}
         </p>
-        {item.text && <p className="ch-row-text">{item.text}</p>}
       </div>
-      <PortalLink
-        screen={item.screen}
-        params={item.params}
-        className="ch-row-act"
-      >
-        <span className="ch-row-act-label">{item.action}</span>
-        <span className="visually-hidden">
-          {" · " + item.kind[0] + (item.person ? " · " + item.person.name : "")}
-        </span>
+      <Link href={item.destino || "/coordenacao/apoio/"} className="ch-row-act">
+        <span className="ch-row-act-label">Abrir</span>
+        <span className="visually-hidden">{" · " + item.titulo}</span>
         <Icon name="chevron_right" size={18} />
-      </PortalLink>
+      </Link>
     </li>
   );
 }
 
 export function CoordinationHome() {
-  const { state } = usePortal();
+  const visaoLeitura = useVisaoCoordenacao();
+  const visao = visaoLeitura.dados;
+  const refToday = visao?.dataReferencia || today;
   const [showAll, setShowAll] = useState(false);
-  const attention = attentionItems(state);
-  const triage = triageItems(state);
-  const marks = milestones(state);
-  const cycles = openCycles(state);
-  const reports = reportSummary(state);
-  const support = supportSummary(state);
-  const { leveling, recital } = themeCards(state);
+
+  const attention = visao?.atencao ?? [];
+  const triage = visao?.triagem ?? [];
+  const marks: (MarcoCalendarioCoordenacaoServidor & { tone: Tone; detail?: string })[] = (
+    visao?.marcos ?? []
+  ).map((m) => ({
+    ...m,
+    tone: MARK_TONE[m.tipo] || "neutral",
+    detail: m.subtitulo,
+  }));
+  const cycles = visao?.ciclos.abertos ?? [];
+  const reports = visao?.relatorios ?? {
+    aprovados: 0,
+    total: 0,
+    emAnalise: 0,
+    devolvidos: 0,
+  };
+  const apoio = visao?.apoio ?? {
+    triagem: 0,
+    comVoce: 0,
+    comProfessor: 0,
+    encerrados: 0,
+  };
+  const nivelamento = visao?.nivelamento ?? {
+    excecoesAguardando: 0,
+    excecoesVencidas: 0,
+  };
+  const recital = visao?.recital ?? {
+    edicaoAtual: null,
+    indicacoesTotal: 0,
+    confirmadas: 0,
+  };
+  const kpis = visao?.kpis ?? {
+    atencaoTotal: 0,
+    atencaoUrgente: 0,
+    triagemTotal: 0,
+    proximoPrazo: null,
+    singularAtivos: 0,
+    singularRevisaoVencida: 0,
+  };
   const period = periodOf();
-  const next = marks[0];
-  // Agenda: mês exibido e dia escolhido (o primeiro com marco, ou hoje).
+  const next = kpis.proximoPrazo;
+
   const byDate = marks.reduce(
     (acc, m) => {
-      (acc[m.date] ||= []).push({ tone: m.tone, label: m.title });
+      (acc[m.data] ||= []).push({ tone: m.tone, label: m.titulo });
       return acc;
     },
     {} as Record<string, CalendarMark[]>,
   );
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const monthMarks = marks.filter((m) => m.date.startsWith(month));
+  const [month, setMonth] = useState(refToday.slice(0, 7));
+  const activeMonth = month || refToday.slice(0, 7);
+  const monthMarks = marks.filter((m) => m.data.startsWith(activeMonth));
   const [day, setDay] = useState<string | null>(null);
   const current =
-    day && day.startsWith(month)
+    day && day.startsWith(activeMonth)
       ? day
-      : monthMarks[0]?.date ||
-        (today.startsWith(month) ? today : month + "-01");
-  const dayMarks = marks.filter((m) => m.date === current);
-  // Seções do painel único: atenção aberta, triagem fechada.
-  // Sem escolha da pessoa: atenção aberta só quando há itens; triagem fechada.
+      : monthMarks[0]?.data ||
+        (refToday.startsWith(activeMonth) ? refToday : activeMonth + "-01");
+  const dayMarks = marks.filter((m) => m.data === current);
+
   const [choice, setChoice] = useState<{
     attention?: boolean;
     triage?: boolean;
@@ -588,50 +347,55 @@ export function CoordinationHome() {
   const toggle = (k: "attention" | "triage") =>
     setChoice((c) => ({ ...c, [k]: !open[k] }));
 
-  const byKind = KIND_ORDER.map(([label, tone]) => ({
+  const byKind = KIND_ORDER.map(([key, label, tone]) => ({
     key: label,
     label,
     tone,
-    value: attention.filter((a) => a.kind[0] === label).length,
+    value: attention.filter((a) => a.tipo === key).length,
   }));
-  const urgent = attention.filter(
-    (a) => a.priority === "Urgente" || a.priority === "Alta",
-  ).length;
-  const closedCount = state.supports.filter(closed).length;
+  const urgent = kpis.atencaoUrgente;
+  const totalSupports =
+    apoio.triagem + apoio.comVoce + apoio.comProfessor + apoio.encerrados;
   const flow = [
     {
       key: "triagem",
       label: "Triagem",
-      value: triage.supports.length,
+      value: apoio.triagem,
       tone: "yellow" as Tone,
       icon: "pending_actions",
     },
     {
       key: "voce",
       label: "Com você",
-      value: support.withCoordination - triage.supports.length,
+      value: apoio.comVoce,
       tone: "coral" as Tone,
       icon: "person_pin",
     },
     {
       key: "professor",
       label: "Com o professor",
-      value: support.withTeacher,
+      value: apoio.comProfessor,
       tone: "blue" as Tone,
       icon: "record_voice_over",
     },
     {
       key: "encerrados",
       label: "Encerrados",
-      value: closedCount,
+      value: apoio.encerrados,
       tone: "green" as Tone,
       icon: "task_alt",
     },
   ];
-  const cycleTotal = cycles.reduce((n, c) => n + c.total, 0);
-  const cycleDone = cycles.reduce((n, c) => n + c.done, 0);
+  const cycleTotal = visao?.ciclos.total ?? 0;
+  const cycleDone = visao?.ciclos.concluidas ?? 0;
   const shown = showAll ? attention : attention.slice(0, VISIBLE);
   const hidden = attention.length - shown.length;
+  const singularAhead = Math.max(
+    0,
+    kpis.singularAtivos - kpis.singularRevisaoVencida,
+  );
+  const triageSupportsCount = triage.filter((t) => t.tipo === "apoio").length;
+  const triageIndsCount = triage.filter((t) => t.tipo === "indicacao").length;
 
   return (
     <div className="ch-home dv ch">
@@ -663,12 +427,12 @@ export function CoordinationHome() {
         <Kpi
           icon="notifications_active"
           tone="coral"
-          value={attention.length}
+          value={kpis.atencaoTotal}
           label="Precisam da sua atenção"
           note={
             urgent
               ? plural(urgent, "urgente ou alta", "urgentes ou altas")
-              : attention.length
+              : kpis.atencaoTotal
                 ? "Nenhuma urgente"
                 : "Nada pendente agora"
           }
@@ -676,26 +440,26 @@ export function CoordinationHome() {
         <Kpi
           icon="pending_actions"
           tone="yellow"
-          value={triage.all.length}
+          value={kpis.triagemTotal}
           label="Aguardando triagem"
-          note={`${plural(triage.supports.length, "pedido", "pedidos")} · ${plural(triage.indications.length, "indicação", "indicações")}`}
+          note={`${plural(triageSupportsCount, "pedido", "pedidos")} · ${plural(triageIndsCount, "indicação", "indicações")}`}
         />
         <Kpi
           icon="event_upcoming"
           tone="blue"
-          value={next ? dayTag(next.date) : "—"}
+          value={next ? dayTag(next.data, refToday) : "—"}
           label="Próximo prazo"
-          note={next ? next.title : "Nenhum a partir de hoje"}
+          note={next ? next.titulo : "Nenhum a partir de hoje"}
         />
         <Kpi
           icon="psychology"
           tone="green"
-          value={support.singularActive}
+          value={kpis.singularAtivos}
           label="Singular ativos"
           note={
-            support.singularReviewReached
+            kpis.singularRevisaoVencida
               ? plural(
-                  support.singularReviewReached,
+                  kpis.singularRevisaoVencida,
                   "revisão alcançada",
                   "revisões alcançadas",
                 )
@@ -744,7 +508,7 @@ export function CoordinationHome() {
                   <strong>Tudo em dia</strong>
                   <span>Nenhuma situação aguarda a Coordenação agora.</span>
                   <ul className="ch-calm-kinds" aria-hidden>
-                    {KIND_ORDER.map(([label, tone]) => (
+                    {KIND_ORDER.map(([, label, tone]) => (
                       <li key={label}>
                         <span className="ds-cal-dot" data-tone={tone} />
                         {label}
@@ -761,7 +525,7 @@ export function CoordinationHome() {
             tone="blue"
             title="Onde estão os pedidos de apoio"
             sub={plural(
-              state.supports.length,
+              totalSupports,
               "pedido registrado",
               "pedidos registrados",
             )}
@@ -783,13 +547,13 @@ export function CoordinationHome() {
               <div className="ch-rings">
                 <RingGauge
                   tone="green"
-                  value={reports.approved}
+                  value={reports.aprovados}
                   total={reports.total}
                   label="Relatórios"
                   sub="aprovados"
                   detail={
                     reports.total
-                      ? `${reports.review} em análise · ${reports.returned} ${reports.returned === 1 ? "devolvido" : "devolvidos"}`
+                      ? `${reports.emAnalise} em análise · ${reports.devolvidos} ${reports.devolvidos === 1 ? "devolvido" : "devolvidos"}`
                       : "Nenhum registrado"
                   }
                 />
@@ -807,14 +571,14 @@ export function CoordinationHome() {
                 />
                 <RingGauge
                   tone="blue"
-                  value={support.singularReviewAhead}
-                  total={support.singularActive}
+                  value={singularAhead}
+                  total={kpis.singularAtivos}
                   label="Singular"
                   sub="revisão em dia"
                   detail={
-                    support.singularReviewReached
+                    kpis.singularRevisaoVencida
                       ? plural(
-                          support.singularReviewReached,
+                          kpis.singularRevisaoVencida,
                           "revisão alcançada",
                           "revisões alcançadas",
                         )
@@ -835,11 +599,11 @@ export function CoordinationHome() {
                 </p>
                 <div className="ch-mini-stats">
                   <p data-tone="yellow">
-                    <strong>{leveling.waiting}</strong>
+                    <strong>{nivelamento.excecoesAguardando}</strong>
                     <span>aguardando validação</span>
                   </p>
                   <p data-tone="coral">
-                    <strong>{leveling.overdue}</strong>
+                    <strong>{nivelamento.excecoesVencidas}</strong>
                     <span>com revisão vencida</span>
                   </p>
                 </div>
@@ -862,8 +626,8 @@ export function CoordinationHome() {
           >
             <div className="ch-agenda">
               <MonthCalendar
-                month={month}
-                today={today}
+                month={activeMonth}
+                today={refToday}
                 marks={byDate}
                 selected={current}
                 onSelect={setDay}
@@ -874,7 +638,7 @@ export function CoordinationHome() {
               />
               <div className="ch-day" aria-live="polite">
                 <p className="ch-day-title">
-                  <strong>{dayLong(current)}</strong>
+                  <strong>{dayLong(current, refToday)}</strong>
                   <span>
                     {dayMarks.length
                       ? plural(dayMarks.length, "marco", "marcos")
@@ -892,7 +656,7 @@ export function CoordinationHome() {
                           <Icon name={MARK_ICON[m.tone]} size={16} />
                         </span>
                         <span className="ch-day-text">
-                          <strong>{m.title}</strong>
+                          <strong>{m.titulo}</strong>
                           {m.detail && <small>{m.detail}</small>}
                         </span>
                       </li>
@@ -969,12 +733,12 @@ export function CoordinationHome() {
               icon="pending_actions"
               tone="yellow"
               title="Aguardando triagem"
-              count={triage.all.length}
+              count={triage.length}
               open={open.triage}
               onToggle={() => toggle("triage")}
               summary={
-                triage.all.length
-                  ? `${plural(triage.supports.length, "pedido", "pedidos")} · ${plural(triage.indications.length, "indicação", "indicações")}`
+                triage.length
+                  ? `${plural(triageSupportsCount, "pedido", "pedidos")} · ${plural(triageIndsCount, "indicação", "indicações")}`
                   : "Nada pendente agora"
               }
               action={
@@ -984,53 +748,45 @@ export function CoordinationHome() {
                 </PortalLink>
               }
             >
-              {triage.all.length ? (
+              {triage.length ? (
                 <ul className="ch-list">
-                  {triage.all.map((t) => (
-                    <li className="ch-row" data-tone={t.tone} key={t.id}>
-                      <span
-                        className={`ch-row-icon tone-${t.tone}`}
-                        aria-hidden
-                      >
-                        <Icon name={t.icon} size={18} />
-                      </span>
-                      <div className="ch-row-body">
-                        <p className="ch-row-top">
-                          <strong>
-                            {t.person?.name || "Jornada"}
-                            {t.person && (
-                              <span className="ch-row-inst">
-                                {" "}
-                                · {t.person.instrument}
-                              </span>
-                            )}
-                          </strong>
-                        </p>
-                        <p className="ch-row-sub">
-                          <span className={`ch-kind tone-${t.tone}`}>
-                            {t.what}
-                          </span>
-                          {t.when && <span>{t.when}</span>}
-                          {t.teacher && (
-                            <span className="d-only">{t.teacher}</span>
-                          )}
-                        </p>
-                      </div>
-                      <PortalLink
-                        screen={t.screen}
-                        params={t.params}
-                        className="ch-row-act"
-                      >
-                        <span className="ch-row-act-label">Avaliar</span>
-                        <span className="visually-hidden">
-                          {" · " +
-                            t.what +
-                            (t.person ? " · " + t.person.name : "")}
+                  {triage.map((t) => {
+                    const tone = t.tipo === "apoio" ? "blue" : "yellow";
+                    const icon = t.tipo === "apoio" ? "support" : "theater_comedy";
+                    const what = t.tipo === "apoio" ? "Pedido novo" : "Indicação";
+                    return (
+                      <li className="ch-row" data-tone={tone} key={t.id}>
+                        <span
+                          className={`ch-row-icon tone-${tone}`}
+                          aria-hidden
+                        >
+                          <Icon name={icon} size={18} />
                         </span>
-                        <Icon name="chevron_right" size={18} />
-                      </PortalLink>
-                    </li>
-                  ))}
+                        <div className="ch-row-body">
+                          <p className="ch-row-top">
+                            <strong>{t.titulo}</strong>
+                          </p>
+                          <p className="ch-row-sub">
+                            <span className={`ch-kind tone-${tone}`}>
+                              {what}
+                            </span>
+                            {t.subtitulo && <span>{t.subtitulo}</span>}
+                            {t.data && <span>{dateLabel(t.data.slice(0, 10))}</span>}
+                          </p>
+                        </div>
+                        <Link
+                          href={t.destino || "/coordenacao/apoio/"}
+                          className="ch-row-act"
+                        >
+                          <span className="ch-row-act-label">Avaliar</span>
+                          <span className="visually-hidden">
+                            {" · " + what + " · " + t.titulo}
+                          </span>
+                          <Icon name="chevron_right" size={18} />
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <FoldEmpty
@@ -1064,19 +820,26 @@ export function CoordinationHome() {
             {cycles.length ? (
               <ul className="ch-cyc-list">
                 {cycles.map((c) => {
-                  const f = c.total ? c.done / c.total : 0;
+                  const f = c.total ? c.concluidas / c.total : 0;
+                  const dlState = !c.prazo
+                    ? "sem-prazo"
+                    : c.prazo < refToday
+                      ? "vencido"
+                      : c.prazo === refToday
+                        ? "hoje"
+                        : "no-prazo";
                   return (
                     <li
-                      key={c.name}
+                      key={c.id}
                       className="ch-cyc-card"
-                      data-deadline-state={c.deadlineState}
+                      data-deadline-state={dlState}
                     >
                       <span className="ch-cyc-icon" aria-hidden>
-                        <Icon name={cycleIcon(c.kind)} size={20} />
+                        <Icon name={cycleIcon(c.tipo)} size={20} />
                       </span>
                       <div className="ch-cyc-body">
-                        <p className="ch-cyc-kind">{c.kind}</p>
-                        <h3>{c.name}</h3>
+                        <p className="ch-cyc-kind">{c.tipo}</p>
+                        <h3>{c.nome}</h3>
                         <span
                           className="ch-cyc-track"
                           aria-hidden
@@ -1087,8 +850,8 @@ export function CoordinationHome() {
                         <p className="ch-cyc-meta">
                           <span className="ch-cyc-count">
                             {c.total
-                              ? `${c.done} de ${c.total} ${
-                                  c.kind === "Relatório semestral"
+                              ? `${c.concluidas} de ${c.total} ${
+                                  c.tipo === "Relatório semestral"
                                     ? "aprovadas"
                                     : "concluídas"
                                 }`
@@ -1097,21 +860,17 @@ export function CoordinationHome() {
                           <span className="ch-cyc-due">
                             <Icon
                               name={
-                                c.deadlineState === "vencido"
-                                  ? "event_busy"
-                                  : "event"
+                                dlState === "vencido" ? "event_busy" : "event"
                               }
                               size={14}
                             />
-                            {c.deadline
-                              ? (c.deadlineState === "vencido"
+                            {c.prazo
+                              ? (dlState === "vencido"
                                   ? "Vencido "
-                                  : c.deadlineState === "hoje"
+                                  : dlState === "hoje"
                                     ? "Hoje"
                                     : "") +
-                                (c.deadlineState === "hoje"
-                                  ? ""
-                                  : monthDay(c.deadline))
+                                (dlState === "hoje" ? "" : monthDay(c.prazo))
                               : "Sem prazo"}
                           </span>
                         </p>
@@ -1145,17 +904,18 @@ export function CoordinationHome() {
             </span>
             <div className="dv-exp-body">
               <p className="dv-exp-kicker">Experiência institucional</p>
-              <h3>{recital.title}</h3>
+              <h3>{recital.edicaoAtual?.nome || "Recital Larmonia"}</h3>
               <p className="dv-exp-stats">
-                <strong>{recital.count}</strong>{" "}
-                {recital.count === 1 ? "indicação" : "indicações"} ·{" "}
-                <strong>{recital.confirmed}</strong>{" "}
-                {recital.confirmed === 1 ? "confirmada" : "confirmadas"}
+                <strong>{recital.indicacoesTotal}</strong>{" "}
+                {recital.indicacoesTotal === 1 ? "indicação" : "indicações"} ·{" "}
+                <strong>{recital.confirmadas}</strong>{" "}
+                {recital.confirmadas === 1 ? "confirmada" : "confirmadas"}
               </p>
             </div>
             <PortalLink screen="C-12" className="dv-exp-link">
               <span className="visually-hidden">
-                Acompanhar Recital · {recital.title}
+                Acompanhar Recital ·{" "}
+                {recital.edicaoAtual?.nome || "Recital Larmonia"}
               </span>
               <Icon name="chevron_right" size={20} />
             </PortalLink>

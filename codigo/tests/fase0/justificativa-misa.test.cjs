@@ -24,6 +24,7 @@ const base = {
 
 function setup() {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { saveIndication } = h.load("src/features/professor/experiences.tsx");
   h.state = saveIndication("helena-v")(h.state, {
     type: "Encontro Musical",
@@ -49,9 +50,9 @@ test("CT-01 · C-09 oferece devolutiva e justificativa interna como campos disti
   assert.ok(!f.fields.find((x) => x.name === "internalNote").required, "justificativa interna opcional");
 });
 
-test("CT-01 · justificativa interna gravada separada, sem cópia, versionada e fora do histórico da P-07", () => {
+test("CT-01 · justificativa interna gravada separada, sem cópia, versionada e fora do histórico da P-07", async () => {
   const { h, id } = setup();
-  h.state = decisionForm(h, id).onSave(h.state, { ...base, text: DEVOLUTIVA, internalNote: INTERNA });
+  await decisionForm(h, id).onSubmit({ ...base, text: DEVOLUTIVA, internalNote: INTERNA });
   let i = current(h, id);
   assert.equal(i.response, DEVOLUTIVA, "devolutiva em response");
   assert.equal(i.internalNotes.length, 1);
@@ -63,13 +64,13 @@ test("CT-01 · justificativa interna gravada separada, sem cópia, versionada e 
 
   // Sem cópia automática: só a devolutiva preenchida não cria justificativa.
   const other = setup();
-  other.h.state = decisionForm(other.h, other.id).onSave(other.h.state, { ...base, text: DEVOLUTIVA });
+  await decisionForm(other.h, other.id).onSubmit({ ...base, text: DEVOLUTIVA });
   const o = current(other.h, other.id);
   assert.equal(o.response, DEVOLUTIVA);
   assert.equal(o.internalNotes, undefined, "nada copiado da devolutiva");
 
   // Edição: nova versão, a anterior preservada.
-  h.state = decisionForm(h, id).onSave(h.state, { ...base, text: DEVOLUTIVA, internalNote: INTERNA + " revista" });
+  await decisionForm(h, id).onSubmit({ ...base, text: DEVOLUTIVA, internalNote: INTERNA + " revista" });
   i = current(h, id);
   assert.deepEqual(i.internalNotes.map((n) => n.version), [2, 1]);
   assert.equal(i.internalNotes[1].text, INTERNA, "versão anterior no histórico");
@@ -77,13 +78,13 @@ test("CT-01 · justificativa interna gravada separada, sem cópia, versionada e 
   assert.ok(!JSON.stringify(i.history).includes(INTERNA), "histórico continua sem C1");
 
   // Chamada sem o campo (contrato anterior): a justificativa vigente fica.
-  h.state = decisionForm(h, id).onSave(h.state, { ...base, text: "Nova devolutiva" });
+  await decisionForm(h, id).onSubmit({ ...base, text: "Nova devolutiva" });
   assert.equal(current(h, id).internalNotes.length, 2);
 });
 
-test("CT-01 · C1 não aparece nas telas P; a C-09 mostra a justificativa à Coordenação", () => {
+test("CT-01 · C1 não aparece nas telas P; a C-09 mostra a justificativa à Coordenação", async () => {
   const { h, id } = setup();
-  h.state = decisionForm(h, id).onSave(h.state, { ...base, text: DEVOLUTIVA, internalNote: INTERNA });
+  await decisionForm(h, id).onSubmit({ ...base, text: DEVOLUTIVA, internalNote: INTERNA });
   // F2 (09/12/2026, migração autorizada pelo responsável): as telas P leem do
   // servidor, que nunca envia a justificativa interna (tests/fase1/
   // coordenacao-experiencias.test.ts). A P-07 mostra a devolutiva do servidor.

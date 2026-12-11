@@ -52,7 +52,7 @@ test("ESC-36 servidor · troca definitiva: encerra o titular anterior, cria o no
   assert.equal(r.versao, j.versao + 1);
   const periodos = (
     await db.app.query(
-      `SELECT profissional_id, inicio::text, fim::text FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' ORDER BY inicio`,
+      `SELECT id, profissional_id, inicio::text, fim::text, motivo FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' ORDER BY inicio`,
       [j.id],
     )
   ).rows;
@@ -64,6 +64,16 @@ test("ESC-36 servidor · troca definitiva: encerra o titular anterior, cria o no
   );
   assert.equal(periodos[1].profissional_id, b);
   assert.equal(periodos[1].fim, null);
+  assert.equal(
+    periodos[1].motivo,
+    "Texto livre fictício que não pode ir para a auditoria",
+  );
+  await assert.rejects(
+    db.app.query(`UPDATE periodo_titularidade SET motivo = 'Alterado' WHERE id = $1`, [
+      periodos[1].id,
+    ]),
+    /histórico/,
+  );
   const aud = (
     await db.admin.query(`SELECT * FROM auditoria WHERE entidade_id = $1`, [
       j.id,

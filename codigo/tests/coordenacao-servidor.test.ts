@@ -108,3 +108,51 @@ test("C-02 e C-03 · sem estado de demonstração nem carimbo de data no navegad
     assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
   }
 });
+
+test("C-06, C-07 e C-10 · sem estado de demonstração nem carimbo de data no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/reports-view.tsx",
+    "src/features/coordenacao/inconsistencies-view.tsx",
+    "src/features/coordenacao/cycles-view.tsx",
+    "src/features/coordenacao/mural-management.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(
+      !/state\.professor\.reports|state\.inconsistencies|state\.coordination\.cycles|update\(/.test(src),
+      f + " não lê nem grava o estado",
+    );
+    assert.ok(!/new Date\(\)/.test(src), f + " não carimba data");
+  }
+});
+
+test("C-08, C-09, C-11, C-12 e C-13 · sem usePortal nem data local no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/levelings-view.tsx",
+    "src/features/coordenacao/misa-reading.tsx",
+    "src/features/coordenacao/experiences-view.tsx",
+    "src/features/professor/experiences.tsx",
+    "src/features/coordenacao/singular-view.tsx",
+    "src/features/coordenacao/recital-view.tsx",
+    "src/features/coordenacao/offers.tsx",
+    "src/features/coordenacao/encounters-view.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!/\busePortal\b/.test(src), f + " não usa usePortal");
+    assert.ok(!/new Date\(|Date\.now\(/.test(src), f + " não carimba data local");
+  }
+});
+
+test("C-01, C-04, C-05 e C-14 · sem usePortal nem data local no navegador", () => {
+  for (const f of [
+    "src/features/coordenacao/home-view.tsx",
+    "src/features/coordenacao/teachers-view.tsx",
+    "src/features/coordenacao/students-view.tsx",
+    "src/features/coordenacao/journey-full-view.tsx",
+    "src/features/coordenacao/transitions-view.tsx",
+    "src/features/coordenacao/directory.tsx",
+  ]) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(!/\busePortal\b/.test(src), f + " não usa usePortal");
+    assert.ok(!/new Date\(|Date\.now\(/.test(src), f + " não carimba data local");
+  }
+});

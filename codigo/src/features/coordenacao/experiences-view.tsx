@@ -17,31 +17,29 @@
  */
 import { type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById, momentLabels, journeyLabel } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
-import { list, str, strings, type RecordData } from "@/domain/records";
-import { isTestRecord, registeredMoment } from "@/domain/people";
-import { nucleusOf } from "@/domain/guidance";
 import {
   EXPERIENCE_TYPES,
   RECITAL,
   STATUS_ORDER,
-  experienceStatus,
-  offerOf,
   organizationOf,
-  realizationOf,
-  transitionsOf,
   typeLabel,
-  vacancies,
   type ExperienceStatus,
 } from "@/domain/experiences";
-import { teacherOf } from "./directory";
+import type {
+  IndicacaoDetalheServidor,
+  IndicacaoGestaoServidor,
+  OfertaResumoServidor,
+} from "@/domain/coordenacao-servidor";
+import {
+  useIndicacaoCoordenacao,
+  useIndicacoesCoordenacao,
+  useOfertasCoordenacao,
+} from "./servidor";
 import { ExperienceDecisionForm } from "@/features/professor/experiences";
-import { internalNotesOf } from "@/domain/experience-internal-note";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -161,45 +159,39 @@ function Trail({ s, large }: { s: ExperienceStatus; large?: boolean }) {
     </ol>
   );
 }
-const editionOf = (i: RecordData) =>
-  str(i.type) !== RECITAL && str(i.edition) === "Recital Larmonia 2026"
-    ? ""
-    : str(i.edition);
+const editionOf = (i: IndicacaoGestaoServidor) =>
+  i.tipo !== RECITAL && i.edicao === "Recital Larmonia 2026" ? "" : i.edicao;
 
 export function ExperiencesView() {
-  const { state } = usePortal();
   const q = useSearchParams();
   const draft = useDraft("c09-experiences", initial);
   const v = { ...initial, ...draft.value };
-  const tests = q.get("registros") === "teste";
-  const all = list(state.indications).filter((i) => {
-    const p = personById(str(i.person));
-    return !!p && (tests || !isTestRecord(p));
-  });
+  const indicacoesLeitura = useIndicacoesCoordenacao();
+  const ofertasLeitura = useOfertasCoordenacao();
+  const all = indicacoesLeitura.dados ?? [];
+  const ofertas = ofertasLeitura.dados ?? [];
   const journey = q.get("j") || "";
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const status = (i: RecordData) => experienceStatus(state, i);
-  const person = (i: RecordData) => personById(str(i.person))!;
+  const status = (i: IndicacaoGestaoServidor) => i.situacao as ExperienceStatus;
   const query = searchText(v.query);
   const filtered = all.filter((i) => {
-    const p = person(i);
     return (
-      (!journey || p.id === journey) &&
+      (!journey || i.jornadaId === journey) &&
       searchText(
-        p.name +
+        i.pessoaNome +
           " " +
-          p.instrument +
+          i.descricaoJornada +
           " " +
-          teacherOf(state, p) +
+          (i.titularNome || "") +
           " " +
-          str(i.author),
+          i.autorNome,
       ).includes(query) &&
-      (v.type === "Todas" || str(i.type) === v.type) &&
+      (v.type === "Todas" || i.tipo === v.type) &&
       (v.edition === "Todas" || (editionOf(i) || "Sem edição") === v.edition) &&
-      (v.instrument === "Todas" || p.instrument === v.instrument) &&
-      (v.teacher === "Todos" || teacherOf(state, p) === v.teacher) &&
-      (v.nucleus === "Todos" || nucleusOf(p) === v.nucleus)
+      (v.instrument === "Todas" || i.descricaoJornada === v.instrument) &&
+      (v.teacher === "Todos" || (i.titularNome || "A atribuir") === v.teacher) &&
+      (v.nucleus === "Todos" || i.nucleoNome === v.nucleus)
     );
   });
   const rows = filtered
@@ -207,23 +199,24 @@ export function ExperiencesView() {
     .sort(
       (a, b) =>
         STATUS_ORDER.indexOf(status(a)) - STATUS_ORDER.indexOf(status(b)) ||
-        str(b.date || b.at).localeCompare(str(a.date || a.at)) ||
-        person(a).name.localeCompare(person(b).name, "pt-BR"),
+        b.criadaEm.localeCompare(a.criadaEm) ||
+        a.pessoaNome.localeCompare(b.pessoaNome, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
   const pickedId = q.get("item-experiences") || "";
   const current =
-    all.find((i) => str(i.id) === pickedId) ||
+    all.find((i) => i.id === pickedId) ||
     (journey
       ? all
-          .filter((i) => str(i.person) === journey)
-          .sort((a, b) => str(b.at).localeCompare(str(a.at)))[0]
+          .filter((i) => i.jornadaId === journey)
+          .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))[0]
       : undefined);
+  const detalheLeitura = useIndicacaoCoordenacao(current?.id);
+  const detalhe = detalheLeitura.dados;
   const count = (s: ExperienceStatus[]) =>
     all.filter((i) => s.includes(status(i))).length;
   const keep = {
     ...(journey ? { j: journey } : {}),
-    ...(tests ? { registros: "teste" } : {}),
   };
   const pending = count(PENDING);
   const kpis: {
@@ -312,12 +305,12 @@ export function ExperiencesView() {
       icon: "do_not_disturb_on",
     },
   ];
-  const types = uniq(all.map((i) => str(i.type)));
+  const types = uniq(all.map((i) => i.tipo));
   const byType = types
     .map((t) => ({
       key: t,
       label: typeLabel(t),
-      value: all.filter((i) => str(i.type) === t).length,
+      value: all.filter((i) => i.tipo === t).length,
       tone: typeLook(t).tone,
     }))
     .sort((a, b) => b.value - a.value);
@@ -339,18 +332,16 @@ export function ExperiencesView() {
         </p>
       </ScreenHero>
 
-      {tests && (
-        <p className="lr-test-notice" role="note">
-          <Icon name="science" size={18} />
-          Exibindo registros de teste da demonstração e do QA. Eles não são
-          matrículas reais.
-        </p>
-      )}
-
-      {current ? (
+      {detalhe ? (
         <IndicationDetail
-          key={str(current.id)}
-          i={current}
+          key={detalhe.id}
+          i={detalhe}
+          ofertas={ofertas}
+          onSaved={() => {
+            indicacoesLeitura.recarregar();
+            detalheLeitura.recarregar();
+            ofertasLeitura.recarregar();
+          }}
           nav={
             <ReaderNav
               keep={keep}
@@ -467,10 +458,7 @@ export function ExperiencesView() {
                 <Pill
                   label="Núcleo"
                   value={v.nucleus}
-                  options={[
-                    "Todos",
-                    ...uniq(all.map((i) => nucleusOf(person(i)))).sort(),
-                  ]}
+                  options={["Todos", ...uniq(all.map((i) => i.nucleoNome)).sort()]}
                   onChange={(x) => set({ nucleus: x })}
                 />
                 <Pill
@@ -478,7 +466,7 @@ export function ExperiencesView() {
                   value={v.instrument}
                   options={[
                     "Todas",
-                    ...uniq(all.map((i) => person(i).instrument)).sort(),
+                    ...uniq(all.map((i) => i.descricaoJornada)).sort(),
                   ]}
                   onChange={(x) => set({ instrument: x })}
                 />
@@ -487,7 +475,7 @@ export function ExperiencesView() {
                   value={v.teacher}
                   options={[
                     "Todos",
-                    ...uniq(all.map((i) => teacherOf(state, person(i)))).sort(
+                    ...uniq(all.map((i) => i.titularNome || "A atribuir")).sort(
                       (a, b) => a.localeCompare(b, "pt-BR"),
                     ),
                   ]}
@@ -495,15 +483,11 @@ export function ExperiencesView() {
                 />
               </AdjustPills>
             </div>
-            {journey && personById(journey) && (
+            {journey && all[0] && (
               <p className="lr-note xp-journey-note">
                 <Icon name="filter_alt" size={16} />
-                Indicações da Jornada {journeyLabel(personById(journey)!)}.{" "}
-                <PortalLink
-                  screen="C-09"
-                  params={tests ? { registros: "teste" } : {}}
-                  className="lr-link"
-                >
+                Indicações da Jornada {all[0].pessoaNome} · {all[0].descricaoJornada}.{" "}
+                <PortalLink screen="C-09" params={{}} className="lr-link">
                   Ver todas
                 </PortalLink>
               </p>
@@ -512,41 +496,40 @@ export function ExperiencesView() {
             {slice.total ? (
               <div className="xp-grid">
                 {slice.rows.map((i) => {
-                  const p = person(i);
                   const s = status(i);
                   const st = look(s);
-                  const tl = typeLook(str(i.type));
+                  const tl = typeLook(i.tipo);
                   return (
                     <article
-                      key={str(i.id)}
+                      key={i.id}
                       className={`lr-row lk-queue-row lx-queue-row xp-card tone-${st.tone}`}
-                      data-indication={str(i.id)}
-                      data-journey={p.id}
+                      data-indication={i.id}
+                      data-journey={i.jornadaId}
                     >
                       <p className={`xp-card-type tone-${tl.tone}`}>
                         <span className="xp-type-icon" aria-hidden>
                           <Icon name={tl.icon} size={18} />
                         </span>
                         <span className="xp-type-text">
-                          <strong>{typeLabel(str(i.type))}</strong>
+                          <strong>{typeLabel(i.tipo)}</strong>
                           {editionOf(i) && <small>{editionOf(i)}</small>}
                         </span>
                         <time className="xp-card-when">
-                          {dateLabel(str(i.date || i.at))}
+                          {dateLabel(i.criadaEm)}
                         </time>
                       </p>
                       <div className="xp-card-who">
                         <span className="cr-avatar xp-avatar" aria-hidden>
-                          {initials(p.name)}
+                          {initials(i.pessoaNome)}
                         </span>
                         <div>
-                          <h3>{p.name}</h3>
+                          <h3>{i.pessoaNome}</h3>
                           <p>
-                            {p.instrument} · {p.nucleus}
+                            {i.descricaoJornada} · {i.nucleoNome}
                           </p>
                           <p className="xp-card-teacher">
                             <Icon name="person" size={14} />
-                            {teacherOf(state, p)}
+                            {i.titularNome || "A atribuir"}
                           </p>
                         </div>
                       </div>
@@ -558,11 +541,11 @@ export function ExperiencesView() {
                         </span>
                         <PortalLink
                           screen="C-09"
-                          params={{ ...keep, "item-experiences": str(i.id) }}
+                          params={{ ...keep, "item-experiences": i.id }}
                           className="xp-open"
                         >
                           <span className="visually-hidden">
-                            Abrir indicação de {p.name}
+                            Abrir indicação de {i.pessoaNome}
                           </span>
                           <span className="xp-open-text" aria-hidden>
                             {PENDING.includes(s) ? "Analisar" : "Ver"}
@@ -609,10 +592,9 @@ function ReaderNav({
   next,
 }: {
   keep: Record<string, string>;
-  prev?: RecordData;
-  next?: RecordData;
+  prev?: IndicacaoGestaoServidor;
+  next?: IndicacaoGestaoServidor;
 }) {
-  const name = (i: RecordData) => personById(str(i.person))?.name || "";
   return (
     <nav className="cr-reader-nav" aria-label="Navegação entre indicações">
       <PortalLink screen="C-09" params={keep} className="cr-nav-back">
@@ -623,9 +605,9 @@ function ReaderNav({
         {prev && (
           <PortalLink
             screen="C-09"
-            params={{ ...keep, "item-experiences": str(prev.id) }}
+            params={{ ...keep, "item-experiences": prev.id }}
             className="cr-nav-step"
-            title={"Indicação anterior: " + name(prev)}
+            title={"Indicação anterior: " + prev.pessoaNome}
           >
             <Icon name="chevron_left" size={20} />
             <span className="cr-nav-text">Anterior</span>
@@ -634,9 +616,9 @@ function ReaderNav({
         {next && (
           <PortalLink
             screen="C-09"
-            params={{ ...keep, "item-experiences": str(next.id) }}
+            params={{ ...keep, "item-experiences": next.id }}
             className="cr-nav-step"
-            title={"Próxima indicação: " + name(next)}
+            title={"Próxima indicação: " + next.pessoaNome}
           >
             <span className="cr-nav-text">Próxima</span>
             <Icon name="chevron_right" size={20} />
@@ -647,24 +629,28 @@ function ReaderNav({
   );
 }
 
-function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
-  const { state } = usePortal();
+function IndicationDetail({
+  i,
+  ofertas,
+  onSaved,
+  nav,
+}: {
+  i: IndicacaoDetalheServidor;
+  ofertas: OfertaResumoServidor[];
+  onSaved: () => void;
+  nav: ReactNode;
+}) {
   const { author: actingAuthor } = useActingAuthor();
-  const p = personById(str(i.person))!;
-  const status = experienceStatus(state, i);
+  const status = i.situacao as ExperienceStatus;
   const st = look(status);
-  const tl = typeLook(str(i.type));
-  const recital = str(i.type) === RECITAL;
-  const org = organizationOf(str(i.type));
-  const moment = registeredMoment(state, p.id);
-  const offer = offerOf(state, i);
-  const vac = offer ? vacancies(state, offer) : undefined;
-  const done = realizationOf(state, i);
-  const transitions = transitionsOf(i);
-  const internalNotes = internalNotesOf(i);
+  const tl = typeLook(i.tipo);
+  const recital = i.tipo === RECITAL;
+  const org = organizationOf(i.tipo);
+  const offer = i.ofertaId ? ofertas.find((o) => o.id === i.ofertaId) : undefined;
+  const vacFree = offer ? Math.max(0, offer.vagas - offer.confirmados) : 0;
   const requested = [
-    typeLabel(str(i.type)),
-    str(i.type) === "Outra experiência" ? str(i.other) : "",
+    typeLabel(i.tipo),
+    i.tipo === "Outra experiência" ? i.outraExperiencia || "" : "",
     editionOf(i),
   ]
     .filter(Boolean)
@@ -679,25 +665,25 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
       },
       {
         label: "Indicada em",
-        value: dateLabel(str(i.date || i.at)),
+        value: dateLabel(i.criadaEm),
         icon: "event",
         tone: "green",
       },
       {
         label: "Professor responsável",
-        value: teacherOf(state, p),
+        value: i.titularNome || "A atribuir",
         icon: "person",
         tone: "yellow",
       },
       {
         label: "Docente autor",
-        value: str(i.author) || "Autoria não registrada",
+        value: i.autorNome || "Autoria não registrada",
         icon: "edit_note",
         tone: "coral",
       },
     ];
   return (
-    <div className="cr-reader xp-reader" aria-label={"Indicação de " + p.name}>
+    <div className="cr-reader xp-reader" aria-label={"Indicação de " + i.pessoaNome}>
       {nav}
       <section className={`lr-card ca-sheet cr-sheet xp-sheet tone-${st.tone}`}>
         <div className="ca-sheet-head">
@@ -705,13 +691,13 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             className="lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar"
             aria-hidden
           >
-            {initials(p.name)}
+            {initials(i.pessoaNome)}
           </span>
           <div className="ca-sheet-id">
             <p className="cr-kicker">
-              {p.instrument} · {p.nucleus}
+              {i.descricaoJornada} · {i.nucleoNome}
             </p>
-            <h2 className="lr-profile-name">{p.name}</h2>
+            <h2 className="lr-profile-name">{i.pessoaNome}</h2>
             <p className="ca-row-chips">
               <span className={`xp-pill tone-${st.tone}`}>
                 <Icon name={st.icon} size={14} />
@@ -757,25 +743,25 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               <h2 id="lx-goal">Objetivo pedagógico da indicação</h2>
             </div>
             <blockquote className="xp-quote">
-              {str(i.contribution) || "Objetivo não registrado na indicação."}
+              {i.contribuicao || "Objetivo não registrado na indicação."}
             </blockquote>
             <div className="xp-pairs">
               <div>
                 <p className="xp-label">Evidências que sustentam a indicação</p>
-                <p>{str(i.evidence) || "Não registradas."}</p>
+                <p>{i.evidencias || "Não registradas."}</p>
               </div>
               {recital && (
                 <div>
                   <p className="xp-label">Leitura do professor para a edição</p>
-                  <p>{str(i.reading) || "Não registrada."}</p>
+                  <p>{i.leitura || "Não registrada."}</p>
                 </div>
               )}
-              {str(i.type) === "Prática de Banda" && (
+              {i.tipo === "Prática de Banda" && (
                 <div>
                   <p className="xp-label">
                     Função, instrumento e disponibilidade
                   </p>
-                  <p>{str(i.bandRole) || "Não informados."}</p>
+                  <p>{i.funcaoBanda || "Não informados."}</p>
                 </div>
               )}
             </div>
@@ -791,25 +777,11 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               </span>
               <h2 id="lx-moment">Momento da Jornada</h2>
             </div>
-            {moment ? (
-              <>
-                <dl className="xp-moment">
-                  {moment.values.slice(0, momentLabels.length).map((val, n) => (
-                    <div key={n}>
-                      <dt>{momentLabels[n]}</dt>
-                      <dd>
-                        {/^\d{4}-\d{2}-\d{2}$/.test(val)
-                          ? dateLabel(val)
-                          : val || "Não registrado"}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="xp-meta">
-                  Momento Atual · versão {String(moment.version || 1)} ·{" "}
-                  {str(moment.author)} · {dateLabel(str(moment.date))}
-                </p>
-              </>
+            {i.momentoAtual ? (
+              <p className="xp-meta">
+                Momento Atual · {i.momentoAtual}
+                {i.momentoVersao ? ` · versão ${i.momentoVersao}` : ""}
+              </p>
             ) : (
               <p className="xp-empty-line">
                 Momento Atual ainda não registrado nesta Jornada.
@@ -817,7 +789,7 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             )}
             <PortalLink
               screen="C-05"
-              params={{ j: p.id }}
+              params={{ j: i.jornadaId }}
               className="lr-link xp-link"
             >
               Consultar a Jornada completa
@@ -836,7 +808,7 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               <h2 id="lx-care">Cuidados e condições de participação</h2>
             </div>
             <p className="xp-text">
-              {str(i.care) || "Nenhum cuidado ou apoio informado na indicação."}
+              {i.cuidados || "Nenhum cuidado ou apoio informado na indicação."}
             </p>
           </section>
 
@@ -850,9 +822,9 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                 Condição de participação
               </p>
               <span
-                className={`xp-pill tone-${str(i.conditions) === "Sim" ? "green" : "neutral"}`}
+                className={`xp-pill tone-${i.condicoes ? "green" : "neutral"}`}
               >
-                {str(i.conditions) === "Sim"
+                {i.condicoes
                   ? "Condições conferidas"
                   : "Condições ainda não conferidas"}
               </span>
@@ -868,18 +840,18 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                 <Icon name="event_seat" size={18} />
                 Disponibilidade de vaga ou agenda
               </p>
-              {offer && vac ? (
+              {offer ? (
                 <>
                   <span
-                    className={`xp-pill tone-${vac.free ? "blue" : "neutral"}`}
+                    className={`xp-pill tone-${vacFree ? "blue" : "neutral"}`}
                   >
-                    {vac.free}{" "}
-                    {vac.free === 1 ? "vaga disponível" : "vagas disponíveis"}{" "}
-                    de {vac.capacity}
+                    {vacFree}{" "}
+                    {vacFree === 1 ? "vaga disponível" : "vagas disponíveis"}{" "}
+                    de {offer.vagas}
                   </span>
                   <p className="xp-meta">
-                    {str(offer.title)} · {dateLabel(str(offer.date))} ·{" "}
-                    {str(offer.state)}
+                    {offer.titulo} · {dateLabel(offer.datas[0]?.data || "")} ·{" "}
+                    {offer.situacao}
                   </p>
                 </>
               ) : (
@@ -891,12 +863,12 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                       : "Sem oferta estruturada"}
                 </span>
               )}
-              {str(i.availability) === "Aguardando vaga" && (
+              {i.disponibilidade === "Aguardando vaga" && (
                 <p className="xp-wait">
                   <Icon name="hourglass_top" size={16} />
                   <span>
                     <strong>Aguardando vaga:</strong>{" "}
-                    {str(i.availabilityReason)}. Não garante vaga futura.
+                    {i.motivoEspera}. Não garante vaga futura.
                   </span>
                 </p>
               )}
@@ -907,7 +879,7 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               {org.screen && (
                 <PortalLink
                   screen={org.screen}
-                  params={{ "item-experiences": str(i.id) }}
+                  params={{ "item-experiences": i.id }}
                   className="lr-link xp-link"
                 >
                   {org.label}
@@ -917,7 +889,7 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             </section>
           </div>
 
-          {done && (
+          {i.presenca && (
             <section
               className="lr-card xp-block tone-green"
               aria-labelledby="lx-done"
@@ -929,14 +901,10 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                 <h2 id="lx-done">Realização registrada</h2>
               </div>
               <p className="xp-text">
-                {done.where}
-                {done.what ? " · " + done.what : ""}
-                {done.date ? " · " + dateLabel(done.date) : ""}
-                {done.participation
-                  ? " · participação: " + done.participation
-                  : ""}
+                {offer?.titulo || i.edicao || i.tipo} · participação:{" "}
+                {i.presenca}
               </p>
-              {done.note && <p className="xp-meta">{done.note}</p>}
+              {i.presencaNota && <p className="xp-meta">{i.presencaNota}</p>}
             </section>
           )}
         </div>
@@ -969,7 +937,7 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
                   desta indicação segue na C-12, sem duplicar a avaliação aqui.{" "}
                   <PortalLink
                     screen="C-12"
-                    params={{ "item-experiences": str(i.id) }}
+                    params={{ "item-experiences": i.id }}
                     className="lr-link"
                   >
                     Analisar no Recital
@@ -987,7 +955,12 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
               </p>
             ) : (
               <>
-                <ExperienceDecisionForm i={i} c09 />
+                <ExperienceDecisionForm
+                  i={i as unknown as Record<string, unknown>}
+                  ofertas={ofertas}
+                  onSaved={onSaved}
+                  c09
+                />
                 <p className="xp-meta">
                   Responsável pela análise: {actingAuthor}. A devolutiva é
                   mostrada ao professor na P-07; a justificativa interna fica só
@@ -1010,11 +983,11 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             <dl className="xp-dl">
               <div>
                 <dt>Resposta da família</dt>
-                <dd>{str(i.family) || "Aguardando"}</dd>
+                <dd>{i.familia || "Aguardando"}</dd>
               </div>
               <div>
                 <dt>Participação</dt>
-                <dd>{str(i.participation) || "Não confirmada"}</dd>
+                <dd>{i.participacao || "Não confirmada"}</dd>
               </div>
             </dl>
             <p className="xp-rule">
@@ -1031,48 +1004,50 @@ function IndicationDetail({ i, nav }: { i: RecordData; nav: ReactNode }) {
             id="lx-history-title"
             title="Histórico da indicação"
             icon="history"
-            count={transitions.length + 1}
+            count={i.historico.length + 1}
             tone="green"
           >
             <ol className="ls-history lk-history">
-              {transitions.map((t, n) => (
+              {i.historico.map((t, n) => (
                 <li key={n} className={n === 0 ? "is-current" : ""}>
                   <p className="ls-history-meta">
-                    <time>{dateLabel(str(t.at))}</time>
+                    <time>{dateLabel(t.registradaEm)}</time>
                     <span>Decisão da Coordenação</span>
                   </p>
                   <p className="ls-history-author">
-                    {str(t.author) || "Autoria não registrada"}
+                    {t.autorNome || "Autoria não registrada"}
                   </p>
-                  {strings(t.changes).length ? (
+                  {t.mudancas.length ? (
                     <p className="lk-decision-line">
-                      {strings(t.changes).join(" · ")}
+                      {t.mudancas.join(" · ")}
                     </p>
                   ) : (
                     <p className="lk-decision-line">Sem mudança de situação</p>
                   )}
-                  {str(t.justification) && (
+                  {t.devolutiva && (
                     <p className="lk-decision-line">
-                      Devolutiva: {str(t.justification)}
+                      Devolutiva: {t.devolutiva}
                     </p>
                   )}
-                  {internalNotes
-                    .filter((note) => note.at === str(t.at))
-                    .map((note) => (
-                      <p className="lk-decision-line" key={note.version}>
-                        Justificativa interna (versão {note.version}):{" "}
-                        {note.text || "removida"}
-                      </p>
-                    ))}
                 </li>
               ))}
-              <li className={transitions.length ? "" : "is-current"}>
+              {i.justificativaInterna.map((note) => (
+                <li key={"note-" + note.versao}>
+                  <p className="ls-history-meta">
+                    <time>{dateLabel(note.registradoEm)}</time>
+                    <span>Justificativa interna (versão {note.versao})</span>
+                  </p>
+                  <p className="ls-history-author">{note.autorNome}</p>
+                  <p className="lk-decision-line">{note.texto || "removida"}</p>
+                </li>
+              ))}
+              <li className={i.historico.length ? "" : "is-current"}>
                 <p className="ls-history-meta">
-                  <time>{dateLabel(str(i.date || i.at))}</time>
+                  <time>{dateLabel(i.criadaEm)}</time>
                   <span>Indicação enviada pelo professor</span>
                 </p>
                 <p className="ls-history-author">
-                  {str(i.author) || "Autoria não registrada"}
+                  {i.autorNome || "Autoria não registrada"}
                 </p>
                 <p className="lk-decision-line">{requested}</p>
               </li>

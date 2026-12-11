@@ -123,14 +123,15 @@ export async function registrarTransicao(
         );
     }
     const novo = await tx.query<{ id: string }>(
-      `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, fim, registrado_por)
-       VALUES ($1, $2, $3, $4::date, $5::date, $6) RETURNING id`,
+      `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, fim, motivo, registrado_por)
+       VALUES ($1, $2, $3, $4::date, $5::date, $6, $7) RETURNING id`,
       [
         p.jornadaId,
         p.profissionalId,
         def ? "titular" : "substituicao",
         p.inicio,
         def ? null : p.fim,
+        p.motivo?.trim() || null,
         ator.profissionalId,
       ],
     );

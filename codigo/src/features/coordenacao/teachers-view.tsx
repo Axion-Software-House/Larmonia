@@ -1,40 +1,28 @@
 "use client";
 /**
- * C-04 · Professores no padrão leve (09/12/2026), irmã da C-01 a C-03:
- * painel com a logo, números da equipe, Jornadas por núcleo e modalidade
- * (somas da equipe, nunca comparação entre professores), lista com busca num
- * cartão e o detalhe do professor em cartões coloridos. Estilos em
- * `ct-coordenacao-professores.css`.
+ * C-04 · Professores no padrão leve (09/12/2026), ligado ao servidor
+ * (`GET /api/coordenacao/professores/`, `/apoio/` e `/transicoes/`).
  *
- * Fonte funcional: as Jornadas da base (`people`, fora das de outra carteira)
- * e o professor responsável de cada uma (`journeyTeacher`, a mesma regra de
- * `teacherOf`, incluindo troca definitiva registrada na C-14). Não há cadastro
- * docente próprio: modalidades e núcleos exibidos são os das Jornadas sob
- * responsabilidade do professor, nunca uma habilitação presumida.
- * Acompanhamentos vêm dos registros reais (pedidos de apoio, relatórios em
- * análise, inconsistências e transições). Nada é ranqueado nem avaliado: a
- * ordem é só por nome.
+ * Escopo estrito pelos núcleos vigentes da sessão; nunca ranqueia nem
+ * compara docentes.
  */
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { people } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
-import { nucleusOf } from "@/domain/guidance";
 import { dateLabel } from "@/domain/selectors";
 import { today } from "@/domain/records";
+import { shortDay } from "@/domain/people";
+import type {
+  ItemFilaServidor,
+  ProfessorCoordenacaoServidor,
+  TransicaoCoordenacaoServidor,
+} from "@/domain/coordenacao-servidor";
 import {
-  followUps,
-  isTestRecord,
-  journeyTeacher,
-  lessonKinds,
-  nextLesson,
-  openGuidance,
-  shortDay,
-  teacherTransitions,
-} from "@/domain/people";
-import type { Person } from "@/domain/models";
+  useFilaCoordenacao,
+  useProfessoresCoordenacao,
+  useTransicoesCoordenacao,
+} from "./servidor";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
@@ -55,20 +43,12 @@ const initial = {
 };
 const teacherInitials = (n: string) =>
   initials(n.replace(/^Prof(\(a\)|ª|\.)?\s*/, ""));
-/** Modalidade · núcleo das Jornadas sob responsabilidade (sem repetição). */
-const links = (journeys: Person[]) => {
-  const map = new Map<string, Person[]>();
-  for (const p of journeys) {
-    const k = p.instrument + " · " + p.nucleus;
-    map.set(k, [...(map.get(k) || []), p]);
-  }
-  return [...map.entries()];
-};
+
 const uniq = (xs: string[]) => [...new Set(xs)];
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const SHARE_TONES: ToneDatum["tone"][] = ["blue", "coral", "yellow", "green"];
-/** Contagem por categoria, quatro maiores e "Outros" (sem ranking docente). */
+
 const shares = (values: string[], other: string): ToneDatum[] => {
   const counts = new Map<string, number>();
   for (const x of values) counts.set(x, (counts.get(x) || 0) + 1);
@@ -87,23 +67,30 @@ const shares = (values: string[], other: string): ToneDatum[] => {
     : top;
 };
 
+const totalFollowOf = (t: ProfessorCoordenacaoServidor) =>
+  t.acompanhamentos.apoiosAbertos +
+  t.acompanhamentos.relatoriosEmAnalise +
+  t.acompanhamentos.inconsistenciasAbertas +
+  t.acompanhamentos.singularAtivos;
+
 export function TeachersView() {
-  const { state } = usePortal();
+  const profLeitura = useProfessoresCoordenacao();
+  const apoioLeitura = useFilaCoordenacao();
+  const transLeitura = useTransicoesCoordenacao();
   const q = useSearchParams();
   const draft = useDraft("collection:teachers", initial);
   const v = { ...initial, ...draft.value };
   const f = v.filters || {};
-  // Filtros atrás do botão "Ajustes", ao lado da busca.
   const [adjust, setAdjust] = useState(false);
-  // Registros de teste ficam fora da experiência institucional (só com
-  // `?registros=teste`, para demonstração e QA).
-  const tests = q.get("registros") === "teste";
-  const active = people.filter((p) => !p.other && (tests || !isTestRecord(p)));
-  const carteira = (n: string) =>
-    active.filter((p) => journeyTeacher(state, p) === n);
-  const teachers = uniq(active.map((p) => journeyTeacher(state, p))).sort(
-    (a, b) => a.localeCompare(b, "pt-BR"),
+
+  const refToday = profLeitura.dados?.dataReferencia || today;
+  const teachersList = [...(profLeitura.dados?.professores ?? [])].sort(
+    (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
   );
+  const allJourneys = teachersList.flatMap((t) => t.jornadas);
+  const apoios = apoioLeitura.dados ?? [];
+  const transicoes = transLeitura.dados?.transicoes ?? [];
+
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
   const setFilter = (key: string, value: string) =>
@@ -114,24 +101,26 @@ export function TeachersView() {
       },
     });
   const query = searchText(v.query);
-  const rows = teachers
-    .filter((n) => {
-      const js = carteira(n);
+  const rows = teachersList
+    .filter((t) => {
       return (
-        searchText(n).includes(query) &&
-        (!f.instrument || js.some((p) => p.instrument === f.instrument)) &&
-        (!f.nucleus || js.some((p) => nucleusOf(p) === f.nucleus))
+        searchText(t.nome).includes(query) &&
+        (!f.instrument || t.jornadas.some((j) => j.descricao === f.instrument)) &&
+        (!f.nucleus || t.jornadas.some((j) => j.nucleoNome === f.nucleus))
       );
     })
     .sort((a, b) =>
       v.sort === "Nome (Z–A)"
-        ? b.localeCompare(a, "pt-BR")
-        : a.localeCompare(b, "pt-BR"),
+        ? b.nome.localeCompare(a.nome, "pt-BR")
+        : a.nome.localeCompare(b.nome, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
-  // Números da equipe inteira (somas, sem comparar professores).
-  const allFollow = active.flatMap((p) => followUps(state, p)).length;
-  const allGuidance = active.flatMap((p) => openGuidance(state, p)).length;
+
+  const allFollow = teachersList.reduce((n, t) => n + totalFollowOf(t), 0);
+  const allGuidance = teachersList.reduce(
+    (n, t) => n + t.acompanhamentos.orientacoesAguardandoRetorno,
+    0,
+  );
   const team: {
     label: string;
     value: number;
@@ -141,15 +130,15 @@ export function TeachersView() {
   }[] = [
     {
       label: "Professores",
-      value: teachers.length,
+      value: teachersList.length,
       note: "Com Jornadas sob responsabilidade",
       icon: "groups",
       tone: "blue",
     },
     {
       label: "Jornadas",
-      value: active.length,
-      note: plural(uniq(active.map(nucleusOf)).length, "núcleo", "núcleos"),
+      value: allJourneys.length,
+      note: plural(uniq(allJourneys.map((j) => j.nucleoNome)).length, "núcleo", "núcleos"),
       icon: "school",
       tone: "green",
     },
@@ -169,8 +158,11 @@ export function TeachersView() {
     },
   ];
   const chosen = q.get("prof");
-  const selected =
-    (chosen && teachers.includes(chosen) ? chosen : "") || slice.rows[0] || "";
+  const selectedTeacher =
+    teachersList.find((t) => t.nome === chosen || t.id === chosen) ||
+    slice.rows[0] ||
+    null;
+
   return (
     <div className="lr-page lr-page--teachers ct-page dv ch">
       <ScreenHero
@@ -181,7 +173,7 @@ export function TeachersView() {
         <p className="dv-hero-period">
           <Icon name="groups" size={16} />
           <span>
-            {plural(teachers.length, "professor", "professores")} com Jornadas
+            {plural(teachersList.length, "professor", "professores")} com Jornadas
           </span>
         </p>
       </ScreenHero>
@@ -214,11 +206,11 @@ export function TeachersView() {
             id="ct-ch-nucleus"
             tone="blue"
             title="Jornadas por núcleo"
-            sub={plural(active.length, "Jornada", "Jornadas")}
+            sub={plural(allJourneys.length, "Jornada", "Jornadas")}
           >
             <DonutChart
               caption="Jornadas por núcleo"
-              data={shares(active.map(nucleusOf), "Outros núcleos")}
+              data={shares(allJourneys.map((j) => j.nucleoNome), "Outros núcleos")}
               centerLabel="Jornadas"
             />
           </ChartCard>
@@ -227,7 +219,7 @@ export function TeachersView() {
             tone="coral"
             title="Jornadas por modalidade"
             sub={plural(
-              uniq(active.map((p) => p.instrument)).length,
+              uniq(allJourneys.map((j) => j.descricao)).length,
               "modalidade",
               "modalidades",
             )}
@@ -235,7 +227,7 @@ export function TeachersView() {
             <DonutChart
               caption="Jornadas por modalidade"
               data={shares(
-                active.map((p) => p.instrument),
+                allJourneys.map((j) => j.descricao),
                 "Outras modalidades",
               )}
               centerLabel="Jornadas"
@@ -278,7 +270,7 @@ export function TeachersView() {
                   icon: "music_note",
                   all: "Todas",
                   value: f.instrument || "Todas",
-                  options: uniq(active.map((p) => p.instrument)).sort(),
+                  options: uniq(allJourneys.map((j) => j.descricao)).sort(),
                   pick: (x: string) => setFilter("instrument", x),
                 },
                 {
@@ -287,7 +279,7 @@ export function TeachersView() {
                   icon: "school",
                   all: "Todos",
                   value: f.nucleus || "Todos",
-                  options: uniq(active.map(nucleusOf)).sort(),
+                  options: uniq(allJourneys.map((j) => j.nucleoNome)).sort(),
                   pick: (x: string) => setFilter("nucleus", x),
                 },
                 {
@@ -313,23 +305,23 @@ export function TeachersView() {
               Exibindo {slice.rows.length} de {slice.total}
             </span>
           </p>
-          {slice.rows.map((n) => {
-            const js = carteira(n);
-            const open = js.flatMap((p) => followUps(state, p)).length;
-            const guidance = js.flatMap((p) => openGuidance(state, p)).length;
-            const mods = uniq(js.map((p) => p.instrument));
-            const isSel = n === selected;
+          {slice.rows.map((t) => {
+            const js = t.jornadas;
+            const openCount = totalFollowOf(t);
+            const guidanceCount = t.acompanhamentos.orientacoesAguardandoRetorno;
+            const mods = uniq(js.map((j) => j.descricao));
+            const isSel = selectedTeacher?.id === t.id;
             return (
               <article
-                key={n}
+                key={t.id}
                 className={`lr-row ${isSel ? "is-selected" : ""}`}
-                data-teacher={n}
+                data-teacher={t.nome}
               >
                 <span className="lr-avatar" aria-hidden>
-                  {teacherInitials(n)}
+                  {teacherInitials(t.nome)}
                 </span>
                 <div className="lr-row-main">
-                  <h2>{n}</h2>
+                  <h2>{t.nome}</h2>
                   <p className="lr-row-sub">
                     {mods.join(" · ")}
                     <span className="m-only">
@@ -342,21 +334,21 @@ export function TeachersView() {
                       {js.length} {js.length === 1 ? "Jornada" : "Jornadas"} na
                       carteira
                     </span>
-                    {open > 0 && (
+                    {openCount > 0 && (
                       <span className="lr-tag tone-secondary">
-                        {open}{" "}
-                        {open === 1 ? "acompanhamento" : "acompanhamentos"}
+                        {openCount}{" "}
+                        {openCount === 1 ? "acompanhamento" : "acompanhamentos"}
                       </span>
                     )}
-                    {guidance > 0 && (
+                    {guidanceCount > 0 && (
                       <span className="lr-tag tone-primary">
-                        {guidance}{" "}
-                        {guidance === 1
+                        {guidanceCount}{" "}
+                        {guidanceCount === 1
                           ? "orientação aguardando retorno"
                           : "orientações aguardando retorno"}
                       </span>
                     )}
-                    {!open && !guidance && (
+                    {!openCount && !guidanceCount && (
                       <span className="lr-tag tone-neutral">
                         Sem acompanhamentos em aberto
                       </span>
@@ -371,10 +363,7 @@ export function TeachersView() {
                 ) : (
                   <PortalLink
                     screen="C-04"
-                    params={{
-                      prof: n,
-                      ...(tests ? { registros: "teste" } : {}),
-                    }}
+                    params={{ prof: t.nome }}
                     className="lr-open"
                   >
                     Ver professor
@@ -393,37 +382,61 @@ export function TeachersView() {
             onPage={(n) => draft.save({ ...v, page: n })}
           />
         </section>
-        {selected && (
-          <TeacherDetail key={selected} name={selected} tests={tests} />
+        {selectedTeacher && (
+          <TeacherDetail
+            key={selectedTeacher.id}
+            teacher={selectedTeacher}
+            refToday={refToday}
+            apoios={apoios}
+            transicoes={transicoes}
+          />
         )}
       </div>
     </div>
   );
 }
 
-function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
-  const { state } = usePortal();
+function TeacherDetail({
+  teacher,
+  refToday,
+  apoios,
+  transicoes,
+}: {
+  teacher: ProfessorCoordenacaoServidor;
+  refToday: string;
+  apoios: ItemFilaServidor[];
+  transicoes: TransicaoCoordenacaoServidor[];
+}) {
   const [filter, setFilter] = useState("");
   const [all, setAll] = useState(false);
-  const journeys = people.filter(
-    (p) =>
-      !p.other &&
-      (tests || !isTestRecord(p)) &&
-      journeyTeacher(state, p) === name,
+  const name = teacher.nome;
+  const journeys = teacher.jornadas;
+  const journeyIds = new Set(journeys.map((j) => j.id));
+  const followApoios = apoios.filter(
+    (s) =>
+      journeyIds.has(s.jornadaId) &&
+      !["Concluído", "Cancelado"].includes(s.situacao),
   );
-  const follow = journeys.flatMap((p) => followUps(state, p));
-  const guidance = journeys.flatMap((p) => openGuidance(state, p));
-  const transitions = teacherTransitions(
-    state,
-    name,
-    people.filter((p) => tests || !isTestRecord(p)),
+  const guidanceCount = teacher.acompanhamentos.orientacoesAguardandoRetorno;
+  const totalOpen = totalFollowOf(teacher);
+
+  const groupsMap = new Map<string, typeof journeys>();
+  for (const j of journeys) {
+    const k = `${j.descricao} · ${j.nucleoNome}`;
+    groupsMap.set(k, [...(groupsMap.get(k) || []), j]);
+  }
+  const groups = [...groupsMap.entries()];
+
+  const teacherTrans = transicoes.filter(
+    (tr) => tr.professorNovo.nome === name || tr.professorAnterior?.nome === name,
   );
-  const groups = links(journeys);
-  const nameOf = (id: string) => people.find((p) => p.id === id);
-  const shown = journeys.filter((p) =>
-    searchText(p.name + " " + p.instrument).includes(searchText(filter)),
+  const journeyById = (id: string) => journeys.find((j) => j.id === id);
+
+  const shown = journeys.filter((j) =>
+    searchText(j.pessoaNome + " " + j.descricao).includes(searchText(filter)),
   );
   const visible = all || filter ? shown : shown.slice(0, 5);
+
   return (
     <div className="lr-detail" aria-label={"Professor selecionado: " + name}>
       <section className="lr-card lr-profile">
@@ -434,7 +447,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           <div>
             <h2 className="lr-profile-name">{name}</h2>
             <p className="lr-row-sub">
-              {uniq(journeys.map((p) => p.instrument)).join(" · ")}
+              {uniq(journeys.map((j) => j.descricao)).join(" · ")}
             </p>
           </div>
         </div>
@@ -445,11 +458,11 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           </div>
           <div className="tone-secondary">
             <dt>Acompanhamentos em aberto</dt>
-            <dd>{follow.length}</dd>
+            <dd>{totalOpen}</dd>
           </div>
           <div className="tone-primary">
             <dt>Orientações aguardando retorno</dt>
-            <dd>{guidance.length}</dd>
+            <dd>{guidanceCount}</dd>
           </div>
         </dl>
       </section>
@@ -467,7 +480,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
                 <strong>{k}</strong>
                 <small>
                   {js.length} {js.length === 1 ? "Jornada" : "Jornadas"} ·{" "}
-                  {uniq(js.flatMap((p) => lessonKinds(p.id))).join(", ") ||
+                  {uniq(js.flatMap((j) => j.formatosAula)).join(", ") ||
                     "Sem aulas previstas"}
                 </small>
               </div>
@@ -486,36 +499,46 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
         title="Acompanhamentos e pendências pedagógicas"
         icon="assignment_late"
         tone="secondary"
-        count={follow.length}
+        count={totalOpen}
         mobileOpen
       >
-        {follow.length ? (
+        {followApoios.length ? (
           <ul className="lr-items">
-            {follow.map((x) => {
-              const p = nameOf(x.journey);
+            {followApoios.map((x) => {
+              const j = journeyById(x.jornadaId);
               return (
                 <li key={x.id} className="lr-follow">
                   <div>
                     <strong>
-                      {x.kind} · {p?.name} ({p?.instrument})
+                      {x.assunto} · {j?.pessoaNome || x.pessoaNome} (
+                      {j?.descricao || x.descricao})
                     </strong>
                     <small>
-                      {x.status}
-                      {x.when ? " · Prazo: " + dateLabel(x.when) : ""}
+                      {x.situacao}
+                      {x.prazo ? " · Prazo: " + dateLabel(x.prazo) : ""}
                     </small>
                   </div>
                   <PortalLink
-                    screen={x.screen}
-                    params={x.params}
+                    screen="C-03"
+                    params={{ j: x.jornadaId, s: x.id }}
                     className="lr-link"
                   >
-                    {x.action}
+                    Abrir apoio
                     <Icon name="north_east" size={16} />
                   </PortalLink>
                 </li>
               );
             })}
           </ul>
+        ) : totalOpen > 0 ? (
+          <p className="lr-empty-inline">
+            {teacher.acompanhamentos.relatoriosEmAnalise > 0 &&
+              `${teacher.acompanhamentos.relatoriosEmAnalise} relatório(s) em análise · `}
+            {teacher.acompanhamentos.inconsistenciasAbertas > 0 &&
+              `${teacher.acompanhamentos.inconsistenciasAbertas} inconsistência(s) aberta(s) · `}
+            {teacher.acompanhamentos.singularAtivos > 0 &&
+              `${teacher.acompanhamentos.singularAtivos} acompanhamento(s) Singular ativo(s)`}
+          </p>
         ) : (
           <p className="lr-empty-inline">
             Nenhum acompanhamento em aberto nas Jornadas deste professor.
@@ -525,48 +548,6 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           <Icon name="info" size={16} />
           Registros das filas pedagógicas compartilhadas com a Coordenação.
         </p>
-      </Fold>
-
-      <Fold
-        id="lr-guidance"
-        title="Orientações pedagógicas em vigência"
-        icon="lightbulb"
-        tone="tertiary"
-        count={guidance.length}
-      >
-        {guidance.length ? (
-          <ul className="lr-items">
-            {guidance.map((s) => {
-              const p = nameOf(s.person);
-              const pub = s.log
-                .filter((l) => !l.internal && l.kind === "orientation")
-                .at(-1);
-              return (
-                <li key={s.id}>
-                  <div>
-                    <strong>
-                      {s.kind} · {p?.name} ({p?.instrument})
-                    </strong>
-                    <small>
-                      {pub ? "Publicada em " + dateLabel(pub.at) + " · " : ""}
-                      Aguardando retorno do professor
-                    </small>
-                  </div>
-                  <PortalLink
-                    screen="C-03"
-                    params={{ j: s.person, s: s.id }}
-                    className="lr-link"
-                  >
-                    Ver situação
-                    <Icon name="north_east" size={16} />
-                  </PortalLink>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="lr-empty-inline">Nenhuma orientação em vigência.</p>
-        )}
       </Fold>
 
       <Fold
@@ -587,34 +568,30 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           />
         </label>
         <ul className="lr-items lr-journeys">
-          {visible.map((p) => {
-            const n = nextLesson(p.id);
-            const open = followUps(state, p);
+          {visible.map((j) => {
+            const apoioAberto = followApoios.find((a) => a.jornadaId === j.id);
             return (
-              <li key={p.id} data-journey={p.id}>
+              <li key={j.id} data-journey={j.id}>
                 <span className="lr-avatar lr-avatar--sm" aria-hidden>
-                  {initials(p.name)}
+                  {initials(j.pessoaNome)}
                 </span>
                 <div>
-                  <strong>
-                    {p.name}
-                    {isTestRecord(p) && (
-                      <span className="lr-tag lr-test">Registro de teste</span>
-                    )}
-                  </strong>
+                  <strong>{j.pessoaNome}</strong>
                   <small>
-                    {p.instrument} · {p.nucleus}
-                    {n ? ` · Próxima aula: ${shortDay(n.date)}, ${n.time}` : ""}
+                    {j.descricao} · {j.nucleoNome}
+                    {j.proximaAula
+                      ? ` · Próxima aula: ${shortDay(j.proximaAula.data)}, ${j.proximaAula.horaInicio}`
+                      : ""}
                   </small>
-                  {open[0] && (
+                  {apoioAberto && (
                     <span className="lr-tag tone-secondary">
-                      {open[0].kind}: {open[0].status}
+                      {apoioAberto.assunto}: {apoioAberto.situacao}
                     </span>
                   )}
                 </div>
                 <PortalLink
                   screen="C-05"
-                  params={{ j: p.id }}
+                  params={{ j: j.id }}
                   className="lr-link"
                 >
                   Ver Jornada
@@ -642,32 +619,34 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
         )}
       </Fold>
 
-      {transitions.length > 0 && (
+      {teacherTrans.length > 0 && (
         <Fold
           id="lr-transitions"
           title="Transições registradas"
           icon="swap_horiz"
           tone="primary"
-          count={transitions.length}
+          count={teacherTrans.length}
         >
           <ul className="lr-items">
-            {transitions.map((t) => {
-              const p = t.person;
-              const definitive = t.type === "Troca definitiva";
-              const left = definitive && t.from === name && t.teacher !== name;
-              const ended = left || (!definitive && !!t.end && t.end < today);
+            {teacherTrans.map((tr) => {
+              const definitive = tr.tipo === "Troca definitiva";
+              const left =
+                definitive &&
+                tr.professorAnterior?.nome === name &&
+                tr.professorNovo.nome !== name;
+              const ended = left || (!definitive && !!tr.fim && tr.fim < refToday);
               return (
-                <li key={t.id + (left ? "-from" : "")}>
+                <li key={tr.id + (left ? "-from" : "")}>
                   <div>
                     <strong>
-                      {t.type} · {p.name} ({p.instrument})
+                      {tr.tipo} · {tr.pessoaNome} ({tr.descricao})
                     </strong>
                     <small>
                       {definitive
                         ? left
-                          ? `Jornada transferida para ${t.teacher} em ${dateLabel(t.start)}`
-                          : `Recebida de ${t.from || "professor não informado"} em ${dateLabel(t.start)}`
-                        : `Com ${t.teacher} de ${dateLabel(t.start)}${t.end ? " até " + dateLabel(t.end) : ""}`}
+                          ? `Jornada transferida para ${tr.professorNovo.nome} em ${dateLabel(tr.inicio)}`
+                          : `Recebida de ${tr.professorAnterior?.nome || "professor não informado"} em ${dateLabel(tr.inicio)}`
+                        : `Com ${tr.professorNovo.nome} de ${dateLabel(tr.inicio)}${tr.fim ? " até " + dateLabel(tr.fim) : ""}`}
                       {ended
                         ? " · Vínculo encerrado, preservado no histórico"
                         : ""}
@@ -675,7 +654,7 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
                   </div>
                   <PortalLink
                     screen="C-14"
-                    params={{ j: p.id }}
+                    params={{ j: tr.jornadaId }}
                     className="lr-link"
                   >
                     Ver transição
@@ -687,25 +666,6 @@ function TeacherDetail({ name, tests }: { name: string; tests: boolean }) {
           </ul>
         </Fold>
       )}
-
-      <section className="lr-dev">
-        <span className="lr-fold-icon tone-tertiary" aria-hidden>
-          <Icon name="menu_book" size={20} />
-        </span>
-        <div>
-          <strong>Desenvolvimento docente</strong>
-          <small>
-            {name === "Prof(a) Marina Alves"
-              ? "Síntese qualitativa da formação, sem notas nem ranking"
-              : "Sem registros formativos deste professor nesta base"}
-          </small>
-        </div>
-        {name === "Prof(a) Marina Alves" && (
-          <PortalLink screen="F-10" className="lr-dev-link">
-            Consultar síntese
-          </PortalLink>
-        )}
-      </section>
     </div>
   );
 }

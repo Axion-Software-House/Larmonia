@@ -317,23 +317,22 @@ test("CT-19 · retificação: autorizar, enviar nova versão, pedir ajuste e apr
   assert.equal(rr.reportStateLabel(undefined), "Em elaboração");
 });
 
-test("ESC-05 · C-07 decisão: ajuste exige comentário; aprovação congela; só em análise", () => {
+test("ESC-05 · C-07 decisão: ajuste exige comentário; aprovação congela; só em análise", async () => {
   const h = createHarness();
-  // F2 (migração autorizada): a P-09 envia ao servidor; a C-07 segue no estado
-  // de demonstração, então o envio entra pela regra única (submitReport).
+  h.usarApiCoordenacao();
   const rules = h.load("src/domain/shared-rules.ts");
   const pedagogy = h.load("src/data/pedagogy.json");
   h.state = rules.submitReport(h.state, "helena-v", h.state.professor.reports["helena-v"], { r0: "a", r1: "b", r2: "c", r3: "d" }, { labels: pedagogy.reportLabels, author: MARINA, today: "2026-09-14" });
   h.render("C-07", "helena-v");
   const f = h.forms.find((x) => String(x.id).startsWith("report-decision") || String(x.id).includes("helena-v"));
   assert.ok(f, "formulário de decisão na C-07");
-  assert.throws(() => f.onSave(h.state, { action: "Solicitar ajuste", block: "x", comment: " " }), /ajuste necessário/);
-  const s1 = f.onSave(h.state, { action: "Aprovar esta versão", block: "x", comment: "" });
-  const r = s1.professor.reports["helena-v"];
+  await assert.rejects(() => f.onSubmit({ action: "Solicitar ajuste", block: "x", comment: " " }), /ajuste necessário/);
+  await f.onSubmit({ action: "Aprovar esta versão", block: "x", comment: "" });
+  const r = h.state.professor.reports["helena-v"];
   assert.equal(r.state, "Aprovado");
   assert.equal(r.decisions.at(-1).action, "Aprovado");
   assert.equal(r.decisions.at(-1).version, r.version);
-  assert.throws(() => f.onSave(s1, { action: "Aprovar esta versão" }), /mudou|reenvio/);
+  await assert.rejects(() => f.onSubmit({ action: "Aprovar esta versão" }), /mudou|reenvio/);
 });
 
 test("ESC-07 · P-08 revisão do mapa exige revisar todos os critérios nas duas dimensões", async () => {
@@ -421,10 +420,11 @@ test("ESC-09 · P-19 planejamento: só o próprio autor, com versão", async () 
   // tests/fase1/professor-aula.test.ts.
 });
 
-test("ESC-13 · P-03 marcar orientação como consultada grava leitura por destinatário, sem mudar pedidos", () => {
+test("ESC-13 · P-03 marcar orientação como consultada grava leitura por destinatário, sem mudar pedidos", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.render("C-06", "helena-v", undefined, { novo: "1" });
-  h.state = h.form("guidance-publish").onSave(h.state, { title: "Orientação geral", stage: "Todas", instrument: "Violino", person: "Helena Duarte · Violino", group: "Todas", nucleus: "Formação Musical", text: "Texto da orientação" });
+  await h.form("guidance-publish").onSubmit({ title: "Orientação geral", stage: "Todas", instrument: "Violino", person: "Helena Duarte · Violino", group: "Todas", nucleus: "Formação Musical", text: "Texto da orientação" });
   const supportsBefore = JSON.stringify(h.state.supports);
   const { Guidance } = h.load("src/features/professor/journey.tsx");
   const person = h.load("src/data/catalog.ts").personById("helena-v");

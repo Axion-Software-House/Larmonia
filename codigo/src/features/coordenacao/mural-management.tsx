@@ -1,37 +1,54 @@
 "use client";
 import { useState } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { publications, validatePublication } from "@/domain/mural";
-import { str, author } from "@/domain/records";
-import { people } from "@/data/catalog";
-import { SavedForm } from "@/features/institutional/shared";
+import { validatePublication } from "@/domain/mural";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import type { PublicacaoMuralServidor } from "@/domain/coordenacao-servidor";
+import {
+  useAtuacao,
+  useMuralCoordenacao,
+  useProfessoresCoordenacao,
+} from "./servidor";
+import { RecordForm } from "@/components/organisms/record-form";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { AdjustFilters } from "@/components/molecules/adjust-filters";
 
 /**
- * Formulário da publicação institucional. Sem "Texto da ação" e "Destino da
- * ação" (09/12/2026, pedido do usuário: não são usados no mural); a regra de
- * validação continua a mesma, com a ação vazia.
+ * Formulário da publicação institucional (ESC-38 · ligado ao servidor).
  */
 export function MuralEditor({
   recordKey,
-  initial = {},
+  publicacao,
+  onSalvo,
 }: {
   recordKey: string;
-  initial?: Record<string, string>;
+  publicacao?: PublicacaoMuralServidor;
+  onSalvo?: () => void;
 }) {
+  const { atuacao } = useAtuacao();
+  const profs = useProfessoresCoordenacao();
+  const docentes = profs.dados?.todosDocentes ?? [];
+  const formId = recordKey.startsWith("institutional:")
+    ? recordKey
+    : `institutional:${recordKey}`;
+  const isNew = recordKey.startsWith("mural:nova");
+  const publicacaoId = !isNew && publicacao ? publicacao.id : undefined;
+
   return (
-    <SavedForm
-      plain
-      recordKey={recordKey}
-      title="Publicação institucional"
+    <RecordForm
+      key={`${formId}:${publicacao?.versao ?? 0}`}
+      id={formId}
+      submit="Conferir publicação"
       initial={{
-        status: "Rascunho",
-        audience: "Todos os professores",
-        priority: "Normal",
-        order: "0",
-        ...initial,
+        category: publicacao?.categoria ?? "",
+        title: publicacao?.titulo ?? "",
+        description: publicacao?.descricao ?? "",
+        status: publicacao?.situacao ?? "Rascunho",
+        start: publicacao?.inicio ?? "",
+        end: publicacao?.fim ?? "",
+        audience: publicacao?.publicoNome || "Todos os professores",
+        priority: publicacao?.prioridade ?? "Normal",
+        order: String(publicacao?.ordem ?? 0),
       }}
       fields={[
         {
@@ -61,8 +78,8 @@ export function MuralEditor({
           options: [
             "Todos os professores",
             ...new Set([
-              author,
-              ...people.map((p) => p.teacher).filter((x): x is string => !!x),
+              ...(publicacao?.publicoNome ? [publicacao.publicoNome] : []),
+              ...docentes.map((d) => d.nome),
             ]),
           ],
         },
@@ -78,13 +95,34 @@ export function MuralEditor({
           required: true,
         },
       ]}
-      effect={(s, v) => {
+      onSubmit={async (v) => {
         validatePublication({
           ...v,
-          cta: v.cta || "",
-          destination: v.destination || "",
+          cta: "",
+          destination: "",
         });
-        return s;
+        const docenteEscolhido =
+          v.audience && v.audience !== "Todos os professores"
+            ? docentes.find((d) => d.nome === v.audience)?.id ??
+              publicacao?.publicoProfissionalId ??
+              v.audience
+            : undefined;
+        await enviarApi("/api/coordenacao/mural/", {
+          ...(publicacaoId ? { publicacaoId } : {}),
+          chaveOperacao: novaChave(),
+          versaoEsperada: publicacao?.versao ?? 0,
+          categoria: v.category,
+          titulo: v.title,
+          descricao: v.description,
+          situacao: v.status,
+          inicio: v.start || undefined,
+          fim: v.end || undefined,
+          ...(docenteEscolhido ? { publicoProfissionalId: docenteEscolhido } : {}),
+          prioridade: v.priority,
+          ordem: Number(v.order || 0),
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSalvo?.();
       }}
     />
   );
@@ -110,24 +148,30 @@ const shortDate = (d: string) =>
  * Publicações do mural em cartões. Criar e editar abrem no mesmo modal da
  * C-06 (`onEdit`); a lista não repete o formulário.
  */
-export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
-  const { state } = usePortal();
+export function MuralManagement({
+  onEdit,
+  publicacoes,
+}: {
+  onEdit: (key: string) => void;
+  publicacoes?: PublicacaoMuralServidor[];
+}) {
+  const muralLeitura = useMuralCoordenacao();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Todas");
-  const all = publications(state).sort(
+  const lista = publicacoes ?? muralLeitura.dados ?? [];
+  const all = [...lista].sort(
     (a, b) =>
-      Number(str(b.priority) === "Destaque") -
-        Number(str(a.priority) === "Destaque") ||
-      Number(str(a.order) || 0) - Number(str(b.order) || 0),
+      Number(b.prioridade === "Destaque") - Number(a.prioridade === "Destaque") ||
+      a.ordem - b.ordem,
   );
   const shown = all.filter(
     (p) =>
-      (status === "Todas" || str(p.status) === status) &&
-      (str(p.title) + " " + str(p.category))
+      (status === "Todas" || p.situacao === status) &&
+      (p.titulo + " " + p.categoria)
         .toLocaleLowerCase("pt-BR")
         .includes(query.trim().toLocaleLowerCase("pt-BR")),
   );
-  const statuses = [...new Set(all.map((p) => str(p.status)).filter(Boolean))];
+  const statuses = [...new Set(all.map((p) => p.situacao).filter(Boolean))];
   return (
     <div className="ck-mural">
       <div className="ck-mural-tools ct-adjust-host">
@@ -148,8 +192,7 @@ export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
             options={["Todas", ...statuses].map((o) => ({
               value: o,
               label: o,
-              count: all.filter((p) => o === "Todas" || str(p.status) === o)
-                .length,
+              count: all.filter((p) => o === "Todas" || p.situacao === o).length,
             }))}
             onChange={setStatus}
           />
@@ -162,36 +205,36 @@ export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
       {shown.length ? (
         <div className="ck-mural-grid">
           {shown.map((p) => {
-            const look = CATEGORY_LOOK[str(p.category)] || {
+            const look = CATEGORY_LOOK[p.categoria] || {
               tone: "blue",
               icon: "campaign",
             };
-            const start = str(p.start);
-            const end = str(p.end);
+            const start = p.inicio ?? "";
+            const end = p.fim ?? "";
             return (
-              <article key={p.key} className={`ck-pub tone-${look.tone}`}>
+              <article key={p.id} className={`ck-pub tone-${look.tone}`}>
                 <div className="ck-pub-top">
                   <span className="ck-kind-icon" aria-hidden>
                     <Icon name={look.icon} size={20} />
                   </span>
-                  <span className="ck-pub-cat">{str(p.category)}</span>
+                  <span className="ck-pub-cat">{p.categoria}</span>
                   <span
-                    className={`ck-pub-status tone-${STATUS_TONE[str(p.status)] || "blue"}`}
+                    className={`ck-pub-status tone-${STATUS_TONE[p.situacao] || "blue"}`}
                   >
-                    {str(p.status)}
+                    {p.situacao}
                   </span>
                 </div>
                 <h4>
-                  {str(p.priority) === "Destaque" && (
+                  {p.prioridade === "Destaque" && (
                     <Icon name="star" size={18} aria-label="Destaque" />
                   )}
-                  {str(p.title)}
+                  {p.titulo}
                 </h4>
-                <p className="ck-pub-desc">{str(p.description)}</p>
+                <p className="ck-pub-desc">{p.descricao}</p>
                 <div className="ck-pub-foot">
                   <span className="ck-pub-meta">
                     <Icon name="groups" size={16} />
-                    {str(p.audience) || "Todos os professores"}
+                    {p.publicoNome || "Todos os professores"}
                   </span>
                   <span className="ck-pub-meta">
                     <Icon name="event" size={16} />
@@ -204,7 +247,7 @@ export function MuralManagement({ onEdit }: { onEdit: (key: string) => void }) {
                   <button
                     type="button"
                     className="ck-pub-edit"
-                    onClick={() => onEdit(p.key)}
+                    onClick={() => onEdit(p.id)}
                   >
                     <Icon name="edit" size={18} />
                     Editar

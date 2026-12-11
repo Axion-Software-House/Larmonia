@@ -27,7 +27,8 @@ import { transacao, type Executor } from "../db/conexao.ts";
 import { erro, ErroServico } from "../erros.ts";
 import type { SessaoPortal } from "../identidade/sessao.ts";
 import { carregarPedido, estadoDominio, gravarConducao, gravarEntradasNovas } from "./apoio/pedido-db.ts";
-import { atuacaoNoNucleo, NEGADO } from "./coordenacao/comum.ts";
+import { atuacaoNoNucleo, NEGADO, nucleosDaGestao } from "./coordenacao/comum.ts";
+import { listarObservacoesMisa, type ObservacaoMisaLida } from "./professor/misa.ts";
 import { matrizVigente, type MatrizPublicada } from "./matrizes.ts";
 import { comChaveOperacao, exigirTitularVigente, hoje, registrarEvento, textoObrigatorio } from "./professor/comum.ts";
 
@@ -128,11 +129,18 @@ async function situacoesExcecoes(db: Executor, mapaId: string, conteudos: Record
 export async function resumoExcecoesNivelamento(
   db: Executor,
   dataRef: string,
+  nucleos?: string[],
 ): Promise<{ waiting: number; overdue: number }> {
+  if (nucleos && !nucleos.length) return { waiting: 0, overdue: 0 };
   const mapas = (
     await db.query<{ mapa_id: string; conteudos: Record<string, Conteudo> }>(
       `SELECT DISTINCT ON (v.mapa_id) v.mapa_id, v.conteudos
-         FROM mapa_versao v ORDER BY v.mapa_id, v.versao_conteudo DESC`,
+         FROM mapa_versao v
+         JOIN mapa_nivelamento m ON m.id = v.mapa_id
+         JOIN jornada j ON j.id = m.jornada_id
+        WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+        ORDER BY v.mapa_id, v.versao_conteudo DESC`,
+      [nucleos ?? null],
     )
   ).rows.filter((m) => Object.values(m.conteudos ?? {}).some((c) => c.state === NAO_APLICAVEL));
   let waiting = 0;
@@ -160,8 +168,14 @@ export async function excecoesPendentes(db: Executor, jornadaId: string): Promis
 
 export interface MapaLido {
   jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  etapa?: string | null;
+  titularNome?: string | null;
   /** Iniciação Musical: usa a Evolução da criança (MISA), sem níveis. */
   misa: boolean;
+  observacoesMisa?: ObservacaoMisaLida[];
   matriz: MatrizPublicada | null;
   /** 0 sem mapa: enviar como `versaoEsperada`. */
   versao: number;
@@ -172,18 +186,95 @@ export interface MapaLido {
   autorNome: string | null;
   data: string | null;
   excecoes: Awaited<ReturnType<typeof situacoesExcecoes>>;
+  pedidoLeituraAberto?: { id: string; historicoEsperado: number } | null;
+  tarefaCicloAberta?: {
+    cicloId: string;
+    cicloNome: string;
+    tarefaId: string;
+    situacao: string;
+    versao: number;
+    notaDevolucao: string | null;
+  } | null;
+  versoesAnteriores?: { versaoConteudo: number; data: string; autorNome: string }[];
 }
 
 export async function lerMapa(db: pg.Pool, sessao: SessaoPortal, jornadaId: string): Promise<MapaLido> {
   await autorizarLeituraCategoria(db, sessao, { categoria: "B", jornadaId });
-  const j = (await jornada(db, jornadaId))!;
-  const misa = ehMisa(j.etapa);
-  const matriz = misa ? null : await matrizVigente(db, j.descricao);
+  const dataRef = await hoje(db);
+  const meta = (
+    await db.query<{
+      id: string;
+      nucleo_id: string;
+      etapa: string | null;
+      descricao: string;
+      pessoaNome: string;
+      nucleoNome: string;
+      titularNome: string | null;
+    }>(
+      `SELECT j.id, j.nucleo_id, j.etapa, j.descricao, pe.nome AS "pessoaNome", n.nome AS "nucleoNome",
+              (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+                WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                  AND pt.inicio <= $2::date AND (pt.fim IS NULL OR pt.fim >= $2::date)
+                ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome"
+         FROM jornada j
+         JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id
+        WHERE j.id = $1`,
+      [jornadaId, dataRef],
+    )
+  ).rows[0]!;
+  const misa = ehMisa(meta.etapa);
+  const matriz = misa ? null : await matrizVigente(db, meta.descricao);
   const m = await mapaAtual(db, jornadaId);
   const v = m ? await versaoVigente(db, m.id) : undefined;
+  const pedidoAbertoRow = (
+    await db.query<{ id: string; historico: number }>(
+      `SELECT pa.id, (SELECT count(*)::int FROM pedido_apoio_entrada e WHERE e.pedido_id = pa.id) AS historico
+         FROM pedido_apoio pa
+        WHERE pa.jornada_id = $1 AND pa.assunto = 'Leitura pedagógica'
+          AND pa.situacao NOT IN ('Concluído', 'Cancelado')
+        ORDER BY pa.criado_em DESC LIMIT 1`,
+      [jornadaId],
+    )
+  ).rows[0];
+  const tarefaRow = (
+    await db.query<{
+      cicloId: string;
+      cicloNome: string;
+      tarefaId: string;
+      situacao: string;
+      versao: number;
+      notaDevolucao: string | null;
+    }>(
+      `SELECT c.id AS "cicloId", c.nome AS "cicloNome", t.id AS "tarefaId",
+              COALESCE(t.analise_situacao, 'Em andamento') AS situacao, t.versao,
+              (SELECT a.nota FROM ciclo_tarefa_analise a WHERE a.tarefa_id = t.id ORDER BY a.registrado_em DESC LIMIT 1) AS "notaDevolucao"
+         FROM ciclo_tarefa t JOIN ciclo c ON c.id = t.ciclo_id
+        WHERE t.jornada_id = $1 AND c.tipo = 'Revisão do mapa' AND c.situacao = 'Aberto'
+        ORDER BY c.criado_em DESC LIMIT 1`,
+      [jornadaId],
+    )
+  ).rows[0];
+  const versoesAnteriores = m
+    ? (
+        await db.query<{ versaoConteudo: number; data: string; autorNome: string }>(
+          `SELECT mv.versao_conteudo AS "versaoConteudo", mv.data::text AS data, p.nome_exibicao AS "autorNome"
+             FROM mapa_versao mv JOIN profissional p ON p.id = mv.autor_id
+            WHERE mv.mapa_id = $1
+            ORDER BY mv.versao_conteudo DESC`,
+          [m.id],
+        )
+      ).rows
+    : [];
   return {
     jornadaId,
+    pessoaNome: meta.pessoaNome,
+    descricao: meta.descricao,
+    nucleoNome: meta.nucleoNome,
+    etapa: meta.etapa,
+    titularNome: meta.titularNome,
     misa,
+    ...(misa ? { observacoesMisa: await listarObservacoesMisa(db, sessao, jornadaId) } : {}),
     matriz,
     versao: m?.versao ?? 0,
     versaoConteudo: m?.versao_conteudo ?? 0,
@@ -192,8 +283,157 @@ export async function lerMapa(db: pg.Pool, sessao: SessaoPortal, jornadaId: stri
     revisados: v?.revisados ?? {},
     autorNome: v?.autor ?? null,
     data: v?.data ?? null,
-    excecoes: m ? await situacoesExcecoes(db, m.id, v?.conteudos ?? {}, await hoje(db)) : [],
+    excecoes: m ? await situacoesExcecoes(db, m.id, v?.conteudos ?? {}, dataRef) : [],
+    pedidoLeituraAberto: pedidoAbertoRow
+      ? { id: pedidoAbertoRow.id, historicoEsperado: pedidoAbertoRow.historico }
+      : null,
+    tarefaCicloAberta: tarefaRow ?? null,
+    versoesAnteriores,
   };
+}
+
+export interface ItemNivelamentoInstrumental {
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  nucleoNome: string;
+  etapa: string | null;
+  titularNome: string | null;
+  versao: number;
+  versaoConteudo: number;
+  dataUltimaRevisao: string | null;
+  resumoEstados: Record<string, number>;
+  excecoes: { total: number; aguardando: number; devolvidas: number; vencidas: number; validadas: number };
+  situacaoCiclo: string | null;
+}
+
+export interface ItemNivelamentoMisa {
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  nucleoId: string;
+  etapa: string;
+  titularNome: string | null;
+  totalObservacoes: number;
+  ultimaObservacaoEm: string | null;
+  dimensoesObservadas: string[];
+}
+
+/** C-08 · Lista consolidada das trilhas Instrumental e MISA nos núcleos da sessão. */
+export async function listarNivelamentos(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+): Promise<{
+  dataReferencia: string;
+  instrumental: ItemNivelamentoInstrumental[];
+  misa: ItemNivelamentoMisa[];
+}> {
+  const meus = await nucleosDaGestao(db, sessao);
+  const dataReferencia = await hoje(db);
+  if (meus && !meus.length) return { dataReferencia, instrumental: [], misa: [] };
+
+  const jornadas = (
+    await db.query<{
+      id: string;
+      pessoaNome: string;
+      descricao: string;
+      nucleoId: string;
+      nucleoNome: string;
+      etapa: string | null;
+      titularNome: string | null;
+      mapaId: string | null;
+      versao: number | null;
+      versaoConteudo: number | null;
+      dataRevisao: string | null;
+      conteudos: Record<string, Conteudo> | null;
+      situacaoCiclo: string | null;
+    }>(
+      `SELECT j.id, pe.nome AS "pessoaNome", j.descricao, j.nucleo_id AS "nucleoId",
+              n.nome AS "nucleoNome", j.etapa,
+              (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+                WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                  AND pt.inicio <= $2::date AND (pt.fim IS NULL OR pt.fim >= $2::date)
+                ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome",
+              m.id AS "mapaId", m.versao, m.versao_conteudo AS "versaoConteudo",
+              mv.data::text AS "dataRevisao", mv.conteudos,
+              (SELECT t.analise_situacao FROM ciclo_tarefa t JOIN ciclo c ON c.id = t.ciclo_id
+                WHERE t.jornada_id = j.id AND c.tipo = 'Revisão do mapa' AND c.situacao = 'Aberto'
+                ORDER BY c.criado_em DESC LIMIT 1) AS "situacaoCiclo"
+         FROM jornada j
+         JOIN pessoa pe ON pe.id = j.pessoa_id
+         JOIN nucleo_formacao n ON n.id = j.nucleo_id
+         LEFT JOIN mapa_nivelamento m ON m.jornada_id = j.id
+         LEFT JOIN LATERAL (
+           SELECT data, conteudos FROM mapa_versao WHERE mapa_id = m.id ORDER BY versao_conteudo DESC LIMIT 1
+         ) mv ON true
+        WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+        ORDER BY pe.nome, j.descricao`,
+      [meus, dataReferencia],
+    )
+  ).rows;
+
+  const instrumental: ItemNivelamentoInstrumental[] = [];
+  const misa: ItemNivelamentoMisa[] = [];
+
+  for (const j of jornadas) {
+    if (ehMisa(j.etapa)) {
+      const obs = (
+        await db.query<{ data: string; dimensoes: string[] }>(
+          `SELECT v.data::text AS data, v.dimensoes
+             FROM observacao_misa om
+             JOIN LATERAL (
+               SELECT data, dimensoes FROM observacao_misa_versao WHERE observacao_id = om.id ORDER BY versao DESC LIMIT 1
+             ) v ON true
+            WHERE om.jornada_id = $1
+            ORDER BY v.data DESC, om.registrado_em DESC`,
+          [j.id],
+        )
+      ).rows;
+      const dims = [...new Set(obs.flatMap((o) => o.dimensoes ?? []))];
+      misa.push({
+        jornadaId: j.id,
+        pessoaNome: j.pessoaNome,
+        descricao: j.descricao,
+        nucleoId: j.nucleoId,
+        etapa: j.etapa!,
+        titularNome: j.titularNome,
+        totalObservacoes: obs.length,
+        ultimaObservacaoEm: obs[0]?.data ?? null,
+        dimensoesObservadas: dims,
+      });
+      continue;
+    }
+
+    const resumoEstados: Record<string, number> = {};
+    for (const c of Object.values(j.conteudos ?? {})) {
+      resumoEstados[c.state] = (resumoEstados[c.state] ?? 0) + 1;
+    }
+    const exs = j.mapaId ? await situacoesExcecoes(db, j.mapaId, j.conteudos ?? {}, dataReferencia) : [];
+    instrumental.push({
+      jornadaId: j.id,
+      pessoaNome: j.pessoaNome,
+      descricao: j.descricao,
+      nucleoId: j.nucleoId,
+      nucleoNome: j.nucleoNome,
+      etapa: j.etapa,
+      titularNome: j.titularNome,
+      versao: j.versao ?? 0,
+      versaoConteudo: j.versaoConteudo ?? 0,
+      dataUltimaRevisao: j.dataRevisao ?? null,
+      resumoEstados,
+      excecoes: {
+        total: exs.length,
+        aguardando: exs.filter((e) => e.situacao === "Aguardando validação").length,
+        devolvidas: exs.filter((e) => e.situacao === "Devolvido para ajuste").length,
+        vencidas: exs.filter((e) => e.situacao === "Revisão vencida").length,
+        validadas: exs.filter((e) => e.situacao === "Validado").length,
+      },
+      situacaoCiclo: j.situacaoCiclo,
+    });
+  }
+
+  return { dataReferencia, instrumental, misa };
 }
 
 // ---------------------------------------------------------------------------

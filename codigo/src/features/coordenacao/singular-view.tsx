@@ -14,66 +14,33 @@
  * (mesmas regras), com os rótulos da C-11: manter, ajustar, encerrar, reabrir.
  */
 import { useState, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { people, personById, journeyLabel } from "@/data/catalog";
+import { useRouter } from "next/navigation";
 import { singularLevels } from "@/data/singular";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
 import { hrefFor } from "@/domain/navigation";
-import {
-  assertVersion,
-  str,
-  stamp,
-  today,
-  uid,
-  versions,
-} from "@/domain/records";
-import {
-  isTestRecord,
-  currentTeacher,
-  definitiveChanges,
-} from "@/domain/people";
-import { nucleusOf } from "@/domain/guidance";
-import { exceptionsOf } from "@/domain/levelings";
-import {
-  STATUS_ORDER,
-  decisionOf,
-  levelInfo,
-  orientationsSent,
-  planLines,
-  records,
-  singularStatus,
-  teacherReturns,
-} from "@/domain/singular";
-import type { Person, Singular } from "@/domain/models";
-import {
-  EXCERPT_FIELDS,
-  MSG as COUNCIL_MSG,
-  closeCouncil,
-  contributeCouncil,
-  contributionVersions,
-  councilExcerpt,
-  councilsOf,
-  openCouncil,
-  reviseContribution,
-  type Council,
-} from "@/domain/singular-council";
-import {
-  SINGULAR_NATURE,
-  levelThreeTrack,
-  singularLessons,
-} from "@/domain/singular-level3";
-import { openLinked, orientSingular, type Purpose } from "@/domain/support";
-import { actOf, natureLine, singularDecisionAct } from "@/domain/act-nature";
+import { str } from "@/domain/records";
+import { levelInfo } from "@/domain/singular";
+import { SINGULAR_NATURE } from "@/domain/singular-level3";
+import { EXCERPT_FIELDS, MSG as COUNCIL_MSG } from "@/domain/singular-council";
 import {
   ENCERRAR,
   NO_EMISSION_NOTE,
   singularEmission,
-  singularOrientationText,
 } from "@/domain/singular-emission";
+import type {
+  AcompanhamentoSingularServidor,
+  ConselhoSingularDetalheServidor,
+} from "@/domain/coordenacao-servidor";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import {
+  useAtuacao,
+  useJornadasCoordenacao,
+  useSingularDetalheCoordenacao,
+  useSingularListaCoordenacao,
+} from "./servidor";
 import {
   PurposeChoice,
   PURPOSE_REQUIRED,
@@ -133,11 +100,18 @@ const MONTHS = [
   "novembro",
   "dezembro",
 ];
+const STATUS_ORDER = [
+  "Revisão pendente",
+  "Em acompanhamento",
+  "Reaberto · em acompanhamento",
+  "Encerrado",
+];
 const SHORT = MONTHS.map((m) => m.slice(0, 3));
 /** Grupo da agenda: revisão vencida, mês da próxima revisão ou encerrado. */
-function agendaOf(s: Singular): { key: string; label: string; rank: number } {
-  const st = singularStatus(s);
-  const r = str(s.review);
+function agendaOf(
+  st: string,
+  r: string,
+): { key: string; label: string; rank: number } {
   if (st === "Encerrado")
     return { key: "closed", label: "Encerrados", rank: 99999 };
   if (st === "Revisão pendente")
@@ -152,6 +126,18 @@ function agendaOf(s: Singular): { key: string; label: string; rank: number } {
 const month = (d: string) =>
   d ? d.slice(5, 7) + "/" + d.slice(0, 4) : "Sem revisão";
 
+type LinhaSingular = {
+  jornadaId: string;
+  nome: string;
+  descricao: string;
+  nucleo: string;
+  titular: string;
+  situacao: string;
+  nivel: string;
+  responsavel: string;
+  revisao: string;
+};
+
 export function SingularView({
   personId,
   selected,
@@ -159,53 +145,63 @@ export function SingularView({
   personId: string;
   selected: boolean;
 }) {
-  const { state } = usePortal();
-  const q = useSearchParams();
   const router = useRouter();
   const { direction } = useActingAuthor();
   const draft = useDraft("c11-singular", initial);
   const v = { ...initial, ...draft.value };
-  const tests = q.get("registros") === "teste";
+  const singularLista = useSingularListaCoordenacao();
+  const jornadasLista = useJornadasCoordenacao();
+  const detalheLeitura = useSingularDetalheCoordenacao(
+    selected ? personId : undefined,
+  );
+  const jornadas = jornadasLista.dados?.jornadas ?? [];
+  const jornadaMap = new Map(jornadas.map((j) => [j.id, j]));
+  const all: LinhaSingular[] = (singularLista.dados ?? []).map((it) => {
+    const j = jornadaMap.get(it.jornadaId);
+    return {
+      jornadaId: it.jornadaId,
+      nome: it.pessoaNome,
+      descricao: it.descricao,
+      nucleo: j?.nucleoNome || it.nucleoId,
+      titular: j?.titular?.nome || "A atribuir",
+      situacao: it.situacao,
+      nivel: it.nivel,
+      responsavel: it.responsavel,
+      revisao: it.revisao || "",
+    };
+  });
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const all = records(state)
-    .map(([pid, s]) => ({ p: personById(pid), s }))
-    .filter(
-      (r): r is { p: Person; s: Singular } =>
-        !!r.p && (tests || !isTestRecord(r.p)),
-    );
   const query = searchText(v.query);
   const filtered = all.filter(
-    ({ p, s }) =>
+    (r) =>
       searchText(
-        [p.name, p.instrument, currentTeacher(state, p), s.responsible].join(
-          " ",
-        ),
+        [r.nome, r.descricao, r.titular, r.responsavel].join(" "),
       ).includes(query) &&
-      (v.responsible === "Todos" || str(s.responsible) === v.responsible) &&
-      (v.teacher === "Todos" || currentTeacher(state, p) === v.teacher) &&
-      (v.instrument === "Todas" || p.instrument === v.instrument) &&
-      (v.nucleus === "Todos" || nucleusOf(p) === v.nucleus) &&
-      (v.period === "Todos" || month(str(s.review)) === v.period),
+      (v.responsible === "Todos" || r.responsavel === v.responsible) &&
+      (v.teacher === "Todos" || r.titular === v.teacher) &&
+      (v.instrument === "Todas" || r.descricao === v.instrument) &&
+      (v.nucleus === "Todos" || r.nucleo === v.nucleus) &&
+      (v.period === "Todos" || month(r.revisao) === v.period),
   );
   const rows = filtered
-    .filter(
-      ({ s }) => v.situation === "Todas" || singularStatus(s) === v.situation,
-    )
+    .filter((r) => v.situation === "Todas" || r.situacao === v.situation)
     .sort(
       (a, b) =>
-        agendaOf(a.s).rank - agendaOf(b.s).rank ||
-        str(a.s.review).localeCompare(str(b.s.review)) ||
-        a.p.name.localeCompare(b.p.name, "pt-BR"),
+        agendaOf(a.situacao, a.revisao).rank -
+          agendaOf(b.situacao, b.revisao).rank ||
+        a.revisao.localeCompare(b.revisao) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
-  const current = selected ? personById(personId) : undefined;
+  const detalhe = selected ? detalheLeitura.dados : undefined;
   const count = (f: (s: string) => boolean) =>
-    all.filter(({ s }) => f(singularStatus(s))).length;
-  const candidates = people.filter(
-    (p) => !p.other && (tests || !isTestRecord(p)),
-  );
-  const keep: Record<string, string> = tests ? { registros: "teste" } : {};
+    all.filter((r) => f(r.situacao)).length;
+  const keep: Record<string, string> = {};
+  const aposSalvar = () => {
+    singularLista.recarregar();
+    detalheLeitura.recarregar();
+  };
   const active = count((s) => s !== "Encerrado");
   const kpis: {
     label: string;
@@ -252,12 +248,12 @@ export function SingularView({
     tone: lookOf(st).tone,
     icon: lookOf(st).icon,
   }));
-  const nuclei = uniq(all.map(({ p }) => p.nucleus));
+  const nuclei = uniq(all.map((r) => r.nucleo));
   const byNucleus = nuclei
     .map((n, i) => ({
       key: n,
       label: n,
-      value: all.filter(({ p }) => p.nucleus === n).length,
+      value: all.filter((r) => r.nucleo === n).length,
       tone: (["blue", "coral", "yellow", "green", "neutral"] as Tone[])[i % 5],
     }))
     .sort((a, b) => b.value - a.value);
@@ -267,13 +263,13 @@ export function SingularView({
     { label: string; rank: number; items: typeof slice.rows }
   >();
   for (const r of slice.rows) {
-    const g = agendaOf(r.s);
+    const g = agendaOf(r.situacao, r.revisao);
     if (!groups.has(g.key))
       groups.set(g.key, { label: g.label, rank: g.rank, items: [] });
     groups.get(g.key)!.items.push(r);
   }
   const agenda = [...groups.entries()].sort((a, b) => a[1].rank - b[1].rank);
-  const idx = current ? rows.findIndex((r) => r.p.id === current.id) : -1;
+  const idx = detalhe ? rows.findIndex((r) => r.jornadaId === detalhe.jornadaId) : -1;
   const registerPicker = (
     <label className="sg-new">
       <span className="sg-new-icon" aria-hidden>
@@ -287,7 +283,7 @@ export function SingularView({
         aria-label="Registrar acompanhamento para a Jornada"
         value=""
         onChange={(e) => {
-          const t = candidates.find((p) => p.id === e.target.value);
+          const t = jornadas.find((j) => j.id === e.target.value);
           if (t)
             router.push(
               hrefFor("C-11", {
@@ -298,9 +294,9 @@ export function SingularView({
         }}
       >
         <option value="">Selecionar Jornada</option>
-        {candidates.map((p) => (
-          <option key={p.id} value={p.id}>
-            {journeyLabel(p)}
+        {jornadas.map((j) => (
+          <option key={j.id} value={j.id}>
+            {j.pessoaNome} · {j.descricao}
           </option>
         ))}
       </select>
@@ -322,23 +318,16 @@ export function SingularView({
         </p>
       </ScreenHero>
 
-      {tests && (
-        <p className="lr-test-notice" role="note">
-          <Icon name="science" size={18} />
-          Exibindo registros de teste da demonstração e do QA. Eles não são
-          matrículas reais.
-        </p>
-      )}
-
-      {current ? (
+      {detalhe ? (
         <SingularDetail
-          key={current.id}
-          p={current}
+          key={detalhe.jornadaId}
+          detalhe={detalhe}
+          onSaved={aposSalvar}
           nav={
             <ReaderNav
               keep={keep}
-              prev={idx > 0 ? rows[idx - 1].p : undefined}
-              next={idx >= 0 ? rows[idx + 1]?.p : undefined}
+              prev={idx > 0 ? rows[idx - 1] : undefined}
+              next={idx >= 0 ? rows[idx + 1] : undefined}
             />
           }
         />
@@ -448,7 +437,7 @@ export function SingularView({
                   value={v.period}
                   options={[
                     "Todos",
-                    ...uniq(all.map(({ s }) => month(str(s.review)))).sort(),
+                    ...uniq(all.map((r) => month(r.revisao))).sort(),
                   ]}
                   onChange={(x) => set({ period: x })}
                 />
@@ -457,7 +446,7 @@ export function SingularView({
                   value={v.responsible}
                   options={[
                     "Todos",
-                    ...uniq(all.map(({ s }) => str(s.responsible))).sort(),
+                    ...uniq(all.map((r) => r.responsavel)).sort(),
                   ]}
                   onChange={(x) => set({ responsible: x })}
                 />
@@ -466,9 +455,7 @@ export function SingularView({
                   value={v.teacher}
                   options={[
                     "Todos",
-                    ...uniq(
-                      all.map(({ p }) => currentTeacher(state, p)),
-                    ).sort(),
+                    ...uniq(all.map((r) => r.titular)).sort(),
                   ]}
                   onChange={(x) => set({ teacher: x })}
                 />
@@ -477,7 +464,7 @@ export function SingularView({
                   value={v.instrument}
                   options={[
                     "Todas",
-                    ...uniq(all.map(({ p }) => p.instrument)).sort(),
+                    ...uniq(all.map((r) => r.descricao)).sort(),
                   ]}
                   onChange={(x) => set({ instrument: x })}
                 />
@@ -486,7 +473,7 @@ export function SingularView({
                   value={v.nucleus}
                   options={[
                     "Todos",
-                    ...uniq(all.map(({ p }) => nucleusOf(p))).sort(),
+                    ...uniq(all.map((r) => r.nucleo)).sort(),
                   ]}
                   onChange={(x) => set({ nucleus: x })}
                 />
@@ -507,15 +494,15 @@ export function SingularView({
                       <span className="sg-group-count">{g.items.length}</span>
                     </h3>
                     <div className="sg-items">
-                      {g.items.map(({ p, s }) => {
-                        const st = singularStatus(s);
+                      {g.items.map((item) => {
+                        const st = item.situacao;
                         const lk = lookOf(st);
-                        const r = s.active ? str(s.review) : "";
+                        const r = st !== "Encerrado" ? item.revisao : "";
                         return (
                           <article
-                            key={p.id}
+                            key={item.jornadaId}
                             className={`lr-row lk-queue-row lg-queue-row sg-item tone-${lk.tone}`}
-                            data-journey={p.id}
+                            data-journey={item.jornadaId}
                           >
                             <span className="sg-date" aria-hidden>
                               {r ? (
@@ -541,34 +528,34 @@ export function SingularView({
                                   </span>
                                 )}
                               </p>
-                              <h4>{p.name}</h4>
+                              <h4>{item.nome}</h4>
                               <p className="sg-item-sub">
-                                {p.instrument} · {p.nucleus}
+                                {item.descricao} · {item.nucleo}
                               </p>
                             </div>
                             <dl className="sg-item-dl">
                               <div>
                                 <dt>Professor</dt>
-                                <dd>{currentTeacher(state, p)}</dd>
+                                <dd>{item.titular}</dd>
                               </div>
                               <div>
                                 <dt>Intensidade</dt>
-                                <dd>{str(s.level) || "Não registrada"}</dd>
+                                <dd>{item.nivel || "Não registrada"}</dd>
                               </div>
                               <div>
                                 <dt>Responsável</dt>
                                 <dd>
-                                  {str(s.responsible) || "Não registrado"}
+                                  {item.responsavel || "Não registrado"}
                                 </dd>
                               </div>
                             </dl>
                             <PortalLink
                               screen="C-11"
-                              params={{ j: p.id, ...keep }}
+                              params={{ j: item.jornadaId, ...keep }}
                               className="sg-open"
                             >
                               <span className="visually-hidden">
-                                Abrir acompanhamento de {p.name}
+                                Abrir acompanhamento de {item.nome}
                               </span>
                               <Icon name="chevron_right" size={22} />
                             </PortalLink>
@@ -614,8 +601,8 @@ function ReaderNav({
   next,
 }: {
   keep: Record<string, string>;
-  prev?: Person;
-  next?: Person;
+  prev?: LinhaSingular;
+  next?: LinhaSingular;
 }) {
   return (
     <nav className="cr-reader-nav" aria-label="Navegação entre acompanhamentos">
@@ -627,9 +614,9 @@ function ReaderNav({
         {prev && (
           <PortalLink
             screen="C-11"
-            params={{ j: prev.id, ...keep }}
+            params={{ j: prev.jornadaId, ...keep }}
             className="cr-nav-step"
-            title={"Acompanhamento anterior: " + prev.name}
+            title={"Acompanhamento anterior: " + prev.nome}
           >
             <Icon name="chevron_left" size={20} />
             <span className="cr-nav-text">Anterior</span>
@@ -638,9 +625,9 @@ function ReaderNav({
         {next && (
           <PortalLink
             screen="C-11"
-            params={{ j: next.id, ...keep }}
+            params={{ j: next.jornadaId, ...keep }}
             className="cr-nav-step"
-            title={"Próximo acompanhamento: " + next.name}
+            title={"Próximo acompanhamento: " + next.nome}
           >
             <span className="cr-nav-text">Próximo</span>
             <Icon name="chevron_right" size={20} />
@@ -684,22 +671,21 @@ function Block({
   );
 }
 
-function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
-  const { state } = usePortal();
-  const s = state.professor.singular[p.id];
-  const status = singularStatus(s);
-  const level = levelInfo(str(s?.level));
-  const plan = planLines(s);
-  // B2.7: devolutivas de todos os pedidos vinculados ao acompanhamento
-  // (identificadores das versões), cada uma com o seu próprio pedido.
-  const returns = teacherReturns(state, s);
-  const sent = orientationsSent(state, s);
-  const changes = definitiveChanges(state, p.id);
-  const na = exceptionsOf(state, p).length;
+function SingularDetail({
+  detalhe,
+  onSaved,
+  nav,
+}: {
+  detalhe: AcompanhamentoSingularServidor;
+  onSaved: () => void;
+  nav: ReactNode;
+}) {
+  const atual = detalhe.historico[0];
+  const status = detalhe.situacao;
+  const level = levelInfo(atual?.nivel || "");
+  const plan = atual?.estrategias ?? [];
   const lk = lookOf(status);
-  // O formulário fica num modal sempre montado; fecha quando a decisão grava
-  // uma nova versão (o acompanhamento muda).
-  const stamped = String(s?.version || 0) + String(s?.active);
+  const stamped = String(detalhe.versaoAtual) + String(!!atual?.ativo);
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const deciding = openedAt === stamped;
   const shared = (
@@ -712,10 +698,11 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
       <Icon name="lock" size={14} /> Restrito à Coordenação
     </span>
   );
+  const nome = detalhe.pessoaNome || "";
   return (
     <div
       className="cr-reader sg-reader"
-      aria-label={"Acompanhamento de " + p.name}
+      aria-label={"Acompanhamento de " + nome}
     >
       {nav}
       <section className={`lr-card ca-sheet cr-sheet sg-sheet tone-${lk.tone}`}>
@@ -724,16 +711,17 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
             className="lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar"
             aria-hidden
           >
-            {initials(p.name)}
+            {initials(nome)}
           </span>
           <div className="ca-sheet-id">
             <p className="cr-kicker">
               Acompanhamento pedagógico
-              {s ? " · versão " + String(s.version || 1) : ""}
+              {detalhe.versaoAtual ? " · versão " + detalhe.versaoAtual : ""}
             </p>
-            <h2 className="lr-profile-name">{p.name}</h2>
+            <h2 className="lr-profile-name">{nome}</h2>
             <p className="ca-sheet-sub">
-              Núcleo de origem: {p.nucleus} · Modalidade: {p.instrument}
+              Núcleo de origem: {detalhe.nucleoNome || ""} · Modalidade:{" "}
+              {detalhe.descricao || ""}
             </p>
             <p className="ca-row-chips">
               <span className={`sg-pill tone-${lk.tone}`}>
@@ -749,21 +737,21 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
               <Icon name="person" size={18} />
             </span>
             <dt>Professor titular</dt>
-            <dd>{currentTeacher(state, p)}</dd>
+            <dd>{detalhe.titularNome || "A atribuir"}</dd>
           </div>
           <div className="tone-yellow">
             <span className="ca-quick-icon" aria-hidden>
               <Icon name="support_agent" size={18} />
             </span>
             <dt>Responsável pelo suporte</dt>
-            <dd>{str(s?.responsible) || "Não definido"}</dd>
+            <dd>{atual?.responsavel || "Não definido"}</dd>
           </div>
           <div className="tone-green">
             <span className="ca-quick-icon" aria-hidden>
               <Icon name="event" size={18} />
             </span>
             <dt>Data de abertura</dt>
-            <dd>{s?.since ? dateLabel(str(s.since)) : "Sem abertura"}</dd>
+            <dd>{detalhe.desde ? dateLabel(detalhe.desde) : "Sem abertura"}</dd>
           </div>
           <div className="tone-coral">
             <span className="ca-quick-icon" aria-hidden>
@@ -771,8 +759,8 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
             </span>
             <dt>Próxima revisão</dt>
             <dd>
-              {s?.active && str(s.review)
-                ? dateLabel(str(s.review))
+              {atual?.ativo && atual?.revisao
+                ? dateLabel(atual.revisao)
                 : "Sem revisão prevista"}
             </dd>
           </div>
@@ -783,29 +771,21 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
           <Icon name="link" size={18} />
         </span>
         <span>
-          Jornada {journeyLabel(p)}. O acompanhamento pertence a esta Jornada;
+          Jornada {nome} · {detalhe.descricao || ""}. O acompanhamento pertence a esta Jornada;
           outras Jornadas da mesma pessoa têm registros próprios.
         </span>
       </p>
 
       <div className="cr-reader-grid">
         <div className="cr-reader-main">
-          {!s && (
+          {!atual && (
             <p className="lr-empty">
               Nenhum acompanhamento Singular registrado nesta Jornada. Registre
               somente após leitura pedagógica e encaminhamento humano.
             </p>
           )}
-          {na > 0 && (
-            <p className="lr-note lg-na">
-              <Icon name="rule" size={16} />
-              Esta Jornada tem {na} {na === 1 ? "exceção" : "exceções"} Não
-              aplicável no nivelamento (C-08). Isso não abre nem altera
-              acompanhamento Singular.
-            </p>
-          )}
 
-          {s && (
+          {atual && (
             <>
               <Block
                 id="lg-restricted"
@@ -817,19 +797,19 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 <div className="lg-pairs">
                   <div>
                     <p className="ln-box-label">Barreira observada</p>
-                    <p>{str(s.barrier) || "Não registrada nesta versão."}</p>
+                    <p>{atual.barreira || "Não registrada nesta versão."}</p>
                   </div>
                   <div>
                     <p className="ln-box-label">Síntese da última decisão</p>
-                    <p>{str(s.note) || "Não registrada."}</p>
+                    <p>{atual.sintese || "Não registrada."}</p>
                   </div>
                   <div>
                     <p className="ln-box-label">Decisão conjunta</p>
-                    <p>{str(s.jointDecision) || "Não registrada."}</p>
+                    <p>{atual.decisaoConjunta || "Não registrada."}</p>
                   </div>
                   <div>
                     <p className="ln-box-label">Comunicação à família</p>
-                    <p>{str(s.familyCommunication) || "Não registrada."}</p>
+                    <p>{atual.comunicacaoFamilia || "Não registrada."}</p>
                   </div>
                 </div>
                 <p className="lx-meta">
@@ -847,16 +827,16 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 <div className="lg-pairs">
                   <div>
                     <p className="ln-box-label">Objetivo do suporte (foco)</p>
-                    <p>{str(s.focus) || "Não registrado."}</p>
+                    <p>{atual.foco || "Não registrado."}</p>
                   </div>
                   <div>
                     <p className="ln-box-label">Intensidade do suporte</p>
-                    <p>{str(s.level) || "Não registrada."}</p>
+                    <p>{atual.nivel || "Não registrada."}</p>
                     {level && <p className="lx-meta">{level.description}</p>}
                   </div>
                   <div>
                     <p className="ln-box-label">Professor especializado</p>
-                    <p>{str(s.specialist) || "Não registrado."}</p>
+                    <p>{atual.especialista || "Não registrado."}</p>
                   </div>
                 </div>
                 <p className="ln-box-label">Estratégias para a aula</p>
@@ -886,44 +866,19 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 title="Aplicação e retornos do professor"
                 icon="co_present"
               >
-                {returns.length ? (
-                  <ol className="lg-returns">
-                    {[...returns].reverse().map((r, i) => (
-                      <li key={i}>
-                        <p>
-                          <strong>
-                            {/* B2.7 · seção 8: resposta, complemento e atualização (B2.6). */}
-                            {actOf(r.support, r).act}
-                            {str(r.outcome) ? " · " + str(r.outcome) : ""}
-                          </strong>{" "}
-                          · {str(r.author)} · {dateLabel(str(r.at))}
-                          {r.support.id !== s.supportId
-                            ? " · pedido vinculado anterior"
-                            : ""}
-                        </p>
-                        <p>{str(r.text)}</p>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="lr-empty-inline">
-                    Nenhum retorno do professor sobre a aplicação ainda.{" "}
-                    {sent.length}{" "}
-                    {sent.length === 1
-                      ? "orientação enviada"
-                      : "orientações enviadas"}
-                    .
-                  </p>
-                )}
-                {s.supportId && (
+                {detalhe.pedidoVinculado ? (
                   <PortalLink
                     screen="C-03"
-                    params={{ j: p.id, s: str(s.supportId) }}
+                    params={{ j: detalhe.jornadaId, s: detalhe.pedidoVinculado.id }}
                     className="lr-link"
                   >
                     Conversa com o professor (C-03){" "}
                     <Icon name="north_east" size={16} />
                   </PortalLink>
+                ) : (
+                  <p className="lr-empty-inline">
+                    Nenhum retorno do professor ou conversa vinculada no momento.
+                  </p>
                 )}
               </Block>
 
@@ -934,22 +889,19 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
               >
                 <p>
                   Professor titular atual:{" "}
-                  <strong>{currentTeacher(state, p)}</strong>.
-                  {changes.length
-                    ? ` ${changes.length} ${changes.length === 1 ? "troca definitiva registrada" : "trocas definitivas registradas"} em Trocas e substituições; o plano e o histórico continuam nesta Jornada, e as orientações compartilhadas seguem com o titular atual.`
-                    : " Sem troca definitiva registrada."}
+                  <strong>{detalhe.titularNome || "A atribuir"}</strong>.
                 </p>
                 <p className="li-links">
                   <PortalLink
                     screen="C-05"
-                    params={{ j: p.id }}
+                    params={{ j: detalhe.jornadaId }}
                     className="lr-link"
                   >
                     Ver a Jornada completa <Icon name="north_east" size={16} />
                   </PortalLink>
                   <PortalLink
                     screen="C-14"
-                    params={{ j: p.id }}
+                    params={{ j: detalhe.jornadaId }}
                     className="lr-link"
                   >
                     Ver trocas e substituições{" "}
@@ -958,8 +910,9 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 </p>
               </Block>
 
-              <LevelThreeBlock p={p} />
-              <CouncilBlock p={p} />
+              <LevelThreeBlock detalhe={detalhe} />
+
+              <CouncilBlock detalhe={detalhe} onSaved={onSaved} />
             </>
           )}
         </div>
@@ -978,14 +931,14 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 <Icon name="gavel" size={20} />
               </span>
               <h2 id="lg-decision-title">
-                {s ? "Revisão do plano e decisão" : "Registrar acompanhamento"}
+                {atual ? "Revisão do plano e decisão" : "Registrar acompanhamento"}
               </h2>
             </div>
             <p className="lk-note">
               A Coordenação ou a Direção podem manter, ajustar, encerrar ou
               reabrir. Nada encerra por prazo; o histórico é preservado.
             </p>
-            {s && (
+            {atual && (
               <dl className="sg-decision-facts">
                 <div>
                   <dt>Situação</dt>
@@ -998,13 +951,13 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
                 </div>
                 <div>
                   <dt>Última decisão</dt>
-                  <dd>{decisionOf(s)}</dd>
+                  <dd>{atual.decisao}</dd>
                 </div>
                 <div>
                   <dt>Próxima revisão</dt>
                   <dd>
-                    {s.active && str(s.review)
-                      ? dateLabel(str(s.review))
+                    {atual.ativo && atual.revisao
+                      ? dateLabel(atual.revisao)
                       : "Sem revisão prevista"}
                   </dd>
                 </div>
@@ -1015,71 +968,62 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
               className="tv-btn tv-btn-primary sg-decide"
               onClick={() => setOpenedAt(stamped)}
             >
-              <Icon name={s ? "rate_review" : "add_circle"} size={18} />
-              {s ? "Revisar plano e decidir" : "Registrar acompanhamento"}
+              <Icon name={atual ? "rate_review" : "add_circle"} size={18} />
+              {atual ? "Revisar plano e decidir" : "Registrar acompanhamento"}
             </button>
           </section>
           <Modal
             open={deciding}
             onClose={() => setOpenedAt(null)}
-            icon={s ? "rate_review" : "add_circle"}
-            eyebrow={p.name}
+            icon={atual ? "rate_review" : "add_circle"}
+            eyebrow={nome}
             title={
-              s ? "Revisão do plano e decisão" : "Registrar acompanhamento"
+              atual ? "Revisão do plano e decisão" : "Registrar acompanhamento"
             }
             lead="Manter, ajustar, encerrar ou reabrir. Nada encerra por prazo; o histórico é preservado."
             closeLabel="Fechar revisão do plano"
             className="sg-modal"
           >
-            <SingularForm personId={p.id} />
+            <SingularForm detalhe={detalhe} onSaved={onSaved} />
           </Modal>
 
           <Fold
             id="lg-history-title"
             title="Histórico e versões"
             icon="history"
-            count={versions(s).length}
+            count={detalhe.historico.length}
             tone="green"
           >
-            {s ? (
+            {detalhe.historico.length ? (
               <ol className="ls-history lk-history">
-                {versions(s).map((ver, i) => (
+                {detalhe.historico.map((ver, i) => (
                   <li
-                    key={i}
+                    key={ver.versao}
                     className={i === 0 ? "is-current" : ""}
-                    data-version={str(ver.version)}
+                    data-version={String(ver.versao)}
                   >
                     <p className="ls-history-meta">
-                      <time>{dateLabel(str(ver.at) || str(ver.since))}</time>
+                      <time>{dateLabel(ver.registradoEm)}</time>
                       <span>
-                        Versão {str(ver.version)} · {decisionOf(ver)}
+                        Versão {ver.versao} · {ver.decisao}
                       </span>
                     </p>
                     <p className="ls-history-author">
-                      {str(ver.author) || "Autoria não registrada"}
-                      {/* B2.7: origem só quando registrada na versão. */}
-                      {singularDecisionAct(ver).origin
-                        ? " · Origem: " + singularDecisionAct(ver).origin
-                        : ""}{" "}
-                      · {ver.active ? "Em acompanhamento" : "Encerrado"}
-                      {str(ver.from) && str(ver.to)
-                        ? ` (${str(ver.from)} → ${str(ver.to)})`
+                      {ver.autorNome || "Autoria não registrada"}
+                      {ver.origem ? " · Origem: " + ver.origem : ""} ·{" "}
+                      {ver.ativo ? "Em acompanhamento" : "Encerrado"}
+                      {ver.situacaoAntes && ver.situacaoDepois
+                        ? ` (${ver.situacaoAntes} → ${ver.situacaoDepois})`
                         : ""}
                     </p>
                     <p className="lk-decision-line">
-                      {str(ver.level) || "Intensidade não registrada"} ·{" "}
-                      {str(ver.responsible)} · revisão{" "}
-                      {str(ver.review)
-                        ? dateLabel(str(ver.review))
-                        : "não prevista"}
+                      {ver.nivel || "Intensidade não registrada"} ·{" "}
+                      {ver.responsavel} · revisão{" "}
+                      {ver.revisao ? dateLabel(ver.revisao) : "não prevista"}
                     </p>
-                    {/* B2.7 · natureza e competência (Governança v1.1, §14). */}
-                    <p className="ls-history-nature">
-                      {natureLine(singularDecisionAct(ver))}
-                    </p>
-                    {str(ver.note) && (
+                    {ver.sintese && (
                       <p className="lk-decision-line">
-                        Síntese (restrita): {str(ver.note)}
+                        Síntese (restrita): {ver.sintese}
                       </p>
                     )}
                   </li>
@@ -1112,47 +1056,45 @@ function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
   );
 }
 
-/**
- * VT-11 · Efeitos do Nível 3 (CT-10, CT-09): a C-11 acompanha o caso depois
- * da troca pela C-14. Só leitura; sem tela nova e sem vínculo do
- * especializado (VC-07 retirado). Depois da troca, um só titular.
- */
-function LevelThreeBlock({ p }: { p: Person }) {
-  const { state } = usePortal();
-  const track = levelThreeTrack(state, p);
-  const lessons = singularLessons(state, p.id);
+function LevelThreeBlock({
+  detalhe,
+}: {
+  detalhe: AcompanhamentoSingularServidor;
+}) {
+  const track = detalhe.nivel3 ?? null;
+  const lessons = detalhe.aulasSingulares ?? [];
   if (!track && !lessons.length) return null;
   const steps = track
     ? [
         {
           label: "Nível 3 registrado na C-11",
           detail:
-            dateLabel(track.levelAt) +
+            dateLabel(track.nivelEm) +
             ". O registro do nível não troca o titular.",
           done: true,
         },
         {
           label: "Troca efetiva pela C-14",
-          detail: track.swap
-            ? `${track.swap.from} → ${track.swap.teacher}, desde ${dateLabel(track.swap.start)}.`
-            : track.scheduled
-              ? `Programada: ${track.scheduled.teacher} a partir de ${dateLabel(track.scheduled.start)}.`
+          detail: track.troca
+            ? `${track.troca.anterior} → ${track.troca.novo}, desde ${dateLabel(track.troca.inicio)}.`
+            : track.programada
+              ? `Programada: ${track.programada.novo} a partir de ${dateLabel(track.programada.inicio)}.`
               : "Ainda não registrada. A troca só ocorre pelo ato da Coordenação na C-14.",
-          done: !!track.swap,
+          done: !!track.troca,
         },
         {
           label: "Novo titular registra na P-04",
-          detail: track.newTitularRecords.length
-            ? `${track.newTitularRecords.length} ${track.newTitularRecords.length === 1 ? "registro" : "registros"} com a natureza "${SINGULAR_NATURE}".`
+          detail: track.registrosNovoTitular
+            ? `${track.registrosNovoTitular} ${track.registrosNovoTitular === 1 ? "registro" : "registros"} com a natureza "${SINGULAR_NATURE}".`
             : "Sem registro do novo titular até agora.",
-          done: track.newTitularRecords.length > 0,
+          done: track.registrosNovoTitular > 0,
         },
         {
           label: "A C-11 acompanha o caso",
-          detail: track.active
+          detail: track.ativo
             ? "Acompanhamento em andamento nesta tela."
             : "Acompanhamento encerrado; histórico preservado.",
-          done: track.active,
+          done: track.ativo,
         },
       ]
     : [];
@@ -1188,8 +1130,8 @@ function LevelThreeBlock({ p }: { p: Person }) {
             ))}
           </ol>
           <p>
-            Professor titular atual: <strong>{track.titular}</strong>.
-            {track.swap
+            Professor titular atual: <strong>{track.titularAtual}</strong>.
+            {track.troca
               ? " Depois da troca há um só titular; os registros do titular anterior continuam com a autoria original."
               : ""}
           </p>
@@ -1205,10 +1147,10 @@ function LevelThreeBlock({ p }: { p: Person }) {
               <p>
                 <strong>
                   {SINGULAR_NATURE}
-                  {r.supportLevel ? " · " + r.supportLevel : ""}
+                  {r.nivelSuporte ? " · " + r.nivelSuporte : ""}
                 </strong>{" "}
-                · {r.author} · {dateLabel(r.date)}
-                {r.presence ? " · " + r.presence : ""}
+                · {r.autorNome} · {dateLabel(r.data)}
+                {r.presenca ? " · " + r.presenca : ""}
               </p>
             </li>
           ))}
@@ -1218,9 +1160,13 @@ function LevelThreeBlock({ p }: { p: Person }) {
           Nenhum registro com essa natureza na P-04 até agora.
         </p>
       )}
-      {track && !track.swap && (
+      {track && !track.troca && (
         <p className="li-links">
-          <PortalLink screen="C-14" params={{ j: p.id }} className="lr-link">
+          <PortalLink
+            screen="C-14"
+            params={{ j: detalhe.jornadaId }}
+            className="lr-link"
+          >
             Registrar a troca na C-14 <Icon name="north_east" size={16} />
           </PortalLink>
         </p>
@@ -1229,17 +1175,15 @@ function LevelThreeBlock({ p }: { p: Person }) {
   );
 }
 
-/**
- * VT-11 · Conselho Pedagógico Singular (CT-20): abrir, contribuir, síntese,
- * encaminhamentos e encerrar. A Direção acompanha (leitura). Sem reabertura
- * na V1.0 (CT20-R). O Conselho não altera acompanhamento, Jornada nem
- * titularidade; o recorte não inclui C1 por padrão nem C2.
- */
-function CouncilBlock({ p }: { p: Person }) {
-  const { state } = usePortal();
-  const { author, direction } = useActingAuthor();
-  const origin = direction ? "direcao" : "coordenacao";
-  const councils = councilsOf(state, p.id);
+function CouncilBlock({
+  detalhe,
+  onSaved,
+}: {
+  detalhe: AcompanhamentoSingularServidor;
+  onSaved: () => void;
+}) {
+  const { direction } = useActingAuthor();
+  const councils = detalhe.conselhos ?? [];
   return (
     <Block
       id="lg-council"
@@ -1264,9 +1208,8 @@ function CouncilBlock({ p }: { p: Person }) {
             <CouncilItem
               key={c.id}
               c={c}
-              author={author}
-              origin={origin}
               direction={direction}
+              onSaved={onSaved}
             />
           ))}
         </ol>
@@ -1294,7 +1237,7 @@ function CouncilBlock({ p }: { p: Person }) {
             entram no recorte.
           </p>
           <RecordForm
-            id={"council-open:" + p.id}
+            id={"council-open:" + detalhe.jornadaId}
             submit="Conferir abertura"
             reviewTitle="Conferir abertura da discussão"
             fields={[
@@ -1311,15 +1254,24 @@ function CouncilBlock({ p }: { p: Person }) {
                 help: "Os campos vêm da versão vigente do acompanhamento, por referência.",
               },
             ]}
-            onSave={(s, v) =>
-              openCouncil(
-                s,
-                p.id,
-                { purpose: v.purpose, excerpt: v.excerpt },
-                author,
-                origin,
-              )
-            }
+            onSubmit={async (v) => {
+              const selectedLabels = (v.excerpt || "")
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean);
+              const recorte = EXCERPT_FIELDS.filter((f) =>
+                selectedLabels.includes(f.label),
+              ).map((f) => f.key);
+              await enviarApi(
+                `/api/coordenacao/singular/${detalhe.jornadaId}/conselho/`,
+                {
+                  chaveOperacao: novaChave(),
+                  finalidade: v.purpose,
+                  recorte,
+                },
+              );
+              onSaved();
+            }}
           />
         </details>
       )}
@@ -1336,62 +1288,57 @@ function CouncilBlock({ p }: { p: Person }) {
 
 function CouncilItem({
   c,
-  author,
-  origin,
   direction,
+  onSaved,
 }: {
-  c: Council;
-  author: string;
-  origin: "coordenacao" | "direcao";
+  c: ConselhoSingularDetalheServidor;
   direction: boolean;
+  onSaved: () => void;
 }) {
-  const { state } = usePortal();
-  const excerpt = councilExcerpt(state, c);
-  const open = c.state === "Em discussão";
-  const mine = c.contributions.filter((x) => x.author === author);
+  const open = c.situacao === "Em discussão";
+  const mine = c.contribuicoes.filter((x) => x.minha);
   const mineLabel = (i: number) =>
     "Contribuição " +
-    (c.contributions.indexOf(mine[i]) + 1) +
+    (c.contribuicoes.indexOf(mine[i]) + 1) +
     " · " +
-    dateLabel(mine[i].at);
+    dateLabel(mine[i].registradoEm);
   return (
     <li className="lg-council" data-council={c.id}>
       <div className="lg-council-head">
         <span className={`lr-tag tone-${open ? "primary" : "neutral"}`}>
-          {c.state}
+          {c.situacao}
         </span>
-        <h4>{c.purpose}</h4>
+        <h4>{c.finalidade}</h4>
       </div>
       <p className="lx-meta">
-        Responsável pela discussão: {c.responsible} · aberta em{" "}
-        {dateLabel(c.at)} · recorte da versão {c.singularVersion} do
-        acompanhamento
+        Responsável pela discussão: {c.responsavelNome} · aberta em{" "}
+        {dateLabel(c.criadoEm)}
       </p>
       <div className="lg-pairs">
-        {excerpt.map((x) => (
-          <div key={x.key}>
-            <p className="ln-box-label">{x.label}</p>
-            <p>{x.value || "Não registrado."}</p>
+        {c.recorte.map((x) => (
+          <div key={x.chave}>
+            <p className="ln-box-label">{x.rotulo}</p>
+            <p>{x.valor || "Não registrado."}</p>
           </div>
         ))}
       </div>
       <p className="ln-box-label">Contribuições</p>
-      {c.contributions.length ? (
+      {c.contribuicoes.length ? (
         <ol className="ls-history lk-history">
-          {c.contributions.map((x, i) => (
+          {c.contribuicoes.map((x, i) => (
             <li key={x.id}>
               <p className="ls-history-meta">
-                <time>{dateLabel(x.at)}</time>
+                <time>{dateLabel(x.registradoEm)}</time>
                 <span>
-                  Contribuição {i + 1} · versão {x.version}
+                  Contribuição {i + 1} · versão {x.versao}
                 </span>
               </p>
-              <p className="ls-history-author">{x.author}</p>
-              <p className="lk-decision-line">{x.text}</p>
-              {x.version > 1 && (
+              <p className="ls-history-author">{x.autorNome}</p>
+              <p className="lk-decision-line">{x.texto}</p>
+              {x.versoesAnteriores.length > 0 && (
                 <p className="lx-meta">
-                  {contributionVersions(x).length - 1}{" "}
-                  {contributionVersions(x).length === 2
+                  {x.versoesAnteriores.length}{" "}
+                  {x.versoesAnteriores.length === 1
                     ? "versão anterior preservada"
                     : "versões anteriores preservadas"}
                   .
@@ -1406,11 +1353,11 @@ function CouncilItem({
       {!open && (
         <div className="lg-council-close">
           <p className="ln-box-label">Síntese</p>
-          <p>{str(c.synthesis)}</p>
+          <p>{c.sintese || ""}</p>
           <p className="ln-box-label">Encaminhamentos</p>
-          {c.referrals?.length ? (
+          {c.encaminhamentos?.length ? (
             <ul className="lg-strategies">
-              {c.referrals.map((r, i) => (
+              {c.encaminhamentos.map((r, i) => (
                 <li key={i}>
                   <Icon name="arrow_forward" size={16} />
                   {r}
@@ -1421,7 +1368,7 @@ function CouncilItem({
             <p className="lr-empty-inline">Sem encaminhamentos registrados.</p>
           )}
           <p className="lx-meta">
-            Encerrada em {dateLabel(str(c.closedAt))} por {str(c.closedBy)}. O
+            Encerrada em {c.encerradoEm ? dateLabel(c.encerradoEm) : "—"}. O
             histórico fica disponível para consulta autorizada.
           </p>
         </div>
@@ -1434,19 +1381,23 @@ function CouncilItem({
             <Icon name="expand_more" size={20} className="ln-chev" />
           </summary>
           <RecordForm
-            key={"c" + c.version}
-            id={"council-contribute:" + c.id + ":" + c.version}
+            key={"c" + c.versaoEsperada}
+            id={"council-contribute:" + c.id + ":" + c.versaoEsperada}
             submit="Conferir contribuição"
             reviewTitle="Conferir contribuição ao Conselho"
             fields={[{ name: "text", label: "Contribuição", required: true }]}
-            onSave={(s, v) =>
-              contributeCouncil(s, c.id, v.text, author, origin)
-            }
+            onSubmit={async (v) => {
+              await enviarApi(`/api/coordenacao/conselhos/${c.id}/contribuicao/`, {
+                chaveOperacao: novaChave(),
+                texto: v.text,
+              });
+              onSaved();
+            }}
           />
           {mine.length > 0 && (
             <RecordForm
-              key={"r" + c.version}
-              id={"council-revise:" + c.id + ":" + c.version}
+              key={"r" + c.versaoEsperada}
+              id={"council-revise:" + c.id + ":" + c.versaoEsperada}
               submit="Conferir nova versão"
               reviewTitle="Conferir nova versão da contribuição"
               initial={{ which: mineLabel(mine.length - 1) }}
@@ -1462,24 +1413,23 @@ function CouncilItem({
                   required: true,
                 },
               ]}
-              onSave={(s, v) => {
+              onSubmit={async (v) => {
                 const i = mine.findIndex((_, n) => mineLabel(n) === v.which);
                 if (i < 0) throw Error(COUNCIL_MSG.notAuthor);
-                return reviseContribution(
-                  s,
-                  c.id,
-                  mine[i],
-                  v.text,
-                  author,
-                  origin,
-                );
+                await enviarApi(`/api/coordenacao/conselhos/${c.id}/contribuicao/`, {
+                  chaveOperacao: novaChave(),
+                  texto: v.text,
+                  contribuicaoId: mine[i].id,
+                  versaoContribuicao: mine[i].versao,
+                });
+                onSaved();
               }}
             />
           )}
-          {author === c.responsible ? (
+          {c.souResponsavel ? (
             <RecordForm
-              key={"e" + c.version}
-              id={"council-close:" + c.id + ":" + c.version}
+              key={"e" + c.versaoEsperada}
+              id={"council-close:" + c.id + ":" + c.versaoEsperada}
               submit="Conferir encerramento"
               reviewTitle="Conferir síntese e encerramento"
               fields={[
@@ -1494,20 +1444,24 @@ function CouncilItem({
                   help: "Encaminhamento não é decisão oficial: segue o procedimento próprio (revisão do plano na C-11 ou troca na C-14).",
                 },
               ]}
-              onSave={(s, v) =>
-                closeCouncil(
-                  s,
-                  c,
-                  { synthesis: v.synthesis, referrals: v.referrals },
-                  author,
-                  origin,
-                )
-              }
+              onSubmit={async (v) => {
+                const encaminhamentos = (v.referrals || "")
+                  .split(/\r?\n/)
+                  .map((x) => x.trim())
+                  .filter(Boolean);
+                await enviarApi(`/api/coordenacao/conselhos/${c.id}/encerramento/`, {
+                  chaveOperacao: novaChave(),
+                  versaoEsperada: c.versaoEsperada,
+                  sintese: v.synthesis,
+                  encaminhamentos,
+                });
+                onSaved();
+              }}
             />
           ) : (
             <p className="lr-note">
               <Icon name="lock" size={16} />
-              {COUNCIL_MSG.notResponsible} Responsável: {c.responsible}.
+              {COUNCIL_MSG.notResponsible} Responsável: {c.responsavelNome}.
             </p>
           )}
         </details>
@@ -1538,36 +1492,49 @@ const emissionOf = (
   v: Record<string, string>,
 ) => singularEmission(old, emissionValues(v));
 
-/** Formulário existente `singular:` (regras inalteradas; campos aditivos: barreira, decisão, autoria, situação anterior e posterior). */
-function SingularForm({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const { author, direction } = useActingAuthor();
-  const old = state.professor.singular[personId];
-  // Histórico do pedido vinculado como exibido nesta tela (conferência, B2.1).
-  const shownLength =
-    openLinked(state.supports, old?.supportId)?.log.length ?? 0;
-  const options = old?.active
-    ? ["Manter acompanhamento", "Ajustar plano", "Encerrar acompanhamento"]
-    : old
-      ? ["Reabrir acompanhamento"]
-      : ["Ativar acompanhamento"];
+/** Formulário existente `singular:` ligado ao servidor. */
+function SingularForm({
+  detalhe,
+  onSaved,
+}: {
+  detalhe: AcompanhamentoSingularServidor;
+  onSaved: () => void;
+}) {
+  const { atuacao } = useAtuacao();
+  const atual = detalhe.historico[0];
+  const oldShape = atual
+    ? {
+        active: atual.ativo,
+        focus: atual.foco,
+        plan: atual.estrategias,
+        level: atual.nivel,
+        specialist: atual.especialista,
+      }
+    : undefined;
+  const options = detalhe.decisoes.length
+    ? detalhe.decisoes
+    : atual?.ativo
+      ? ["Manter acompanhamento", "Ajustar plano", "Encerrar acompanhamento"]
+      : atual
+        ? ["Reabrir acompanhamento"]
+        : ["Ativar acompanhamento"];
   return (
     <RecordForm
-      key={JSON.stringify(old)}
-      id={"singular:" + personId + ":" + (old?.version || 0)}
+      key={detalhe.jornadaId + ":" + detalhe.versaoAtual}
+      id={"singular:" + detalhe.jornadaId + ":" + detalhe.versaoAtual}
       submit="Conferir decisão"
       reviewTitle="Conferir decisão do acompanhamento"
       initial={{
         action: options[0],
-        level: old?.level || "",
-        specialist: old?.specialist || "",
-        jointDecision: "",
-        familyCommunication: "",
-        barrier: str(old?.barrier),
-        focus: old?.focus || "",
-        plan: Array.isArray(old?.plan) ? old.plan.join("\n") : str(old?.plan),
-        owner: old?.responsible || "Coordenação Pedagógica",
-        review: old?.review || "",
+        level: atual?.nivel || "",
+        specialist: atual?.especialista || "",
+        jointDecision: atual?.decisaoConjunta || "",
+        familyCommunication: atual?.comunicacaoFamilia || "",
+        barrier: atual?.barreira || "",
+        focus: atual?.foco || "",
+        plan: atual ? atual.estrategias.join("\n") : "",
+        owner: atual?.responsavel || "Coordenação Pedagógica",
+        review: atual?.revisao || "",
       }}
       fields={[
         { name: "action", label: "Decisão", options },
@@ -1608,16 +1575,12 @@ function SingularForm({ personId }: { personId: string }) {
           required: true,
         },
       ]}
-      // B2.3 · DV-02: a finalidade é exigida só quando a decisão emite a
-      // orientação (acompanhamento ativo); encerrar não emite orientação.
-      // B2.3 · DN-03 (alternativa B ampliada): a finalidade só existe quando a
-      // decisão emite orientação; sem emissão, a C-11 avisa de forma discreta.
       insert={{
         after: "plan",
         render: (v, set) =>
-          emissionOf(old, v).emit ? (
+          emissionOf(oldShape, v).emit ? (
             <PurposeChoice
-              name={"purpose-c11-" + personId}
+              name={"purpose-c11-" + detalhe.jornadaId}
               value={v.__finalidade || ""}
               help="Vale para a orientação enviada ao professor no pedido vinculado. Os campos restritos continuam restritos."
               onChange={(x) => set({ __finalidade: x })}
@@ -1629,10 +1592,10 @@ function SingularForm({ personId }: { personId: string }) {
           ) : null,
       }}
       validate={(v) =>
-        emissionOf(old, v).emit && !v.__finalidade ? PURPOSE_REQUIRED : ""
+        emissionOf(oldShape, v).emit && !v.__finalidade ? PURPOSE_REQUIRED : ""
       }
       reviewExtra={(v) =>
-        v.__finalidade && emissionOf(old, v).emit ? (
+        v.__finalidade && emissionOf(oldShape, v).emit ? (
           <div className="topic">
             <h3>Finalidade da orientação</h3>
             <p>
@@ -1643,117 +1606,33 @@ function SingularForm({ personId }: { personId: string }) {
           </div>
         ) : null
       }
-      onSave={(s, raw) => {
+      onSubmit={async (raw) => {
         const label = str(raw.action);
-        const v: Record<string, string> = {
-          ...raw,
-          action: DECISIONS[label] || label,
-        };
-        assertVersion(s.professor.singular[personId], old);
-        const active = v.action !== "Encerrar acompanhamento";
-        if (
-          label === "Manter acompanhamento" &&
-          old &&
-          (v.focus !== (old.focus || "") ||
-            v.plan !==
-              (Array.isArray(old.plan) ? old.plan.join("\n") : str(old.plan)) ||
-            v.level !== (old.level || "") ||
-            v.specialist !== (old.specialist || "") ||
-            v.owner !== (old.responsible || ""))
-        )
-          throw Error(
-            "Manter preserva o plano. Para mudar foco, estratégias, nível, especialista ou responsável, escolha Ajustar plano.",
-          );
-        if (
-          active &&
-          (!singularLevels.some((l) => l.label === v.level) ||
-            !v.specialist?.trim())
-        )
-          throw Error("Informe o nível de suporte e o professor especialista.");
-        if (
-          active &&
-          (!old?.active || old?.level !== v.level) &&
-          (!v.jointDecision?.trim() || !v.familyCommunication?.trim())
-        )
-          throw Error(
-            "Registre a decisão conjunta e a comunicação à família para ativar ou mudar o nível de suporte.",
-          );
-        if (
-          active &&
-          (!v.focus?.trim() || !v.plan?.trim() || !v.owner?.trim() || !v.review)
-        )
-          throw Error("Informe plano, responsável e revisão.");
-        let supports = [...s.supports];
-        let supportId = old?.supportId;
-        // DN-03: o plano sempre ganha nova versão; a orientação só quando há emissão.
-        const emission = emissionOf(old, raw);
-        if (emission.emit) {
-          // Ponto único de gravação (B2.1): efeitos desta tela inalterados.
-          const sent = orientSingular(
-            { ...s, supports },
-            personId,
-            {
-              supportId,
-              focus: v.focus,
-              // Texto da orientação: síntese do que mudou e estratégias vigentes.
-              plan: singularOrientationText(old, emissionValues(raw), emission),
-              review: v.review,
-              owner: v.owner,
-              at: stamp(),
-              author,
-              // Origem explícita pelo contexto de atuação (A6.2).
-              origin: direction ? "direcao" : "coordenacao",
-              newId: uid(),
-              purpose:
-                raw.__finalidade === "reply" || raw.__finalidade === "info"
-                  ? (raw.__finalidade as Purpose)
-                  : undefined,
-            },
-            shownLength,
-          );
-          supportId = sent.supportId;
-          supports = sent.state.supports;
-        }
-        const from = old
-          ? old.active
-            ? "Em acompanhamento"
-            : "Encerrado"
-          : "Sem acompanhamento";
-        return {
-          ...s,
-          supports,
-          professor: {
-            ...s.professor,
-            singular: {
-              ...s.professor.singular,
-              [personId]: {
-                active,
-                supportId,
-                level: active ? v.level : old?.level,
-                specialist: active ? v.specialist : old?.specialist,
-                jointDecision: v.jointDecision || old?.jointDecision,
-                familyCommunication:
-                  v.familyCommunication || old?.familyCommunication,
-                barrier: v.barrier || str(old?.barrier),
-                focus: active ? v.focus : old?.focus || "",
-                plan: active ? v.plan.split("\n") : old?.plan || [],
-                responsible: active ? v.owner : old?.responsible || "",
-                review: active ? v.review : old?.review || "",
-                note: v.note,
-                decision: label,
-                author,
-                // B2.7 · origem institucional explícita (Governança v1.1, §14).
-                origin: direction ? "direcao" : "coordenacao",
-                from,
-                to: active ? "Em acompanhamento" : "Encerrado",
-                since: old?.since || today,
-                at: stamp(),
-                version: Number(old?.version || 0) + 1,
-                previous: old || null,
-              },
-            },
-          },
-        };
+        const estrategias = (raw.plan || "")
+          .split(/\r?\n/)
+          .map((x) => x.trim())
+          .filter(Boolean);
+        await enviarApi(`/api/coordenacao/singular/${detalhe.jornadaId}/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada: detalhe.versaoAtual,
+          decisao: label,
+          barreira: raw.barrier || undefined,
+          foco: raw.focus || undefined,
+          nivel: raw.level || undefined,
+          especialista: raw.specialist || undefined,
+          decisaoConjunta: raw.jointDecision || undefined,
+          comunicacaoFamilia: raw.familyCommunication || undefined,
+          estrategias,
+          responsavel: raw.owner || undefined,
+          revisao: raw.review || undefined,
+          sintese: raw.note,
+          ...(raw.__finalidade ? { finalidade: raw.__finalidade } : {}),
+          ...(detalhe.pedidoVinculado
+            ? { historicoPedidoEsperado: detalhe.pedidoVinculado.historicoEsperado }
+            : {}),
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSaved();
       }}
     />
   );

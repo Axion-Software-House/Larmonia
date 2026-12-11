@@ -77,13 +77,15 @@ export interface OfertaResumo {
   publicadaEm: string | null;
   datas: DataOferta[];
   nucleos: NucleoOferta[];
+  confirmados: number;
+  pendenciasDocentes: number;
 }
 
 const ISO = (c: string) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 export async function carregarOferta(db: Executor, id: string, bloquear = false): Promise<OfertaResumo | null> {
   const o = (
-    await db.query<Omit<OfertaResumo, "fase" | "datas" | "nucleos">>(
+    await db.query<Omit<OfertaResumo, "fase" | "datas" | "nucleos" | "confirmados" | "pendenciasDocentes">>(
       `SELECT o.id, o.tipo, o.titulo, o.objetivo, o.publico, o.condicao, o.detalhe_condicao AS "detalheCondicao",
               o.vagas, o.grupo, o.situacao, o.versao, o.criada_por AS "criadaPor", p.nome_exibicao AS "criadaPorNome",
               ${ISO("o.publicada_em")} AS "publicadaEm"
@@ -110,7 +112,23 @@ export async function carregarOferta(db: Executor, id: string, bloquear = false)
       [id],
     )
   ).rows;
-  return { ...o, fase: fase(o.situacao, nucleos), datas, nucleos };
+  const counts = (
+    await db.query<{ confirmados: number; pendencias: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM indicacao_experiencia i WHERE i.oferta_id = $1 AND i.participacao = 'Confirmada') AS confirmados,
+         (SELECT count(*)::int FROM participacao_docente pd JOIN oferta_data d ON d.id = pd.oferta_data_id
+           WHERE d.oferta_id = $1 AND (pd.confirmacao IS NULL OR pd.sinal_resposta = 'Pendente')) AS pendencias`,
+      [id],
+    )
+  ).rows[0];
+  return {
+    ...o,
+    fase: fase(o.situacao, nucleos),
+    datas,
+    nucleos,
+    confirmados: counts?.confirmados ?? 0,
+    pendenciasDocentes: counts?.pendencias ?? 0,
+  };
 }
 
 /** Mesma regra de `domain/encounter-flow.ts` (`offerPhase`). */
@@ -209,8 +227,19 @@ export interface ParticipacaoNaData {
   confirmacao: string | null;
   confirmadaPor: string | null;
   sinal: string | null;
+  sinalEm: string | null;
+  confirmadaEm: string | null;
   situacao: string;
   versao: number;
+  historico: {
+    versao: number;
+    acao: string;
+    resposta: string | null;
+    decisao: string | null;
+    justificativa: string | null;
+    autorNome: string;
+    registradoEm: string;
+  }[];
 }
 
 export interface OfertaDetalhe extends OfertaResumo {
@@ -250,10 +279,11 @@ export async function lerOferta(db: pg.Pool, sessao: SessaoPortal, id: string): 
     )
   ).rows;
   const participacoes = (
-    await db.query<Omit<ParticipacaoNaData, "situacao">>(
+    await db.query<Omit<ParticipacaoNaData, "situacao" | "historico">>(
       `SELECT pd.id, pd.oferta_data_id AS "ofertaDataId", pd.profissional_id AS "profissionalId",
               p.nome_exibicao AS "professorNome", pd.resposta, pd.confirmacao, c.nome_exibicao AS "confirmadaPor",
-              pd.sinal_resposta AS sinal, pd.versao
+              pd.sinal_resposta AS sinal, ${ISO("pd.sinal_em")} AS "sinalEm",
+              ${ISO("pd.confirmada_em")} AS "confirmadaEm", pd.versao
          FROM participacao_docente pd
          JOIN oferta_data d ON d.id = pd.oferta_data_id
          JOIN profissional p ON p.id = pd.profissional_id
@@ -262,8 +292,33 @@ export async function lerOferta(db: pg.Pool, sessao: SessaoPortal, id: string): 
         ORDER BY d.data, d.hora, p.nome_exibicao`,
       [id],
     )
-  ).rows.map((x) => ({ ...x, situacao: situacaoParticipacao(x) }));
-  return { ...o, historico, participacoes };
+  ).rows;
+  const partIds = participacoes.map((x) => x.id);
+  const histMap = new Map<string, ParticipacaoNaData["historico"]>();
+  if (partIds.length) {
+    const hs = (
+      await db.query<ParticipacaoNaData["historico"][number] & { participacaoId: string }>(
+        `SELECT h.participacao_id AS "participacaoId", h.versao, h.acao, h.resposta, h.decisao, h.justificativa,
+                p.nome_exibicao AS "autorNome", ${ISO("h.registrado_em")} AS "registradoEm"
+           FROM participacao_docente_historico h JOIN profissional p ON p.id = h.autor_id
+          WHERE h.participacao_id = ANY($1::uuid[])
+          ORDER BY h.versao, h.registrado_em`,
+        [partIds],
+      )
+    ).rows;
+    for (const { participacaoId, ...item } of hs) {
+      histMap.set(participacaoId, [...(histMap.get(participacaoId) ?? []), item]);
+    }
+  }
+  return {
+    ...o,
+    historico,
+    participacoes: participacoes.map((x) => ({
+      ...x,
+      situacao: situacaoParticipacao(x),
+      historico: histMap.get(x.id) ?? [],
+    })),
+  };
 }
 
 // ---------------------------------------------------------------------------

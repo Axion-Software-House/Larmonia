@@ -110,6 +110,10 @@ export async function situacaoNaFila(db: Executor, r: Linha | undefined): Promis
 
 export interface RelatorioLido {
   jornadaId: string;
+  pessoaNome?: string;
+  descricao?: string;
+  nucleoNome?: string;
+  titularNome?: string | null;
   /** Nome institucional (P-R7). */
   situacao: string;
   situacaoNaFila: string;
@@ -131,10 +135,27 @@ const ISO = (c: string) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:
 
 export async function lerRelatorio(db: pg.Pool, sessao: SessaoPortal, jornadaId: string): Promise<RelatorioLido> {
   await autorizarLeituraCategoria(db, sessao, { categoria: "B", jornadaId });
+  const dataRef = await hoje(db);
+  const meta = (
+    await db.query<{ pessoaNome: string; descricao: string; nucleoNome: string; titularNome: string | null }>(
+      `SELECT pe.nome AS "pessoaNome", j.descricao, n.nome AS "nucleoNome",
+              (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+                WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                  AND pt.inicio <= $2::date AND (pt.fim IS NULL OR pt.fim >= $2::date)
+                ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome"
+         FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id JOIN nucleo_formacao n ON n.id = j.nucleo_id
+        WHERE j.id = $1`,
+      [jornadaId, dataRef],
+    )
+  ).rows[0];
   const r = await carregar(db, jornadaId);
   if (!r)
     return {
       jornadaId,
+      pessoaNome: meta?.pessoaNome,
+      descricao: meta?.descricao,
+      nucleoNome: meta?.nucleoNome,
+      titularNome: meta?.titularNome ?? null,
       situacao: "Em elaboração",
       situacaoNaFila: "Em elaboração",
       etapaRetificacao: null,
@@ -182,6 +203,10 @@ export async function lerRelatorio(db: pg.Pool, sessao: SessaoPortal, jornadaId:
   ).rows;
   return {
     jornadaId,
+    pessoaNome: meta?.pessoaNome,
+    descricao: meta?.descricao,
+    nucleoNome: meta?.nucleoNome,
+    titularNome: meta?.titularNome ?? null,
     situacao: ROTULO[r.situacao] ?? r.situacao,
     situacaoNaFila: await situacaoNaFila(db, r),
     etapaRetificacao: r.etapa_retificacao,
@@ -473,37 +498,111 @@ export interface ItemFilaRelatorio {
   jornadaId: string;
   pessoaNome: string;
   nucleoId: string;
+  nucleoNome: string;
+  descricao: string;
+  titularNome: string | null;
   situacao: string;
   situacaoNaFila: string;
   versaoConteudo: number;
   versao: number;
+  temRetificacaoPendente: boolean;
+  ultimaEntrega: { resultado: string; data: string } | null;
+  ciclos: { id: string; nome: string }[];
 }
 
 /** Relatórios das Jornadas dos núcleos da sessão (Direção: todos). */
-export async function listarRelatorios(db: pg.Pool, sessao: SessaoPortal): Promise<ItemFilaRelatorio[]> {
+export async function listarRelatorios(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  filtro: { incluirSemEnvio?: boolean } = {},
+): Promise<ItemFilaRelatorio[]> {
   garantirSessaoApta(sessao);
   const direcao = temCompetencia(sessao, "direcao");
   if (!direcao && !temCompetencia(sessao, "coordenacao")) throw erro("E-PERM", NEGADO);
-  const r = await db.query<Linha & { pessoa_nome: string }>(
-    `SELECT r.id, r.jornada_id, j.nucleo_id, r.situacao, r.versao_conteudo, r.etapa_retificacao, r.bloco_ajuste,
-            r.pedido_ajuste, r.versao, pe.nome AS pessoa_nome
-       FROM relatorio_semestral r JOIN jornada j ON j.id = r.jornada_id JOIN pessoa pe ON pe.id = j.pessoa_id
-      WHERE $1 OR j.nucleo_id IN (SELECT nucleo_id FROM atribuicao_nucleo
+  const incluirSemEnvio = !!filtro.incluirSemEnvio;
+  const r = await db.query<{
+    id: string | null;
+    jornada_id: string;
+    nucleo_id: string;
+    nucleo_nome: string;
+    descricao: string;
+    pessoa_nome: string;
+    titular_nome: string | null;
+    situacao: string | null;
+    versao_conteudo: number | null;
+    etapa_retificacao: string | null;
+    bloco_ajuste: string | null;
+    pedido_ajuste: string | null;
+    versao: number | null;
+    tem_retificacao_pendente: boolean;
+    ultima_entrega_resultado: string | null;
+    ultima_entrega_data: string | null;
+    ciclos: { id: string; nome: string }[];
+  }>(
+    `SELECT r.id, j.id AS jornada_id, j.nucleo_id, n.nome AS nucleo_nome, j.descricao,
+            pe.nome AS pessoa_nome,
+            (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
+              WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
+                AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+              ORDER BY pt.inicio DESC LIMIT 1) AS titular_nome,
+            r.situacao, r.versao_conteudo, r.etapa_retificacao, r.bloco_ajuste,
+            r.pedido_ajuste, r.versao,
+            COALESCE(EXISTS (SELECT 1 FROM relatorio_retificacao rr WHERE rr.relatorio_id = r.id AND rr.estado = 'Aguardando decisão'), false) AS tem_retificacao_pendente,
+            ent.resultado AS ultima_entrega_resultado,
+            ent.data::text AS ultima_entrega_data,
+            COALESCE((
+              SELECT json_agg(json_build_object('id', c.id, 'nome', c.nome) ORDER BY c.criado_em DESC)
+                FROM ciclo_tarefa ct JOIN ciclo c ON c.id = ct.ciclo_id
+               WHERE ct.jornada_id = j.id AND c.tipo = 'Relatório semestral'
+            ), '[]'::json) AS ciclos
+       FROM jornada j
+       JOIN pessoa pe ON pe.id = j.pessoa_id
+       JOIN nucleo_formacao n ON n.id = j.nucleo_id
+       LEFT JOIN relatorio_semestral r ON r.jornada_id = j.id
+       LEFT JOIN LATERAL (
+         SELECT resultado, data FROM relatorio_entrega
+          WHERE relatorio_id = r.id AND versao_conteudo = r.versao_conteudo
+          ORDER BY registrado_em DESC, id DESC LIMIT 1
+       ) ent ON true
+      WHERE ($3 OR r.id IS NOT NULL)
+        AND ($1 OR j.nucleo_id IN (SELECT nucleo_id FROM atribuicao_nucleo
                                    WHERE profissional_id = $2 AND inicio <= current_date
-                                     AND (fim IS NULL OR fim >= current_date))
-      ORDER BY r.atualizado_em DESC, r.id`,
-    [direcao, sessao.profissionalId],
+                                     AND (fim IS NULL OR fim >= current_date)))
+      ORDER BY r.atualizado_em DESC NULLS LAST, pe.nome, j.id`,
+    [direcao, sessao.profissionalId, incluirSemEnvio],
   );
   const out: ItemFilaRelatorio[] = [];
-  for (const x of r.rows)
+  for (const x of r.rows) {
+    const linha = x.id
+      ? ({
+          id: x.id,
+          jornada_id: x.jornada_id,
+          nucleo_id: x.nucleo_id,
+          situacao: x.situacao!,
+          versao_conteudo: x.versao_conteudo!,
+          etapa_retificacao: x.etapa_retificacao,
+          bloco_ajuste: x.bloco_ajuste,
+          pedido_ajuste: x.pedido_ajuste,
+          versao: x.versao!,
+        } satisfies Linha)
+      : undefined;
     out.push({
       jornadaId: x.jornada_id,
       pessoaNome: x.pessoa_nome,
       nucleoId: x.nucleo_id,
-      situacao: ROTULO[x.situacao] ?? x.situacao,
-      situacaoNaFila: await situacaoNaFila(db, x),
-      versaoConteudo: x.versao_conteudo,
-      versao: x.versao,
+      nucleoNome: x.nucleo_nome,
+      descricao: x.descricao,
+      titularNome: x.titular_nome,
+      situacao: x.situacao ? (ROTULO[x.situacao] ?? x.situacao) : "Em elaboração",
+      situacaoNaFila: await situacaoNaFila(db, linha),
+      versaoConteudo: x.versao_conteudo ?? 0,
+      versao: x.versao ?? 0,
+      temRetificacaoPendente: x.tem_retificacao_pendente,
+      ultimaEntrega: x.ultima_entrega_resultado
+        ? { resultado: x.ultima_entrega_resultado, data: x.ultima_entrega_data ?? "" }
+        : null,
+      ciclos: Array.isArray(x.ciclos) ? x.ciclos : [],
     });
+  }
   return out;
 }

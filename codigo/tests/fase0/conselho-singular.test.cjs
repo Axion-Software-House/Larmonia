@@ -15,6 +15,7 @@ const OTHER = "Coordenação · outro núcleo";
 
 function setup() {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const cs = h.load("src/domain/singular-council.ts");
   h.state.professor.singular[PID] = {
     ...h.state.professor.singular[PID],
@@ -123,7 +124,7 @@ test("CT-20 · encerrar: só o responsável, com síntese (E-VAL); E-VER contra 
   assert.equal(s.professor.singular[PID].active, true, "encerrar a discussão não encerra o acompanhamento");
 });
 
-test("CT-20 · C-11: bloco do Conselho com abertura, contribuição e encerramento; Direção só lê; sem reabrir", () => {
+test("CT-20 · C-11: bloco do Conselho com abertura, contribuição e encerramento; Direção só lê; sem reabrir", async () => {
   const { h, cs } = setup();
   let html = h.render("C-11", PID);
   assert.ok(html.includes("Conselho Pedagógico Singular"));
@@ -132,7 +133,7 @@ test("CT-20 · C-11: bloco do Conselho com abertura, contribuição e encerramen
   assert.ok(open, "formulário de abertura");
   const labels = open.fields.find((f) => f.name === "excerpt").options;
   assert.ok(!labels.some((l) => /Barreira|Síntese|Decisão conjunta|Comunicação/.test(l)), "C1 não é opção do recorte");
-  h.state = open.onSave(h.state, { purpose: "Ampliar autonomia nas transições", excerpt: "Objetivo do suporte (foco)" });
+  await open.onSubmit({ purpose: "Ampliar autonomia nas transições", excerpt: "Objetivo do suporte (foco)" });
   html = h.render("C-11", PID);
   assert.ok(html.includes("Ampliar autonomia nas transições"));
   assert.ok(html.includes("Em discussão"));
@@ -141,12 +142,12 @@ test("CT-20 · C-11: bloco do Conselho com abertura, contribuição e encerramen
   assert.ok(council.includes("Favorecer a participação"), "o recorte aparece no bloco");
   for (const t of ["BARREIRA RESTRITA C1", "SINTESE RESTRITA C1", "DECISAO CONJUNTA C1", "COMUNICACAO FAMILIA C1"])
     assert.ok(!council.includes(t), "o bloco do Conselho não mostra C1: " + t);
-  h.state = h.form("council-contribute:").onSave(h.state, { text: "Sequência visual antes da troca de proposta." });
+  await h.form("council-contribute:").onSubmit({ text: "Sequência visual antes da troca de proposta." });
   h.render("C-11", PID);
   assert.ok(h.form("council-revise:"), "o autor pode registrar nova versão da própria contribuição");
   const close = h.form("council-close:");
-  assert.throws(() => close.onSave(h.state, { synthesis: "" }), /síntese/);
-  h.state = close.onSave(h.state, { synthesis: "Plano mantido.", referrals: "Rever o plano na C-11" });
+  await assert.rejects(() => close.onSubmit({ synthesis: "" }), /síntese/);
+  await close.onSubmit({ synthesis: "Plano mantido.", referrals: "Rever o plano na C-11" });
   html = h.render("C-11", PID);
   assert.ok(html.includes("Encerrada") && html.includes("Plano mantido.") && html.includes("Rever o plano na C-11"));
   assert.ok(!h.form("council-contribute:") && !h.form("council-close:"), "encerrada: sem contribuir nem encerrar");
@@ -161,6 +162,7 @@ test("CT-20 · C-11: bloco do Conselho com abertura, contribuição e encerramen
 
 test("CT-10 · Nível 3: registrar o nível não troca o titular; a troca na C-14 troca; C-11 acompanha os registros", () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const l3 = h.load("src/domain/singular-level3.ts");
   const people = h.load("src/domain/people.ts");
   const { personById } = h.load("src/data/catalog.ts");

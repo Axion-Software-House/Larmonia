@@ -316,8 +316,15 @@ export interface Apresentacao {
   preparacao: string;
   acompanhamento: string | null;
   cuidados: string | null;
-  participantes: { jornadaId: string; pessoaNome: string; funcao: string; presenca: string | null }[];
+  participantes: { jornadaId: string; pessoaNome: string; funcao: string; presenca: string | null; observacao?: string | null }[];
   versao: number;
+  realizacao: {
+    texto: string;
+    data: string;
+    autorNome: string;
+    registradoEm: string;
+  } | null;
+  versoes: { versao: number; motivo: string | null; origem: string; autorNome: string; registradoEm: string }[];
 }
 
 /**
@@ -346,12 +353,31 @@ export async function listarApresentacoes(db: pg.Pool, sessao: SessaoPortal, edi
   const out: Apresentacao[] = [];
   for (const { jornadas, funcoes, ...a } of r.rows) {
     const ps = (
-      await db.query<{ jornadaId: string; pessoaNome: string; presenca: string | null }>(
-        `SELECT j.id AS "jornadaId", pe.nome AS "pessoaNome", rp.presenca
+      await db.query<{ jornadaId: string; pessoaNome: string; presenca: string | null; observacao: string | null }>(
+        `SELECT j.id AS "jornadaId", pe.nome AS "pessoaNome", rp.presenca, rp.observacao
            FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id
            LEFT JOIN apresentacao_realizacao_participante rp ON rp.apresentacao_id = $1 AND rp.jornada_id = j.id
           WHERE j.id = ANY($2::uuid[])`,
         [a.id, jornadas],
+      )
+    ).rows;
+    const real = (
+      await db.query<{ texto: string; data: string; autorNome: string; registradoEm: string }>(
+        `SELECT r.texto, r.data::text AS data, p.nome_exibicao AS "autorNome",
+                to_char(r.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
+           FROM apresentacao_realizacao r JOIN profissional p ON p.id = r.autor_id
+          WHERE r.apresentacao_id = $1`,
+        [a.id],
+      )
+    ).rows[0] ?? null;
+    const versoes = (
+      await db.query<{ versao: number; motivo: string | null; origem: string; autorNome: string; registradoEm: string }>(
+        `SELECT v.versao, v.motivo, v.origem, p.nome_exibicao AS "autorNome",
+                to_char(v.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
+           FROM apresentacao_recital_versao v JOIN profissional p ON p.id = v.autor_id
+          WHERE v.apresentacao_id = $1
+          ORDER BY v.versao DESC`,
+        [a.id],
       )
     ).rows;
     out.push({
@@ -360,6 +386,8 @@ export async function listarApresentacoes(db: pg.Pool, sessao: SessaoPortal, edi
         const x = ps.find((y) => y.jornadaId === j)!;
         return { ...x, funcao: funcoes[j] ?? "" };
       }),
+      realizacao: real,
+      versoes,
     });
   }
   return out;
