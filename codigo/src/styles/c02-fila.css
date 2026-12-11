@@ -83,3 +83,170 @@
 .cq-form .ls-submit {
   box-shadow: none;
 }
+
+/* C-02/C-03 · Conferência de "Assumir" (09/12/2026): o pedido em cartão,
+   a troca de responsável em dois passos e a nota do histórico. */
+.cq-sum {
+  display: grid;
+  gap: var(--space-3);
+}
+.cq-sum-who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest)), var(--surface-lowest) 70%);
+}
+.cq-sum-avatar,
+.cq-sum-dot {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.cq-sum-avatar {
+  width: 3rem;
+  height: 3rem;
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.cq-sum-who-text {
+  display: grid;
+  min-width: 0;
+}
+.cq-sum-who-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.cq-sum-who-text strong span {
+  color: var(--on-surface-variant);
+  font-weight: 600;
+}
+.cq-sum-who-text > span {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.cq-sum-tags {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+.cq-sum-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.cq-sum-tag.is-urgent {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.cq-sum-tag.is-high {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 26%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.cq-sum-tag.is-regular {
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--primary);
+}
+.cq-sum-move {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.cq-sum-step {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.cq-sum-step small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.cq-sum-step.is-next {
+  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--line));
+  background: var(--success-container);
+}
+.cq-sum-step.is-next small {
+  color: var(--success);
+}
+.cq-sum-holder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.cq-sum-dot {
+  width: 2rem;
+  height: 2rem;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.cq-sum-step.is-next .cq-sum-dot {
+  background: var(--success);
+  color: var(--surface-lowest);
+}
+.cq-sum-holder em {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--success);
+  font: var(--type-label-md);
+  font-style: normal;
+  font-weight: 800;
+}
+.cq-sum-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+.cq-sum-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+@media (max-width: 560px) {
+  .cq-sum-move {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cq-sum-arrow {
+    transform: rotate(90deg);
+  }
+}
+/* Sem a caixa em volta dos botões nesta conferência: só uma linha fina. */
+.ds-confirm:has(.cq-sum) .ds-confirm-actions {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: unset;
+  background: none;
+  box-shadow: none;
+}

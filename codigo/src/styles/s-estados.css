@@ -150,9 +150,6 @@
   .sx-toolbar {
     padding: var(--space-3) var(--space-4);
   }
-  .sx-toolbar .ds-segmented {
-    width: 100%;
-  }
 }
 
 /* ---------- Padrão leve (09/12/2026): S-03, S-05, S-07 a S-10 ----------

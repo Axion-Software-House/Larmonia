@@ -218,9 +218,9 @@
   text-align: center;
   line-height: 1.2;
 }
-/* Seletor lista/cartões (`.ts-layout`, da P-02) alinhado à direita. */
-.tp-layout {
-  margin-left: auto;
+/* "Limpar" ao lado do botão Ajustes (tipo e lista/cartões ficam no painel). */
+.tp-controls > .ts-clear {
+  order: 2;
 }
 
 /* ---------- Lista (padrão desde 07/12/2026) ---------- */

@@ -1,6 +1,11 @@
 "use client";
 /**
- * C-12 · Recital Larmonia (composição Stitch final, desktop e mobile).
+ * C-12 · Recital Larmonia no padrão leve (10/12/2026), irmã da C-07 à C-11:
+ * painel com a logo, a edição em destaque, quatro números, gráficos, busca
+ * com "Ajustes", o programa (participações com o repertório e a trilha das
+ * seis camadas) e a indicação aberta em modo de leitura, com a decisão e a
+ * realização em modais sempre montados. Estilos em
+ * `rc-coordenacao-recital.css` (sobre a base `.cr-page`).
  * Leitura pedagógica e preparação da participação, por Jornada e edição.
  * A participação não define o pertencimento do aluno à Larmonia, não é
  * exame, ranking nem avaliação do professor.
@@ -9,7 +14,7 @@
  * decisão usa o formulário existente `experience-decision:` (camadas 2 a 4),
  * a realização usa `performance:`. Nenhuma camada atualiza outra.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { personById, journeyLabel, momentLabels } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -49,9 +54,21 @@ import type { Person } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { exportCsv } from "@/infrastructure/export-csv";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { Modal } from "@/components/organisms/modal";
+import {
+  DonutChart,
+  StageBars,
+  type StageStep,
+} from "@/components/organisms/charts";
+import {
+  ChartCard,
+  SectionHead,
+  type Tone,
+} from "@/features/institutional/direction-light";
 import { Icon } from "@/components/atoms/icon";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import { AdjustPills, Fold, Pages, Pill } from "./registry-ui";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { RecordForm } from "@/components/organisms/record-form";
 import {
@@ -75,14 +92,78 @@ const initial = {
   page: 1,
 };
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
-const readingTone = (r: string) =>
-  r === "Apto"
-    ? "primary"
-    : r === "Apto com acompanhamento"
-      ? "info"
-      : r === "Avaliação da coordenação"
-        ? "secondary"
-        : "neutral";
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+/** Cor e ícone de cada leitura pedagógica do professor. */
+const READING: Record<string, { tone: Tone; icon: string; hint: string }> = {
+  "Avaliação da coordenação": {
+    tone: "coral",
+    icon: "help",
+    hint: "O professor pediu a avaliação da Coordenação",
+  },
+  Apto: {
+    tone: "green",
+    icon: "check_circle",
+    hint: "Pronto para esta edição",
+  },
+  "Apto com acompanhamento": {
+    tone: "blue",
+    icon: "support",
+    hint: "Participa com cuidados combinados",
+  },
+  "Ainda não apto": {
+    tone: "yellow",
+    icon: "hourglass_top",
+    hint: "Segue em preparação na Jornada",
+  },
+  "Não avaliado": {
+    tone: "neutral",
+    icon: "remove",
+    hint: "Leitura ainda não registrada",
+  },
+};
+const readingLook = (r: string) => READING[r] || READING["Não avaliado"];
+/** As seis camadas da participação, na ordem; cada uma tem registro próprio. */
+const LAYERS = [
+  "Leitura",
+  "Decisão",
+  "Família",
+  "Confirmação",
+  "Preparação",
+  "Realização",
+];
+function layersOf(i: RecordData, pres: RecordData[]): boolean[] {
+  return [
+    readingOf(i) !== "Não avaliado",
+    !!str(i.state) && str(i.state) !== "Em análise",
+    !!str(i.family) && str(i.family) !== "Aguardando",
+    str(i.participation) === "Confirmada",
+    pres.length > 0,
+    pres.some((x) => str(x.preparation) === "Realizada"),
+  ];
+}
+function LayerTrack({ done, large }: { done: boolean[]; large?: boolean }) {
+  return (
+    <ol
+      className={`rc-track ${large ? "is-large" : ""}`}
+      aria-label="Camadas da participação"
+    >
+      {LAYERS.map((label, n) => (
+        <li key={label} className={done[n] ? "is-done" : ""}>
+          <span className="rc-track-dot" aria-hidden>
+            {done[n] ? <Icon name="check" size={large ? 16 : 12} /> : null}
+          </span>
+          <span className="rc-track-label">
+            {label}
+            <span className="visually-hidden">
+              {done[n] ? " (registrada)" : " (sem registro)"}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 const ORDER = [
   "Avaliação da coordenação",
   "Apto com acompanhamento",
@@ -151,16 +232,6 @@ export function RecitalView() {
         person(a).name.localeCompare(person(b).name, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
-  const pickedId = str(picked?.id);
-  useEffect(() => {
-    // Mobile: a faixa de participantes mostra a indicação aberta (rolagem só
-    // horizontal, dentro da faixa).
-    const body = document.getElementById("lt-queue-body");
-    const row = body?.querySelector<HTMLElement>(".lt-queue-row.is-selected");
-    if (body && row && body.scrollWidth > body.clientWidth)
-      body.scrollLeft +=
-        row.getBoundingClientRect().left - body.getBoundingClientRect().left;
-  }, [pickedId]);
   const info = editionByName(state, edition);
   const confirmed = inEdition.filter(
     (i) => str(i.participation) === "Confirmada",
@@ -241,14 +312,83 @@ export function RecitalView() {
   const done = inEdition.filter((i) =>
     presentationsOf(state, i).some((p) => str(p.preparation) === "Realizada"),
   ).length;
+  const readings = inEdition.filter(
+    (i) => readingOf(i) !== "Não avaliado",
+  ).length;
+  const [editionsOpen, setEditionsOpen] = useState(false);
+  const keep: Record<string, string> = tests ? { registros: "teste" } : {};
+  const idx = picked ? rows.findIndex((x) => x.id === picked.id) : -1;
+  const kpis: {
+    label: string;
+    value: number;
+    note: string;
+    icon: string;
+    tone: Tone;
+  }[] = [
+    {
+      label: "Indicações",
+      value: inEdition.length,
+      note: "Feitas pelos professores",
+      icon: "campaign",
+      tone: "blue",
+    },
+    {
+      label: "Leituras registradas",
+      value: readings,
+      note: "Leitura pedagógica do professor",
+      icon: "menu_book",
+      tone: "yellow",
+    },
+    {
+      label: "Participações confirmadas",
+      value: confirmed,
+      note: "Decisão, condições e família",
+      icon: "how_to_reg",
+      tone: "coral",
+    },
+    {
+      label: "Realizadas",
+      value: done,
+      note: "Apresentação registrada",
+      icon: "task_alt",
+      tone: "green",
+    },
+  ];
+  const readingSteps: StageStep[] = READING_STATES.map((r) => ({
+    key: r,
+    label: r,
+    hint: readingLook(r).hint,
+    value: inEdition.filter((i) => readingOf(i) === r).length,
+    tone: readingLook(r).tone,
+    icon: readingLook(r).icon,
+  }));
+  const PARTS: [string, Tone][] = [
+    ["Não confirmada", "neutral"],
+    ["Confirmada", "green"],
+    ["Cancelada", "coral"],
+  ];
+  const byParticipation = PARTS.map(([k, t]) => ({
+    key: k,
+    label: k,
+    value: inEdition.filter(
+      (i) => (str(i.participation) || "Não confirmada") === k,
+    ).length,
+    tone: t,
+  })).filter((d) => d.value > 0);
   return (
-    <div className="lr-page lk-page lt-page">
+    <div className="lr-page lk-page ct-page ca-page cr-page rc-page dv ch">
       <ScreenHero
-        className="cx-head"
+        className="dv-hero ch-hero"
         title="Recital Larmonia"
-        lead={"Acompanhe a leitura pedagógica e a preparação da participação."}
+        lead="Acompanhe a leitura pedagógica e a preparação da participação."
       >
-        <div className="cx-actions">
+        <p className="dv-hero-period">
+          <Icon name="theater_comedy" size={16} />
+          <span>
+            {edition} · {plural(inEdition.length, "indicação", "indicações")}
+          </span>
+        </p>
+        <div className="tv-welcome-actions dv-hero-actions">
           <button
             type="button"
             className="tv-btn tv-btn-ghost"
@@ -265,241 +405,376 @@ export function RecitalView() {
           </button>
         </div>
       </ScreenHero>
-      <p className="lk-authorship lt-principle">
-        <Icon name="music_note" size={18} />
-        <span>
-          <strong>Princípio formativo institucional:</strong> a participação no
-          Recital é uma experiência artística integrada à Jornada. Não é exame,
-          ranking nem requisito de permanência: um aluno que ainda não participa
-          desta edição continua pertencendo integralmente à sua Jornada.
-        </span>
-      </p>
 
-      <section className="lr-card lt-edition" aria-label="Edição do Recital">
-        <span className="lt-edition-icon" aria-hidden>
-          <Icon name="theater_comedy" size={24} />
+      {tests && (
+        <p className="lr-test-notice" role="note">
+          <Icon name="science" size={18} />
+          Exibindo registros de teste da demonstração e do QA. Eles não são
+          matrículas reais.
+        </p>
+      )}
+
+      <section className="rc-edition" aria-label="Edição do Recital">
+        <span className="rc-edition-icon" aria-hidden>
+          <Icon name="theater_comedy" size={28} />
         </span>
-        <div>
+        <div className="rc-edition-id">
+          <p className="cr-kicker">Edição em foco</p>
           <h2>
             {edition}
             {info && (
               <span
-                className={`lt-edition-state is-${info.state === "Encerrada" ? "closed" : info.state === "Realizada" ? "done" : "open"}`}
+                className={`rc-edition-state is-${info.state === "Encerrada" ? "closed" : info.state === "Realizada" ? "done" : "open"}`}
               >
                 {info.state}
               </span>
             )}
           </h2>
-          <p className="lx-meta">
+          <p className="rc-edition-meta">
             {info && (info.period || info.place)
               ? `${[info.period, info.place].filter(Boolean).join(" · ")} · até 3 minutos por canção`
-              : "Edição sem datas registradas no Portal"}
-          </p>
-          <p className="lt-edition-counts">
-            <span>{inEdition.length} indicações</span>
-            <span>
-              {inEdition.filter((i) => readingOf(i) !== "Não avaliado").length}{" "}
-              leituras registradas
-            </span>
-            <span>{confirmed} participações confirmadas</span>
-            <span>{done} realizadas</span>
+              : "Edição sem datas registradas no Portal · até 3 minutos por canção"}
           </p>
         </div>
-        {editions.length > 1 && !picked && (
-          <Pill
-            label="Edição"
-            value={edition}
-            options={editions}
-            onChange={(x) => set({ edition: x })}
-          />
-        )}
-      </section>
-
-      <EditionManager edition={info} />
-
-      <section
-        className="lr-filters lt-filters"
-        aria-label="Filtros do Recital"
-      >
-        <label className="lq-search lr-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar aluno, professor ou repertório"
-            placeholder="Buscar aluno, professor ou repertório..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div className="lr-pills">
-          <Pill
-            label="Núcleo"
-            value={v.nucleus}
-            options={[
-              "Todos",
-              ...uniq(inEdition.map((i) => nucleusOf(person(i)))).sort(),
-            ]}
-            onChange={(x) => set({ nucleus: x })}
-          />
-          <Pill
-            label="Modalidade"
-            value={v.instrument}
-            options={[
-              "Todas",
-              ...uniq(inEdition.map((i) => person(i).instrument)).sort(),
-            ]}
-            onChange={(x) => set({ instrument: x })}
-          />
-          <Pill
-            label="Professor"
-            value={v.teacher}
-            options={[
-              "Todos",
-              ...uniq(
-                inEdition.map((i) => currentTeacher(state, person(i))),
-              ).sort(),
-            ]}
-            onChange={(x) => set({ teacher: x })}
-          />
-          <Pill
-            label="Participação"
-            value={v.participation}
-            options={["Todas", "Não confirmada", "Confirmada", "Cancelada"]}
-            onChange={(x) => set({ participation: x })}
-          />
-          {dates.length > 0 && (
+        <div className="rc-edition-actions">
+          {editions.length > 1 && !picked && (
             <Pill
-              label="Data"
-              value={v.date}
-              options={["Todas", ...dates]}
-              onChange={(x) => set({ date: x })}
+              label="Edição"
+              value={edition}
+              options={editions}
+              onChange={(x) => set({ edition: x })}
             />
           )}
-        </div>
-        <div
-          className="lk-tabs"
-          role="group"
-          aria-label="Leitura pedagógica do professor"
-        >
-          {(["Todos", ...READING_STATES] as string[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={v.reading === key}
-              onClick={() => set({ reading: key })}
-            >
-              {key}
-              <span className="tab-count">
-                {
-                  filtered.filter(
-                    (i) => key === "Todos" || readingOf(i) === key,
-                  ).length
-                }
-              </span>
-            </button>
-          ))}
+          <button
+            type="button"
+            className="tv-btn tv-btn-ghost"
+            onClick={() => setEditionsOpen(true)}
+          >
+            <Icon name="event_note" size={18} /> Gerenciar edições
+          </button>
         </div>
       </section>
 
-      <div className="lt-review">
-        <section
-          className={`lr-list lk-queue lt-queue ${picked ? "has-picked" : ""}`}
-          aria-labelledby="lt-queue-title"
-        >
-          <p className="lr-list-head">
-            <span id="lt-queue-title">
-              <span className="d-only">Participações indicadas</span>
-              <span className="m-only">Participantes indicados</span>
+      <Modal
+        open={editionsOpen}
+        onClose={() => setEditionsOpen(false)}
+        icon="event_note"
+        eyebrow="Recital Larmonia"
+        title="Edições do Recital"
+        lead="Criar, registrar a realização, encerrar e retificar edições."
+        closeLabel="Fechar edições do Recital"
+        className="rc-modal"
+      >
+        <EditionManager edition={info} />
+      </Modal>
+
+      {picked ? (
+        <RecitalDetail
+          key={str(picked.id)}
+          i={picked}
+          p={person(picked)}
+          nav={
+            <ReaderNav
+              keep={keep}
+              prev={idx > 0 ? rows[idx - 1] : undefined}
+              next={idx >= 0 ? rows[idx + 1] : undefined}
+            />
+          }
+        />
+      ) : (
+        <>
+          <section
+            className="dv-kpis ch-kpis ct-kpis rc-kpis"
+            aria-label="Resumo da edição"
+          >
+            {kpis.map((k) => (
+              <div key={k.label} className={`dv-kpi tone-${k.tone}`}>
+                <span className="dv-kpi-icon" aria-hidden>
+                  <Icon name={k.icon} size={22} />
+                </span>
+                <span className="dv-kpi-value">{k.value}</span>
+                <span className="dv-kpi-label">{k.label}</span>
+                <span className="dv-kpi-note">{k.note}</span>
+              </div>
+            ))}
+          </section>
+
+          <p className="cr-note rc-principle">
+            <span className="cr-note-icon" aria-hidden>
+              <Icon name="music_note" size={18} />
             </span>
             <span>
-              {slice.rows.length} de {slice.total}
+              <strong>Princípio formativo institucional:</strong> a participação
+              no Recital é uma experiência artística integrada à Jornada. Não é
+              exame, ranking nem requisito de permanência: um aluno que ainda
+              não participa desta edição continua pertencendo integralmente à
+              sua Jornada.
             </span>
           </p>
-          <div className="lk-queue-body lt-queue-body" id="lt-queue-body">
-            {slice.rows.map((i) => {
-              const p = person(i);
-              const r = readingOf(i);
-              const pres = presentationsOf(state, i);
-              const isSel = picked?.id === i.id;
-              return (
-                <article
-                  key={str(i.id)}
-                  className={`lr-row lk-queue-row lt-queue-row ${isSel ? "is-selected" : ""}`}
-                  data-indication={str(i.id)}
-                  data-journey={p.id}
+
+          {inEdition.length > 0 && (
+            <section className="dv-section" aria-labelledby="rc-charts">
+              <SectionHead
+                id="rc-charts"
+                icon="insights"
+                tone="blue"
+                title="Como está a edição"
+              />
+              <div className="ch-panels rc-panels">
+                <ChartCard
+                  id="rc-ch-reading"
+                  tone="yellow"
+                  title="Leitura pedagógica do professor"
+                  sub={plural(inEdition.length, "indicação", "indicações")}
                 >
-                  <div className="lr-row-main">
-                    <p className="lk-queue-top">
-                      <span className={`lr-tag tone-${readingTone(r)}`}>
-                        {r}
-                      </span>
-                    </p>
-                    <h2>{p.name}</h2>
-                    <p className="lr-row-sub">
-                      {p.instrument} · {p.nucleus}
-                    </p>
-                    <p className="lt-row-line">
-                      <Icon name="person" size={14} />{" "}
-                      {currentTeacher(state, p)}
-                    </p>
-                    <p className="lt-row-line">
-                      <Icon name="library_music" size={14} />
-                      {pres.length
-                        ? pres
-                            .map(
-                              (x) =>
-                                str(x.song) + " · " + durationLabel(x.duration),
-                            )
-                            .join("; ")
-                        : "Repertório ainda não registrado"}
-                    </p>
-                    <p className="lt-row-status">
-                      Decisão: {str(i.state) || "Em análise"} · Família:{" "}
-                      {str(i.family) || "Aguardando"} · Participação:{" "}
-                      {str(i.participation) || "Não confirmada"}
-                    </p>
-                  </div>
-                  {!isSel && (
-                    <PortalLink
-                      screen="C-12"
-                      params={{
-                        "item-experiences": str(i.id),
-                        ...(tests ? { registros: "teste" } : {}),
-                      }}
-                      className="lr-open"
-                    >
-                      <span className="visually-hidden">
-                        Abrir indicação de{" "}
-                      </span>
-                      <span className="lk-open-label">Abrir</span>
-                    </PortalLink>
+                  <StageBars
+                    caption="Indicações por leitura pedagógica do professor"
+                    steps={readingSteps}
+                    renderIcon={(name) => <Icon name={name} size={18} />}
+                  />
+                </ChartCard>
+                <ChartCard
+                  id="rc-ch-part"
+                  tone="green"
+                  title="Participação"
+                  sub="Confirmação é uma camada própria"
+                >
+                  <DonutChart
+                    caption="Indicações por situação da participação"
+                    data={byParticipation}
+                    centerLabel={
+                      inEdition.length === 1 ? "indicação" : "indicações"
+                    }
+                  />
+                </ChartCard>
+              </div>
+            </section>
+          )}
+
+          <section
+            className="dv-section rc-queue"
+            aria-labelledby="lt-queue-title"
+          >
+            <SectionHead
+              id="lt-queue-title"
+              icon="queue_music"
+              tone="coral"
+              title="Programa da edição"
+              count={slice.total}
+            />
+            <div
+              className="lr-filters ct-adjust-host cr-toolbar"
+              role="search"
+              aria-label="Filtros do Recital"
+            >
+              <label className="lq-search lr-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar aluno, professor ou repertório"
+                  placeholder="Buscar aluno, professor ou repertório..."
+                  value={v.query}
+                  onChange={(e) => set({ query: e.target.value })}
+                />
+              </label>
+              <AdjustPills id="lt-adjust">
+                <Dropdown
+                  label="Leitura pedagógica do professor"
+                  icon="menu_book"
+                  value={v.reading}
+                  options={(["Todos", ...READING_STATES] as string[]).map(
+                    (key) => ({
+                      value: key,
+                      label: key,
+                      count: filtered.filter(
+                        (i) => key === "Todos" || readingOf(i) === key,
+                      ).length,
+                    }),
                   )}
-                </article>
-              );
-            })}
-            {!slice.total && (
-              <p className="lr-empty">Nenhuma indicação nesta seleção.</p>
+                  onChange={(x) => set({ reading: x })}
+                />
+                <Pill
+                  label="Núcleo"
+                  value={v.nucleus}
+                  options={[
+                    "Todos",
+                    ...uniq(inEdition.map((i) => nucleusOf(person(i)))).sort(),
+                  ]}
+                  onChange={(x) => set({ nucleus: x })}
+                />
+                <Pill
+                  label="Modalidade"
+                  value={v.instrument}
+                  options={[
+                    "Todas",
+                    ...uniq(inEdition.map((i) => person(i).instrument)).sort(),
+                  ]}
+                  onChange={(x) => set({ instrument: x })}
+                />
+                <Pill
+                  label="Professor"
+                  value={v.teacher}
+                  options={[
+                    "Todos",
+                    ...uniq(
+                      inEdition.map((i) => currentTeacher(state, person(i))),
+                    ).sort(),
+                  ]}
+                  onChange={(x) => set({ teacher: x })}
+                />
+                <Pill
+                  label="Participação"
+                  value={v.participation}
+                  options={[
+                    "Todas",
+                    "Não confirmada",
+                    "Confirmada",
+                    "Cancelada",
+                  ]}
+                  onChange={(x) => set({ participation: x })}
+                />
+                {dates.length > 0 && (
+                  <Pill
+                    label="Data"
+                    value={v.date}
+                    options={["Todas", ...dates]}
+                    onChange={(x) => set({ date: x })}
+                  />
+                )}
+              </AdjustPills>
+            </div>
+
+            {slice.total ? (
+              <ol className="rc-program">
+                {slice.rows.map((i, n) => {
+                  const p = person(i);
+                  const r = readingOf(i);
+                  const lk = readingLook(r);
+                  const pres = presentationsOf(state, i);
+                  return (
+                    <li key={str(i.id)}>
+                      <article
+                        className={`lr-row lk-queue-row lt-queue-row rc-row tone-${lk.tone}`}
+                        data-indication={str(i.id)}
+                        data-journey={p.id}
+                      >
+                        <span className="rc-order" aria-hidden>
+                          {String(slice.start + n).padStart(2, "0")}
+                        </span>
+                        <div className="rc-row-main">
+                          <h3>{p.name}</h3>
+                          <p className="rc-row-sub">
+                            {p.instrument} · {p.nucleus} ·{" "}
+                            {currentTeacher(state, p)}
+                          </p>
+                          <p className="rc-row-songs">
+                            <Icon name="library_music" size={16} />
+                            <span>
+                              {pres.length
+                                ? pres
+                                    .map(
+                                      (x) =>
+                                        str(x.song) +
+                                        " · " +
+                                        durationLabel(x.duration),
+                                    )
+                                    .join("; ")
+                                : "Repertório ainda não registrado"}
+                            </span>
+                          </p>
+                        </div>
+                        <div className="rc-row-side">
+                          <span className={`rc-pill tone-${lk.tone}`}>
+                            <Icon name={lk.icon} size={14} />
+                            <span>{r}</span>
+                          </span>
+                          <LayerTrack done={layersOf(i, pres)} />
+                        </div>
+                        <PortalLink
+                          screen="C-12"
+                          params={{ ...keep, "item-experiences": str(i.id) }}
+                          className="rc-open"
+                        >
+                          <span className="visually-hidden">
+                            Abrir indicação de {p.name}
+                          </span>
+                          <Icon name="chevron_right" size={22} />
+                        </PortalLink>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <div className="lr-card cr-empty">
+                <span className="cr-placeholder-icon" aria-hidden>
+                  <Icon name="theater_comedy" size={26} />
+                </span>
+                <h3>
+                  {inEdition.length
+                    ? "Nenhuma indicação nesta seleção"
+                    : "Nenhuma indicação nesta edição"}
+                </h3>
+                <p>
+                  {inEdition.length
+                    ? "Confira a busca ou limpe os ajustes."
+                    : "As indicações para o Recital feitas pelos professores na P-07 aparecem aqui."}
+                </p>
+              </div>
             )}
             <Pages
               {...slice}
               label="indicações"
               onPage={(n) => draft.save({ ...v, page: n })}
             />
-          </div>
-        </section>
-        {picked ? (
-          <RecitalDetail key={str(picked.id)} i={picked} p={person(picked)} />
-        ) : (
-          <div className="lk-placeholder lr-card">
-            <Icon name="theater_comedy" size={28} />
-            <p>
-              Selecione uma indicação para consultar a leitura do professor, o
-              repertório e as camadas da participação.
-            </p>
-          </div>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
+  );
+}
+
+function ReaderNav({
+  keep,
+  prev,
+  next,
+}: {
+  keep: Record<string, string>;
+  prev?: RecordData;
+  next?: RecordData;
+}) {
+  const name = (i: RecordData) => personById(str(i.person))?.name || "";
+  return (
+    <nav className="cr-reader-nav" aria-label="Navegação entre indicações">
+      <PortalLink screen="C-12" params={keep} className="cr-nav-back">
+        <Icon name="arrow_back" size={18} />
+        Voltar ao programa
+      </PortalLink>
+      <span className="cr-nav-steps">
+        {prev && (
+          <PortalLink
+            screen="C-12"
+            params={{ ...keep, "item-experiences": str(prev.id) }}
+            className="cr-nav-step"
+            title={"Indicação anterior: " + name(prev)}
+          >
+            <Icon name="chevron_left" size={20} />
+            <span className="cr-nav-text">Anterior</span>
+          </PortalLink>
+        )}
+        {next && (
+          <PortalLink
+            screen="C-12"
+            params={{ ...keep, "item-experiences": str(next.id) }}
+            className="cr-nav-step"
+            title={"Próxima indicação: " + name(next)}
+          >
+            <span className="cr-nav-text">Próxima</span>
+            <Icon name="chevron_right" size={20} />
+          </PortalLink>
+        )}
+      </span>
+    </nav>
   );
 }
 
@@ -508,33 +783,48 @@ function Layer({
   n,
   title,
   icon,
+  done,
   children,
 }: {
   layer: string;
   n: number;
   title: string;
   icon: string;
+  done: boolean;
   children: ReactNode;
 }) {
   return (
     <section
-      className="lr-card lt-layer"
+      className={`lr-card lt-layer rc-layer ${done ? "is-done" : ""}`}
       data-layer={layer}
       aria-labelledby={"lt-" + layer}
     >
-      <div className="lt-layer-head">
-        <span className="lt-num" aria-hidden>
-          {n}
+      <div className="cr-card-head rc-layer-head">
+        <span className="rc-num" aria-hidden>
+          {done ? <Icon name="check" size={18} /> : n}
         </span>
-        <Icon name={icon} size={20} />
+        <span className="cr-card-icon" aria-hidden>
+          <Icon name={icon} size={20} />
+        </span>
         <h3 id={"lt-" + layer}>{title}</h3>
+        <span className="rc-layer-state">
+          {done ? "Registrada" : "Sem registro"}
+        </span>
       </div>
       {children}
     </section>
   );
 }
 
-function RecitalDetail({ i, p }: { i: RecordData; p: Person }) {
+function RecitalDetail({
+  i,
+  p,
+  nav,
+}: {
+  i: RecordData;
+  p: Person;
+  nav: ReactNode;
+}) {
   const { state } = usePortal();
   const reading = readingOf(i);
   const moment = registeredMoment(state, p.id);
@@ -543,350 +833,457 @@ function RecitalDetail({ i, p }: { i: RecordData; p: Person }) {
   const transitions = list(i.history)
     .map((h) => obj(h.transition))
     .filter((t) => Object.keys(t).length);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const pending = pres.filter((x) => str(x.preparation) !== "Realizada");
+  const lk = readingLook(reading);
+  const layered = layersOf(i, pres);
+  // Formulários em modais sempre montados; fecham quando o registro muda.
+  const stamped = String(list(i.history).length) + ":" + pending.length;
+  const [openedAt, setOpenedAt] = useState<{ form: string; at: string }>();
+  const isOpen = (form: string) =>
+    openedAt?.form === form && openedAt.at === stamped;
   return (
-    <div className="lt-main">
-      <div className="lk-doc">
-        <section className="lr-card lk-doc-head lt-head">
-          <div className="lr-profile-id">
-            <span className="lr-avatar lr-avatar--lg" aria-hidden>
-              {initials(p.name)}
-            </span>
-            <div>
-              <p className="lk-kicker">{editionOf(i)}</p>
-              <h2 className="lr-profile-name">{p.name}</h2>
-              <p className="lr-row-sub">
-                {p.instrument} · {p.nucleus} · Professor responsável:{" "}
-                {currentTeacher(state, p)}
-              </p>
-            </div>
-            <p className="lk-doc-chips">
-              <span className={`lr-tag tone-${readingTone(reading)}`}>
-                {reading}
+    <div
+      className="cr-reader rc-reader"
+      aria-label={"Participação de " + p.name}
+    >
+      {nav}
+      <section className={`lr-card ca-sheet cr-sheet rc-sheet tone-${lk.tone}`}>
+        <div className="ca-sheet-head">
+          <span
+            className="lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar"
+            aria-hidden
+          >
+            {initials(p.name)}
+          </span>
+          <div className="ca-sheet-id">
+            <p className="cr-kicker">{editionOf(i)}</p>
+            <h2 className="lr-profile-name">{p.name}</h2>
+            <p className="ca-sheet-sub">
+              {p.instrument} · {p.nucleus}
+            </p>
+            <p className="ca-row-chips">
+              <span className={`rc-pill tone-${lk.tone}`}>
+                <Icon name={lk.icon} size={14} />
+                <span>{reading}</span>
               </span>
             </p>
           </div>
-          <p className="lx-meta">
-            Origem: indicação na P-07 em {dateLabel(str(i.date || i.at))} por{" "}
-            {str(i.author) || "autoria não registrada"}. Jornada{" "}
-            {journeyLabel(p)}: a leitura e o repertório pertencem a esta
-            Jornada.
-          </p>
-        </section>
-        <p className="lr-note lt-warn">
-          <Icon name="info" size={16} />
-          <span>
-            <strong>Atenção formativa:</strong> a leitura favorável não confirma
-            a participação. A confirmação depende da decisão da Coordenação, das
-            condições conferidas e da resposta da família; a realização é
-            registrada depois.
-          </span>
-        </p>
+          <LayerTrack done={layered} large />
+        </div>
+        <dl className="ca-quick cr-quick">
+          <div className="tone-blue">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="person" size={18} />
+            </span>
+            <dt>Professor responsável</dt>
+            <dd>{currentTeacher(state, p)}</dd>
+          </div>
+          <div className="tone-yellow">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="campaign" size={18} />
+            </span>
+            <dt>Indicada em</dt>
+            <dd>{dateLabel(str(i.date || i.at))}</dd>
+          </div>
+          <div className="tone-coral">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="edit_note" size={18} />
+            </span>
+            <dt>Docente autor</dt>
+            <dd>{str(i.author) || "Autoria não registrada"}</dd>
+          </div>
+          <div className="tone-green">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="library_music" size={18} />
+            </span>
+            <dt>Repertório</dt>
+            <dd>
+              {pres.length
+                ? plural(pres.length, "canção", "canções")
+                : "Não registrado"}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <p className="cr-note">
+        <span className="cr-note-icon" aria-hidden>
+          <Icon name="info" size={18} />
+        </span>
+        <span>
+          <strong>Atenção formativa:</strong> a leitura favorável não confirma a
+          participação. A confirmação depende da decisão da Coordenação, das
+          condições conferidas e da resposta da família; a realização é
+          registrada depois. Jornada {journeyLabel(p)}: a leitura e o repertório
+          pertencem a esta Jornada.
+        </span>
+      </p>
 
-        <div className="recital-layers lt-layers">
-          <Layer
-            layer="leitura"
-            n={1}
-            title="Leitura pedagógica do professor"
-            icon="psychology_alt"
-          >
-            <p className="lt-reading">
-              <span className={`lr-tag tone-${readingTone(reading)}`}>
-                {reading}
-              </span>
-              <span className="lx-meta">
-                {str(i.reading) || "Leitura não informada"} · registrada pelo
-                professor, sem alteração pela Coordenação
-              </span>
-            </p>
-            <div className="lg-pairs">
-              <div>
-                <p className="ln-box-label">Objetivo da participação</p>
-                <p>{str(i.contribution) || "Não registrado."}</p>
-              </div>
-              <div>
-                <p className="ln-box-label">Evidências</p>
-                <p>{str(i.evidence) || "Não registradas."}</p>
-              </div>
-              <div>
-                <p className="ln-box-label">Momento atual na Jornada</p>
-                <p>
-                  {moment
-                    ? moment.values[1] || moment.values[0]
-                    : "Momento Atual não registrado."}
-                </p>
-                {moment && (
-                  <p className="lx-meta">
-                    {momentLabels[1]} · Momento Atual versão{" "}
-                    {String(moment.version || 1)}
+      <div className="cr-reader-grid">
+        <div className="cr-reader-main">
+          <div className="recital-layers lt-layers">
+            <Layer
+              layer="leitura"
+              done={layered[0]}
+              n={1}
+              title="Leitura pedagógica do professor"
+              icon="psychology_alt"
+            >
+              <p className="lt-reading">
+                <span className={`rc-pill tone-${lk.tone}`}>
+                  <Icon name={lk.icon} size={14} />
+                  <span>{reading}</span>
+                </span>
+                <span className="lx-meta">
+                  {str(i.reading) || "Leitura não informada"} · registrada pelo
+                  professor, sem alteração pela Coordenação
+                </span>
+              </p>
+              <div className="lg-pairs">
+                <div>
+                  <p className="ln-box-label">Objetivo da participação</p>
+                  <p>{str(i.contribution) || "Não registrado."}</p>
+                </div>
+                <div>
+                  <p className="ln-box-label">Evidências</p>
+                  <p>{str(i.evidence) || "Não registradas."}</p>
+                </div>
+                <div>
+                  <p className="ln-box-label">Momento atual na Jornada</p>
+                  <p>
+                    {moment
+                      ? moment.values[1] || moment.values[0]
+                      : "Momento Atual não registrado."}
                   </p>
+                  {moment && (
+                    <p className="lx-meta">
+                      {momentLabels[1]} · Momento Atual versão{" "}
+                      {String(moment.version || 1)}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="ln-box-label">
+                    Cuidados informados pelo professor
+                  </p>
+                  <p>{str(i.care) || "Nenhum cuidado informado."}</p>
+                </div>
+              </div>
+              <p className="lx-meta">
+                {str(i.author)} · {dateLabel(str(i.date || i.at))}
+              </p>
+            </Layer>
+
+            <Layer
+              layer="decisao"
+              done={layered[1]}
+              n={2}
+              title="Avaliação da Coordenação"
+              icon="gavel"
+            >
+              <dl className="lt-dl">
+                <div>
+                  <dt>Decisão pedagógica</dt>
+                  <dd>{str(i.state) || "Em análise"}</dd>
+                </div>
+                <div>
+                  <dt>Condições institucionais conferidas</dt>
+                  <dd>{str(i.conditions) || "Não"}</dd>
+                </div>
+              </dl>
+              <p>{str(i.response) || "Aguardando análise da Coordenação."}</p>
+              {transitions[0] && (
+                <p className="lx-meta">
+                  Última decisão: {str(transitions[0].author)} ·{" "}
+                  {dateLabel(str(transitions[0].at))}
+                </p>
+              )}
+              <div
+                className={`lt-accomp ${reading === "Apto com acompanhamento" ? "is-needed" : ""}`}
+              >
+                <p className="ln-box-label">Acompanhamento necessário</p>
+                {reading === "Apto com acompanhamento" ||
+                str(i.accompanimentPlan) ? (
+                  <>
+                    <p>
+                      <strong>Indicado pelo professor:</strong>{" "}
+                      {str(i.care) || "o professor não detalhou os cuidados."}
+                    </p>
+                    <p>
+                      <strong>Registrado pela Coordenação:</strong>{" "}
+                      {str(i.accompanimentPlan) ||
+                        "ainda não registrado (o que preparar, quem acompanha, próximo passo)."}
+                    </p>
+                    <p className="lx-meta">
+                      Preparação para a participação; não é diagnóstico nem
+                      encaminhamento ao Singular.
+                    </p>
+                  </>
+                ) : (
+                  <p>Sem acompanhamento específico indicado nesta leitura.</p>
                 )}
               </div>
-              <div>
-                <p className="ln-box-label">
-                  Cuidados informados pelo professor
-                </p>
-                <p>{str(i.care) || "Nenhum cuidado informado."}</p>
-              </div>
-            </div>
-            <p className="lx-meta">
-              {str(i.author)} · {dateLabel(str(i.date || i.at))}
-            </p>
-          </Layer>
+            </Layer>
 
-          <Layer
-            layer="decisao"
-            n={2}
-            title="Avaliação da Coordenação"
-            icon="gavel"
+            <Layer
+              layer="familia"
+              done={layered[2]}
+              n={3}
+              title="Resposta da família"
+              icon="family_restroom"
+            >
+              <p>{str(i.family) || "Aguardando"}</p>
+            </Layer>
+
+            <Layer
+              layer="confirmacao"
+              done={layered[3]}
+              n={4}
+              title="Confirmação de participação"
+              icon="how_to_reg"
+            >
+              <p>{str(i.participation) || "Não confirmada"}</p>
+              <p className="lx-meta">
+                Confirmar exige decisão favorável, condições conferidas e
+                resposta aplicável da família.
+              </p>
+            </Layer>
+
+            <Layer
+              layer="preparacao"
+              done={layered[4]}
+              n={5}
+              title="Repertório, formação e preparação"
+              icon="queue_music"
+            >
+              {pres.length ? (
+                pres.map((x) => {
+                  const ok =
+                    Number(x.duration) > 0 && Number(x.duration) <= MAX_SECONDS;
+                  return (
+                    <article
+                      key={str(x.id)}
+                      className="lt-piece"
+                      data-presentation={str(x.id)}
+                    >
+                      <p className="lt-piece-head">
+                        <strong>{str(x.song)}</strong>
+                        <span className="lt-duration">
+                          {durationLabel(x.duration)}
+                        </span>
+                      </p>
+                      <p className="lx-meta">
+                        {str(x.composer)}
+                        {str(x.arrangement) ? " · " + str(x.arrangement) : ""}
+                      </p>
+                      <p className={`lt-limit ${ok ? "is-ok" : "is-over"}`}>
+                        <Icon name={ok ? "done_all" : "warning"} size={16} />
+                        {ok
+                          ? "Dentro do limite de 3 minutos por canção"
+                          : "Acima do limite de 3 minutos por canção"}
+                      </p>
+                      <dl className="lt-dl">
+                        <div>
+                          <dt>Formação</dt>
+                          <dd>{str(x.formation) || "Não informada"}</dd>
+                        </div>
+                        <div>
+                          <dt>Participantes</dt>
+                          <dd>
+                            {strings(x.members)
+                              .map((id) => {
+                                const m = personById(id);
+                                return m
+                                  ? journeyLabel(m) +
+                                      (str(obj(x.roles)[id])
+                                        ? " (" + str(obj(x.roles)[id]) + ")"
+                                        : "")
+                                  : id;
+                              })
+                              .join("; ")}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Data da apresentação</dt>
+                          <dd>{str(x.eventDate) || "A definir"}</dd>
+                        </div>
+                        <div>
+                          <dt>Estágio de preparação</dt>
+                          <dd>{str(x.preparation) || "Não informado"}</dd>
+                        </div>
+                      </dl>
+                      {(str(x.accompaniment) || str(x.care)) && (
+                        <p className="lx-meta">
+                          {str(x.accompaniment)}
+                          {str(x.care) ? " · Cuidados: " + str(x.care) : ""}
+                        </p>
+                      )}
+                      <p className="lx-meta">
+                        Versão {str(x.version) || "1"} · {str(x.author)}
+                        {str(x.reason)
+                          ? " · Motivo da alteração: " + str(x.reason)
+                          : ""}
+                      </p>
+                    </article>
+                  );
+                })
+              ) : (
+                <p className="lr-empty-inline">
+                  Repertório ainda não registrado. O professor prepara a
+                  apresentação na P-07 depois da participação confirmada.
+                </p>
+              )}
+              {legacy.length > 0 && (
+                <p className="lx-meta lt-legacy">
+                  Registrada sem edição e não atribuída a esta edição:{" "}
+                  {legacy
+                    .map((x) => str(x.song) + " · " + durationLabel(x.duration))
+                    .join("; ")}
+                  .
+                </p>
+              )}
+            </Layer>
+
+            <Layer
+              layer="realizacao"
+              done={layered[5]}
+              n={6}
+              title="Realização"
+              icon="task_alt"
+            >
+              {pres.some((x) => str(x.preparation) === "Realizada") ? (
+                pres
+                  .filter((x) => str(x.preparation) === "Realizada")
+                  .map((x) => {
+                    const r = realizationOf(state, x, p.id);
+                    return (
+                      <p key={str(x.id)}>
+                        {str(x.song)} · apresentação realizada
+                        {r?.presence ? " · participação: " + r.presence : ""}
+                        {r?.author ? " · " + r.author + " · " + r.date : ""}
+                      </p>
+                    );
+                  })
+              ) : (
+                <p>Ainda não registrada.</p>
+              )}
+            </Layer>
+          </div>
+        </div>
+
+        <aside
+          className="cr-reader-side"
+          aria-label="Decisão, realização e histórico"
+        >
+          <section
+            className="lr-card cr-decision lt-decision"
+            id="lt-decision"
+            aria-labelledby="lt-decision-title"
           >
-            <dl className="lt-dl">
+            <div className="cr-card-head">
+              <span className="cr-card-icon tone-blue" aria-hidden>
+                <Icon name="gavel" size={20} />
+              </span>
+              <h2 id="lt-decision-title">Avaliação e decisão da Coordenação</h2>
+            </div>
+            <p className="lk-note">
+              A leitura do professor continua registrada. Favorável recomenda a
+              participação; “Continuar em preparação” significa não participar
+              desta edição, seguindo na Jornada. Família e confirmação são
+              camadas próprias.
+            </p>
+            <dl className="rc-facts">
               <div>
-                <dt>Decisão pedagógica</dt>
+                <dt>Decisão</dt>
                 <dd>{str(i.state) || "Em análise"}</dd>
               </div>
               <div>
-                <dt>Condições institucionais conferidas</dt>
-                <dd>{str(i.conditions) || "Não"}</dd>
+                <dt>Família</dt>
+                <dd>{str(i.family) || "Aguardando"}</dd>
+              </div>
+              <div>
+                <dt>Participação</dt>
+                <dd>{str(i.participation) || "Não confirmada"}</dd>
               </div>
             </dl>
-            <p>{str(i.response) || "Aguardando análise da Coordenação."}</p>
-            {transitions[0] && (
-              <p className="lx-meta">
-                Última decisão: {str(transitions[0].author)} ·{" "}
-                {dateLabel(str(transitions[0].at))}
-              </p>
-            )}
-            <div
-              className={`lt-accomp ${reading === "Apto com acompanhamento" ? "is-needed" : ""}`}
-            >
-              <p className="ln-box-label">Acompanhamento necessário</p>
-              {reading === "Apto com acompanhamento" ||
-              str(i.accompanimentPlan) ? (
-                <>
-                  <p>
-                    <strong>Indicado pelo professor:</strong>{" "}
-                    {str(i.care) || "o professor não detalhou os cuidados."}
-                  </p>
-                  <p>
-                    <strong>Registrado pela Coordenação:</strong>{" "}
-                    {str(i.accompanimentPlan) ||
-                      "ainda não registrado (o que preparar, quem acompanha, próximo passo)."}
-                  </p>
-                  <p className="lx-meta">
-                    Preparação para a participação; não é diagnóstico nem
-                    encaminhamento ao Singular.
-                  </p>
-                </>
-              ) : (
-                <p>Sem acompanhamento específico indicado nesta leitura.</p>
-              )}
-            </div>
-          </Layer>
-
-          <Layer
-            layer="familia"
-            n={3}
-            title="Resposta da família"
-            icon="family_restroom"
-          >
-            <p>{str(i.family) || "Aguardando"}</p>
-          </Layer>
-
-          <Layer
-            layer="confirmacao"
-            n={4}
-            title="Confirmação de participação"
-            icon="how_to_reg"
-          >
-            <p>{str(i.participation) || "Não confirmada"}</p>
-            <p className="lx-meta">
-              Confirmar exige decisão favorável, condições conferidas e resposta
-              aplicável da família.
-            </p>
-          </Layer>
-
-          <Layer
-            layer="preparacao"
-            n={5}
-            title="Repertório, formação e preparação"
-            icon="queue_music"
-          >
-            {pres.length ? (
-              pres.map((x) => {
-                const ok =
-                  Number(x.duration) > 0 && Number(x.duration) <= MAX_SECONDS;
-                return (
-                  <article
-                    key={str(x.id)}
-                    className="lt-piece"
-                    data-presentation={str(x.id)}
-                  >
-                    <p className="lt-piece-head">
-                      <strong>{str(x.song)}</strong>
-                      <span className="lt-duration">
-                        {durationLabel(x.duration)}
-                      </span>
-                    </p>
-                    <p className="lx-meta">
-                      {str(x.composer)}
-                      {str(x.arrangement) ? " · " + str(x.arrangement) : ""}
-                    </p>
-                    <p className={`lt-limit ${ok ? "is-ok" : "is-over"}`}>
-                      <Icon name={ok ? "done_all" : "warning"} size={16} />
-                      {ok
-                        ? "Dentro do limite de 3 minutos por canção"
-                        : "Acima do limite de 3 minutos por canção"}
-                    </p>
-                    <dl className="lt-dl">
-                      <div>
-                        <dt>Formação</dt>
-                        <dd>{str(x.formation) || "Não informada"}</dd>
-                      </div>
-                      <div>
-                        <dt>Participantes</dt>
-                        <dd>
-                          {strings(x.members)
-                            .map((id) => {
-                              const m = personById(id);
-                              return m
-                                ? journeyLabel(m) +
-                                    (str(obj(x.roles)[id])
-                                      ? " (" + str(obj(x.roles)[id]) + ")"
-                                      : "")
-                                : id;
-                            })
-                            .join("; ")}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Data da apresentação</dt>
-                        <dd>{str(x.eventDate) || "A definir"}</dd>
-                      </div>
-                      <div>
-                        <dt>Estágio de preparação</dt>
-                        <dd>{str(x.preparation) || "Não informado"}</dd>
-                      </div>
-                    </dl>
-                    {(str(x.accompaniment) || str(x.care)) && (
-                      <p className="lx-meta">
-                        {str(x.accompaniment)}
-                        {str(x.care) ? " · Cuidados: " + str(x.care) : ""}
-                      </p>
-                    )}
-                    <p className="lx-meta">
-                      Versão {str(x.version) || "1"} · {str(x.author)}
-                      {str(x.reason)
-                        ? " · Motivo da alteração: " + str(x.reason)
-                        : ""}
-                    </p>
-                  </article>
-                );
-              })
-            ) : (
-              <p className="lr-empty-inline">
-                Repertório ainda não registrado. O professor prepara a
-                apresentação na P-07 depois da participação confirmada.
-              </p>
-            )}
-            {legacy.length > 0 && (
-              <p className="lx-meta lt-legacy">
-                Registrada sem edição e não atribuída a esta edição:{" "}
-                {legacy
-                  .map((x) => str(x.song) + " · " + durationLabel(x.duration))
-                  .join("; ")}
-                .
-              </p>
-            )}
-          </Layer>
-
-          <Layer layer="realizacao" n={6} title="Realização" icon="task_alt">
-            {pres.some((x) => str(x.preparation) === "Realizada") ? (
-              pres
-                .filter((x) => str(x.preparation) === "Realizada")
-                .map((x) => {
-                  const r = realizationOf(state, x, p.id);
-                  return (
-                    <p key={str(x.id)}>
-                      {str(x.song)} · apresentação realizada
-                      {r?.presence ? " · participação: " + r.presence : ""}
-                      {r?.author ? " · " + r.author + " · " + r.date : ""}
-                    </p>
-                  );
-                })
-            ) : (
-              <p>Ainda não registrada.</p>
-            )}
-          </Layer>
-        </div>
-      </div>
-
-      <aside
-        className="lk-side lt-side"
-        aria-label="Decisão, realização e histórico"
-      >
-        <section
-          className="lr-card lk-decision lt-decision"
-          id="lt-decision"
-          aria-labelledby="lt-decision-title"
-        >
-          <div className="lr-fold-head">
-            <h2 id="lt-decision-title">Avaliação e decisão da Coordenação</h2>
-          </div>
-          <p className="lk-note">
-            A leitura do professor continua registrada. Favorável recomenda a
-            participação; “Continuar em preparação” significa não participar
-            desta edição, seguindo na Jornada. Família e confirmação são camadas
-            próprias.
-          </p>
-          <ExperienceDecisionForm i={i} recital />
-        </section>
-        {pending.length > 0 && str(i.participation) === "Confirmada" && (
-          <details className="lr-card ln-orient lt-performance">
-            <summary>
-              <Icon name="task_alt" size={18} />
-              <strong>Registrar realização</strong>
-              <Icon name="expand_more" size={20} className="ln-chev" />
-            </summary>
-            <div className="lt-performance-body">
-              {pending.map((x) => (
-                <div key={str(x.id)}>
-                  <p className="ln-box-label">{str(x.song)}</p>
-                  <PerformanceForm p={x} />
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
-        <section
-          className={`lr-card lk-versions ${historyOpen ? "" : "is-collapsed"}`}
-          aria-labelledby="lt-history-title"
-        >
-          <div className="lr-fold-head">
-            <h2 id="lt-history-title">Histórico da participação</h2>
-            <Icon name="history" size={20} className="d-only" />
             <button
               type="button"
-              className="lr-fold-toggle m-only"
-              aria-expanded={historyOpen}
-              aria-controls="lt-history-body"
-              aria-label={
-                (historyOpen ? "Recolher " : "Abrir ") +
-                "Histórico da participação"
-              }
-              onClick={() => setHistoryOpen(!historyOpen)}
+              className="tv-btn tv-btn-primary rc-action"
+              onClick={() => setOpenedAt({ form: "decision", at: stamped })}
             >
-              <Icon
-                name={historyOpen ? "expand_less" : "expand_more"}
-                size={22}
-              />
+              <Icon name="rate_review" size={18} />
+              Avaliar e decidir
             </button>
-          </div>
-          <p className="lk-versions-summary m-only">
-            {transitions.length + 1} registros · {editionOf(i)}
-          </p>
-          <div className="lk-versions-body" id="lt-history-body">
+          </section>
+          <Modal
+            open={isOpen("decision")}
+            onClose={() => setOpenedAt(undefined)}
+            icon="gavel"
+            eyebrow={p.name + " · " + editionOf(i)}
+            title="Avaliação e decisão da Coordenação"
+            lead="Decisão, condições, resposta da família e confirmação são camadas próprias."
+            closeLabel="Fechar avaliação e decisão"
+            className="rc-modal"
+          >
+            <ExperienceDecisionForm i={i} recital />
+          </Modal>
+          {pending.length > 0 && str(i.participation) === "Confirmada" && (
+            <>
+              <section
+                className="lr-card cr-decision rc-perform"
+                aria-labelledby="lt-perform-title"
+              >
+                <div className="cr-card-head">
+                  <span className="cr-card-icon tone-green" aria-hidden>
+                    <Icon name="task_alt" size={20} />
+                  </span>
+                  <h2 id="lt-perform-title">Realização</h2>
+                </div>
+                <p className="lk-note">
+                  {plural(
+                    pending.length,
+                    "apresentação aguarda",
+                    "apresentações aguardam",
+                  )}{" "}
+                  o registro da realização e da presença.
+                </p>
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-ghost rc-action"
+                  onClick={() => setOpenedAt({ form: "perform", at: stamped })}
+                >
+                  <Icon name="task_alt" size={18} />
+                  Registrar realização
+                </button>
+              </section>
+              <Modal
+                open={isOpen("perform")}
+                onClose={() => setOpenedAt(undefined)}
+                icon="task_alt"
+                tone="green"
+                eyebrow={p.name + " · " + editionOf(i)}
+                title="Registrar realização"
+                lead="A realização não reescreve as outras camadas."
+                closeLabel="Fechar registro de realização"
+                className="rc-modal"
+              >
+                <div className="rc-perform-body">
+                  {pending.map((x) => (
+                    <div key={str(x.id)}>
+                      <p className="ln-box-label">{str(x.song)}</p>
+                      <PerformanceForm p={x} />
+                    </div>
+                  ))}
+                </div>
+              </Modal>
+            </>
+          )}
+          <Fold
+            id="lt-history-title"
+            title="Histórico da participação"
+            icon="history"
+            count={transitions.length + 1}
+            tone="green"
+          >
             <ol className="ls-history lk-history">
               {transitions.map((t, n) => (
                 <li key={n} className={n === 0 ? "is-current" : ""}>
@@ -932,21 +1329,21 @@ function RecitalDetail({ i, p }: { i: RecordData; p: Person }) {
                 </p>
               </li>
             </ol>
-          </div>
-        </section>
-        <p className="li-links">
-          <PortalLink screen="C-05" params={{ j: p.id }} className="lr-link">
-            Jornada (C-05) <Icon name="north_east" size={16} />
-          </PortalLink>
-          <PortalLink
-            screen="C-09"
-            params={{ "item-experiences": str(i.id) }}
-            className="lr-link"
-          >
-            Experiências (C-09) <Icon name="north_east" size={16} />
-          </PortalLink>
-        </p>
-      </aside>
+          </Fold>
+          <p className="rc-links">
+            <PortalLink screen="C-05" params={{ j: p.id }} className="lr-link">
+              Ver a Jornada completa <Icon name="north_east" size={16} />
+            </PortalLink>
+            <PortalLink
+              screen="C-09"
+              params={{ "item-experiences": str(i.id) }}
+              className="lr-link"
+            >
+              Ver em Experiências Musicais <Icon name="north_east" size={16} />
+            </PortalLink>
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

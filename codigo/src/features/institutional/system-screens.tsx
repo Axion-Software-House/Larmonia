@@ -22,7 +22,8 @@ import { PortalLink } from "@/components/atoms/portal-link";
 import { SoftChip } from "@/components/molecules/record-layout";
 import { Fact } from "./direction-light";
 import { ScreenHero } from "./screen-hero";
-import { Segmented } from "@/components/molecules/ds";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { PageLoading } from "@/components/molecules/page-loading";
 import { useNotices, useNoticeReads } from "./notices";
 
@@ -221,19 +222,22 @@ function Notifications({ profile }: { profile: Profile }) {
           ) : undefined
         }
       />
-      <div className="lp-rec-card sx-toolbar">
+      <div className="lp-rec-card sx-toolbar ct-adjust-host">
         <SoftChip tone="blue" dot>
           {unread.length === 1 ? "1 aviso novo" : unread.length + " avisos novos"}
         </SoftChip>
-        <Segmented
-          label="Filtrar avisos"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "new", label: "Não lidos", count: unread.length },
-            { value: "read", label: "Histórico", count: read.length },
-          ]}
-        />
+        <AdjustFilters id="sx-adjust">
+          <Dropdown
+            label="Avisos"
+            icon="notifications"
+            value={tab}
+            onChange={(t) => setTab(t === "read" ? "read" : "new")}
+            options={[
+              { value: "new", label: "Não lidos", count: unread.length },
+              { value: "read", label: "Histórico", count: read.length },
+            ]}
+          />
+        </AdjustFilters>
       </div>
       {shown.length > 0 ? (
         <ul className="lp-pend-list sx-list" aria-label="Avisos">

@@ -44,6 +44,7 @@ import {
   WITHDRAWN_LABEL,
 } from "@/domain/orientation";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
 import { Avatar } from "@/components/molecules/ds";
 import { RecordHero } from "./record-hero";
 import { Empty } from "@/components/molecules/section";
@@ -990,7 +991,8 @@ export function TimelineView({ personId }: { personId: string }) {
       </RecordHero>
 
       <div className="tlh-bar">
-        <div className="tlh-bar-filters">
+        <div className="tlh-bar-filters ct-adjust-host">
+          <AdjustFilters id="tlh-adjust">
           <Dropdown
             label="Tipo de evento"
             icon="filter_list"
@@ -1019,6 +1021,7 @@ export function TimelineView({ personId }: { personId: string }) {
               onChange={(x) => set({ period: x })}
             />
           )}
+          </AdjustFilters>
         </div>
         {counts.length > 0 && (
           <ul className="tlh-legend" aria-label="Cores por tipo de evento">

@@ -23,8 +23,9 @@ import { useDraft } from "@/infrastructure/use-draft";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { Avatar, Segmented } from "@/components/molecules/ds";
+import { Avatar } from "@/components/molecules/ds";
 import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustButton, AdjustPanel, adjustGroups } from "@/components/molecules/adjust-filters";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import type { Attention, Occurrence } from "@/domain/models";
@@ -252,51 +253,37 @@ export function Students() {
                   onChange={(e) => save({ ...value, search: e.target.value, page: 1 })}
                 />
               </label>
-              <button
-                type="button"
-                className="ts-filter-toggle m-only"
-                aria-expanded={showFilters}
-                aria-controls="roster-filters"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                <Icon name="tune" size={18} />
-                <span className="visually-hidden">Filtros</span>
-                {activeFilters > 0 && <span className="ts-filter-count">{activeFilters}</span>}
-              </button>
-              <div className="ts-controls-tools">
-                <Segmented
-                  label="Período"
-                  className="ts-period"
-                  value={value.view as "Hoje" | "Todos"}
-                  options={[
-                    { value: "Hoje", label: "Do dia", count: todayCount },
-                    { value: "Todos", label: "Todos", count: matching.length },
-                  ]}
-                  onChange={(view) => save({ ...value, view, page: 1 })}
-                />
-                <div className="ts-layout" role="group" aria-label="Visualização">
-                  <button
-                    type="button"
-                    aria-pressed={layout === "cards"}
-                    title="Ver em cartões"
-                    onClick={() => save({ ...value, layout: "cards" })}
-                  >
-                    <Icon name="grid_view" size={20} />
-                    <span className="ts-layout-text">Cartões</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={layout === "list"}
-                    title="Ver em lista"
-                    onClick={() => save({ ...value, layout: "list" })}
-                  >
-                    <Icon name="view_list" size={20} />
-                    <span className="ts-layout-text">Lista</span>
-                  </button>
-                </div>
-              </div>
+              <AdjustButton
+                open={showFilters}
+                controls="roster-filters"
+                onToggle={() => setShowFilters(!showFilters)}
+              />
             </div>
-            <div className={`ts-filters ${showFilters ? "is-open" : ""}`} id="roster-filters">
+            <AdjustPanel
+              id="roster-filters"
+              open={showFilters}
+              groups={adjustGroups(
+                <>
+              <Dropdown
+                label="Período"
+                icon="event"
+                options={[
+                  { value: "Hoje", label: "Do dia", count: todayCount },
+                  { value: "Todos", label: "Todos", count: matching.length },
+                ]}
+                value={value.view}
+                onChange={(view) => save({ ...value, view, page: 1 })}
+              />
+              <Dropdown
+                label="Visualização"
+                icon="grid_view"
+                options={[
+                  { value: "cards", label: "Cartões" },
+                  { value: "list", label: "Lista" },
+                ]}
+                value={layout}
+                onChange={(l) => save({ ...value, layout: l as typeof layout })}
+              />
               <Dropdown
                 label="Formato"
                 icon="category"
@@ -316,13 +303,17 @@ export function Students() {
                 allValue="Todos os mapas"
                 onChange={(map) => save({ ...value, map, page: 1 })}
               />
-              {anyFilter && (
+                </>,
+              )}
+            />
+            {anyFilter && (
+              <div className="ts-adjust-clear">
                 <button type="button" className="ts-clear" onClick={clear}>
                   <Icon name="close" size={16} />
                   Limpar filtros
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </section>
 
           {error && <p role="alert">{error}</p>}

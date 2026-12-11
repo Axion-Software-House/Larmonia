@@ -129,7 +129,8 @@ export function ScreenPage({ screen }: { screen: string }) {
     }
   }, [legacyGuidance, screen, q, j, router]);
   // Telas de acesso (padrão Stitch A01–A03) ficam fora do menu do portal.
-  if (screen === "S-01") return <LoginScreen modo={q.get("modo") ?? undefined} />;
+  if (screen === "S-01")
+    return <LoginScreen modo={q.get("modo") ?? undefined} />;
   if (screen === "S-04") return <RecoveryScreen />;
   // S-02, S-03, S-05 a S-10 abrem no shell da área de origem (VT-01 a VT-08).
   const systemState = /^S-(0[235-9]|10)$/.test(screen);
@@ -142,13 +143,17 @@ export function ScreenPage({ screen }: { screen: string }) {
       ? // Perfil e suporte abre no menu da área de quem o abriu.
         profileRequester(q.get("requester"), q.get("acting") === "direcao")
       : ownProfile === "formacao"
-      ? "professor"
-      : // A Direção percorre a Área Técnica e a Conferência administrativa
-        // sem trocar de menu lateral (09/12/2026); autoria segue `acting`.
-        q.get("acting") === "direcao" &&
-          (ownProfile === "tecnico" || ownProfile === "atendimento")
-        ? "direcao"
-        : ownProfile;
+        ? "professor"
+        : // A Direção percorre a Área Técnica e a Conferência administrativa
+          // sem trocar de menu lateral (09/12/2026); autoria segue `acting`.
+          // O mesmo vale para a Gestão da formação (F-11), página única da
+          // Coordenação e da Direção (10/12/2026).
+          q.get("acting") === "direcao" &&
+            (ownProfile === "tecnico" ||
+              ownProfile === "atendimento" ||
+              screen === "F-11")
+          ? "direcao"
+          : ownProfile;
   return (
     <PortalShell
       profile={shellProfile}
@@ -209,6 +214,9 @@ export function ScreenPage({ screen }: { screen: string }) {
           "F-07",
           "F-08",
           "F-09",
+          // Gestão da formação no padrão leve, única para Coordenação e
+          // Direção (10/12/2026).
+          "F-11",
         ].includes(screen) ||
         systemState ||
         // C-05: lista e Jornada completa (VT-14) desenham o próprio

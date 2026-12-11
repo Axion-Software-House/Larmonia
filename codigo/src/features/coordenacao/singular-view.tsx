@@ -1,6 +1,10 @@
 "use client";
 /**
- * C-11 · Núcleo Singular (composição Stitch final, desktop e mobile).
+ * C-11 · Núcleo Singular no padrão leve (10/12/2026), irmã da C-07 à C-10:
+ * painel com a logo, quatro números, gráficos, busca com "Ajustes", agenda de
+ * revisões (acompanhamentos agrupados pela próxima revisão, nada encerra por
+ * prazo) e o acompanhamento aberto em modo de leitura. Estilos em
+ * `sg-coordenacao-singular.css` (sobre a base `.cr-page`).
  * Suporte pedagógico individualizado por Jornada, aberto por leitura e
  * encaminhamento humanos. Não é modalidade, diagnóstico nem classificação.
  *
@@ -75,12 +79,22 @@ import {
   PURPOSE_REQUIRED,
 } from "@/components/molecules/purpose-choice";
 import { RecordForm } from "@/components/organisms/record-form";
+import { Modal } from "@/components/organisms/modal";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { Kpis } from "@/components/molecules/kpis";
+import {
+  DonutChart,
+  StageBars,
+  type StageStep,
+} from "@/components/organisms/charts";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { Pages, Pill } from "./registry-ui";
+import {
+  ChartCard,
+  SectionHead,
+  type Tone,
+} from "@/features/institutional/direction-light";
+import { AdjustPills, Fold, Pages, Pill } from "./registry-ui";
 
 const initial = {
   query: "",
@@ -93,12 +107,48 @@ const initial = {
   page: 1,
 };
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
-const tone = (s: string) =>
-  s === "Encerrado" || s === "Sem acompanhamento"
-    ? "neutral"
-    : s === "Revisão pendente"
-      ? "secondary"
-      : "primary";
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+/** Cor e ícone de cada situação do acompanhamento. */
+const LOOK: Record<string, { tone: Tone; icon: string }> = {
+  "Revisão pendente": { tone: "coral", icon: "event_busy" },
+  "Em acompanhamento": { tone: "blue", icon: "volunteer_activism" },
+  "Reaberto · em acompanhamento": { tone: "yellow", icon: "replay" },
+  Encerrado: { tone: "neutral", icon: "inventory_2" },
+  "Sem acompanhamento": { tone: "neutral", icon: "remove" },
+};
+const lookOf = (s: string) =>
+  LOOK[s] || { tone: "neutral" as Tone, icon: "help" };
+const MONTHS = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+const SHORT = MONTHS.map((m) => m.slice(0, 3));
+/** Grupo da agenda: revisão vencida, mês da próxima revisão ou encerrado. */
+function agendaOf(s: Singular): { key: string; label: string; rank: number } {
+  const st = singularStatus(s);
+  const r = str(s.review);
+  if (st === "Encerrado")
+    return { key: "closed", label: "Encerrados", rank: 99999 };
+  if (st === "Revisão pendente")
+    return { key: "late", label: "Revisão vencida", rank: 0 };
+  if (!r) return { key: "none", label: "Sem revisão prevista", rank: 99998 };
+  return {
+    key: r.slice(0, 7),
+    label: `Revisões de ${MONTHS[Number(r.slice(5, 7)) - 1]} de ${r.slice(0, 4)}`,
+    rank: Number(r.slice(0, 4)) * 12 + Number(r.slice(5, 7)),
+  };
+}
 const month = (d: string) =>
   d ? d.slice(5, 7) + "/" + d.slice(0, 4) : "Sem revisão";
 
@@ -144,267 +194,460 @@ export function SingularView({
     )
     .sort(
       (a, b) =>
-        STATUS_ORDER.indexOf(singularStatus(a.s)) -
-          STATUS_ORDER.indexOf(singularStatus(b.s)) ||
+        agendaOf(a.s).rank - agendaOf(b.s).rank ||
         str(a.s.review).localeCompare(str(b.s.review)) ||
         a.p.name.localeCompare(b.p.name, "pt-BR"),
     );
   const slice = pageSlice(rows, v.page, 20);
   const current = selected ? personById(personId) : undefined;
-  const [queueOpen, setQueueOpen] = useState(false);
-  const queueCollapsed = !!current && !queueOpen;
   const count = (f: (s: string) => boolean) =>
     all.filter(({ s }) => f(singularStatus(s))).length;
   const candidates = people.filter(
     (p) => !p.other && (tests || !isTestRecord(p)),
   );
-  return (
-    <div className="lr-page lk-page lg-page">
-      <ScreenHero
-        className="cx-head"
-        title="Núcleo Singular"
-        lead={
-          "Organize suportes pedagógicos com continuidade, responsabilidade e revisão."
-        }
-      />
-
-      <Kpis
-        label="Situação dos suportes"
-        items={[
-          {
-            icon: "pending_actions",
-            value: count(
-              (s) =>
-                s.startsWith("Em acompanhamento") || s.startsWith("Reaberto"),
-            ),
-            label: "em acompanhamento",
-          },
-          {
-            icon: "forward_to_inbox",
-            value: count((s) => s === "Revisão pendente"),
-            label: "com revisão pendente",
-          },
-          {
-            icon: "task_alt",
-            value: count((s) => s === "Encerrado"),
-            label: "encerrados",
-          },
-        ]}
-      />
-      <p className="lk-authorship lg-principle">
-        <Icon name="info" size={18} />
-        <span>
-          <strong>Princípio institucional:</strong> o Núcleo Singular atua de
-          forma transversal, fortalecendo a permanência do aluno em sua Jornada
-          e núcleo de origem. Não é modalidade, diagnóstico nem classificação; a
-          entrada depende de leitura pedagógica e encaminhamento humano.
-        </span>
-      </p>
-
-      <section
-        className="lr-filters lg-filters"
-        aria-label="Filtros do Núcleo Singular"
+  const keep: Record<string, string> = tests ? { registros: "teste" } : {};
+  const active = count((s) => s !== "Encerrado");
+  const kpis: {
+    label: string;
+    value: number;
+    note: string;
+    icon: string;
+    tone: Tone;
+  }[] = [
+    {
+      label: "Em acompanhamento",
+      value: count(
+        (s) => s.startsWith("Em acompanhamento") || s.startsWith("Reaberto"),
+      ),
+      note: "Com revisão em dia",
+      icon: "volunteer_activism",
+      tone: "blue",
+    },
+    {
+      label: "Com revisão pendente",
+      value: count((s) => s === "Revisão pendente"),
+      note: "Data de revisão já passou",
+      icon: "event_busy",
+      tone: "coral",
+    },
+    {
+      label: "Reabertos",
+      value: count((s) => s.startsWith("Reaberto")),
+      note: "Voltaram ao acompanhamento",
+      icon: "replay",
+      tone: "yellow",
+    },
+    {
+      label: "Encerrados",
+      value: count((s) => s === "Encerrado"),
+      note: "Histórico preservado",
+      icon: "inventory_2",
+      tone: "green",
+    },
+  ];
+  const steps: StageStep[] = STATUS_ORDER.map((st) => ({
+    key: st,
+    label: st,
+    value: count((x) => x === st),
+    tone: lookOf(st).tone,
+    icon: lookOf(st).icon,
+  }));
+  const nuclei = uniq(all.map(({ p }) => p.nucleus));
+  const byNucleus = nuclei
+    .map((n, i) => ({
+      key: n,
+      label: n,
+      value: all.filter(({ p }) => p.nucleus === n).length,
+      tone: (["blue", "coral", "yellow", "green", "neutral"] as Tone[])[i % 5],
+    }))
+    .sort((a, b) => b.value - a.value);
+  // Agenda: a página atual agrupada pela próxima revisão, na ordem do tempo.
+  const groups = new Map<
+    string,
+    { label: string; rank: number; items: typeof slice.rows }
+  >();
+  for (const r of slice.rows) {
+    const g = agendaOf(r.s);
+    if (!groups.has(g.key))
+      groups.set(g.key, { label: g.label, rank: g.rank, items: [] });
+    groups.get(g.key)!.items.push(r);
+  }
+  const agenda = [...groups.entries()].sort((a, b) => a[1].rank - b[1].rank);
+  const idx = current ? rows.findIndex((r) => r.p.id === current.id) : -1;
+  const registerPicker = (
+    <label className="sg-new">
+      <span className="sg-new-icon" aria-hidden>
+        <Icon name="add_circle" size={20} />
+      </span>
+      <span className="sg-new-text">
+        <strong>Registrar acompanhamento</strong>
+        <small>Somente após leitura pedagógica e triagem humana</small>
+      </span>
+      <select
+        aria-label="Registrar acompanhamento para a Jornada"
+        value=""
+        onChange={(e) => {
+          const t = candidates.find((p) => p.id === e.target.value);
+          if (t)
+            router.push(
+              hrefFor("C-11", {
+                j: t.id,
+                acting: direction ? "direcao" : undefined,
+              }),
+            );
+        }}
       >
-        <div className="lr-pills">
-          <Pill
-            label="Situação"
-            value={v.situation}
-            options={["Todas", ...STATUS_ORDER]}
-            onChange={(x) => set({ situation: x })}
-          />
-          <Pill
-            label="Próxima revisão"
-            value={v.period}
-            options={[
-              "Todos",
-              ...uniq(all.map(({ s }) => month(str(s.review)))).sort(),
-            ]}
-            onChange={(x) => set({ period: x })}
-          />
-          <Pill
-            label="Responsável"
-            value={v.responsible}
-            options={[
-              "Todos",
-              ...uniq(all.map(({ s }) => str(s.responsible))).sort(),
-            ]}
-            onChange={(x) => set({ responsible: x })}
-          />
-          <Pill
-            label="Professor"
-            value={v.teacher}
-            options={[
-              "Todos",
-              ...uniq(all.map(({ p }) => currentTeacher(state, p))).sort(),
-            ]}
-            onChange={(x) => set({ teacher: x })}
-          />
-          <Pill
-            label="Modalidade"
-            value={v.instrument}
-            options={[
-              "Todas",
-              ...uniq(all.map(({ p }) => p.instrument)).sort(),
-            ]}
-            onChange={(x) => set({ instrument: x })}
-          />
-          <Pill
-            label="Núcleo"
-            value={v.nucleus}
-            options={[
-              "Todos",
-              ...uniq(all.map(({ p }) => nucleusOf(p))).sort(),
-            ]}
-            onChange={(x) => set({ nucleus: x })}
-          />
-        </div>
-        <label className="lq-search lr-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar aluno ou professor"
-            placeholder="Buscar aluno ou professor..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <label className="lg-open">
-          <span>Registrar acompanhamento (após triagem) para a Jornada</span>
-          <select
-            aria-label="Registrar acompanhamento para a Jornada"
-            value=""
-            onChange={(e) => {
-              const t = candidates.find((p) => p.id === e.target.value);
-              if (t)
-                router.push(
-                  hrefFor("C-11", {
-                    j: t.id,
-                    acting: direction ? "direcao" : undefined,
-                  }),
-                );
-            }}
-          >
-            <option value="">Selecionar Jornada</option>
-            {candidates.map((p) => (
-              <option key={p.id} value={p.id}>
-                {journeyLabel(p)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
+        <option value="">Selecionar Jornada</option>
+        {candidates.map((p) => (
+          <option key={p.id} value={p.id}>
+            {journeyLabel(p)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="lr-page lk-page ct-page ca-page cr-page sg-page dv ch">
+      <ScreenHero
+        className="dv-hero ch-hero"
+        title="Núcleo Singular"
+        lead="Organize suportes pedagógicos com continuidade, responsabilidade e revisão."
+      >
+        <p className="dv-hero-period">
+          <Icon name="volunteer_activism" size={16} />
+          <span>
+            {plural(all.length, "acompanhamento", "acompanhamentos")} ·{" "}
+            {plural(active, "ativo", "ativos")}
+          </span>
+        </p>
+      </ScreenHero>
 
-      <div className="lk-review">
-        <section
-          className={`lr-list lk-queue ${queueCollapsed ? "is-collapsed" : ""}`}
-          aria-labelledby="lg-queue-title"
-        >
-          <p className="lr-list-head">
-            <span id="lg-queue-title">
-              <span className="d-only">Acompanhamentos</span>
-              <span className="m-only">Outros acompanhamentos</span>
+      {tests && (
+        <p className="lr-test-notice" role="note">
+          <Icon name="science" size={18} />
+          Exibindo registros de teste da demonstração e do QA. Eles não são
+          matrículas reais.
+        </p>
+      )}
+
+      {current ? (
+        <SingularDetail
+          key={current.id}
+          p={current}
+          nav={
+            <ReaderNav
+              keep={keep}
+              prev={idx > 0 ? rows[idx - 1].p : undefined}
+              next={idx >= 0 ? rows[idx + 1]?.p : undefined}
+            />
+          }
+        />
+      ) : (
+        <>
+          <section
+            className="dv-kpis ch-kpis ct-kpis sg-kpis"
+            aria-label="Situação dos suportes"
+          >
+            {kpis.map((k) => (
+              <div key={k.label} className={`dv-kpi tone-${k.tone}`}>
+                <span className="dv-kpi-icon" aria-hidden>
+                  <Icon name={k.icon} size={22} />
+                </span>
+                <span className="dv-kpi-value">{k.value}</span>
+                <span className="dv-kpi-label">{k.label}</span>
+                <span className="dv-kpi-note">{k.note}</span>
+              </div>
+            ))}
+          </section>
+
+          <p className="cr-note sg-principle">
+            <span className="cr-note-icon" aria-hidden>
+              <Icon name="info" size={18} />
             </span>
             <span>
-              {slice.rows.length} de {slice.total}
+              <strong>Princípio institucional:</strong> o Núcleo Singular atua
+              de forma transversal, fortalecendo a permanência do aluno em sua
+              Jornada e núcleo de origem. Não é modalidade, diagnóstico nem
+              classificação; a entrada depende de leitura pedagógica e
+              encaminhamento humano.
             </span>
-            {current && (
-              <button
-                type="button"
-                className="lr-fold-toggle m-only"
-                aria-expanded={!queueCollapsed}
-                aria-controls="lg-queue-body"
-                aria-label={
-                  (queueCollapsed ? "Abrir " : "Recolher ") +
-                  "Outros acompanhamentos"
-                }
-                onClick={() => setQueueOpen(queueCollapsed)}
-              >
-                <Icon
-                  name={queueCollapsed ? "expand_more" : "expand_less"}
-                  size={22}
-                />
-              </button>
-            )}
           </p>
-          <div className="lk-queue-body" id="lg-queue-body">
-            {slice.rows.map(({ p, s }) => {
-              const st = singularStatus(s);
-              const isSel = current?.id === p.id;
-              return (
-                <article
-                  key={p.id}
-                  className={`lr-row lk-queue-row lg-queue-row ${isSel ? "is-selected" : ""}`}
-                  data-journey={p.id}
+
+          {all.length > 0 && (
+            <section className="dv-section" aria-labelledby="sg-charts">
+              <SectionHead
+                id="sg-charts"
+                icon="insights"
+                tone="blue"
+                title="Como estão os acompanhamentos"
+              />
+              <div className="ch-panels sg-panels">
+                <ChartCard
+                  id="sg-ch-status"
+                  tone="blue"
+                  title="Acompanhamentos por situação"
+                  sub={plural(all.length, "acompanhamento", "acompanhamentos")}
                 >
-                  <div className="lr-row-main">
-                    <p className="lk-queue-top">
-                      <span className={`lr-tag tone-${tone(st)}`}>{st}</span>
-                      {s.active && str(s.review) && (
-                        <span className="lk-when">
-                          Revisão {dateLabel(str(s.review))}
-                        </span>
-                      )}
-                    </p>
-                    <h2>{p.name}</h2>
-                    <p className="lr-row-sub">
-                      {p.instrument} · {p.nucleus}
-                    </p>
-                    <dl className="lg-row-dl">
-                      <div>
-                        <dt>Professor</dt>
-                        <dd>{currentTeacher(state, p)}</dd>
-                      </div>
-                      <div>
-                        <dt>Intensidade</dt>
-                        <dd>{str(s.level) || "Não registrada"}</dd>
-                      </div>
-                      <div>
-                        <dt>Responsável</dt>
-                        <dd>{str(s.responsible) || "Não registrado"}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                  {!isSel && (
-                    <PortalLink
-                      screen="C-11"
-                      params={{
-                        j: p.id,
-                        ...(tests ? { registros: "teste" } : {}),
-                      }}
-                      className="lr-open"
-                    >
-                      <span className="visually-hidden">
-                        Abrir acompanhamento de{" "}
-                      </span>
-                      <span className="lk-open-label">Abrir</span>
-                    </PortalLink>
-                  )}
-                </article>
-              );
-            })}
-            {!slice.total && (
-              <p className="lr-empty">Nenhum acompanhamento nesta seleção.</p>
+                  <StageBars
+                    caption="Acompanhamentos por situação"
+                    steps={steps}
+                    renderIcon={(name) => <Icon name={name} size={18} />}
+                  />
+                </ChartCard>
+                <ChartCard
+                  id="sg-ch-nucleus"
+                  tone="yellow"
+                  title="Por núcleo de origem"
+                  sub="O aluno segue no seu núcleo"
+                >
+                  <DonutChart
+                    caption="Acompanhamentos por núcleo de origem"
+                    data={byNucleus}
+                    centerLabel={all.length === 1 ? "Jornada" : "Jornadas"}
+                  />
+                </ChartCard>
+              </div>
+            </section>
+          )}
+
+          <section
+            className="dv-section sg-queue"
+            aria-labelledby="lg-queue-title"
+          >
+            <SectionHead
+              id="lg-queue-title"
+              icon="event_note"
+              tone="coral"
+              title="Agenda de revisões"
+              count={slice.total}
+            />
+            <div
+              className="lr-filters ct-adjust-host cr-toolbar"
+              role="search"
+              aria-label="Filtros do Núcleo Singular"
+            >
+              <label className="lq-search lr-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar aluno ou professor"
+                  placeholder="Buscar aluno ou professor..."
+                  value={v.query}
+                  onChange={(e) => set({ query: e.target.value })}
+                />
+              </label>
+              <AdjustPills id="lg-adjust">
+                <Pill
+                  label="Situação"
+                  value={v.situation}
+                  options={["Todas", ...STATUS_ORDER]}
+                  onChange={(x) => set({ situation: x })}
+                />
+                <Pill
+                  label="Próxima revisão"
+                  value={v.period}
+                  options={[
+                    "Todos",
+                    ...uniq(all.map(({ s }) => month(str(s.review)))).sort(),
+                  ]}
+                  onChange={(x) => set({ period: x })}
+                />
+                <Pill
+                  label="Responsável"
+                  value={v.responsible}
+                  options={[
+                    "Todos",
+                    ...uniq(all.map(({ s }) => str(s.responsible))).sort(),
+                  ]}
+                  onChange={(x) => set({ responsible: x })}
+                />
+                <Pill
+                  label="Professor"
+                  value={v.teacher}
+                  options={[
+                    "Todos",
+                    ...uniq(
+                      all.map(({ p }) => currentTeacher(state, p)),
+                    ).sort(),
+                  ]}
+                  onChange={(x) => set({ teacher: x })}
+                />
+                <Pill
+                  label="Modalidade"
+                  value={v.instrument}
+                  options={[
+                    "Todas",
+                    ...uniq(all.map(({ p }) => p.instrument)).sort(),
+                  ]}
+                  onChange={(x) => set({ instrument: x })}
+                />
+                <Pill
+                  label="Núcleo"
+                  value={v.nucleus}
+                  options={[
+                    "Todos",
+                    ...uniq(all.map(({ p }) => nucleusOf(p))).sort(),
+                  ]}
+                  onChange={(x) => set({ nucleus: x })}
+                />
+              </AdjustPills>
+            </div>
+            {registerPicker}
+
+            {slice.total ? (
+              <div className="sg-agenda">
+                {agenda.map(([key, g]) => (
+                  <section
+                    key={key}
+                    className={`sg-group is-${key === "late" ? "late" : key === "closed" ? "closed" : key === "none" ? "none" : "month"}`}
+                    aria-labelledby={"sg-group-" + key}
+                  >
+                    <h3 className="sg-group-head" id={"sg-group-" + key}>
+                      <span>{g.label}</span>
+                      <span className="sg-group-count">{g.items.length}</span>
+                    </h3>
+                    <div className="sg-items">
+                      {g.items.map(({ p, s }) => {
+                        const st = singularStatus(s);
+                        const lk = lookOf(st);
+                        const r = s.active ? str(s.review) : "";
+                        return (
+                          <article
+                            key={p.id}
+                            className={`lr-row lk-queue-row lg-queue-row sg-item tone-${lk.tone}`}
+                            data-journey={p.id}
+                          >
+                            <span className="sg-date" aria-hidden>
+                              {r ? (
+                                <>
+                                  <strong>{r.slice(8, 10)}</strong>
+                                  <small>
+                                    {SHORT[Number(r.slice(5, 7)) - 1]}
+                                  </small>
+                                </>
+                              ) : (
+                                <Icon name={lk.icon} size={22} />
+                              )}
+                            </span>
+                            <div className="sg-item-main">
+                              <p className="sg-item-top">
+                                <span className={`sg-pill tone-${lk.tone}`}>
+                                  <Icon name={lk.icon} size={14} />
+                                  <span>{st}</span>
+                                </span>
+                                {r && (
+                                  <span className="sg-item-when">
+                                    Revisão {dateLabel(r)}
+                                  </span>
+                                )}
+                              </p>
+                              <h4>{p.name}</h4>
+                              <p className="sg-item-sub">
+                                {p.instrument} · {p.nucleus}
+                              </p>
+                            </div>
+                            <dl className="sg-item-dl">
+                              <div>
+                                <dt>Professor</dt>
+                                <dd>{currentTeacher(state, p)}</dd>
+                              </div>
+                              <div>
+                                <dt>Intensidade</dt>
+                                <dd>{str(s.level) || "Não registrada"}</dd>
+                              </div>
+                              <div>
+                                <dt>Responsável</dt>
+                                <dd>
+                                  {str(s.responsible) || "Não registrado"}
+                                </dd>
+                              </div>
+                            </dl>
+                            <PortalLink
+                              screen="C-11"
+                              params={{ j: p.id, ...keep }}
+                              className="sg-open"
+                            >
+                              <span className="visually-hidden">
+                                Abrir acompanhamento de {p.name}
+                              </span>
+                              <Icon name="chevron_right" size={22} />
+                            </PortalLink>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className="lr-card cr-empty">
+                <span className="cr-placeholder-icon" aria-hidden>
+                  <Icon name="volunteer_activism" size={26} />
+                </span>
+                <h3>
+                  {all.length
+                    ? "Nenhum acompanhamento nesta seleção"
+                    : "Nenhum acompanhamento registrado"}
+                </h3>
+                <p>
+                  {all.length
+                    ? "Confira a busca ou limpe os ajustes."
+                    : "Registre um acompanhamento para uma Jornada depois da triagem humana."}
+                </p>
+              </div>
             )}
             <Pages
               {...slice}
               label="acompanhamentos"
               onPage={(n) => draft.save({ ...v, page: n })}
             />
-          </div>
-        </section>
-        {current ? (
-          <SingularDetail key={current.id} p={current} />
-        ) : (
-          <div className="lk-placeholder lr-card">
-            <Icon name="volunteer_activism" size={28} />
-            <p>
-              Selecione um acompanhamento na fila ou registre um novo para uma
-              Jornada, depois da triagem humana.
-            </p>
-          </div>
-        )}
-      </div>
+          </section>
+        </>
+      )}
     </div>
+  );
+}
+
+function ReaderNav({
+  keep,
+  prev,
+  next,
+}: {
+  keep: Record<string, string>;
+  prev?: Person;
+  next?: Person;
+}) {
+  return (
+    <nav className="cr-reader-nav" aria-label="Navegação entre acompanhamentos">
+      <PortalLink screen="C-11" params={keep} className="cr-nav-back">
+        <Icon name="arrow_back" size={18} />
+        Voltar à agenda
+      </PortalLink>
+      <span className="cr-nav-steps">
+        {prev && (
+          <PortalLink
+            screen="C-11"
+            params={{ j: prev.id, ...keep }}
+            className="cr-nav-step"
+            title={"Acompanhamento anterior: " + prev.name}
+          >
+            <Icon name="chevron_left" size={20} />
+            <span className="cr-nav-text">Anterior</span>
+          </PortalLink>
+        )}
+        {next && (
+          <PortalLink
+            screen="C-11"
+            params={{ j: next.id, ...keep }}
+            className="cr-nav-step"
+            title={"Próximo acompanhamento: " + next.name}
+          >
+            <span className="cr-nav-text">Próximo</span>
+            <Icon name="chevron_right" size={20} />
+          </PortalLink>
+        )}
+      </span>
+    </nav>
   );
 }
 
@@ -425,12 +668,14 @@ function Block({
 }) {
   return (
     <section
-      className={`lr-card lg-block ${tone}`}
+      className={`lr-card lg-block sg-block ${tone}`}
       aria-labelledby={id}
       data-block={id}
     >
-      <div className="lg-block-head">
-        <Icon name={icon} size={20} />
+      <div className="cr-card-head sg-block-head">
+        <span className="cr-card-icon" aria-hidden>
+          <Icon name={icon} size={20} />
+        </span>
         <h3 id={id}>{title}</h3>
         {badge}
       </div>
@@ -439,7 +684,7 @@ function Block({
   );
 }
 
-function SingularDetail({ p }: { p: Person }) {
+function SingularDetail({ p, nav }: { p: Person; nav: ReactNode }) {
   const { state } = usePortal();
   const s = state.professor.singular[p.id];
   const status = singularStatus(s);
@@ -451,7 +696,12 @@ function SingularDetail({ p }: { p: Person }) {
   const sent = orientationsSent(state, s);
   const changes = definitiveChanges(state, p.id);
   const na = exceptionsOf(state, p).length;
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const lk = lookOf(status);
+  // O formulário fica num modal sempre montado; fecha quando a decisão grava
+  // uma nova versão (o acompanhamento muda).
+  const stamped = String(s?.version || 0) + String(s?.active);
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  const deciding = openedAt === stamped;
   const shared = (
     <span className="lg-vis is-shared">
       <Icon name="visibility" size={14} /> Compartilhado com o professor
@@ -463,273 +713,334 @@ function SingularDetail({ p }: { p: Person }) {
     </span>
   );
   return (
-    <>
-      <div className="lk-doc">
-        <section className="lr-card lk-doc-head lg-head">
-          <div className="lr-profile-id">
-            <span className="lr-avatar lr-avatar--lg" aria-hidden>
-              {initials(p.name)}
-            </span>
-            <div>
-              <p className="lk-kicker">
-                Acompanhamento pedagógico
-                {s ? " · versão " + String(s.version || 1) : ""}
-              </p>
-              <h2 className="lr-profile-name">{p.name}</h2>
-              <p className="lr-row-sub">
-                Núcleo de origem: {p.nucleus} · Modalidade: {p.instrument}
-              </p>
-            </div>
-            <p className="lk-doc-chips">
-              <span className={`lr-tag tone-${tone(status)}`}>{status}</span>
+    <div
+      className="cr-reader sg-reader"
+      aria-label={"Acompanhamento de " + p.name}
+    >
+      {nav}
+      <section className={`lr-card ca-sheet cr-sheet sg-sheet tone-${lk.tone}`}>
+        <div className="ca-sheet-head">
+          <span
+            className="lr-avatar lr-avatar--lg ca-sheet-avatar cr-avatar"
+            aria-hidden
+          >
+            {initials(p.name)}
+          </span>
+          <div className="ca-sheet-id">
+            <p className="cr-kicker">
+              Acompanhamento pedagógico
+              {s ? " · versão " + String(s.version || 1) : ""}
+            </p>
+            <h2 className="lr-profile-name">{p.name}</h2>
+            <p className="ca-sheet-sub">
+              Núcleo de origem: {p.nucleus} · Modalidade: {p.instrument}
+            </p>
+            <p className="ca-row-chips">
+              <span className={`sg-pill tone-${lk.tone}`}>
+                <Icon name={lk.icon} size={14} />
+                <span>{status}</span>
+              </span>
             </p>
           </div>
-          <dl className="lk-facts lg-facts">
-            <div>
-              <dt>Professor titular</dt>
-              <dd>{currentTeacher(state, p)}</dd>
-            </div>
-            <div>
-              <dt>Responsável pelo suporte</dt>
-              <dd>{str(s?.responsible) || "Não definido"}</dd>
-            </div>
-            <div>
-              <dt>Data de abertura</dt>
-              <dd>{s?.since ? dateLabel(str(s.since)) : "Sem abertura"}</dd>
-            </div>
-            <div>
-              <dt>Próxima revisão</dt>
-              <dd>
-                {s?.active && str(s.review)
-                  ? dateLabel(str(s.review))
-                  : "Sem revisão prevista"}
-              </dd>
-            </div>
-          </dl>
-          <p className="lx-meta">
-            Jornada {journeyLabel(p)}. O acompanhamento pertence a esta Jornada;
-            outras Jornadas da mesma pessoa têm registros próprios.
-          </p>
-        </section>
-
-        {!s && (
-          <p className="lr-empty">
-            Nenhum acompanhamento Singular registrado nesta Jornada. Registre
-            somente após leitura pedagógica e encaminhamento humano.
-          </p>
-        )}
-        {na > 0 && (
-          <p className="lr-note lg-na">
-            <Icon name="rule" size={16} />
-            Esta Jornada tem {na} {na === 1 ? "exceção" : "exceções"} Não
-            aplicável no nivelamento (C-08). Isso não abre nem altera
-            acompanhamento Singular.
-          </p>
-        )}
-
-        {s && (
-          <>
-            <Block
-              id="lg-restricted"
-              title="Barreira observada e registros internos"
-              icon="lock"
-              badge={restricted}
-              tone="is-restricted"
-            >
-              <div className="lg-pairs">
-                <div>
-                  <p className="ln-box-label">Barreira observada</p>
-                  <p>{str(s.barrier) || "Não registrada nesta versão."}</p>
-                </div>
-                <div>
-                  <p className="ln-box-label">Síntese da última decisão</p>
-                  <p>{str(s.note) || "Não registrada."}</p>
-                </div>
-                <div>
-                  <p className="ln-box-label">Decisão conjunta</p>
-                  <p>{str(s.jointDecision) || "Não registrada."}</p>
-                </div>
-                <div>
-                  <p className="ln-box-label">Comunicação à família</p>
-                  <p>{str(s.familyCommunication) || "Não registrada."}</p>
-                </div>
-              </div>
-              <p className="lx-meta">
-                Linguagem descritiva e pedagógica, sem diagnóstico ou termo
-                clínico. Estes registros não aparecem nas telas do professor.
-              </p>
-            </Block>
-
-            <Block
-              id="lg-plan"
-              title="Plano de suporte e orientação ao professor"
-              icon="assignment_turned_in"
-              badge={shared}
-            >
-              <div className="lg-pairs">
-                <div>
-                  <p className="ln-box-label">Objetivo do suporte (foco)</p>
-                  <p>{str(s.focus) || "Não registrado."}</p>
-                </div>
-                <div>
-                  <p className="ln-box-label">Intensidade do suporte</p>
-                  <p>{str(s.level) || "Não registrada."}</p>
-                  {level && <p className="lx-meta">{level.description}</p>}
-                </div>
-                <div>
-                  <p className="ln-box-label">Professor especializado</p>
-                  <p>{str(s.specialist) || "Não registrado."}</p>
-                </div>
-              </div>
-              <p className="ln-box-label">Estratégias para a aula</p>
-              {plan.length ? (
-                <ul className="lg-strategies">
-                  {plan.map((line, i) => (
-                    <li key={i}>
-                      <Icon name="check_circle" size={16} />
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="lr-empty-inline">Sem estratégias registradas.</p>
-              )}
-              <p className="lx-meta">
-                O professor vê na P-03 o foco, a intensidade, o especialista, as
-                estratégias, o responsável e a revisão; a conversa segue na
-                P-06. Estratégia planejada não é estratégia aplicada.
-              </p>
-            </Block>
-
-            <Block
-              id="lg-application"
-              title="Aplicação e retornos do professor"
-              icon="co_present"
-            >
-              {returns.length ? (
-                <ol className="lg-returns">
-                  {[...returns].reverse().map((r, i) => (
-                    <li key={i}>
-                      <p>
-                        <strong>
-                          {/* B2.7 · seção 8: resposta, complemento e atualização (B2.6). */}
-                          {actOf(r.support, r).act}
-                          {str(r.outcome) ? " · " + str(r.outcome) : ""}
-                        </strong>{" "}
-                        · {str(r.author)} · {dateLabel(str(r.at))}
-                        {r.support.id !== s.supportId
-                          ? " · pedido vinculado anterior"
-                          : ""}
-                      </p>
-                      <p>{str(r.text)}</p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="lr-empty-inline">
-                  Nenhum retorno do professor sobre a aplicação ainda.{" "}
-                  {sent.length}{" "}
-                  {sent.length === 1
-                    ? "orientação enviada"
-                    : "orientações enviadas"}
-                  .
-                </p>
-              )}
-              {s.supportId && (
-                <PortalLink
-                  screen="C-03"
-                  params={{ j: p.id, s: str(s.supportId) }}
-                  className="lr-link"
-                >
-                  Conversa com o professor (C-03){" "}
-                  <Icon name="north_east" size={16} />
-                </PortalLink>
-              )}
-            </Block>
-
-            <Block
-              id="lg-continuity"
-              title="Continuidade da Jornada"
-              icon="published_with_changes"
-            >
-              <p>
-                Professor titular atual:{" "}
-                <strong>{currentTeacher(state, p)}</strong>.
-                {changes.length
-                  ? ` ${changes.length} ${changes.length === 1 ? "troca definitiva registrada" : "trocas definitivas registradas"} na C-14; o plano e o histórico continuam nesta Jornada, e as orientações compartilhadas seguem com o titular atual.`
-                  : " Sem troca definitiva registrada."}
-              </p>
-              <p className="li-links">
-                <PortalLink
-                  screen="C-05"
-                  params={{ j: p.id }}
-                  className="lr-link"
-                >
-                  Jornada (C-05) <Icon name="north_east" size={16} />
-                </PortalLink>
-                <PortalLink
-                  screen="C-14"
-                  params={{ j: p.id }}
-                  className="lr-link"
-                >
-                  Trocas e substituições (C-14){" "}
-                  <Icon name="north_east" size={16} />
-                </PortalLink>
-              </p>
-            </Block>
-
-            <LevelThreeBlock p={p} />
-            <CouncilBlock p={p} />
-          </>
-        )}
-      </div>
-
-      <aside className="lk-side" aria-label="Revisão, decisão e histórico">
-        <section
-          className="lr-card lk-decision lg-decision"
-          id="lg-decision"
-          aria-labelledby="lg-decision-title"
-        >
-          <div className="lr-fold-head">
-            <h2 id="lg-decision-title">
-              {s ? "Revisão do plano e decisão" : "Registrar acompanhamento"}
-            </h2>
+        </div>
+        <dl className="ca-quick cr-quick">
+          <div className="tone-blue">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="person" size={18} />
+            </span>
+            <dt>Professor titular</dt>
+            <dd>{currentTeacher(state, p)}</dd>
           </div>
-          <p className="lk-note">
-            A Coordenação ou a Direção podem manter, ajustar, encerrar ou
-            reabrir. Nada encerra por prazo; o histórico é preservado.
-          </p>
-          <SingularForm personId={p.id} />
-        </section>
+          <div className="tone-yellow">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="support_agent" size={18} />
+            </span>
+            <dt>Responsável pelo suporte</dt>
+            <dd>{str(s?.responsible) || "Não definido"}</dd>
+          </div>
+          <div className="tone-green">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="event" size={18} />
+            </span>
+            <dt>Data de abertura</dt>
+            <dd>{s?.since ? dateLabel(str(s.since)) : "Sem abertura"}</dd>
+          </div>
+          <div className="tone-coral">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="event_repeat" size={18} />
+            </span>
+            <dt>Próxima revisão</dt>
+            <dd>
+              {s?.active && str(s.review)
+                ? dateLabel(str(s.review))
+                : "Sem revisão prevista"}
+            </dd>
+          </div>
+        </dl>
+      </section>
+      <p className="cr-note">
+        <span className="cr-note-icon" aria-hidden>
+          <Icon name="link" size={18} />
+        </span>
+        <span>
+          Jornada {journeyLabel(p)}. O acompanhamento pertence a esta Jornada;
+          outras Jornadas da mesma pessoa têm registros próprios.
+        </span>
+      </p>
 
-        <section
-          className={`lr-card lk-versions ${historyOpen ? "" : "is-collapsed"}`}
-          aria-labelledby="lg-history-title"
+      <div className="cr-reader-grid">
+        <div className="cr-reader-main">
+          {!s && (
+            <p className="lr-empty">
+              Nenhum acompanhamento Singular registrado nesta Jornada. Registre
+              somente após leitura pedagógica e encaminhamento humano.
+            </p>
+          )}
+          {na > 0 && (
+            <p className="lr-note lg-na">
+              <Icon name="rule" size={16} />
+              Esta Jornada tem {na} {na === 1 ? "exceção" : "exceções"} Não
+              aplicável no nivelamento (C-08). Isso não abre nem altera
+              acompanhamento Singular.
+            </p>
+          )}
+
+          {s && (
+            <>
+              <Block
+                id="lg-restricted"
+                title="Barreira observada e registros internos"
+                icon="lock"
+                badge={restricted}
+                tone="is-restricted"
+              >
+                <div className="lg-pairs">
+                  <div>
+                    <p className="ln-box-label">Barreira observada</p>
+                    <p>{str(s.barrier) || "Não registrada nesta versão."}</p>
+                  </div>
+                  <div>
+                    <p className="ln-box-label">Síntese da última decisão</p>
+                    <p>{str(s.note) || "Não registrada."}</p>
+                  </div>
+                  <div>
+                    <p className="ln-box-label">Decisão conjunta</p>
+                    <p>{str(s.jointDecision) || "Não registrada."}</p>
+                  </div>
+                  <div>
+                    <p className="ln-box-label">Comunicação à família</p>
+                    <p>{str(s.familyCommunication) || "Não registrada."}</p>
+                  </div>
+                </div>
+                <p className="lx-meta">
+                  Linguagem descritiva e pedagógica, sem diagnóstico ou termo
+                  clínico. Estes registros não aparecem nas telas do professor.
+                </p>
+              </Block>
+
+              <Block
+                id="lg-plan"
+                title="Plano de suporte e orientação ao professor"
+                icon="assignment_turned_in"
+                badge={shared}
+              >
+                <div className="lg-pairs">
+                  <div>
+                    <p className="ln-box-label">Objetivo do suporte (foco)</p>
+                    <p>{str(s.focus) || "Não registrado."}</p>
+                  </div>
+                  <div>
+                    <p className="ln-box-label">Intensidade do suporte</p>
+                    <p>{str(s.level) || "Não registrada."}</p>
+                    {level && <p className="lx-meta">{level.description}</p>}
+                  </div>
+                  <div>
+                    <p className="ln-box-label">Professor especializado</p>
+                    <p>{str(s.specialist) || "Não registrado."}</p>
+                  </div>
+                </div>
+                <p className="ln-box-label">Estratégias para a aula</p>
+                {plan.length ? (
+                  <ul className="lg-strategies">
+                    {plan.map((line, i) => (
+                      <li key={i}>
+                        <Icon name="check_circle" size={16} />
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="lr-empty-inline">
+                    Sem estratégias registradas.
+                  </p>
+                )}
+                <p className="lx-meta">
+                  O professor vê na P-03 o foco, a intensidade, o especialista,
+                  as estratégias, o responsável e a revisão; a conversa segue na
+                  P-06. Estratégia planejada não é estratégia aplicada.
+                </p>
+              </Block>
+
+              <Block
+                id="lg-application"
+                title="Aplicação e retornos do professor"
+                icon="co_present"
+              >
+                {returns.length ? (
+                  <ol className="lg-returns">
+                    {[...returns].reverse().map((r, i) => (
+                      <li key={i}>
+                        <p>
+                          <strong>
+                            {/* B2.7 · seção 8: resposta, complemento e atualização (B2.6). */}
+                            {actOf(r.support, r).act}
+                            {str(r.outcome) ? " · " + str(r.outcome) : ""}
+                          </strong>{" "}
+                          · {str(r.author)} · {dateLabel(str(r.at))}
+                          {r.support.id !== s.supportId
+                            ? " · pedido vinculado anterior"
+                            : ""}
+                        </p>
+                        <p>{str(r.text)}</p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="lr-empty-inline">
+                    Nenhum retorno do professor sobre a aplicação ainda.{" "}
+                    {sent.length}{" "}
+                    {sent.length === 1
+                      ? "orientação enviada"
+                      : "orientações enviadas"}
+                    .
+                  </p>
+                )}
+                {s.supportId && (
+                  <PortalLink
+                    screen="C-03"
+                    params={{ j: p.id, s: str(s.supportId) }}
+                    className="lr-link"
+                  >
+                    Conversa com o professor (C-03){" "}
+                    <Icon name="north_east" size={16} />
+                  </PortalLink>
+                )}
+              </Block>
+
+              <Block
+                id="lg-continuity"
+                title="Continuidade da Jornada"
+                icon="published_with_changes"
+              >
+                <p>
+                  Professor titular atual:{" "}
+                  <strong>{currentTeacher(state, p)}</strong>.
+                  {changes.length
+                    ? ` ${changes.length} ${changes.length === 1 ? "troca definitiva registrada" : "trocas definitivas registradas"} em Trocas e substituições; o plano e o histórico continuam nesta Jornada, e as orientações compartilhadas seguem com o titular atual.`
+                    : " Sem troca definitiva registrada."}
+                </p>
+                <p className="li-links">
+                  <PortalLink
+                    screen="C-05"
+                    params={{ j: p.id }}
+                    className="lr-link"
+                  >
+                    Ver a Jornada completa <Icon name="north_east" size={16} />
+                  </PortalLink>
+                  <PortalLink
+                    screen="C-14"
+                    params={{ j: p.id }}
+                    className="lr-link"
+                  >
+                    Ver trocas e substituições{" "}
+                    <Icon name="north_east" size={16} />
+                  </PortalLink>
+                </p>
+              </Block>
+
+              <LevelThreeBlock p={p} />
+              <CouncilBlock p={p} />
+            </>
+          )}
+        </div>
+
+        <aside
+          className="cr-reader-side"
+          aria-label="Revisão, decisão e histórico"
         >
-          <div className="lr-fold-head">
-            <h2 id="lg-history-title">Histórico e versões</h2>
-            <Icon name="history" size={20} className="d-only" />
+          <section
+            className="lr-card cr-decision lg-decision"
+            id="lg-decision"
+            aria-labelledby="lg-decision-title"
+          >
+            <div className="cr-card-head">
+              <span className="cr-card-icon tone-blue" aria-hidden>
+                <Icon name="gavel" size={20} />
+              </span>
+              <h2 id="lg-decision-title">
+                {s ? "Revisão do plano e decisão" : "Registrar acompanhamento"}
+              </h2>
+            </div>
+            <p className="lk-note">
+              A Coordenação ou a Direção podem manter, ajustar, encerrar ou
+              reabrir. Nada encerra por prazo; o histórico é preservado.
+            </p>
+            {s && (
+              <dl className="sg-decision-facts">
+                <div>
+                  <dt>Situação</dt>
+                  <dd>
+                    <span className={`sg-pill tone-${lk.tone}`}>
+                      <Icon name={lk.icon} size={14} />
+                      <span>{status}</span>
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Última decisão</dt>
+                  <dd>{decisionOf(s)}</dd>
+                </div>
+                <div>
+                  <dt>Próxima revisão</dt>
+                  <dd>
+                    {s.active && str(s.review)
+                      ? dateLabel(str(s.review))
+                      : "Sem revisão prevista"}
+                  </dd>
+                </div>
+              </dl>
+            )}
             <button
               type="button"
-              className="lr-fold-toggle m-only"
-              aria-expanded={historyOpen}
-              aria-controls="lg-history-body"
-              aria-label={
-                (historyOpen ? "Recolher " : "Abrir ") + "Histórico e versões"
-              }
-              onClick={() => setHistoryOpen(!historyOpen)}
+              className="tv-btn tv-btn-primary sg-decide"
+              onClick={() => setOpenedAt(stamped)}
             >
-              <Icon
-                name={historyOpen ? "expand_less" : "expand_more"}
-                size={22}
-              />
+              <Icon name={s ? "rate_review" : "add_circle"} size={18} />
+              {s ? "Revisar plano e decidir" : "Registrar acompanhamento"}
             </button>
-          </div>
-          <p className="lk-versions-summary m-only">
-            {versions(s).length}{" "}
-            {versions(s).length === 1 ? "versão" : "versões"} · {status}
-          </p>
-          <div className="lk-versions-body" id="lg-history-body">
+          </section>
+          <Modal
+            open={deciding}
+            onClose={() => setOpenedAt(null)}
+            icon={s ? "rate_review" : "add_circle"}
+            eyebrow={p.name}
+            title={
+              s ? "Revisão do plano e decisão" : "Registrar acompanhamento"
+            }
+            lead="Manter, ajustar, encerrar ou reabrir. Nada encerra por prazo; o histórico é preservado."
+            closeLabel="Fechar revisão do plano"
+            className="sg-modal"
+          >
+            <SingularForm personId={p.id} />
+          </Modal>
+
+          <Fold
+            id="lg-history-title"
+            title="Histórico e versões"
+            icon="history"
+            count={versions(s).length}
+            tone="green"
+          >
             {s ? (
               <ol className="ls-history lk-history">
                 {versions(s).map((ver, i) => (
@@ -777,27 +1088,27 @@ function SingularDetail({ p }: { p: Person }) {
             ) : (
               <p className="lr-empty-inline">Sem versões.</p>
             )}
-          </div>
-        </section>
+          </Fold>
 
-        <section className="lr-card lg-rules">
-          <p className="lk-kicker">
-            <Icon name="verified" size={16} /> Regras do Núcleo
-          </p>
-          <ul>
-            {singularLevels.map((l) => (
-              <li key={l.label}>{l.label}</li>
-            ))}
-            <li>Sem filtros clínicos nem diagnósticos automáticos.</li>
-            <li>Histórico e versões preservados.</li>
-          </ul>
-          <p className="lx-meta">
-            <Icon name="lock" size={14} /> Os registros restritos dependem, em
-            produção, de autorização no servidor.
-          </p>
-        </section>
-      </aside>
-    </>
+          <section className="lr-card lg-rules">
+            <p className="lk-kicker">
+              <Icon name="verified" size={16} /> Regras do Núcleo
+            </p>
+            <ul>
+              {singularLevels.map((l) => (
+                <li key={l.label}>{l.label}</li>
+              ))}
+              <li>Sem filtros clínicos nem diagnósticos automáticos.</li>
+              <li>Histórico e versões preservados.</li>
+            </ul>
+            <p className="lx-meta">
+              <Icon name="lock" size={14} /> Os registros restritos dependem, em
+              produção, de autorização no servidor.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }
 
