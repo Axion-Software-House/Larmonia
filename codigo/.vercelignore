@@ -11,3 +11,6 @@ dist
 *.tsbuildinfo
 prototipo/dist
 src/server/db/prisma
+# Certificados locais (não usados pelo Portal) ficam fora do envio.
+*.crt
+*.pem
