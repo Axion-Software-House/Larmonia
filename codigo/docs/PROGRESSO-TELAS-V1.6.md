@@ -566,3 +566,9 @@ Testes: Fase 1 `tests/fase1/professor-vinculos-substituicao.test.ts` (novo: vín
 - **Conferência no navegador das telas C (entregas 2 a 4):** feita com navegador sem interface, a conta fictícia `coordenacao@exemplo.invalid` e uma Jornada fictícia do núcleo Formação Musical 7+, sobre o banco local.
   - Foram 16 aberturas: C-01 a C-14, mais C-07 e C-08 com Jornada. Nenhum erro no console, nenhuma resposta 4xx ou 5xx da API e nenhuma mensagem de falha na tela.
   - **Defeito encontrado e corrigido:** a C-05 aberta com uma Jornada do servidor (`?j=<uuid>`, o link "Abrir" da lista) mostrava "Jornada não encontrada". O `Management` ainda conferia o id nos dados de demonstração (`personById`). Agora o id do servidor vai à `JourneyFullView`, que lê a Jornada e trata a ausência pelo servidor, como o cabeçalho em `screen-page.tsx` já fazia. O teste da Fase 0 em `tests/fase0/jornada-completa.test.cjs` cobre o caso.
+- **C-12 sem edição fixa (conferência no Chrome com a Coordenação, 12/12/2026):** com o banco sem nenhuma edição, a C-12 mostrava "Recital Larmonia 2026", que é o valor padrão do filtro herdado do protótipo.
+  - Agora a edição em foco é a escolhida, se ainda existir, ou senão a mais recente entre as edições do servidor e as das indicações.
+  - Sem nenhuma, a tela mostra "Nenhuma edição registrada" e orienta a criar a edição em "Gerenciar edições".
+  - Indicação de Recital sem edição vinculada aparece como "Sem edição definida".
+  - Teste da Fase 0 em `tests/fase0/recital-edicoes.test.cjs`.
+  - O texto fixo do Recital no mural (`demo-mural.ts`, `mural.tsx`) e no `domain/recital.ts` não mudou: é da P-01 e da P-07, a conferir à parte.
