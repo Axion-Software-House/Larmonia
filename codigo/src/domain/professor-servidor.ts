@@ -234,6 +234,8 @@ export interface LeituraRegistroServidor {
   responsavelNome: string | null;
   anterior: { data: string; foco: string; trabalho: string; retomar: string } | null;
   singular: { jornadaId: string; nivel: number; rotulo: string }[];
+  /** P-10: período e observação da substituição (C-14), só para o substituto. */
+  substituicao?: { inicio: string; fim: string | null; motivo: string | null } | null;
   registro: {
     id: string;
     autorId: string;

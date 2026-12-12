@@ -13,7 +13,9 @@
  * (`/api/professor/jornadas/`, `/api/professor/agenda/` e
  * `/api/professor/pendencias/`), só do professor da sessão. Período das
  * aulas: da data de referência do servidor até o sábado da semana seguinte.
- * "Vínculos encerrados" aguarda leitura própria no servidor.
+ * "Vínculos encerrados" (11/12/2026): `/api/professor/vinculos-encerrados/`,
+ * só os do professor da sessão, sem ligação para a Jornada (o antigo titular
+ * deixa de ter acesso a ela; E5 v1.6).
  */
 import { createContext, useContext, useState } from "react";
 import { pageSlice, searchText } from "@/domain/collections";
@@ -28,6 +30,7 @@ import { Dropdown } from "@/components/molecules/dropdown";
 import { AdjustButton, AdjustPanel, adjustGroups } from "@/components/molecules/adjust-filters";
 import { RankedBars, SegmentedBar } from "@/components/organisms/charts";
 import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { useLeitura } from "@/infrastructure/api-portal";
 import type { Attention, Occurrence } from "@/domain/models";
 import {
   atencaoDaAula,
@@ -376,6 +379,7 @@ export function Students() {
               <Empty>Nenhum aluno na carteira.</Empty>
             )}
           </section>
+          <ClosedLinks />
         </aside>
       </div>
     </div>
@@ -571,5 +575,46 @@ function RosterRow({ o, index, sit }: { o: Occurrence; index: number; sit: Situa
         </PortalLink>
       </span>
     </li>
+  );
+}
+
+interface VinculoEncerrado {
+  jornadaId: string;
+  pessoaNome: string;
+  descricao: string;
+  novoTitular: string | null;
+  desde: string;
+}
+
+/**
+ * Vínculos encerrados por troca definitiva (guia funcional P-02; CFF-01.1,
+ * item 4): saem da carteira ativa; os registros feitos continuam preservados
+ * na Jornada, que passa ao novo titular.
+ */
+function ClosedLinks() {
+  const lista = useLeitura<VinculoEncerrado[]>("/api/professor/vinculos-encerrados/").dados ?? [];
+  if (!lista.length) return null;
+  return (
+    <section className="tv-card ts-chart" aria-labelledby="roster-closed">
+      <div className="tv-card-head">
+        <div>
+          <h2 id="roster-closed">Vínculos encerrados por troca definitiva</h2>
+          <p className="tv-card-sub">Fora da carteira ativa · registros preservados na Jornada</p>
+        </div>
+      </div>
+      <ul className="ts-closed">
+        {lista.map((v) => (
+          <li key={v.jornadaId}>
+            <strong>
+              {v.pessoaNome} · {v.descricao}
+            </strong>
+            <p className="tv-card-sub">
+              {v.novoTitular ? `Transferida para ${v.novoTitular}` : "Transferida"} em{" "}
+              {v.desde.split("-").reverse().join("/")}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

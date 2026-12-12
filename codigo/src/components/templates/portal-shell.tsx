@@ -53,13 +53,11 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Button } from "@/components/atoms/button";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { sair } from "@/infrastructure/acesso-cliente";
 import { hrefFor } from "@/domain/navigation";
 import { areaEntries, screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
 import type { Profile } from "@/domain/models";
-import { actor } from "@/domain/support";
 import { today } from "@/domain/records";
 
 type NavItem = readonly [string, string, string | LucideIcon];
@@ -287,10 +285,11 @@ export function PortalShell({
   /** Sino com o painel de avisos (S-02); sem ele, o sino leva à tela S-02. */
   bell?: ReactNode;
 }) {
-  const { state } = usePortal();
   const acting = useActingAuthor();
   // F2: nome da própria conta, lido da sessão do servidor.
   const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
+  // Contador da C-02 no menu da Direção: fila do servidor (11/12/2026), não o estado de demonstração.
+  const filaC02 = useLeitura<{ ator: string }[]>(profile === "direcao" ? "/api/coordenacao/apoio/" : null);
   const nomeSessao = sessao.dados?.nome || "";
   const [menu, setMenu] = useState(false);
   const [saindo, setSaindo] = useState(false);
@@ -653,11 +652,7 @@ export function PortalShell({
                       <span>{label}</span>
                       {id === "C-02" && !isCoord && (
                         <span className="ds-nav-counter">
-                          {
-                            state.supports.filter(
-                              (s) => actor(s) === "Ação da coordenação",
-                            ).length
-                          }
+                          {(filaC02.dados ?? []).filter((s) => s.ator === "Ação da coordenação").length}
                         </span>
                       )}
                     </PortalLink>

@@ -180,6 +180,8 @@ export interface LeituraRegistroAula {
    * no servidor (só para o titular; a substituição não leva a natureza).
    */
   singular: { jornadaId: string; nivel: number; rotulo: string }[];
+  /** P-10: período e observação da substituição (C-14), só para o substituto. */
+  substituicao?: { inicio: string; fim: string | null; motivo: string | null } | null;
   registro: {
     id: string;
     autorId: string;
@@ -273,7 +275,20 @@ export async function lerRegistroAula(
       const sg = await singularAtivo(db, x.jornadaId);
       if (sg) singular.push({ jornadaId: x.jornadaId, nivel: sg.nivel, rotulo: rotuloNivel(sg.nivel) });
     }
-  const base = { ocorrencia: o, meuPapel: papel, responsavelNome, anterior, singular };
+  // P-10: período e observação da C-14 da substituição de quem consulta (só o substituto).
+  const substituicao =
+    papel === "substituicao"
+      ? ((
+          await db.query<{ inicio: string; fim: string | null; motivo: string | null }>(
+            `SELECT inicio::text AS inicio, fim::text AS fim, motivo FROM periodo_titularidade
+              WHERE profissional_id = $1 AND tipo = 'substituicao' AND jornada_id = ANY($2::uuid[])
+                AND inicio <= $3::date AND (fim IS NULL OR fim >= $3::date)
+              ORDER BY inicio DESC LIMIT 1`,
+            [sessao.profissionalId, o.participantes.map((x) => x.jornadaId), o.data],
+          )
+        ).rows[0] ?? null)
+      : null;
+  const base = { ocorrencia: o, meuPapel: papel, responsavelNome, anterior, singular, substituicao };
   if (!r) return { ...base, registro: null };
   const [vigente, ...historico] = await versoes(db, r.id);
   return { ...base, registro: { ...r, vigente, historico } };
