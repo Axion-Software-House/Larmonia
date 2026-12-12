@@ -45,7 +45,7 @@ Decisões do responsável pelas telas registradas nesta rodada:
 - Assumir a condução do Conselho (D3/P-R4) e designação excepcional (CT-21) não implementados no protótipo.
 - Segunda diretora fictícia "Diretora 2 · Direção (demonstração)"; impedimento não bloqueia reenviar/encerrar encaminhamento devolvido nem registrar ocorrência (a confirmar).
 - Responsável da fila (`holder`, por conta) separado do "Responsável pelo próximo passo" (texto livre já existente).
-- P-02 e P-03 ainda exibem "Iniciação Musical · IMx" em vez dos nomes D-PD-25 (KIDS + etapa).
+- ~~P-02 e P-03 ainda exibem "Iniciação Musical · IMx" em vez dos nomes D-PD-25 (KIDS + etapa).~~ Anotação do protótipo: ligadas ao servidor, as etiquetas mostram o nome do núcleo do banco (`KIDS`) e a etapa (IM1 a IM3). "Iniciação Musical" segue só como nome pedagógico da MIL (referência MISA, P-16), conferido em 12/12/2026.
 
 VT-17 (P-13) e VT-18 (C-11): manter o que está aprovado; nenhuma composição nova.
 
@@ -54,7 +54,7 @@ VT-17 (P-13) e VT-18 (C-11): manter o que está aprovado; nenhuma composição n
 - Conferência visual e funcional pela Direção antes da homologação (VIS §3.7).
 - Servidor, sessão e permissões reais: F1.3/F1.4/F2 (dependem de autorização da Direção).
 - Supabase foi cogitado: muda a decisão F1.1 (PostgreSQL local + Better Auth) e exige autorização da Direção e análise jurídica (C-02).
-- `npm run test:visual` exige Playwright, ausente do `package.json`.
+- ~~`npm run test:visual` exige Playwright, ausente do `package.json`.~~ Resolvido em 12/12/2026 (ver "Itens técnicos do backend · 12/12/2026").
 
 
 ## Novo padrão visual (06/12/2026)
@@ -437,8 +437,8 @@ Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este re
 4. ~~**P-02 · "Vínculos encerrados"**~~ Resolvido em 12/12/2026 (ver "Pendências de backend fechadas").
 5. ~~**P-10 · período e orientação da substituição (C-14) para o substituto.**~~ Resolvido em 12/12/2026 (ver "Pendências de backend fechadas").
 6. ~~**Mural:** o servidor não valida o esquema de `acaoDestino`.~~ Anotação desatualizada: o servidor já aceita só `https://` ou caminho interno (`mural-configuracoes.ts`).
-7. **Conferência no navegador** das entregas 2 a 4 da Coordenação com o banco local (feita só para a entrega 1).
-8. **`npm run test:visual`** não roda neste ambiente (Playwright ausente do `package.json`).
+7. ~~**Conferência no navegador** das entregas 2 a 4 da Coordenação com o banco local (feita só para a entrega 1).~~ Feita em 12/12/2026 (ver "Itens técnicos do backend · 12/12/2026").
+8. ~~**`npm run test:visual`** não roda neste ambiente (Playwright ausente do `package.json`).~~ Resolvido em 12/12/2026 (ver "Itens técnicos do backend · 12/12/2026").
 9. **Conferência visual e funcional pela Direção** antes da homologação (VIS §3.7); as "Decisões de implementação a validar" de cada entrega acima entram nessa conferência.
 
 ## Atendimento e Área Técnica ligados ao servidor (F2) · 11/12/2026
@@ -551,3 +551,18 @@ Auditoria das leituras do estado de demonstração: além do contador, `Coordina
 Testes: Fase 1 `tests/fase1/professor-vinculos-substituicao.test.ts` (novo: vínculo encerrado só para o antigo titular, sem o motivo, E-PERM para quem não é Professor; substituição entregue só ao substituto) (166/166); `npm test` 225/225 e Fase 0 com 96 aprovados e 14 `todo`; build ok. Sem migração.
 
 **Decisão de implementação a validar:** o antigo titular vê o vínculo encerrado na P-02, mas não abre mais a Jornada (o protótipo levava à P-13; o servidor recusaria, pela E5).
+
+## Itens técnicos do backend · 12/12/2026
+
+- **Dependência com vulnerabilidade:** o `prisma` 7.10.1 fixa o `effect` 3.20.0, que tem uma falha de ReDoS em `Schema.TemplateLiteral` (alerta alto do Dependabot). Mesmo o `prisma` mais novo fixa essa versão. Um `overrides` no `package.json` força `effect@^3.22.1`, instalado como 3.22.6. O `npm audit` não aponta mais vulnerabilidades e o Prisma gera e valida o schema.
+- **Regressão visual com login:** o `playwright` entrou nas dependências de desenvolvimento. `tools/regressao-visual.cjs` passou a:
+  - entrar com uma conta fictícia por perfil, lida de um JSON fora do repositório (`CONTAS`);
+  - reprovar a captura que termina no acesso (S-01), porque sem sessão toda tela vira o login;
+  - esperar a janela quando o limite de 5 logins por minuto responde 429;
+  - aceitar um navegador instalado com `PLAYWRIGHT_CHANNEL`, por exemplo `msedge`.
+- **Como rodar:** cada instância precisa de `LARMONIA_URL_BASE` com o próprio endereço, senão o Better Auth recusa a origem (403). Exemplo: `LARMONIA_URL_BASE=http://127.0.0.1:3100 next start -p 3100`.
+- **Resultado:** com duas instâncias do mesmo código sobre o banco local, deu 26/26 capturas dentro do limite (13 telas em 1280 e 390 px). As telas foram as reais, com sessão.
+- **Ampliar às telas da V1.0 (F-03):** fica pendente. As rotas da ferramenta ainda são as 13 do plano E6, com os identificadores fictícios do protótipo (`?j=helena-v`).
+- **Conferência no navegador das telas C (entregas 2 a 4):** feita com navegador sem interface, a conta fictícia `coordenacao@exemplo.invalid` e uma Jornada fictícia do núcleo Formação Musical 7+, sobre o banco local.
+  - Foram 16 aberturas: C-01 a C-14, mais C-07 e C-08 com Jornada. Nenhum erro no console, nenhuma resposta 4xx ou 5xx da API e nenhuma mensagem de falha na tela.
+  - **Defeito encontrado e corrigido:** a C-05 aberta com uma Jornada do servidor (`?j=<uuid>`, o link "Abrir" da lista) mostrava "Jornada não encontrada". O `Management` ainda conferia o id nos dados de demonstração (`personById`). Agora o id do servidor vai à `JourneyFullView`, que lê a Jornada e trata a ausência pelo servidor, como o cabeçalho em `screen-page.tsx` já fazia. O teste da Fase 0 em `tests/fase0/jornada-completa.test.cjs` cobre o caso.
