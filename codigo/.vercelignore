@@ -11,6 +11,6 @@ dist
 *.tsbuildinfo
 prototipo/dist
 src/server/db/prisma
-# Certificados locais (não usados pelo Portal) ficam fora do envio.
-*.crt
-*.pem
+# Certificado solto na raiz (cópia local, não versionada) fica fora do envio.
+# O certs/supabase-prod-ca-2021.crt é versionado e usado pela conexão: sobe.
+/prod-ca-2021.crt
