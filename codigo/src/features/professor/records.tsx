@@ -358,6 +358,11 @@ export function LessonRecord({
         onClose={onClose}
         titular={detalhe.dados?.titular?.nome ?? "—"}
         substitute={r.responsavelNome ?? ""}
+        transition={
+          r.substituicao
+            ? { start: r.substituicao.inicio, end: r.substituicao.fim ?? "", note: r.substituicao.motivo ?? "" }
+            : undefined
+        }
         moment={
           momento.dados?.vigente
             ? {
