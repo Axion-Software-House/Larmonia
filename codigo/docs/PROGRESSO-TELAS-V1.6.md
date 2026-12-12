@@ -427,12 +427,12 @@ Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este re
 | Emusys (INT-01) | conector, só leitura | No servidor (`/api/integracao/`); roda só em produção, com o token |
 | Atendimento | A-01 | Ligada ao servidor em 11/12/2026 (ver "Atendimento e Área Técnica ligados ao servidor") |
 | Área Técnica | T-01 a T-04 | Ligadas ao servidor em 11/12/2026 (idem) |
-| Formação MIL | F-01 a F-11 | Estado de demonstração |
+| Formação MIL | F-01 a F-11 | Ligadas ao servidor em 11/12/2026 (ver "Formação MIL ligada ao servidor") |
 
 **O que falta:**
 
 1. ~~**A-01 · Fila do Atendimento e T-01 a T-04 · Área Técnica.**~~ Resolvido em 11/12/2026: autorização da Direção para trazê-las à V1.0 informada pelo responsável; ver a seção seguinte. Falta acrescentar as colunas Atendimento e Técnico à E5 (documentação da Direção).
-2. **F-01 a F-11 · Formação MIL.** "C (posterior), fora da V1.0, não antecipar (POS-V1)" no E3; sem modelo no E7A v1.6 nem no Prisma. O responsável pediu que fique no banco do Portal para a entrega de 18/12/2026; criar as tabelas depende da autorização da Direção.
+2. ~~**F-01 a F-11 · Formação MIL.**~~ Resolvido em 11/12/2026: autorização da Direção informada pelo responsável; ver "Formação MIL ligada ao servidor". Modelo, anexos e devolutiva decididos pela Direção em 11/12/2026 (ver "Formação MIL · ministrante, estados e anexos").
 3. **P-15 e S-11 · foto e preferências.** Continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração). Os chamados de suporte técnico foram ligados ao servidor em 11/12/2026, junto com a T-04.
 4. **P-02 · "Vínculos encerrados"** sem leitura própria no servidor.
 5. **P-10 · período e orientação da substituição (C-14) para o substituto.** Registrado como pendente na entrega 2 do Professor; a C-14 foi ligada em `07e1aa2`, falta conferir no navegador se o substituto já recebe esses dados.
@@ -466,3 +466,71 @@ Migração aplicada no banco local; **não aplicada no Supabase** (depende de no
 - Direção registra retorno da A-01, registros técnicos e retorno técnico de chamado (origem `direcao`, autoria real), como no protótipo, onde a Direção percorria essas telas;
 - T-02 agrupa por situação do vínculo e filtra por núcleo (o protótipo agrupava por instrumento do catálogo de demonstração); T-03 lista primeiro as matrizes publicadas;
 - protocolo do chamado exibido como os 8 primeiros caracteres do identificador.
+
+## Formação MIL ligada ao servidor (F2) · 11/12/2026
+
+Autorização da Direção para trazer a Formação MIL (F-01 a F-11) à V1.0, com tabelas no banco do Portal, informada pelo responsável em 11/12/2026 (o E3 v1.2 a classificava como "C (posterior)"; PDV-04; EN-36 "a levantar quando autorizado"), junto com a autorização para ajustar os trechos de verificadores e da Fase 0 das telas F, nas mesmas condições das demais áreas. Branch `feature/formation-mil-server`.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Migração `20261223120000_formacao_mil` (modelo proposto pela AXION): `formacao_oferta` (identidade da oferta) e `formacao_registro` (versionado, só inclusão, por tipo, oferta e professor: oferta, interesse, reflexão, aplicação, formação externa, validação, encaminhamento, síntese; alvo de cada tipo conferido no banco) | — | `prisma/migrations/20261223120000_formacao_mil/migration.sql`, `prisma/schema.prisma` |
+| Serviço: mesmos campos e opções dos formulários aprovados; oferta por Coordenação ou Direção; interesse, reflexão, aplicação e formação externa só pelo próprio professor (o identificador vem da sessão); validação, encaminhamento e síntese pela Coordenação com o professor no seu núcleo ou pela Direção; categoria D (reflexão, aplicação, síntese) só do próprio professor, da Coordenação do núcleo ou da Direção com finalidade declarada registrada na auditoria (DI-08); versão esperada, chave de operação, auditoria sem conteúdo | — | `src/server/servicos/formacao.ts`, `GET /api/formacao/`, `GET /api/formacao/gestao/`, `GET /api/formacao/professores/{id}/`, `POST /api/formacao/ofertas/`, `POST /api/formacao/registros/` |
+| Telas do professor com a mesma composição: catálogo do banco, interesse, reflexão, aplicação e formação externa pelo servidor; nome da própria conta no lugar do nome fixo | F-01 a F-09 | `src/features/formacao/classroom.tsx`, `formacao-servidor.tsx` (`FormacaoProfessorProvider`, `FormacaoForm`) |
+| Gestão: nova oferta, encaminhamento e validação da formação externa por professor acompanhado (seletor na tela) | F-11 | `formation-management.tsx`, `GestaoFormacaoProvider` |
+| Síntese de desenvolvimento por professor, com as reflexões e aplicações registradas; a Direção declara a finalidade antes de abrir | F-10 | `formation-synthesis.tsx`, `DesenvolvimentoProvider` |
+| Contratos e conversão para o mapa de registros com as chaves do protótipo | — | `src/domain/formacao-servidor.ts` |
+
+Testes: unidade `tests/formacao-servidor.test.ts` (novo); Fase 1 `tests/fase1/formacao.test.ts` (novo: permissões por tipo e perfil, Coordenação sem núcleo, categoria D com finalidade e registro da leitura, E-VER, só inclusão, auditoria sem conteúdo) e lista de migrações (160/160). Com a autorização: API simulada `tools/api-simulada-formacao.cjs` usada por `verify_native_routes.cjs` (F-07 e F-09; ensaio numa cópia; gravações viraram `onSubmit`; nenhuma asserção afrouxada) e pelo harness (`h.usarApiFormacao`, ESC-48 em `coordenacao-institucional`).
+
+Migração aplicada no banco local; **não aplicada no Supabase** (depende de novo pedido). Conferência por HTTP e no navegador ainda não feitas para as telas F (as contas fictícias de Professor e Coordenação têm senha que não foi alterada).
+
+**Decisões de implementação a validar:**
+- modelo de dados proposto (registro genérico versionado por tipo, oferta e professor), sem entidade de turma, inscrição, presença ou conclusão: o protótipo não registrava esses estados (eram da F-12, retirada);
+- catálogo só do banco: as três ofertas de demonstração (`baseOffers`) e os materiais/avisos de `demo-formacao.ts` não viram dados; materiais seguem de demonstração;
+- encaminhamento, formação externa, validação e síntese passam a ser por professor (o protótipo tinha um professor fixo e encaminhamento por oferta); F-11 e F-10 ganharam um seletor de professor acompanhado;
+- anexos não são guardados (política de anexos VJ-15; ESC-49 segue POS-V1): o anexo do protótipo virou um aviso, e a evidência é a referência em texto do próprio formulário;
+- a síntese da F-10 é leitura da Coordenação e não aparece para o professor;
+- devolutiva da atividade (F-07): sem autor definido depois da retirada da F-12; a tela continua mostrando "aguardando devolutiva".
+
+### Formação MIL · ministrante, estados e anexos · 11/12/2026
+
+Decisões da Direção comunicadas pelo responsável em 11/12/2026 e registradas em `docs/DECISAO-FORMACAO-MIL-ANEXOS-MINISTRANTE.md`: manter o registro versionado por tipo (o EN-36 deixa a estrutura "a levantar quando autorizado"), com os estados do guia funcional como tipos próprios; liberar a VJ-15 para a Formação, com anexos guardados no próprio banco; reabrir a Área do ministrante (F-12), com o ministrante designado por oferta entre os profissionais com conta ativa; F-12 no padrão leve da F-11, a validar na conferência visual.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Migração `20261224120000_formacao_ministrante_anexos`: tipos presença, conclusão, devolutiva e material; estados de cada tipo restritos também no banco; `formacao_ministrante` (designação com histórico, uma aberta por oferta, só o encerramento muda); `formacao_anexo` (PDF, PNG, JPG ou TXT de até 2 MB, conteúdo no banco, só inclusão) | — | `prisma/migrations/20261224120000_formacao_ministrante_anexos/migration.sql`, `prisma/schema.prisma` |
+| Designação do ministrante (Coordenação ou Direção; conta ativa exigida; troca encerra a anterior na mesma transação) e Área do ministrante (só ofertas designadas e os participantes delas: interesse vigente "Tenho interesse"/"Preciso de informações", encaminhamento ou presença) | F-11, F-12 | `src/server/servicos/formacao.ts` (`designarMinistrante`, `lerAreaMinistrante`), `GET/POST /api/formacao/ministrante/` |
+| Presença (justificativa obrigatória na ausência ou dispensa), conclusão e material: ministrante vigente ou gestão; devolutiva: só o ministrante vigente; o professor vê presença, conclusão e devolutiva próprias e o material de todas as ofertas | F-03, F-05, F-07, F-12 | `formacao.ts` (`registrarFormacao`), `classroom.tsx`, `minister-area.tsx` |
+| Anexos: tipo conferido pelo conteúdo (assinatura do arquivo), presos à versão vigente do registro, download com a permissão do registro (categoria D: Direção com finalidade declarada), sempre como anexo, sem cache e com `nosniff`; auditoria sem nome nem conteúdo | F-02, F-07, F-09, F-11, F-12 | `formacao.ts` (`enviarAnexo`, `baixarAnexo`), `POST /api/formacao/anexos/`, `GET /api/formacao/anexos/{id}/`, `AnexosFormacao` |
+| F-12 no catálogo, na rota `/formacao/f-12/`, no menu da Formação do professor e na F-11 (abre no menu da área de quem a abriu) | F-12 | `screen-catalog.json`, `navigation.ts`, `screens.tsx`, `screen-page.tsx`, `portal-shell.tsx` |
+
+Testes: Fase 1 `tests/fase1/formacao-ministrante.test.ts` (novo: designação, histórico, acesso só à oferta designada e aos participantes, perda de acesso na troca, devolutiva só do ministrante, estados restritos no banco, anexos com conteúdo conferido, limite, permissões de download e auditoria) e lista de migrações (163/163); unidade em `tests/formacao-servidor.test.ts`; a API simulada da Formação passou a cobrir os tipos novos, o ministrante e os anexos.
+
+Migração aplicada no banco local; **não aplicada no Supabase**. Conferência por HTTP e no navegador ainda não feitas.
+
+**Decisões de implementação a validar:**
+- presença e conclusão são por oferta (edição), como o guia funcional (F-03, F-11, F-12) e o protótipo; presença por encontro não está prevista na documentação e não foi implementada;
+- participantes da F-12 = professores com interesse vigente "Tenho interesse"/"Preciso de informações", encaminhados ou com presença registrada;
+- material da oferta segue os campos da F-12 do protótipo (título, orientação, referência no Classroom) e aceita anexos lidos por qualquer professor;
+- anexos não são apagados nem substituídos (só inclusão); um novo arquivo entra ao lado dos anteriores.
+
+**Conferência visual da F-12 (11/12/2026):** capturas em computador e celular com dados fictícios, blocos, regras e perguntas para a Direção em `docs/CONFERENCIA-VISUAL-F12.md` (imagens em `docs/conferencia/f-12/`). Ajustes feitos ao preparar a conferência: cabeçalho duplicado retirado (a F-12 entrou na lista de telas com cabeçalho próprio, como a F-11); reflexão e aplicação do participante passaram a mostrar a versão vigente com os campos, além do histórico; seletores com nomes longos deixaram de alargar a página no celular (`gf-formacao-gestao.css`, só `min-width`/`max-width`). Decisão da Direção pendente.
+
+### Formação MIL · lacunas do guia funcional fechadas · 11/12/2026
+
+Pedido do responsável ("faça tudo o que falta") depois do levantamento das lacunas em relação ao guia funcional (F-01 a F-12). Sem regra nova além do texto do guia: vagas e prazo são informativos (o guia não diz que bloqueiam), e a revisão de efeito é respondida pela devolutiva do ministrante.
+
+| Lacuna (guia funcional) | Entrega | Arquivos |
+|---|---|---|
+| F-03 · consultar conclusão e justificativa | Histórico mostra a conclusão registrada e a justificativa da presença | `classroom.tsx` |
+| F-11 · acompanhar presença e devolutivas | Bloco "Presença e conclusão" do professor acompanhado na oferta selecionada (a devolutiva, categoria D, fica com o ministrante e o professor) | `formation-management.tsx` |
+| F-02 · funções, modalidades, núcleos e atuação como ministrante | Perfil com núcleos e modalidades das Jornadas como titular e as ofertas que a pessoa ministra | `classroom.tsx` |
+| F-05 · ministrante | Banner da turma mostra o ministrante designado (sem designação, o campo da oferta) | `classroom.tsx` |
+| F-05/F-11 · vagas | Campo "Vagas" (inteiro positivo, opcional) na oferta; contagem de professores com "Tenho interesse", sem nomes | `formacao.ts` (`inscritos`), F-05, F-11 |
+| F-07 · prazo e critério explícitos | Campo "Prazo da atividade" (data, opcional) na oferta; a F-07 mostra prazo e critério | `formacao.ts`, `classroom.tsx` |
+| F-09 · enviar para revisão de efeito | Campo "Situação da aplicação" (Em planejamento, Enviada para revisão de efeito); a F-12 mostra a situação ao ministrante, que responde na devolutiva | `formacao.ts`, `classroom.tsx`, `minister-area.tsx` |
+| F-01/F-06 · trilha e materiais | Ofertas do banco usam só os arquivos anexados pelo ministrante ao material (download real); o conteúdo de `demo-formacao.ts` fica só para as ofertas de demonstração; a turma padrão passou a ser a primeira oferta do catálogo | `classroom.tsx` (`classOf`) |
+
+Testes: Fase 1 com vagas e prazo inválidos, situação da aplicação fora da lista e contagem de inscritos sem nomes (164/164); `npm test` 225/225 e Fase 0 com 96 aprovados e 14 `todo`.
+
+Conferência por HTTP e captura no servidor local (11/12/2026, contas fictícias `ministrante@exemplo.invalid` e `direcao3@exemplo.invalid`, criadas pelo LF-01B no banco local): anexo de material enviado pelo ministrante e baixado como arquivo (`Content-Disposition: attachment`, `nosniff`), 401 sem sessão; gestão com professores acompanhados, ministrante e inscritos; F-10 da Direção recusada sem finalidade (422); F-03, F-04, F-05, F-07, F-10, F-11 e F-12 renderizadas com os dados do banco, sem erros.

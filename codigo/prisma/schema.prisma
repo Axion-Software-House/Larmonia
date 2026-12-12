@@ -114,6 +114,13 @@ model Profissional {
   registrosTecnicos     RegistroTecnico[]     @relation("RegistroTecnicoAutor")
   chamadosAbertos       ChamadoSuporte[]      @relation("ChamadoSolicitante")
   eventosChamado        ChamadoSuporteEvento[] @relation("ChamadoEventoAutor")
+  ofertasFormacao       FormacaoOferta[]      @relation("FormacaoOfertaCriador")
+  registrosFormacao     FormacaoRegistro[]    @relation("FormacaoRegistroProfessor")
+  registrosFormacaoAutor FormacaoRegistro[]   @relation("FormacaoRegistroAutor")
+  ministranteFormacao   FormacaoMinistrante[] @relation("FormacaoMinistranteProfissional")
+  ministrantesDesignados FormacaoMinistrante[] @relation("FormacaoMinistranteDesignador")
+  ministrantesEncerrados FormacaoMinistrante[] @relation("FormacaoMinistranteEncerrador")
+  anexosFormacao        FormacaoAnexo[]       @relation("FormacaoAnexoAutor")
 
   @@map("profissional")
 }
@@ -1889,4 +1896,84 @@ model ChamadoSuporteEvento {
 
   @@index([chamadoId])
   @@map("chamado_suporte_evento")
+}
+
+// ---------------------------------------------------------------------------
+// F2 · Formação MIL (F-01 a F-11), V1.0 desde 11/12/2026. Restrições e
+// gatilhos em prisma/migrations/20261223120000_formacao_mil/migration.sql.
+// ---------------------------------------------------------------------------
+
+/// EN-36 · Oferta do catálogo da Formação MIL (identidade; campos nas versões).
+model FormacaoOferta {
+  id        String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  criadaPor String             @map("criada_por") @db.Uuid
+  criadaEm  DateTime           @default(now()) @map("criada_em") @db.Timestamptz(3)
+  criador   Profissional       @relation("FormacaoOfertaCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  registros FormacaoRegistro[]
+  ministrantes FormacaoMinistrante[]
+
+  @@map("formacao_oferta")
+}
+
+/// EN-36 · Registro versionado da Formação MIL (só inclusão). Reflexão,
+/// aplicação e síntese são categoria D (DI-08).
+model FormacaoRegistro {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// oferta | interesse | reflexao | aplicacao | formacao_externa | validacao_externa | encaminhamento | sintese | presenca | conclusao | devolutiva | material
+  tipo         String
+  ofertaId     String?            @map("oferta_id") @db.Uuid
+  professorId  String?            @map("professor_id") @db.Uuid
+  versao       Int
+  campos       Json
+  /// professor | coordenacao | direcao | ministrante
+  origem       String
+  autorId      String             @map("autor_id") @db.Uuid
+  anteriorId   String?            @map("anterior_id") @db.Uuid
+  registradoEm DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  oferta       FormacaoOferta?    @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  professor    Profissional?      @relation("FormacaoRegistroProfessor", fields: [professorId], references: [id], onDelete: Restrict)
+  autor        Profissional       @relation("FormacaoRegistroAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  anterior     FormacaoRegistro?  @relation("FormacaoRegistroAnterior", fields: [anteriorId], references: [id], onDelete: Restrict)
+  posteriores  FormacaoRegistro[] @relation("FormacaoRegistroAnterior")
+  anexos       FormacaoAnexo[]
+
+  @@index([professorId])
+  @@index([ofertaId])
+  @@map("formacao_registro")
+}
+
+/// F-12 · Ministrante designado por oferta (histórico; uma designação aberta por oferta).
+model FormacaoMinistrante {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ofertaId       String         @map("oferta_id") @db.Uuid
+  profissionalId String         @map("profissional_id") @db.Uuid
+  designadoPor   String         @map("designado_por") @db.Uuid
+  inicio         DateTime       @default(now()) @db.Timestamptz(3)
+  fim            DateTime?      @db.Timestamptz(3)
+  encerradoPor   String?        @map("encerrado_por") @db.Uuid
+  oferta         FormacaoOferta @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  profissional   Profissional   @relation("FormacaoMinistranteProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
+  designador     Profissional   @relation("FormacaoMinistranteDesignador", fields: [designadoPor], references: [id], onDelete: Restrict)
+  encerrador     Profissional?  @relation("FormacaoMinistranteEncerrador", fields: [encerradoPor], references: [id], onDelete: Restrict)
+
+  @@index([profissionalId])
+  @@map("formacao_ministrante")
+}
+
+/// ESC-49 · Anexo de um registro da Formação MIL (VJ-15 liberada; só inclusão).
+model FormacaoAnexo {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  registroId   String           @map("registro_id") @db.Uuid
+  nome         String
+  mime         String
+  tamanho      Int
+  sha256       String
+  conteudo     Bytes
+  autorId      String           @map("autor_id") @db.Uuid
+  registradoEm DateTime         @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  registro     FormacaoRegistro @relation(fields: [registroId], references: [id], onDelete: Restrict)
+  autor        Profissional     @relation("FormacaoAnexoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([registroId])
+  @@map("formacao_anexo")
 }

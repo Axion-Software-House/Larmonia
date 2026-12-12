@@ -290,3 +290,16 @@
     padding: var(--space-4);
   }
 }
+
+/* Seletores (oferta, professor, participante) com nomes longos: encolhem e
+   cortam com reticências, sem alargar a página no celular (F-11, F-12). */
+.gf-page .dv-hero-actions,
+.gf-page .dv-hero-actions .ds-dropdown,
+.gf-page .gf-action .ds-dropdown {
+  min-width: 0;
+  max-width: 100%;
+}
+.gf-page .ds-dropdown-button,
+.gf-page .ds-dropdown-value {
+  min-width: 0;
+}

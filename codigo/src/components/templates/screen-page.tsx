@@ -139,8 +139,9 @@ export function ScreenPage({ screen }: { screen: string }) {
   const ownProfile = screenProfile(screen);
   const shellProfile = systemState
     ? systemRequester(q.get("requester"))
-    : screen === "S-11"
-      ? // Perfil e suporte abre no menu da área de quem o abriu.
+    : screen === "S-11" || screen === "F-12"
+      ? // Perfil e suporte e Área do ministrante (11/12/2026) abrem no menu
+        // da área de quem os abriu.
         profileRequester(q.get("requester"), q.get("acting") === "direcao")
       : ownProfile === "formacao"
         ? "professor"
@@ -218,6 +219,8 @@ export function ScreenPage({ screen }: { screen: string }) {
           // Gestão da formação no padrão leve, única para Coordenação e
           // Direção (10/12/2026).
           "F-11",
+          // Área do ministrante no padrão leve da F-11 (11/12/2026).
+          "F-12",
         ].includes(screen) &&
           !(
             screen === "C-05" &&

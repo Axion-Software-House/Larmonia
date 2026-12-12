@@ -187,12 +187,16 @@ test("ESC-21 e ESC-22 · S-11 chamado técnico: abertura, retorno técnico e con
   assert.equal(h.state.professor.supportTickets.find((x) => x.id === t.id).state, "Resolvido");
 });
 
-test("ESC-48 · Formação (POS-V1): reflexão versionada pelo mecanismo comum", () => {
+test("ESC-48 · Formação (V1.0 desde 11/12/2026): reflexão versionada", async () => {
+  // F2 (autorizado pelo responsável): grava no servidor; aqui pela API
+  // simulada com a mesma regra (src/server/servicos/formacao.ts).
   const h = createHarness();
+  h.usarApiFormacao("Priscilla · Direção (demonstração)");
   h.render("F-07");
   const f = h.forms.find((x) => String(x.id).startsWith("institutional:reflection:"));
   assert.ok(f, "formulário de reflexão");
-  const s1 = f.onSave(h.state, { "Minha reflexão": "Reflexão", "Referência da evidência": "" });
+  await f.onSubmit({ "Minha reflexão": "Reflexão", "Referência da evidência": "" });
+  const s1 = h.state;
   const key = Object.keys(s1.institutional).find((k) => k.startsWith("reflection:"));
   assert.equal(s1.institutional[key].version, 1);
 });
