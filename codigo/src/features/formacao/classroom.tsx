@@ -5,16 +5,19 @@
  * Mural com avisos e anexos, Trilha por tópicos, atividade com "Seu trabalho"
  * e devolutiva. Cores e marca da Larmonia; somente tokens.
  *
- * Mesmas regras da versão anterior: os registros (interesse, reflexão,
- * aplicação, formação externa) continuam nas mesmas chaves e no SavedForm;
- * estudar um material não gera presença nem conclusão; a formação externa não
- * é reconhecida automaticamente. Materiais e avisos são de demonstração
- * (src/data/demo-formacao.ts). F-10 e F-11 (Coordenação) não
- * mudam.
+ * Mesmas regras da versão anterior: estudar um material não gera presença
+ * nem conclusão; a formação externa não é reconhecida automaticamente.
+ * Materiais e avisos são de demonstração (src/data/demo-formacao.ts).
+ *
+ * F2 (11/12/2026, V1.0 com autorização da Direção): catálogo e registros
+ * (interesse, reflexão, aplicação, formação externa) vêm do servidor
+ * (`FormacaoProfessorProvider`), nas mesmas chaves do protótipo, e gravam
+ * pelo `FormacaoForm`, só do próprio professor. Anexos não são guardados
+ * (política de anexos pendente): a evidência é uma referência em texto.
  */
 import { useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useLeitura } from "@/infrastructure/api-portal";
 import { Icon } from "@/components/atoms/icon";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -30,37 +33,26 @@ import {
   type FormationClass,
   type FormationMaterial,
 } from "@/data/demo-formacao";
-import { baseOffers } from "@/features/institutional/formation";
-import { Evidence } from "@/features/institutional/evidence";
+import { EU } from "@/domain/formacao-servidor";
 import {
-  SavedForm,
-  History,
-  data,
-  field,
-  choice,
-} from "@/features/institutional/shared";
+  EvidenciaReferencia,
+  FormacaoForm,
+  FormacaoProfessorProvider,
+  useFormacao,
+} from "@/features/institutional/formacao-servidor";
+import { History, field, choice } from "@/features/institutional/shared";
 
 type Offer = { id: string; name: string; type: string; goal: string };
 type Records = Record<string, unknown>;
 
 const TYPES = ["Todas", "Formação", "LPM", "Protocolo"];
-const AUTHOR = "Prof(a) Marina Alves";
-const TEACHER = "Marina Alves";
+/** Nome da própria conta (sessão do servidor). */
+const useTeacher = () =>
+  useLeitura<{ nome?: string | null }>("/api/sessao/").dados?.nome || "Professor(a)";
 
+/** Catálogo e registros do servidor (F2), nas chaves do protótipo. */
 function useOffers(): { offers: Offer[]; records: Records } {
-  const { state } = usePortal();
-  const records = data(state) as Records;
-  const offers = [
-    ...baseOffers,
-    ...Object.entries(records)
-      .filter(([k]) => k.startsWith("offer:"))
-      .map(([k, v]) => ({
-        id: k.slice(6),
-        name: str(obj(v).Título),
-        type: str(obj(v).Tipo),
-        goal: str(obj(v).Objetivo),
-      })),
-  ];
+  const { offers, records } = useFormacao();
   return { offers, records };
 }
 
@@ -688,6 +680,7 @@ function MissingClass() {
 /* F-05 · Mural */
 function Stream() {
   const { offer, cls, records } = useClass();
+  const TEACHER = useTeacher();
   const viewer = useViewer(offer, cls?.tone || "blue");
   if (!offer || !cls) return <MissingClass />;
   const p = progressOf(records, offer.id);
@@ -805,10 +798,11 @@ function Stream() {
               <Icon name="expand_more" size={20} className="fm-chev" />
             </summary>
             <div className="fm-work">
-              <SavedForm
+              <FormacaoForm
+                tipo="interesse"
+                ofertaId={offer.id}
                 recordKey={"interest:" + offer.id}
                 title="Interesse na oferta"
-                author={AUTHOR}
                 fields={[
                   choice("Interesse", [
                     "Tenho interesse",
@@ -1167,16 +1161,17 @@ function Reflection() {
       done={p.reflection}
       work={
         <>
-          <SavedForm
+          <FormacaoForm
+            tipo="reflexao"
+            ofertaId={offer.id}
             recordKey={"reflection:" + offer.id}
             title="Minha reflexão"
-            author={AUTHOR}
             fields={[
               field("Minha reflexão"),
               field("Referência da evidência", "text", false),
             ]}
           />
-          <Evidence recordKey={"reflection:" + offer.id} />
+          <EvidenciaReferencia />
         </>
       }
       aside={
@@ -1276,10 +1271,11 @@ function Application() {
       done={p.observed}
       work={
         <>
-          <SavedForm
+          <FormacaoForm
+            tipo="aplicacao"
+            ofertaId={offer.id}
             recordKey={"application:" + offer.id}
             title="Plano e observação da aplicação"
-            author={AUTHOR}
             fields={[
               field("O que vou experimentar"),
               field("Contexto de aplicação"),
@@ -1289,7 +1285,7 @@ function Application() {
               field("Referência da evidência", "text", false),
             ]}
           />
-          <Evidence recordKey={"application:" + offer.id} />
+          <EvidenciaReferencia />
         </>
       }
       aside={
@@ -1549,6 +1545,7 @@ function FormationHistory() {
  */
 function AcademicProfile() {
   const { offers, records } = useOffers();
+  const TEACHER = useTeacher();
   const [sending, setSending] = useState(false);
   const rows = offers.map((o, i) => ({
     o,
@@ -1558,8 +1555,8 @@ function AcademicProfile() {
   }));
   const reflections = rows.filter((r) => r.p.reflection).length;
   const observed = rows.filter((r) => r.p.observed).length;
-  const external = obj(records["external:marina"]);
-  const review = obj(records["external-review:marina"]);
+  const external = obj(records["external:" + EU]);
+  const review = obj(records["external-review:" + EU]);
   const sent = !!external.version;
   const verdict = str(review["Situação"]);
   const status = !sent
@@ -1599,7 +1596,7 @@ function AcademicProfile() {
           </div>
           <Avatar name={TEACHER} tone="strong" size="lg" />
           <h2>{TEACHER}</h2>
-          <p className="fm-muted">Professora · Violino · Formação Musical</p>
+          <p className="fm-muted">Docente da Larmonia · Formação MIL</p>
           <dl className="fm-profile-stats">
             <div className="tone-blue">
               <dt>Formações</dt>
@@ -1647,7 +1644,7 @@ function AcademicProfile() {
               </button>
             </div>
             {sent && verdict ? (
-              <History record={records["external-review:marina"]} />
+              <History record={records["external-review:" + EU]} />
             ) : null}
           </section>
           <section className="fm-profile-tile">
@@ -1701,23 +1698,18 @@ function AcademicProfile() {
         onClose={() => setSending(false)}
       >
         <div className="fm-work">
-          <SavedForm
-            recordKey="external:marina"
+          <FormacaoForm
+            tipo="formacao_externa"
+            recordKey={"external:" + EU}
             title="Formação externa"
-            author={AUTHOR}
             fields={[
               field("Atividade e instituição", "text"),
               field("Carga horária", "number"),
               field("Relação com a prática pedagógica"),
               field("Referência do comprovante", "text"),
             ]}
-            effect={(s, v) => {
-              if (Number(v["Carga horária"]) <= 0)
-                throw Error("Informe uma carga horária positiva.");
-              return s;
-            }}
           />
-          <Evidence recordKey="external:marina" />
+          <EvidenciaReferencia />
         </div>
       </Modal>
     </div>
@@ -1778,6 +1770,14 @@ function Referrals() {
 }
 
 export function FormationClassroom({ screen }: { screen: string }) {
+  return (
+    <FormacaoProfessorProvider>
+      <ClassroomScreen screen={screen} />
+    </FormacaoProfessorProvider>
+  );
+}
+
+function ClassroomScreen({ screen }: { screen: string }) {
   if (screen === "F-01") return <Home />;
   if (screen === "F-02") return <AcademicProfile />;
   if (screen === "F-03") return <FormationHistory />;

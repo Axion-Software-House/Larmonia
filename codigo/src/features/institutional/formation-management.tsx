@@ -5,15 +5,23 @@
  * abre a mesma tela com `acting=direcao`, no próprio menu lateral, e a
  * autoria dos registros segue o modo (`SavedForm`). O conteúdo é o mesmo de
  * antes (formação externa para validar, catálogo de ofertas, encaminhamento
- * por oferta e ligações), sem regra nova: o módulo de Formação segue
- * pendente de deliberação (PDV-04). Estilos em `gf-formacao-gestao.css`.
+ * por oferta e ligações), sem regra nova. Estilos em `gf-formacao-gestao.css`.
+ *
+ * F2 (11/12/2026, V1.0 com autorização da Direção): lê e grava no servidor
+ * (`GestaoFormacaoProvider`, `/api/formacao/*`). Encaminhamento, formação
+ * externa e validação passam a ser por professor: a tela escolhe o
+ * professor acompanhado (os do núcleo da Coordenação; todos, para a
+ * Direção). O catálogo vem só do banco (as três ofertas de demonstração não
+ * migram).
  */
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { obj, str, uid } from "@/domain/records";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import { obj, str } from "@/domain/records";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { RecordForm } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Modal } from "@/components/organisms/modal";
 import { ScreenHero } from "@/features/institutional/screen-hero";
@@ -21,9 +29,8 @@ import {
   SectionHead,
   type Tone,
 } from "@/features/institutional/direction-light";
-import { Evidence } from "./evidence";
-import { History, SavedForm, data, field, choice } from "./shared";
-import { baseOffers } from "./formation";
+import { History, field, choice } from "./shared";
+import { FormacaoForm, GestaoFormacaoProvider, useFormacao } from "./formacao-servidor";
 
 type Offer = { id: string; name: string; type: string; goal: string };
 
@@ -73,32 +80,38 @@ const facts = (r: Record<string, unknown>) =>
   ) as [string, string][];
 
 export function FormationManagement() {
-  const { state } = usePortal();
+  return (
+    <GestaoFormacaoProvider>
+      <Management />
+    </GestaoFormacaoProvider>
+  );
+}
+
+const NO_OFFER: Offer = { id: "", name: "Nenhuma oferta no catálogo", type: "", goal: "" };
+
+function Management() {
   const q = useSearchParams();
   const { direction } = useActingAuthor();
-  const records = data(state);
-  const offers: Offer[] = [
-    ...baseOffers,
-    ...Object.entries(records)
-      .filter(([k]) => k.startsWith("offer:"))
-      .map(([k, v]) => ({
-        id: k.slice(6),
-        name: str(obj(v).Título) || "Oferta sem título",
-        type: str(obj(v).Tipo),
-        goal: str(obj(v).Objetivo),
-      })),
-  ];
-  const selected = offers.find((o) => o.id === (q.get("f") || "")) || offers[0];
-  const external = records["external:marina"];
-  const review = records["external-review:marina"];
+  const { offers, records, professores, recarregar } = useFormacao();
+  const selected = offers.find((o) => o.id === (q.get("f") || "")) || offers[0] || NO_OFFER;
+  // Professor acompanhado: encaminhamento, formação externa e validação são por professor.
+  const [prof, setProf] = useState(
+    professores.find((p) => p.id === q.get("prof"))?.id || professores[0]?.id || "",
+  );
+  const profName = professores.find((p) => p.id === prof)?.nome || "";
+  const external = prof ? records["external:" + prof] : undefined;
+  const review = prof ? records["external-review:" + prof] : undefined;
   const referrals = Object.keys(records).filter((k) =>
     k.startsWith("referral:"),
   ).length;
-  // Nova oferta: um identificador novo a cada abertura do modal.
-  const [newOffer, setNewOffer] = useState<string | null>(null);
+  const externals = Object.keys(records).filter((k) => k.startsWith("external:")).length;
+  const reviews = Object.keys(records).filter((k) => k.startsWith("external-review:")).length;
+  // Nova oferta: um formulário novo a cada abertura do modal.
+  const [newOffer, setNewOffer] = useState<number | null>(null);
+  const [offerRound, setOfferRound] = useState(0);
   const [referring, setReferring] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
-  const referralKey = "referral:" + selected.id;
+  const referralKey = "referral:" + selected.id + ":" + prof;
   const referral = obj(records[referralKey]);
   const referralStamp = str(referral.version);
   const reviewStamp = str(obj(review).version);
@@ -119,23 +132,21 @@ export function FormationManagement() {
     {
       label: "Encaminhamentos",
       value: referrals,
-      note: "Registrados por oferta",
+      note: "Registrados por oferta e professor",
       icon: "forward_to_inbox",
       tone: "yellow",
     },
     {
       label: "Formação externa",
-      value: external ? 1 : 0,
-      note: external ? "Enviada para validar" : "Nenhuma enviada",
+      value: externals,
+      note: externals ? "Enviadas para validar" : "Nenhuma enviada",
       icon: "upload_file",
       tone: "coral",
     },
     {
       label: "Validações",
-      value: review ? 1 : 0,
-      note: review
-        ? str(obj(review).Situação) || "Registrada"
-        : "Nenhuma registrada",
+      value: reviews,
+      note: reviews ? "Registradas" : "Nenhuma registrada",
       icon: "verified",
       tone: "green",
     },
@@ -159,7 +170,10 @@ export function FormationManagement() {
           <button
             type="button"
             className="tv-btn tv-btn-primary"
-            onClick={() => setNewOffer(uid())}
+            onClick={() => {
+              setOfferRound((n) => n + 1);
+              setNewOffer(offerRound + 1);
+            }}
           >
             <Icon name="add_circle" size={18} />
             <span>Preparar oferta</span>
@@ -168,7 +182,7 @@ export function FormationManagement() {
       </ScreenHero>
 
       <Modal
-        open={!!newOffer && !records["offer:" + newOffer]}
+        open={!!newOffer}
         onClose={() => setNewOffer(null)}
         icon="add_circle"
         eyebrow="Gestão da formação MIL"
@@ -178,12 +192,16 @@ export function FormationManagement() {
         className="gf-modal"
       >
         {newOffer && (
-          <SavedForm
-            plain
-            recordKey={"offer:" + newOffer}
-            title="Nova oferta"
+          <RecordForm
+            key={newOffer}
+            id={"institutional:offer:nova:" + newOffer}
             fields={OFFER_FIELDS}
             initial={{ Tipo: "Formação" }}
+            onSubmit={async (v) => {
+              await enviarApi("/api/formacao/ofertas/", { chaveOperacao: novaChave(), campos: v });
+              recarregar();
+            }}
+            onSaved={() => setNewOffer(null)}
           />
         )}
       </Modal>
@@ -203,6 +221,20 @@ export function FormationManagement() {
           </div>
         ))}
       </section>
+
+      <div className="dv-hero-actions">
+        <Dropdown
+          label="Professor acompanhado"
+          icon="person"
+          value={prof}
+          onChange={setProf}
+          options={
+            professores.length
+              ? professores.map((p) => ({ value: p.id, label: p.nome }))
+              : [{ value: "", label: "Nenhum professor acompanhado" }]
+          }
+        />
+      </div>
 
       <p className="cr-note">
         <span className="cr-note-icon" aria-hidden>
@@ -227,7 +259,7 @@ export function FormationManagement() {
           {offers.map((o) => {
             const t = typeLook(o.type);
             const on = o.id === selected.id;
-            const has = !!records["referral:" + o.id];
+            const has = !!records["referral:" + o.id + ":" + prof];
             return (
               <article
                 key={o.id}
@@ -266,7 +298,7 @@ export function FormationManagement() {
           id="gf-referral"
           icon="forward_to_inbox"
           tone="yellow"
-          title="Encaminhamento da oferta selecionada"
+          title={"Encaminhamento da oferta selecionada" + (profName ? " · " + profName : "")}
         />
         <div className="gf-split">
           <article className={`lr-card gf-card gf-focus tone-${lk.tone}`}>
@@ -314,6 +346,7 @@ export function FormationManagement() {
             <button
               type="button"
               className="tv-btn tv-btn-primary gf-wide"
+              disabled={!selected.id || !prof}
               onClick={() => setReferring(referralKey + referralStamp)}
             >
               <Icon name="forward_to_inbox" size={18} />
@@ -330,12 +363,16 @@ export function FormationManagement() {
           closeLabel="Fechar encaminhamento"
           className="gf-modal"
         >
-          <SavedForm
+          <FormacaoForm
             plain
+            tipo="encaminhamento"
+            ofertaId={selected.id}
+            professorId={prof}
             recordKey={referralKey}
             title={"Encaminhamento · " + selected.name}
             fields={REFERRAL_FIELDS}
             initial={{ Caráter: "Recomendado" }}
+            onSaved={() => setReferring(null)}
           />
         </Modal>
       </section>
@@ -345,7 +382,7 @@ export function FormationManagement() {
           id="gf-external"
           icon="upload_file"
           tone="coral"
-          title="Formações externas para validar"
+          title={"Formações externas para validar" + (profName ? " · " + profName : "")}
           count={external ? 1 : 0}
         />
         <div className="gf-split">
@@ -356,7 +393,6 @@ export function FormationManagement() {
               </span>
               <h3>Comprovante enviado</h3>
             </div>
-            <Evidence recordKey="external:marina" readOnly />
             {external ? (
               <History record={external} />
             ) : (
@@ -407,12 +443,15 @@ export function FormationManagement() {
             closeLabel="Fechar validação"
             className="gf-modal"
           >
-            <SavedForm
+            <FormacaoForm
               plain
-              recordKey="external-review:marina"
+              tipo="validacao_externa"
+              professorId={prof}
+              recordKey={"external-review:" + prof}
               title="Validação da formação externa"
               fields={REVIEW_FIELDS}
               initial={{ Situação: "Solicitar complemento" }}
+              onSaved={() => setReviewing(null)}
             />
           </Modal>
         ) : null}
@@ -448,7 +487,12 @@ export function FormationManagement() {
               ],
             ] as const
           ).map(([screen, title, note, icon]) => (
-            <PortalLink key={screen} screen={screen} className="gf-link">
+            <PortalLink
+              key={screen}
+              screen={screen}
+              params={screen === "F-10" && prof ? { prof } : undefined}
+              className="gf-link"
+            >
               <span className="gf-link-icon" aria-hidden>
                 <Icon name={icon} size={20} />
               </span>

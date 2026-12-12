@@ -134,6 +134,20 @@ function createHarness() {
       : at;
     return h.apiDinamica;
   };
+  // F2 (11/12/2026, autorizado pelo responsável): Formação MIL (F-01 a F-11).
+  h.usarApiFormacao = (autor) => {
+    const { criarApiFormacao } = require(path.join(ROOT, "tools/api-simulada-formacao.cjs"));
+    const prev = h.apiDinamica;
+    const fo = criarApiFormacao({ load, getState: () => h.state, setState: (x) => { h.state = x; }, autor });
+    h.apiDinamica = prev
+      ? {
+          ler: (p) => { const r = fo.ler(p); return r !== undefined ? r : prev.ler(p); },
+          trata: (p) => fo.trata(p) || prev.trata(p),
+          enviar: (p, c) => (fo.trata(p) ? fo.enviar(p, c) : prev.enviar(p, c)),
+        }
+      : fo;
+    return h.apiDinamica;
+  };
   h.usarApiCoordenacao = (autor) => {
     const { criarApiCoordenacao } = require(path.join(ROOT, "tools/api-simulada-coordenacao.cjs"));
     const prev = h.apiDinamica;

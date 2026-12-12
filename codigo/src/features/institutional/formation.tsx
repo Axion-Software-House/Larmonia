@@ -1,5 +1,6 @@
 "use client";
 import { Evidence } from "./evidence";
+import { FormationSynthesis } from "./formation-synthesis";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -344,34 +345,8 @@ export function Formation({ screen }: { screen: string }) {
         <PortalLink screen="P-02">Consultar minhas jornadas</PortalLink>
       </>
     );
-  if (screen === "F-10")
-    return (
-      <>
-        <Section title="Síntese qualitativa · Marina Alves">
-          <p>
-            Participação, aprendizagem, aplicação, apropriação da MIL,
-            cooperação e responsabilidade devem ser lidas com contexto, sem
-            ranking docente.
-          </p>
-          <Links
-            items={[
-              ["F-03", "Histórico formativo"],
-              ["F-07", "Reflexão e devolutiva"],
-              ["F-09", "Aplicação na prática"],
-            ]}
-          />
-        </Section>
-        <SavedForm
-          recordKey="development:marina"
-          title="Leitura da Coordenação"
-          fields={[
-            field("Síntese a partir das evidências"),
-            field("Próximos focos e apoio previsto"),
-            field("Quando revisar", "date"),
-          ]}
-        />
-      </>
-    );
+  // F-10 · síntese por professor, no servidor desde 11/12/2026.
+  if (screen === "F-10") return <FormationSynthesis />;
   // F-11 (Gestão da formação) tem tela própria: `formation-management.tsx`.
   // A Área do ministrante (F-12) foi retirada por decisão da Direção (09/12/2026).
   return null;

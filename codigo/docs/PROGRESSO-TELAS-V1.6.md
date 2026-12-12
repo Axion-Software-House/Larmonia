@@ -427,12 +427,12 @@ Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este re
 | Emusys (INT-01) | conector, só leitura | No servidor (`/api/integracao/`); roda só em produção, com o token |
 | Atendimento | A-01 | Ligada ao servidor em 11/12/2026 (ver "Atendimento e Área Técnica ligados ao servidor") |
 | Área Técnica | T-01 a T-04 | Ligadas ao servidor em 11/12/2026 (idem) |
-| Formação MIL | F-01 a F-11 | Estado de demonstração |
+| Formação MIL | F-01 a F-11 | Ligadas ao servidor em 11/12/2026 (ver "Formação MIL ligada ao servidor") |
 
 **O que falta:**
 
 1. ~~**A-01 · Fila do Atendimento e T-01 a T-04 · Área Técnica.**~~ Resolvido em 11/12/2026: autorização da Direção para trazê-las à V1.0 informada pelo responsável; ver a seção seguinte. Falta acrescentar as colunas Atendimento e Técnico à E5 (documentação da Direção).
-2. **F-01 a F-11 · Formação MIL.** "C (posterior), fora da V1.0, não antecipar (POS-V1)" no E3; sem modelo no E7A v1.6 nem no Prisma. O responsável pediu que fique no banco do Portal para a entrega de 18/12/2026; criar as tabelas depende da autorização da Direção.
+2. ~~**F-01 a F-11 · Formação MIL.**~~ Resolvido em 11/12/2026: autorização da Direção informada pelo responsável; ver "Formação MIL ligada ao servidor". Falta a Direção validar o modelo de dados proposto e definir quem registra a devolutiva da atividade (a F-12 foi retirada em 09/12/2026).
 3. **P-15 e S-11 · foto e preferências.** Continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração). Os chamados de suporte técnico foram ligados ao servidor em 11/12/2026, junto com a T-04.
 4. **P-02 · "Vínculos encerrados"** sem leitura própria no servidor.
 5. **P-10 · período e orientação da substituição (C-14) para o substituto.** Registrado como pendente na entrega 2 do Professor; a C-14 foi ligada em `07e1aa2`, falta conferir no navegador se o substituto já recebe esses dados.
@@ -466,3 +466,28 @@ Migração aplicada no banco local; **não aplicada no Supabase** (depende de no
 - Direção registra retorno da A-01, registros técnicos e retorno técnico de chamado (origem `direcao`, autoria real), como no protótipo, onde a Direção percorria essas telas;
 - T-02 agrupa por situação do vínculo e filtra por núcleo (o protótipo agrupava por instrumento do catálogo de demonstração); T-03 lista primeiro as matrizes publicadas;
 - protocolo do chamado exibido como os 8 primeiros caracteres do identificador.
+
+## Formação MIL ligada ao servidor (F2) · 11/12/2026
+
+Autorização da Direção para trazer a Formação MIL (F-01 a F-11) à V1.0, com tabelas no banco do Portal, informada pelo responsável em 11/12/2026 (o E3 v1.2 a classificava como "C (posterior)"; PDV-04; EN-36 "a levantar quando autorizado"), junto com a autorização para ajustar os trechos de verificadores e da Fase 0 das telas F, nas mesmas condições das demais áreas. Branch `feature/formation-mil-server`.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Migração `20261223120000_formacao_mil` (modelo proposto pela AXION): `formacao_oferta` (identidade da oferta) e `formacao_registro` (versionado, só inclusão, por tipo, oferta e professor: oferta, interesse, reflexão, aplicação, formação externa, validação, encaminhamento, síntese; alvo de cada tipo conferido no banco) | — | `prisma/migrations/20261223120000_formacao_mil/migration.sql`, `prisma/schema.prisma` |
+| Serviço: mesmos campos e opções dos formulários aprovados; oferta por Coordenação ou Direção; interesse, reflexão, aplicação e formação externa só pelo próprio professor (o identificador vem da sessão); validação, encaminhamento e síntese pela Coordenação com o professor no seu núcleo ou pela Direção; categoria D (reflexão, aplicação, síntese) só do próprio professor, da Coordenação do núcleo ou da Direção com finalidade declarada registrada na auditoria (DI-08); versão esperada, chave de operação, auditoria sem conteúdo | — | `src/server/servicos/formacao.ts`, `GET /api/formacao/`, `GET /api/formacao/gestao/`, `GET /api/formacao/professores/{id}/`, `POST /api/formacao/ofertas/`, `POST /api/formacao/registros/` |
+| Telas do professor com a mesma composição: catálogo do banco, interesse, reflexão, aplicação e formação externa pelo servidor; nome da própria conta no lugar do nome fixo | F-01 a F-09 | `src/features/formacao/classroom.tsx`, `formacao-servidor.tsx` (`FormacaoProfessorProvider`, `FormacaoForm`) |
+| Gestão: nova oferta, encaminhamento e validação da formação externa por professor acompanhado (seletor na tela) | F-11 | `formation-management.tsx`, `GestaoFormacaoProvider` |
+| Síntese de desenvolvimento por professor, com as reflexões e aplicações registradas; a Direção declara a finalidade antes de abrir | F-10 | `formation-synthesis.tsx`, `DesenvolvimentoProvider` |
+| Contratos e conversão para o mapa de registros com as chaves do protótipo | — | `src/domain/formacao-servidor.ts` |
+
+Testes: unidade `tests/formacao-servidor.test.ts` (novo); Fase 1 `tests/fase1/formacao.test.ts` (novo: permissões por tipo e perfil, Coordenação sem núcleo, categoria D com finalidade e registro da leitura, E-VER, só inclusão, auditoria sem conteúdo) e lista de migrações (160/160). Com a autorização: API simulada `tools/api-simulada-formacao.cjs` usada por `verify_native_routes.cjs` (F-07 e F-09; ensaio numa cópia; gravações viraram `onSubmit`; nenhuma asserção afrouxada) e pelo harness (`h.usarApiFormacao`, ESC-48 em `coordenacao-institucional`).
+
+Migração aplicada no banco local; **não aplicada no Supabase** (depende de novo pedido). Conferência por HTTP e no navegador ainda não feitas para as telas F (as contas fictícias de Professor e Coordenação têm senha que não foi alterada).
+
+**Decisões de implementação a validar:**
+- modelo de dados proposto (registro genérico versionado por tipo, oferta e professor), sem entidade de turma, inscrição, presença ou conclusão: o protótipo não registrava esses estados (eram da F-12, retirada);
+- catálogo só do banco: as três ofertas de demonstração (`baseOffers`) e os materiais/avisos de `demo-formacao.ts` não viram dados; materiais seguem de demonstração;
+- encaminhamento, formação externa, validação e síntese passam a ser por professor (o protótipo tinha um professor fixo e encaminhamento por oferta); F-11 e F-10 ganharam um seletor de professor acompanhado;
+- anexos não são guardados (política de anexos VJ-15; ESC-49 segue POS-V1): o anexo do protótipo virou um aviso, e a evidência é a referência em texto do próprio formulário;
+- a síntese da F-10 é leitura da Coordenação e não aparece para o professor;
+- devolutiva da atividade (F-07): sem autor definido depois da retirada da F-12; a tela continua mostrando "aguardando devolutiva".
