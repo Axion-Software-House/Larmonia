@@ -251,6 +251,20 @@ test("D-PD-25 · nascimento do aluno: campos candidatos, AAAA-MM-DD ou DD/MM/AAA
   assert.equal(m({ idade: 7 }), null, "idade solta não serve");
 });
 
+test("G-03 · disciplina da matrícula: nome (1.8.3) só quando informado; demais campos descartados", () => {
+  const disc = (d: Record<string, unknown>) =>
+    minimizarMatricula({ id: 1, aluno: { id: 2 }, contrato_atual: { disciplinas: [d] } })
+      ?.disciplinas[0];
+  assert.deepEqual(
+    disc({ disciplina_id: 11, tipo: "individual", id_professor: 301, nome: " Piano ",
+      nome_professor: "X", email_professor: "x@exemplo.invalid", agendamentos: [{ sala_id: 1 }] }),
+    { disciplinaId: "11", tipo: "individual", idProfessorIndicio: "301", nome: "Piano" },
+  );
+  assert.deepEqual(disc({ disciplina_id: 12, nome: "  " }), {
+    disciplinaId: "12", tipo: null, idProfessorIndicio: null,
+  });
+});
+
 test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionais", async () => {
   const { conector } = montar();
   const [aula] = await conector.listarAulas({ pessoaId: "502" });

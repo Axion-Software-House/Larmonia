@@ -72,6 +72,19 @@ Divergências depois da carga vão para a C-10, sem troca automática.
 - **`GET /matriculas`** e **`GET /aulas`:** `{ items, paginacao: { proximo_cursor, tem_mais, limite } }`, até 50 por página. **`GET /professores`:** `{ professores }`. **`GET /instrumentos`:** `{ instrumentos }`. Aulas trazem `alunos[]`, `data_hora_inicio` e `cancelada`.
 - **Limite:** a documentação fala em 60 por minuto por IP; a resposta oficial, em 120. O cliente usa o menor (intervalo mínimo de 1 s).
 
+### Nova conferência (especificação OpenAPI 1.8.3, 12/12/2026)
+
+A documentação pública agora traz a referência de cada endpoint e a especificação OpenAPI usada pelas páginas de webhook. O que ela confirmou ou mudou:
+
+- **Nascimento do aluno (D-PD-25):** `aluno.data_nascimento` em `GET /matriculas`, `format: date` (ex.: `2010-05-15`). Já era o primeiro nome aceito pela minimização. Nos webhooks o campo se chama `data_nascimento_aluno`, mas o Portal não usa webhook para isso.
+- **Nome da disciplina:** `contrato_atual.disciplinas[].nome` vem na própria matrícula. A planilha do mapeamento (G-03) passa a usá-lo e só consulta aulas para disciplinas sem nome. Isso reduz as chamadas da carga, que dividem o limite com o uso administrativo da escola. O nome não é gravado com a matrícula.
+- **Finalização:** `finalizacao.{data_ultima_aula, motivo, observacoes}`, com `data_ultima_aula` no exemplo como instante Unix em texto (`"1735689600"`). O código já aceita os dois formatos. O exemplo de `motivo` é texto livre (`"Desistência"`): fora de "interrompida" ou "concluída" ele fica nulo, e o motivo vale pela releitura (`motivo_inativa`).
+- **Curso e módulo nos webhooks:** `MatriculaWebhook` traz `curso_id`, `nome_curso` e `nome_modulo` (sem `modulo_id`). `GET /matriculas` continua sem eles (E-04). O Portal não os usa: o adendo permite a origem, mas nenhum documento diz para que servem no Portal.
+- **Webhooks sem rota no Portal:** `aula_cancelada` (`aula.{id, data_hora, motivo, status_reposicao}`, sem matrícula nem pessoa), lead, aula experimental e contrato. Sem mudança.
+- **Autenticidade dos webhooks (E-01):** a especificação não declara segurança, assinatura nem cabeçalho nos webhooks. Segue a URL secreta por evento.
+- **`Authorization: Bearer` (E-05):** `/aulas` e `/aula` ainda declaram `bearerAuth`, sem esquema definido. Segue o cabeçalho `token`.
+- **Endpoints fora do conector, por regra:** escrita (`POST`/`PATCH` em leads, aula experimental, cancelar e reagendar aula, anotação de aula, presença de aluno e de professor) e leitura de dados não mapeados no adendo (`/faturas`, `/pessoas/buscar`, `/leads`, `/crm/*`, `/salas`, `/usuarios`). Eles mostram o alcance do token único (risco C-03): qualquer vazamento da credencial permite escrever no Emusys.
+
 ## Decisões de implementação (técnicas, da AXION)
 
 - **Transporte:** não define método nem corpo, então não há como fazer escrita por ele. Também não segue redirecionamento, para a credencial não ir para outro endereço.
