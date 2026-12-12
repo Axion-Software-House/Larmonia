@@ -19,6 +19,8 @@ import {
   transporteHttp,
 } from "../../src/server/servicos/emusys/ativacao.ts";
 import {
+  conferirDivergenciasSemMapeamento,
+  contarDivergenciasSemMapeamento,
   ligarJornadaDisciplina,
   mapearDisciplina,
   vincular,
@@ -435,4 +437,46 @@ test("Banco · a aplicação não apaga vínculos, mapeamentos, eventos nem dive
     `UPDATE mapeamento_disciplina SET nucleo_id = 'base-musical' WHERE disciplina_id = '11'`,
   ])
     await assert.rejects(db.app.query(sql), Error, sql);
+});
+
+test("C-10 · conferência das divergências sem mapeamento: só fica aberta a de disciplina ativa sem modalidade", async () => {
+  const div = async (chaveDiv: string, tipo: string, refs: Record<string, unknown>) =>
+    (
+      await db.admin.query<{ id: string }>(
+        `INSERT INTO divergencia_integracao (chave, tipo, referencias) VALUES ($1, $2, $3) RETURNING id`,
+        [chaveDiv, tipo, JSON.stringify(refs)],
+      )
+    ).rows[0].id;
+  const inativa = await div("teste-sem-map-900", "disciplina_sem_mapeamento_institucional", { idPessoa: "9001", disciplinaId: "900" });
+  const mapeada = await div("teste-sem-map-901", "disciplina_sem_mapeamento_institucional", { idPessoa: "9002", disciplinaId: "901" });
+  const ativa = await div("teste-sem-map-902", "disciplina_sem_mapeamento_institucional", { idPessoa: "9003", disciplinaId: "902" });
+  const evento = await div("teste-sem-vinc-903", "evento_sem_vinculo", { idPessoa: "9004", idMatricula: "77" });
+  await mapearDisciplina(db.app, pedido(), { disciplinaId: 901, modalidade: "regular" });
+  const ativas = ["901", "902"];
+
+  const situacao = async (id: string) =>
+    (await db.admin.query(`SELECT situacao FROM divergencia_integracao WHERE id = $1`, [id])).rows[0].situacao;
+  const previa = await contarDivergenciasSemMapeamento(db.app, ativas);
+  assert.ok(previa.conferiveis >= 2 && previa.mantidas >= 1);
+  assert.equal(await situacao(inativa), "aberta", "a prévia não grava");
+
+  await assert.rejects(conferirDivergenciasSemMapeamento(db.app, pedido(P.coordenacao), { disciplinasAtivas: ativas }), { codigo: "E-PERM" });
+  await assert.rejects(conferirDivergenciasSemMapeamento(db.app, pedido(), { disciplinasAtivas: [] }), { codigo: "E-VAL" });
+
+  const p = pedido();
+  const r = await conferirDivergenciasSemMapeamento(db.app, p, { disciplinasAtivas: ativas });
+  assert.equal(r.conferidas, previa.conferiveis);
+  assert.equal(r.mantidas, previa.mantidas);
+  assert.deepEqual(
+    [await situacao(inativa), await situacao(mapeada), await situacao(ativa), await situacao(evento)],
+    ["conferida", "conferida", "aberta", "aberta"],
+  );
+  assert.equal((await conferirDivergenciasSemMapeamento(db.app, p, { disciplinasAtivas: ativas })).repetida, true);
+
+  const aud = await db.admin.query(
+    `SELECT referencias FROM auditoria WHERE operacao = 'emusys.divergencias-sem-mapeamento' AND entidade_id = $1`,
+    [p.chaveOperacao],
+  );
+  assert.equal(aud.rowCount, 1);
+  assert.deepEqual(Object.keys(aud.rows[0].referencias).sort(), ["conferidas", "disciplinasAtivas", "executor", "mantidas"].sort());
 });

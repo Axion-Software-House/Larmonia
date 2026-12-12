@@ -65,6 +65,8 @@ Autorizada pela Direção em 02/12/2026 (informada pelo responsável pelo projet
 
 Divergências depois da carga vão para a C-10, sem troca automática.
 
+**Conferência das divergências "disciplina sem mapeamento" (12/12/2026, pedido da Direção):** a releitura não fecha divergências sozinha. As abertas antes do mapeamento continuavam na C-10 mesmo depois de a disciplina receber modalidade, ou quando vinham de matrícula inativa. O comando `tools/emusys.mts conferir-sem-mapeamento --arquivo <planilha atual do G-03> --chave K --decisor PROF` marca como conferidas as que não dizem respeito a matrícula ativa sem mapeamento. Mantém abertas as de disciplina com matrícula ativa ainda sem modalidade. Com `--simular`, só conta. Exige Direção vigente e chave de operação. A auditoria guarda só contagens. Os outros tipos de divergência não são tocados. Em produção, em 12/12/2026: 2.325 conferidas, 0 mantidas.
+
 ## Formato real da API (documentação 1.8.3, 02/12/2026)
 
 - **Webhooks:** `POST` JSON com o envelope `{ evento, id, data_hora_criacao, escola_id, escola_nome }` e o objeto `matricula` (com `matricula_id`, sem o id da pessoa). Blocos próprios: `finalizacao` (`data_ultima_aula`, em data ou instante Unix, `motivo`, `observacoes`), `renovacao`, `trancamento`, `alteracao` (`descricao`), `exclusao`, `aviso_previo`. Sem assinatura, cabeçalho de autenticação ou política de reenvio documentados; espera `200 OK`.
