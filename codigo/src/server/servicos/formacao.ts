@@ -20,8 +20,19 @@
  * Cada gravação é uma versão nova ligada à anterior (só inclusão), com versão
  * esperada, chave de operação, auditoria referencial sem o conteúdo e data do
  * servidor. Sem nota automática, ranking nem selo de bom professor; nada aqui
- * conta presença ou conclusão. Anexos não entram (VJ-15; ESC-49 POS-V1).
+ * conta presença ou conclusão sozinho.
+ *
+ * Decisão da Direção de 11/12/2026 (docs/DECISAO-FORMACAO-MIL-ANEXOS-MINISTRANTE.md):
+ * - ministrante por oferta (F-12): profissional com conta ativa designado na
+ *   F-11; registra presença, conclusão, devolutiva e material só da oferta
+ *   designada e só dos participantes dela (interesse ou encaminhamento);
+ *   lê a reflexão e a aplicação dos participantes nessa oferta (categoria D,
+ *   "livre nas ofertas ministradas", DI-08); sem acesso às Jornadas;
+ * - presença e conclusão também podem ser registradas pela gestão;
+ * - anexos (VJ-15 liberada): PDF, PNG, JPG ou TXT de até 2 MB, no banco, só
+ *   inclusão, presos à versão do registro e lidos com a mesma permissão dele.
  */
+import { createHash } from "node:crypto";
 import type pg from "pg";
 import { garantirSessaoApta, temCompetencia } from "../autorizacao/politica.ts";
 import { transacao, type Executor } from "../db/conexao.ts";
@@ -41,7 +52,11 @@ export type TipoFormacao =
   | "formacao_externa"
   | "validacao_externa"
   | "encaminhamento"
-  | "sintese";
+  | "sintese"
+  | "presenca"
+  | "conclusao"
+  | "devolutiva"
+  | "material";
 
 type Formato = "texto" | "data" | "numero";
 interface Campo {
@@ -97,13 +112,32 @@ export const CAMPOS_FORMACAO: Record<TipoFormacao, readonly Campo[]> = {
     c("Próximos focos e apoio previsto"),
     c("Quando revisar", true, "data"),
   ],
+  presenca: [escolha("Situação", ["Presente", "Ausente", "Dispensado"]), c("Justificativa", false)],
+  conclusao: [escolha("Situação", ["Concluída", "Não concluída"]), c("Critérios observados")],
+  devolutiva: [c("Devolutiva"), c("Próximo passo", false)],
+  // Mesmos campos do material da F-12 do protótipo (`material:`).
+  material: [c("Título do material", false), c("Orientação"), c("Referência no Classroom", false)],
 };
 
 const DO_PROFESSOR: readonly TipoFormacao[] = ["interesse", "reflexao", "aplicacao", "formacao_externa"];
 const DA_GESTAO: readonly TipoFormacao[] = ["validacao_externa", "encaminhamento", "sintese"];
 /** Categoria D individual (DI-08): reflexões, aplicação e síntese. */
 const CATEGORIA_D: readonly TipoFormacao[] = ["reflexao", "aplicacao", "sintese"];
-const COM_OFERTA: readonly TipoFormacao[] = ["oferta", "interesse", "reflexao", "aplicacao", "encaminhamento"];
+const COM_OFERTA: readonly TipoFormacao[] = [
+  "oferta",
+  "interesse",
+  "reflexao",
+  "aplicacao",
+  "encaminhamento",
+  "presenca",
+  "conclusao",
+  "devolutiva",
+  "material",
+];
+/** Registrados na condução da oferta (F-12): ministrante; presença, conclusão e material também pela gestão. */
+const DA_CONDUCAO: readonly TipoFormacao[] = ["presenca", "conclusao", "devolutiva", "material"];
+/** Tipos que aceitam anexo (ESC-49). */
+export const COM_ANEXO: readonly TipoFormacao[] = ["reflexao", "aplicacao", "formacao_externa", "material"];
 
 export const ehTipoFormacao = (v: unknown): v is TipoFormacao =>
   typeof v === "string" && Object.hasOwn(CAMPOS_FORMACAO, v);
@@ -114,7 +148,7 @@ export interface RegistroFormacao {
   professorId: string | null;
   versao: number;
   campos: Record<string, string>;
-  origem: "professor" | "coordenacao" | "direcao";
+  origem: "professor" | "coordenacao" | "direcao" | "ministrante";
   autorNome: string;
   registradoEm: string;
 }
@@ -124,7 +158,7 @@ const CAMPOS_SQL = `r.tipo, r.oferta_id AS "ofertaId", r.professor_id AS "profes
 
 async function registros(
   db: Executor,
-  filtro: { tipos: readonly TipoFormacao[]; professores?: string[] | null },
+  filtro: { tipos: readonly TipoFormacao[]; professores?: string[] | null; ofertas?: string[] | null },
 ): Promise<RegistroFormacao[]> {
   return (
     await db.query<RegistroFormacao>(
@@ -132,8 +166,98 @@ async function registros(
          FROM formacao_registro r JOIN profissional p ON p.id = r.autor_id
         WHERE r.tipo = ANY($1::text[])
           AND ($2::uuid[] IS NULL OR r.professor_id = ANY($2::uuid[]))
+          AND ($3::uuid[] IS NULL OR r.oferta_id = ANY($3::uuid[]))
         ORDER BY r.tipo, r.oferta_id NULLS FIRST, r.professor_id NULLS FIRST, r.versao DESC`,
-      [filtro.tipos, filtro.professores ?? null],
+      [filtro.tipos, filtro.professores ?? null, filtro.ofertas ?? null],
+    )
+  ).rows;
+}
+
+// ------------------------------------------------------------- ministrante e anexos
+
+export interface MinistranteVigente {
+  ofertaId: string;
+  profissionalId: string;
+  nome: string;
+  inicio: string;
+}
+
+async function ministrantesVigentes(db: Executor, ofertas?: string[]): Promise<MinistranteVigente[]> {
+  return (
+    await db.query<MinistranteVigente>(
+      `SELECT m.oferta_id AS "ofertaId", m.profissional_id AS "profissionalId", p.nome_exibicao AS nome,
+              ${ISO("m.inicio")} AS inicio
+         FROM formacao_ministrante m JOIN profissional p ON p.id = m.profissional_id
+        WHERE m.fim IS NULL AND ($1::uuid[] IS NULL OR m.oferta_id = ANY($1::uuid[]))
+        ORDER BY m.inicio`,
+      [ofertas ?? null],
+    )
+  ).rows;
+}
+
+async function ehMinistrante(db: Executor, ofertaId: string, profissionalId: string): Promise<boolean> {
+  return (
+    ((
+      await db.query(`SELECT 1 FROM formacao_ministrante WHERE oferta_id = $1 AND profissional_id = $2 AND fim IS NULL`, [
+        ofertaId,
+        profissionalId,
+      ])
+    ).rowCount ?? 0) > 0
+  );
+}
+
+/**
+ * Participantes da oferta: professores com interesse vigente "Tenho
+ * interesse" ou "Preciso de informações", ou com encaminhamento ou presença
+ * registrados nela.
+ */
+async function participantes(db: Executor, ofertaId: string): Promise<ProfessorFormacao[]> {
+  return (
+    await db.query<ProfessorFormacao>(
+      `SELECT DISTINCT p.id, p.nome_exibicao AS nome
+         FROM profissional p
+        WHERE EXISTS (
+                SELECT 1 FROM formacao_registro r
+                 WHERE r.oferta_id = $1 AND r.professor_id = p.id
+                   AND r.tipo IN ('encaminhamento', 'presenca'))
+           OR (SELECT r.campos->>'Interesse' FROM formacao_registro r
+                WHERE r.oferta_id = $1 AND r.professor_id = p.id AND r.tipo = 'interesse'
+                ORDER BY r.versao DESC LIMIT 1) IN ('Tenho interesse', 'Preciso de informações')
+        ORDER BY nome, p.id`,
+      [ofertaId],
+    )
+  ).rows;
+}
+
+export interface AnexoFormacao {
+  id: string;
+  tipo: TipoFormacao;
+  ofertaId: string | null;
+  professorId: string | null;
+  versao: number;
+  nome: string;
+  mime: string;
+  tamanho: number;
+  autorNome: string;
+  registradoEm: string;
+}
+
+async function anexos(
+  db: Executor,
+  filtro: { tipos: readonly TipoFormacao[]; professores?: string[] | null; ofertas?: string[] | null },
+): Promise<AnexoFormacao[]> {
+  return (
+    await db.query<AnexoFormacao>(
+      `SELECT a.id, r.tipo, r.oferta_id AS "ofertaId", r.professor_id AS "professorId", r.versao,
+              a.nome, a.mime, a.tamanho, p.nome_exibicao AS "autorNome", ${ISO("a.registrado_em")} AS "registradoEm"
+         FROM formacao_anexo a
+         JOIN formacao_registro r ON r.id = a.registro_id
+         JOIN profissional p ON p.id = a.autor_id
+        WHERE r.tipo = ANY($1::text[])
+          AND ($2::uuid[] IS NULL OR r.professor_id = ANY($2::uuid[]))
+          AND ($3::uuid[] IS NULL OR r.oferta_id = ANY($3::uuid[]))
+        ORDER BY a.registrado_em, a.id`,
+      [filtro.tipos, filtro.professores ?? null, filtro.ofertas ?? null],
     )
   ).rows;
 }
@@ -248,36 +372,104 @@ async function ofertas(db: Executor): Promise<OfertaFormacao[]> {
   return base.map((o) => ({ ...o, versoes: versoes.filter((v) => v.ofertaId === o.id) }));
 }
 
-/** F-01 a F-09 · catálogo e registros do próprio professor. */
-export async function lerFormacaoProfessor(
-  db: pg.Pool | pg.PoolClient,
-  sessao: SessaoPortal,
-): Promise<{ ofertas: OfertaFormacao[]; registros: RegistroFormacao[] }> {
+export interface LeituraFormacao {
+  ofertas: OfertaFormacao[];
+  registros: RegistroFormacao[];
+  anexos: AnexoFormacao[];
+  ministrantes: MinistranteVigente[];
+}
+
+/** F-01 a F-09 · catálogo, material das ofertas e registros do próprio professor. */
+export async function lerFormacaoProfessor(db: pg.Pool | pg.PoolClient, sessao: SessaoPortal): Promise<LeituraFormacao> {
   garantirSessaoApta(sessao);
   if (!temCompetencia(sessao, "professor")) throw erro("E-PERM", NEGADO);
+  const proprios = [...DO_PROFESSOR, "validacao_externa", "encaminhamento", "presenca", "conclusao", "devolutiva"] as const;
   return {
     ofertas: await ofertas(db),
-    registros: await registros(db, {
-      tipos: [...DO_PROFESSOR, "validacao_externa", "encaminhamento"],
-      professores: [sessao.profissionalId],
-    }),
+    registros: [
+      ...(await registros(db, { tipos: proprios, professores: [sessao.profissionalId] })),
+      ...(await registros(db, { tipos: ["material"] })),
+    ],
+    anexos: [
+      ...(await anexos(db, { tipos: ["reflexao", "aplicacao", "formacao_externa"], professores: [sessao.profissionalId] })),
+      ...(await anexos(db, { tipos: ["material"] })),
+    ],
+    ministrantes: await ministrantesVigentes(db),
   };
 }
 
-/** F-11 · gestão: catálogo, professores acompanhados, encaminhamentos e formações externas. */
+/**
+ * F-11 · gestão: catálogo, professores acompanhados, ministrantes,
+ * encaminhamentos, formações externas, presença e conclusão (sem categoria D).
+ */
 export async function lerGestaoFormacao(
   db: pg.Pool | pg.PoolClient,
   sessao: SessaoPortal,
-): Promise<{ ofertas: OfertaFormacao[]; professores: ProfessorFormacao[]; registros: RegistroFormacao[] }> {
+): Promise<LeituraFormacao & { professores: ProfessorFormacao[]; profissionais: ProfessorFormacao[] }> {
   atuacaoGestao(sessao);
   const professores = await professoresNoEscopo(db, sessao);
+  const ids = professores.map((p) => p.id);
   return {
     ofertas: await ofertas(db),
     professores,
-    registros: await registros(db, {
-      tipos: ["formacao_externa", "validacao_externa", "encaminhamento"],
-      professores: professores.map((p) => p.id),
-    }),
+    // Quem pode ser designado ministrante: profissional com conta ativa.
+    profissionais: (
+      await db.query<ProfessorFormacao>(
+        `SELECT p.id, p.nome_exibicao AS nome FROM profissional p
+           JOIN conta ct ON ct.profissional_id = p.id AND ct.situacao = 'ativa'
+          ORDER BY nome, p.id`,
+      )
+    ).rows,
+    registros: [
+      ...(await registros(db, {
+        tipos: ["formacao_externa", "validacao_externa", "encaminhamento", "presenca", "conclusao"],
+        professores: ids,
+      })),
+      ...(await registros(db, { tipos: ["material"] })),
+    ],
+    anexos: [
+      ...(await anexos(db, { tipos: ["formacao_externa"], professores: ids })),
+      ...(await anexos(db, { tipos: ["material"] })),
+    ],
+    ministrantes: await ministrantesVigentes(db),
+  };
+}
+
+/**
+ * F-12 · Área do ministrante: as ofertas em que a sessão é ministrante
+ * vigente, com os participantes e os registros deles nessas ofertas.
+ */
+export async function lerAreaMinistrante(
+  db: pg.Pool | pg.PoolClient,
+  sessao: SessaoPortal,
+): Promise<LeituraFormacao & { participantes: (ProfessorFormacao & { ofertaId: string })[] }> {
+  garantirSessaoApta(sessao);
+  if (!sessao.competencias.length) throw erro("E-PERM", NEGADO);
+  const ministradas = (await ministrantesVigentes(db)).filter((m) => m.profissionalId === sessao.profissionalId);
+  const ids = ministradas.map((m) => m.ofertaId);
+  const todas = await ofertas(db);
+  const lista: (ProfessorFormacao & { ofertaId: string })[] = [];
+  for (const o of ids) for (const p of await participantes(db, o)) lista.push({ ...p, ofertaId: o });
+  const professores = [...new Set(lista.map((p) => p.id))];
+  const doMinistrante = ["interesse", "reflexao", "aplicacao", "encaminhamento", "presenca", "conclusao", "devolutiva"] as const;
+  return {
+    ofertas: todas.filter((o) => ids.includes(o.id)),
+    participantes: lista,
+    registros: [
+      ...(ids.length && professores.length
+        ? (await registros(db, { tipos: doMinistrante, ofertas: ids, professores })).filter((r) =>
+            lista.some((p) => p.id === r.professorId && p.ofertaId === r.ofertaId),
+          )
+        : []),
+      ...(ids.length ? await registros(db, { tipos: ["material"], ofertas: ids }) : []),
+    ],
+    anexos:
+      ids.length
+        ? (await anexos(db, { tipos: ["reflexao", "aplicacao", "material"], ofertas: ids })).filter(
+            (a) => a.tipo === "material" || lista.some((p) => p.id === a.professorId && p.ofertaId === a.ofertaId),
+          )
+        : [],
+    ministrantes: ministradas,
   };
 }
 
@@ -287,7 +479,7 @@ export async function lerDesenvolvimentoProfessor(
   sessao: SessaoPortal,
   professorId: string,
   finalidade?: string,
-): Promise<{ professor: ProfessorFormacao; ofertas: OfertaFormacao[]; registros: RegistroFormacao[] }> {
+): Promise<LeituraFormacao & { professor: ProfessorFormacao }> {
   atuacaoGestao(sessao);
   await autorizarCategoriaD(db, sessao, professorId, finalidade);
   const professor = (await professoresNoEscopo(db, sessao)).find((p) => p.id === professorId)!;
@@ -295,9 +487,22 @@ export async function lerDesenvolvimentoProfessor(
     professor,
     ofertas: await ofertas(db),
     registros: await registros(db, {
-      tipos: ["sintese", "reflexao", "aplicacao", "interesse", "formacao_externa", "validacao_externa", "encaminhamento"],
+      tipos: [
+        "sintese",
+        "reflexao",
+        "aplicacao",
+        "interesse",
+        "formacao_externa",
+        "validacao_externa",
+        "encaminhamento",
+        "presenca",
+        "conclusao",
+        "devolutiva",
+      ],
       professores: [professorId],
     }),
+    anexos: await anexos(db, { tipos: ["reflexao", "aplicacao", "formacao_externa"], professores: [professorId] }),
+    ministrantes: await ministrantesVigentes(db),
   };
 }
 
@@ -380,8 +585,26 @@ export async function registrarFormacao(
   if (COM_OFERTA.includes(tipo) && !ofertaId) throw erro("E-VAL", "Informe a oferta.");
   let professorId: string | null = null;
   let origem: RegistroFormacao["origem"];
+  if (tipo === "presenca") {
+    const sit = typeof p.campos?.["Situação"] === "string" ? String(p.campos["Situação"]) : "";
+    if (sit && sit !== "Presente" && !campos["Justificativa"])
+      throw erro("E-VAL", "Informe a justificativa da ausência ou da dispensa.");
+  }
+  let conducao: "ministrante" | "gestao" | null = null;
   if (tipo === "oferta") {
     origem = atuacaoGestao(sessao);
+  } else if (DA_CONDUCAO.includes(tipo)) {
+    // Ministrante vigente da oferta; presença, conclusão e material também pela gestão.
+    garantirSessaoApta(sessao);
+    if (tipo !== "material" && !p.professorId) throw erro("E-VAL", "Informe o professor.");
+    professorId = tipo === "material" ? null : p.professorId!;
+    if (ofertaId && (await ehMinistrante(db, ofertaId, sessao.profissionalId))) {
+      origem = "ministrante";
+      conducao = "ministrante";
+    } else if (tipo !== "devolutiva" && (temCompetencia(sessao, "coordenacao") || temCompetencia(sessao, "direcao"))) {
+      origem = atuacaoGestao(sessao);
+      conducao = "gestao";
+    } else throw erro("E-PERM", NEGADO);
   } else if (DO_PROFESSOR.includes(tipo)) {
     // Só o próprio professor; o identificador vem da sessão, nunca do pedido.
     if (!temCompetencia(sessao, "professor")) throw erro("E-PERM", NEGADO);
@@ -400,6 +623,12 @@ export async function registrarFormacao(
       if (DA_GESTAO.includes(tipo)) {
         if (tipo === "sintese") await autorizarCategoriaD(tx, sessao, professorId!, p.finalidade);
         else await exigirProfessorNoEscopo(tx, sessao, professorId!);
+      }
+      if (conducao && professorId) {
+        // Ministrante: só participantes da oferta; gestão: professor no escopo.
+        if (conducao === "ministrante") {
+          if (!(await participantes(tx, ofertaId!)).some((x) => x.id === professorId)) throw erro("E-PERM", NEGADO);
+        } else await exigirProfessorNoEscopo(tx, sessao, professorId);
       }
       if (ofertaId) {
         const existe = await tx.query(`SELECT 1 FROM formacao_oferta WHERE id = $1`, [ofertaId]);
@@ -459,3 +688,176 @@ export async function registrarFormacao(
 }
 
 export { CATEGORIA_D };
+
+// ------------------------------------------------------------- F-12 · designação
+
+export interface PedidoMinistrante {
+  chaveOperacao: string;
+  ofertaId: string;
+  /** Profissional com conta ativa; nulo encerra a designação aberta. */
+  profissionalId: string | null;
+}
+
+/** F-11 · designa (ou encerra) o ministrante da oferta, com histórico. */
+export async function designarMinistrante(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  p: PedidoMinistrante,
+): Promise<{ profissionalId: string | null; repetida: boolean }> {
+  atuacaoGestao(sessao);
+  const ator = sessao.profissionalId;
+  return transacao(db, (tx) =>
+    comChaveOperacao(tx, p.chaveOperacao, "formacao.ministrante", ator, async () => {
+      if (!(await tx.query(`SELECT 1 FROM formacao_oferta WHERE id = $1`, [p.ofertaId])).rowCount)
+        throw erro("E-PERM", NEGADO);
+      if (p.profissionalId) {
+        const ativo = await tx.query(`SELECT 1 FROM conta WHERE profissional_id = $1 AND situacao = 'ativa'`, [
+          p.profissionalId,
+        ]);
+        if (!ativo.rowCount) throw erro("E-VAL", "O ministrante precisa ter conta ativa no Portal.");
+      }
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtext('formacao_ministrante:' || $1))`, [p.ofertaId]);
+      const atual = (
+        await tx.query<{ id: string; profissional_id: string }>(
+          `SELECT id, profissional_id FROM formacao_ministrante WHERE oferta_id = $1 AND fim IS NULL`,
+          [p.ofertaId],
+        )
+      ).rows[0];
+      if (atual?.profissional_id === p.profissionalId) return { profissionalId: p.profissionalId };
+      if (atual)
+        await tx.query(`UPDATE formacao_ministrante SET fim = now(), encerrado_por = $2 WHERE id = $1`, [atual.id, ator]);
+      if (p.profissionalId)
+        await tx.query(
+          `INSERT INTO formacao_ministrante (oferta_id, profissional_id, designado_por) VALUES ($1, $2, $3)`,
+          [p.ofertaId, p.profissionalId, ator],
+        );
+      await tx.query(
+        `SELECT registrar_auditoria($1, 'formacao.ministrante', 'formacao_oferta', $2, NULL, NULL, 'A', $3::jsonb)`,
+        [ator, p.ofertaId, JSON.stringify({ ministrante: p.profissionalId, anterior: atual?.profissional_id ?? null })],
+      );
+      return { profissionalId: p.profissionalId };
+    }),
+  );
+}
+
+// ------------------------------------------------------------- ESC-49 · anexos
+
+const MIMES = ["application/pdf", "image/png", "image/jpeg", "text/plain"] as const;
+const LIMITE = 2 * 1024 * 1024;
+
+/** Assinatura do conteúdo conferida com o tipo declarado (não confia só na extensão). */
+function conteudoConfere(mime: string, b: Buffer): boolean {
+  if (mime === "application/pdf") return b.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (mime === "image/png") return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (mime === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (mime === "text/plain") return !b.includes(0) && Buffer.from(b.toString("utf8"), "utf8").equals(b);
+  return false;
+}
+
+export interface NovoAnexo {
+  chaveOperacao: string;
+  tipo: TipoFormacao;
+  ofertaId?: string | null;
+  /** Gestão ou ministrante anexando ao registro de outro (não usado hoje). */
+  professorId?: string | null;
+  nome: string;
+  mime: string;
+  /** Conteúdo em base64. */
+  conteudo: string;
+}
+
+/**
+ * Anexa um arquivo à versão vigente do registro. Quem pode: quem grava o
+ * registro (reflexão, aplicação e formação externa: o próprio professor;
+ * material: ministrante vigente ou gestão).
+ */
+export async function enviarAnexo(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  p: NovoAnexo,
+): Promise<{ id: string; repetida: boolean }> {
+  garantirSessaoApta(sessao);
+  if (!COM_ANEXO.includes(p?.tipo)) throw erro("E-VAL", "Este registro não aceita anexo.");
+  if (!MIMES.includes(p.mime as (typeof MIMES)[number])) throw erro("E-VAL", "Use PDF, PNG, JPG ou TXT de até 2 MB.");
+  const nome = String(p.nome ?? "").trim().slice(0, 200);
+  if (!nome) throw erro("E-VAL", "Informe o nome do arquivo.");
+  const b = Buffer.from(String(p.conteudo ?? ""), "base64");
+  if (!b.length || b.length > LIMITE) throw erro("E-VAL", "Use PDF, PNG, JPG ou TXT de até 2 MB.");
+  if (!conteudoConfere(p.mime, b)) throw erro("E-VAL", "O conteúdo do arquivo não corresponde ao tipo informado.");
+  const ofertaId = p.tipo === "formacao_externa" ? null : p.ofertaId || null;
+  if (p.tipo !== "formacao_externa" && !ofertaId) throw erro("E-VAL", "Informe a oferta.");
+  let professorId: string | null = null;
+  if (p.tipo === "material") {
+    const pode =
+      (await ehMinistrante(db, ofertaId!, sessao.profissionalId)) ||
+      temCompetencia(sessao, "coordenacao") ||
+      temCompetencia(sessao, "direcao");
+    if (!pode) throw erro("E-PERM", NEGADO);
+  } else {
+    if (!temCompetencia(sessao, "professor")) throw erro("E-PERM", NEGADO);
+    professorId = sessao.profissionalId;
+  }
+  const ator = sessao.profissionalId;
+  return transacao(db, (tx) =>
+    comChaveOperacao(tx, p.chaveOperacao, "formacao.anexo", ator, async () => {
+      const registro = (
+        await tx.query<{ id: string }>(
+          `SELECT id FROM formacao_registro
+            WHERE tipo = $1 AND oferta_id IS NOT DISTINCT FROM $2::uuid AND professor_id IS NOT DISTINCT FROM $3::uuid
+            ORDER BY versao DESC LIMIT 1`,
+          [p.tipo, ofertaId, professorId],
+        )
+      ).rows[0];
+      if (!registro) throw erro("E-VAL", "Grave o registro antes de anexar o arquivo.");
+      const sha = createHash("sha256").update(b).digest("hex");
+      const id = (
+        await tx.query<{ id: string }>(
+          `INSERT INTO formacao_anexo (registro_id, nome, mime, tamanho, sha256, conteudo, autor_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+          [registro.id, nome, p.mime, b.length, sha, b, ator],
+        )
+      ).rows[0].id;
+      await tx.query(
+        `SELECT registrar_auditoria($1, 'formacao.anexo', 'formacao_anexo', $2, NULL, 1, $3, $4::jsonb)`,
+        [ator, id, p.tipo === "material" ? "A" : "D", JSON.stringify({ tipo: p.tipo, registro: registro.id, tamanho: b.length })],
+      );
+      return { id };
+    }),
+  );
+}
+
+/** Download do anexo, com a mesma permissão de leitura do registro. */
+export async function baixarAnexo(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  anexoId: string,
+  finalidade?: string,
+): Promise<{ nome: string; mime: string; conteudo: Buffer }> {
+  garantirSessaoApta(sessao);
+  const a = (
+    await db.query<{ nome: string; mime: string; conteudo: Buffer; tipo: TipoFormacao; oferta_id: string | null; professor_id: string | null }>(
+      `SELECT a.nome, a.mime, a.conteudo, r.tipo, r.oferta_id, r.professor_id
+         FROM formacao_anexo a JOIN formacao_registro r ON r.id = a.registro_id WHERE a.id = $1`,
+      [anexoId],
+    )
+  ).rows[0];
+  if (!a) throw erro("E-PERM", NEGADO);
+  const proprio = !!a.professor_id && a.professor_id === sessao.profissionalId;
+  const gestao = temCompetencia(sessao, "coordenacao") || temCompetencia(sessao, "direcao");
+  if (a.tipo === "material") {
+    if (!temCompetencia(sessao, "professor") && !gestao && !(await ehMinistrante(db, a.oferta_id!, sessao.profissionalId)))
+      throw erro("E-PERM", NEGADO);
+  } else if (!proprio) {
+    const ministrante =
+      a.tipo !== "formacao_externa" &&
+      !!a.oferta_id &&
+      (await ehMinistrante(db, a.oferta_id, sessao.profissionalId)) &&
+      (await participantes(db, a.oferta_id)).some((x) => x.id === a.professor_id);
+    if (!ministrante) {
+      if (!gestao) throw erro("E-PERM", NEGADO);
+      if (a.tipo === "formacao_externa") await exigirProfessorNoEscopo(db, sessao, a.professor_id!);
+      else await autorizarCategoriaD(db, sessao, a.professor_id!, finalidade);
+    }
+  }
+  return { nome: a.nome, mime: a.mime, conteudo: a.conteudo };
+}

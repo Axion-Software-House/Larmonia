@@ -16,7 +16,11 @@ export type TipoFormacaoServidor =
   | "formacao_externa"
   | "validacao_externa"
   | "encaminhamento"
-  | "sintese";
+  | "sintese"
+  | "presenca"
+  | "conclusao"
+  | "devolutiva"
+  | "material";
 
 export interface RegistroFormacaoServidor {
   tipo: TipoFormacaoServidor;
@@ -24,7 +28,7 @@ export interface RegistroFormacaoServidor {
   professorId: string | null;
   versao: number;
   campos: Record<string, string>;
-  origem: "professor" | "coordenacao" | "direcao";
+  origem: "professor" | "coordenacao" | "direcao" | "ministrante";
   autorNome: string;
   registradoEm: string;
 }
@@ -41,21 +45,45 @@ export interface ProfessorFormacaoServidor {
   nome: string;
 }
 
+export interface AnexoFormacaoServidor {
+  id: string;
+  tipo: TipoFormacaoServidor;
+  ofertaId: string | null;
+  professorId: string | null;
+  versao: number;
+  nome: string;
+  mime: string;
+  tamanho: number;
+  autorNome: string;
+  registradoEm: string;
+}
+
+export interface MinistranteServidor {
+  ofertaId: string;
+  profissionalId: string;
+  nome: string;
+  inicio: string;
+}
+
 export interface FormacaoProfessorServidor {
   ofertas: OfertaFormacaoServidor[];
   registros: RegistroFormacaoServidor[];
+  anexos: AnexoFormacaoServidor[];
+  ministrantes: MinistranteServidor[];
 }
 
-export interface GestaoFormacaoServidor {
-  ofertas: OfertaFormacaoServidor[];
+export interface GestaoFormacaoServidor extends FormacaoProfessorServidor {
   professores: ProfessorFormacaoServidor[];
-  registros: RegistroFormacaoServidor[];
+  /** Profissionais com conta ativa, que podem ser designados ministrantes. */
+  profissionais: ProfessorFormacaoServidor[];
 }
 
-export interface DesenvolvimentoServidor {
+export interface DesenvolvimentoServidor extends FormacaoProfessorServidor {
   professor: ProfessorFormacaoServidor;
-  ofertas: OfertaFormacaoServidor[];
-  registros: RegistroFormacaoServidor[];
+}
+
+export interface AreaMinistranteServidor extends FormacaoProfessorServidor {
+  participantes: (ProfessorFormacaoServidor & { ofertaId: string })[];
 }
 
 export interface OfertaTela {
@@ -76,30 +104,40 @@ export const EU = "eu";
 
 /**
  * Chave do protótipo para um registro. `professorKey` traduz o professor do
- * registro (na tela do professor, sempre `EU`). O encaminhamento, na
- * gestão, leva também o professor (`referral:<oferta>:<professor>`).
+ * registro (na tela do professor, sempre `EU`). Com vários professores
+ * (gestão e ministrante, `porProfessor`), os registros de oferta e
+ * professor levam também o professor (`referral:<oferta>:<professor>`).
  */
 export function chaveRegistro(
   r: Pick<RegistroFormacaoServidor, "tipo" | "ofertaId" | "professorId">,
   professorKey: (id: string) => string,
-  encaminhamentoPorProfessor = false,
+  porProfessor = false,
 ): string {
   const p = r.professorId ? professorKey(r.professorId) : "";
+  const op = r.ofertaId + (porProfessor ? ":" + p : "");
   switch (r.tipo) {
     case "oferta":
       return "offer:" + r.ofertaId;
+    case "material":
+      return "material:" + r.ofertaId;
     case "interesse":
-      return "interest:" + r.ofertaId;
+      return "interest:" + op;
     case "reflexao":
-      return "reflection:" + r.ofertaId;
+      return "reflection:" + op;
     case "aplicacao":
-      return "application:" + r.ofertaId;
+      return "application:" + op;
+    case "encaminhamento":
+      return "referral:" + op;
+    case "presenca":
+      return "presence:" + op;
+    case "conclusao":
+      return "completion:" + op;
+    case "devolutiva":
+      return "feedback:" + op;
     case "formacao_externa":
       return "external:" + p;
     case "validacao_externa":
       return "external-review:" + p;
-    case "encaminhamento":
-      return "referral:" + r.ofertaId + (encaminhamentoPorProfessor ? ":" + p : "");
     case "sintese":
       return "development:" + p;
   }
@@ -115,11 +153,11 @@ export function registrosComoRecords(
   registros: RegistroFormacaoServidor[],
   ofertas: OfertaFormacaoServidor[],
   professorKey: (id: string) => string,
-  encaminhamentoPorProfessor = false,
+  porProfessor = false,
 ): Record<string, RegistroTela> {
   const grupos = new Map<string, RegistroFormacaoServidor[]>();
   for (const r of [...ofertas.flatMap((o) => o.versoes), ...registros]) {
-    const k = chaveRegistro(r, professorKey, encaminhamentoPorProfessor);
+    const k = chaveRegistro(r, professorKey, porProfessor);
     grupos.set(k, [...(grupos.get(k) ?? []), r]);
   }
   const out: Record<string, RegistroTela> = {};
@@ -142,3 +180,22 @@ export function registrosComoRecords(
 
 /** Versão vigente de um registro do mapa (0 sem registro): a versão esperada no envio. */
 export const versaoAtual = (r: RegistroTela | undefined) => Number(r?.version || 0);
+
+/** Anexos de um registro (todas as versões), na ordem em que foram enviados. */
+export function anexosDoRegistro(
+  anexos: AnexoFormacaoServidor[],
+  tipo: TipoFormacaoServidor,
+  ofertaId: string | null,
+  professorId?: string | null,
+): AnexoFormacaoServidor[] {
+  return anexos.filter(
+    (a) =>
+      a.tipo === tipo &&
+      a.ofertaId === ofertaId &&
+      (professorId === undefined || a.professorId === professorId),
+  );
+}
+
+/** Ministrante vigente da oferta (ou `undefined`). */
+export const ministranteDa = (ministrantes: MinistranteServidor[], ofertaId: string) =>
+  ministrantes.find((m) => m.ofertaId === ofertaId);

@@ -7,16 +7,20 @@
  * servidor, com versão esperada e chave de operação. Regras, permissões e
  * categoria D são do servidor (src/server/servicos/formacao.ts).
  */
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { enviarApi, novaChave, useLeitura, type Leitura } from "@/infrastructure/api-portal";
 import { RecordForm, type FormField, type Values } from "@/components/organisms/record-form";
 import { Section } from "@/components/molecules/section";
 import {
   EU,
+  anexosDoRegistro,
   ofertaComoOffer,
   registrosComoRecords,
   versaoAtual,
+  type AnexoFormacaoServidor,
+  type AreaMinistranteServidor,
   type DesenvolvimentoServidor,
+  type MinistranteServidor,
   type FormacaoProfessorServidor,
   type GestaoFormacaoServidor,
   type OfertaTela,
@@ -32,13 +36,27 @@ export interface DadosFormacao {
   offers: OfertaTela[];
   records: Record<string, RegistroTela>;
   professores: ProfessorFormacaoServidor[];
+  anexos: AnexoFormacaoServidor[];
+  ministrantes: MinistranteServidor[];
+  /** F-11: profissionais com conta ativa (designação de ministrante). */
+  profissionais: ProfessorFormacaoServidor[];
+  /** F-12: participantes de cada oferta ministrada. */
+  participantes: (ProfessorFormacaoServidor & { ofertaId: string })[];
   recarregar: () => void;
 }
+
+const VAZIO: Omit<DadosFormacao, "recarregar" | "offers" | "records"> = {
+  professores: [],
+  anexos: [],
+  ministrantes: [],
+  profissionais: [],
+  participantes: [],
+};
 
 const Contexto = createContext<DadosFormacao>({
   offers: [],
   records: {},
-  professores: [],
+  ...VAZIO,
   recarregar() {},
 });
 
@@ -55,13 +73,14 @@ function Provedor<T extends { ofertas: FormacaoProfessorServidor["ofertas"] }>({
   leitura: Leitura<T>;
   title: string;
   profile: Profile;
-  montar: (d: T) => Omit<DadosFormacao, "recarregar" | "offers">;
+  montar: (d: T) => Partial<DadosFormacao> & { records: Record<string, RegistroTela> };
   children: ReactNode;
 }) {
   const valor = useMemo<DadosFormacao | undefined>(
     () =>
       leitura.dados
         ? {
+            ...VAZIO,
             offers: leitura.dados.ofertas.map(ofertaComoOffer),
             ...montar(leitura.dados),
             recarregar: leitura.recarregar,
@@ -89,7 +108,11 @@ export function FormacaoProfessorProvider({ children }: { children: ReactNode })
       leitura={leitura}
       title="Formação MIL"
       profile="professor"
-      montar={(d) => ({ records: registrosComoRecords(d.registros, d.ofertas, () => EU), professores: [] })}
+      montar={(d) => ({
+        records: registrosComoRecords(d.registros, d.ofertas, () => EU),
+        anexos: d.anexos,
+        ministrantes: d.ministrantes,
+      })}
     >
       {children}
     </Provedor>
@@ -111,6 +134,9 @@ export function GestaoFormacaoProvider({ children }: { children: ReactNode }) {
       montar={(d) => ({
         records: registrosComoRecords(d.registros, d.ofertas, (id) => id, true),
         professores: d.professores,
+        profissionais: d.profissionais,
+        anexos: d.anexos,
+        ministrantes: d.ministrantes,
       })}
     >
       {children}
@@ -143,6 +169,8 @@ export function DesenvolvimentoProvider({
       montar={(d) => ({
         records: registrosComoRecords(d.registros, d.ofertas, (id) => id),
         professores: [d.professor],
+        anexos: d.anexos,
+        ministrantes: d.ministrantes,
       })}
     >
       {children}
@@ -215,15 +243,118 @@ export function FormacaoForm({
   );
 }
 
-/**
- * No lugar do anexo do protótipo: anexos dependem da política de anexos
- * (VJ-15; ESC-49 segue POS-V1). A evidência é informada como referência.
- */
-export function EvidenciaReferencia() {
+/** F-12 · Área do ministrante: ofertas ministradas, participantes e registros. */
+export function AreaMinistranteProvider({ children }: { children: ReactNode }) {
+  const leitura = useLeitura<AreaMinistranteServidor>("/api/formacao/ministrante/");
   return (
-    <p className="callout neutral">
-      Anexos ainda não são guardados pelo Portal (política de anexos pendente). Informe a referência da evidência
-      no campo do formulário.
-    </p>
+    <Provedor
+      leitura={leitura}
+      title="Área do ministrante"
+      profile="professor"
+      montar={(d) => ({
+        records: registrosComoRecords(d.registros, d.ofertas, (id) => id, true),
+        anexos: d.anexos,
+        ministrantes: d.ministrantes,
+        participantes: d.participantes,
+      })}
+    >
+      {children}
+    </Provedor>
+  );
+}
+
+const TIPOS_ARQUIVO = ["application/pdf", "image/png", "image/jpeg", "text/plain"];
+const LIMITE = 2 * 1024 * 1024;
+
+const lerBase64 = (f: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] || "");
+    r.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+    r.readAsDataURL(f);
+  });
+
+/**
+ * Anexos de um registro (ESC-49; VJ-15 liberada para a Formação): lista com
+ * download e, para quem grava o registro, envio de PDF, PNG, JPG ou TXT de
+ * até 2 MB. O anexo fica preso à versão vigente; o servidor confere o tipo
+ * pelo conteúdo e a permissão.
+ */
+export function AnexosFormacao({
+  tipo,
+  ofertaId,
+  professorId,
+  recordKey,
+  podeEnviar = false,
+  finalidade,
+}: {
+  tipo: TipoFormacaoServidor;
+  ofertaId: string | null;
+  professorId?: string | null;
+  recordKey: string;
+  podeEnviar?: boolean;
+  finalidade?: string;
+}) {
+  const { anexos, records, recarregar } = useFormacao();
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const lista = anexosDoRegistro(anexos, tipo, ofertaId, professorId);
+  const existe = versaoAtual(records[recordKey]) > 0;
+  const sufixo = finalidade ? `?finalidade=${encodeURIComponent(finalidade)}` : "";
+  return (
+    <div className="topic">
+      {lista.length > 0 && (
+        <ul>
+          {lista.map((a) => (
+            <li key={a.id}>
+              <a href={`/api/formacao/anexos/${a.id}/${sufixo}`} download={a.nome}>
+                {a.nome}
+              </a>{" "}
+              · {Math.max(1, Math.round(a.tamanho / 1024))} KB · {a.autorNome}
+            </li>
+          ))}
+        </ul>
+      )}
+      {podeEnviar &&
+        (existe ? (
+          <label className="field">
+            Anexar comprovante ou evidência
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.txt"
+              disabled={enviando}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (file.size > LIMITE || !TIPOS_ARQUIVO.includes(file.type)) {
+                  setErro("Use PDF, PNG, JPG ou TXT de até 2 MB.");
+                  return;
+                }
+                setErro("");
+                setEnviando(true);
+                try {
+                  await enviarApi("/api/formacao/anexos/", {
+                    chaveOperacao: novaChave(),
+                    tipo,
+                    ofertaId,
+                    nome: file.name,
+                    mime: file.type,
+                    conteudo: await lerBase64(file),
+                  });
+                  recarregar();
+                } catch (x) {
+                  setErro(x instanceof Error ? x.message : "Não foi possível anexar agora.");
+                } finally {
+                  setEnviando(false);
+                }
+              }}
+            />
+          </label>
+        ) : (
+          <p className="callout neutral">Grave o registro antes de anexar o arquivo.</p>
+        ))}
+      {erro && <p className="callout warning">{erro}</p>}
+    </div>
   );
 }

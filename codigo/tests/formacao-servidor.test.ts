@@ -60,3 +60,29 @@ test("oferta no formato das telas", () => {
   );
   assert.equal(ofertaComoOffer({ id: "o2", criadaEm: "", versoes: [] }).name, "Oferta sem título");
 });
+
+test("F-12 · presença, conclusão, devolutiva e material nas chaves do protótipo; anexos por registro", async () => {
+  const { anexosDoRegistro, ministranteDa } = await import("../src/domain/formacao-servidor.ts");
+  const k = (p: Partial<RegistroFormacaoServidor>, porProf = false) => chaveRegistro(reg(p), (id) => id, porProf);
+  assert.equal(k({ tipo: "presenca" }), "presence:o1");
+  assert.equal(k({ tipo: "presenca" }, true), "presence:o1:p1");
+  assert.equal(k({ tipo: "conclusao" }, true), "completion:o1:p1");
+  assert.equal(k({ tipo: "devolutiva" }), "feedback:o1");
+  assert.equal(k({ tipo: "material", professorId: null }, true), "material:o1");
+  const anexo = {
+    id: "a1",
+    tipo: "reflexao" as const,
+    ofertaId: "o1",
+    professorId: "p1",
+    versao: 1,
+    nome: "x.pdf",
+    mime: "application/pdf",
+    tamanho: 10,
+    autorNome: "P",
+    registradoEm: "",
+  };
+  assert.equal(anexosDoRegistro([anexo], "reflexao", "o1").length, 1);
+  assert.equal(anexosDoRegistro([anexo], "reflexao", "o1", "p2").length, 0);
+  assert.equal(anexosDoRegistro([anexo], "aplicacao", "o1").length, 0);
+  assert.equal(ministranteDa([{ ofertaId: "o1", profissionalId: "m", nome: "M", inicio: "" }], "o1")?.nome, "M");
+});

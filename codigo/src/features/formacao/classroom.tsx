@@ -35,7 +35,7 @@ import {
 } from "@/data/demo-formacao";
 import { EU } from "@/domain/formacao-servidor";
 import {
-  EvidenciaReferencia,
+  AnexosFormacao,
   FormacaoForm,
   FormacaoProfessorProvider,
   useFormacao,
@@ -820,7 +820,7 @@ function Stream() {
               <header className="fm-post-head">
                 <Avatar icon="campaign" tone="strong" size="md" />
                 <span>
-                  <strong>Coordenação</strong>
+                  <strong>{str(material.author) || "Coordenação"}</strong>
                   <small>Orientação sobre os materiais</small>
                 </span>
               </header>
@@ -835,6 +835,7 @@ function Stream() {
                   Referência: {str(material["Referência no Classroom"])}
                 </p>
               )}
+              <AnexosFormacao tipo="material" ofertaId={offer.id} recordKey={"material:" + offer.id} />
             </article>
           )}
           {cls.posts.length === 0 && !str(material.Orientação) && (
@@ -1171,7 +1172,7 @@ function Reflection() {
               field("Referência da evidência", "text", false),
             ]}
           />
-          <EvidenciaReferencia />
+          <AnexosFormacao tipo="reflexao" ofertaId={offer.id} recordKey={"reflection:" + offer.id} podeEnviar />
         </>
       }
       aside={
@@ -1285,7 +1286,7 @@ function Application() {
               field("Referência da evidência", "text", false),
             ]}
           />
-          <EvidenciaReferencia />
+          <AnexosFormacao tipo="aplicacao" ofertaId={offer.id} recordKey={"application:" + offer.id} podeEnviar />
         </>
       }
       aside={
@@ -1460,7 +1461,7 @@ function FormationHistory() {
       <ul className="fm-history fm-history-grid">
         {shown.map(({ o, cls }) => {
           const p = progressOf(records, o.id);
-          const presence = str(obj(records["presence:" + o.id]).Marina);
+          const presence = str(obj(records["presence:" + o.id])["Situação"]);
           const steps = [
             {
               label: "Participação",
@@ -1551,7 +1552,7 @@ function AcademicProfile() {
     o,
     cls: classFor(o.id, o.name, i),
     p: progressOf(records, o.id),
-    presence: !!str(obj(records["presence:" + o.id]).Marina),
+    presence: str(obj(records["presence:" + o.id])["Situação"]) === "Presente",
   }));
   const reflections = rows.filter((r) => r.p.reflection).length;
   const observed = rows.filter((r) => r.p.observed).length;
@@ -1709,7 +1710,7 @@ function AcademicProfile() {
               field("Referência do comprovante", "text"),
             ]}
           />
-          <EvidenciaReferencia />
+          <AnexosFormacao tipo="formacao_externa" ofertaId={null} recordKey={"external:" + EU} podeEnviar />
         </div>
       </Modal>
     </div>

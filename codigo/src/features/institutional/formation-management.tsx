@@ -30,7 +30,8 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { History, field, choice } from "./shared";
-import { FormacaoForm, GestaoFormacaoProvider, useFormacao } from "./formacao-servidor";
+import { ministranteDa } from "@/domain/formacao-servidor";
+import { AnexosFormacao, FormacaoForm, GestaoFormacaoProvider, useFormacao } from "./formacao-servidor";
 
 type Offer = { id: string; name: string; type: string; goal: string };
 
@@ -92,7 +93,7 @@ const NO_OFFER: Offer = { id: "", name: "Nenhuma oferta no catálogo", type: "",
 function Management() {
   const q = useSearchParams();
   const { direction } = useActingAuthor();
-  const { offers, records, professores, recarregar } = useFormacao();
+  const { offers, records, professores, profissionais, ministrantes, recarregar } = useFormacao();
   const selected = offers.find((o) => o.id === (q.get("f") || "")) || offers[0] || NO_OFFER;
   // Professor acompanhado: encaminhamento, formação externa e validação são por professor.
   const [prof, setProf] = useState(
@@ -112,6 +113,24 @@ function Management() {
   const [referring, setReferring] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const referralKey = "referral:" + selected.id + ":" + prof;
+  // F-12 · ministrante da oferta selecionada (profissional com conta ativa).
+  const ministrante = selected.id ? ministranteDa(ministrantes, selected.id) : undefined;
+  const [indicado, setIndicado] = useState("");
+  const [designando, setDesignando] = useState(false);
+  const [erroMinistrante, setErroMinistrante] = useState("");
+  const designar = async (profissionalId: string | null) => {
+    setErroMinistrante("");
+    setDesignando(true);
+    try {
+      await enviarApi("/api/formacao/ministrante/", { chaveOperacao: novaChave(), ofertaId: selected.id, profissionalId });
+      setIndicado("");
+      recarregar();
+    } catch (e) {
+      setErroMinistrante(e instanceof Error ? e.message : "Não foi possível registrar agora.");
+    } finally {
+      setDesignando(false);
+    }
+  };
   const referral = obj(records[referralKey]);
   const referralStamp = str(referral.version);
   const reviewStamp = str(obj(review).version);
@@ -293,6 +312,69 @@ function Management() {
         </div>
       </section>
 
+      <section className="dv-section gf-section" aria-labelledby="gf-minister">
+        <SectionHead
+          id="gf-minister"
+          icon="co_present"
+          tone="green"
+          title="Ministrante da oferta selecionada"
+        />
+        <div className="gf-split">
+          <article className="lr-card gf-card">
+            <div className="cr-card-head">
+              <span className="cr-card-icon" aria-hidden>
+                <Icon name="badge" size={20} />
+              </span>
+              <h3>{selected.name}</h3>
+            </div>
+            {ministrante ? (
+              <p className="gf-meta">
+                {ministrante.nome} · desde {str(ministrante.inicio).slice(0, 10).split("-").reverse().join("/")}
+              </p>
+            ) : (
+              <p className="gf-empty">Nenhum ministrante designado.</p>
+            )}
+            <p className="gf-meta">
+              O ministrante registra presença, conclusão, devolutiva e material só desta oferta, na Área do
+              ministrante, sem acesso às Jornadas dos alunos.
+            </p>
+          </article>
+          <aside className="lr-card gf-card gf-action">
+            <Dropdown
+              label="Profissional com conta"
+              icon="person_add"
+              value={indicado || ministrante?.profissionalId || ""}
+              onChange={setIndicado}
+              options={[
+                { value: "", label: "Escolha o ministrante" },
+                ...profissionais.map((p) => ({ value: p.id, label: p.nome })),
+              ]}
+            />
+            <button
+              type="button"
+              className="tv-btn tv-btn-primary gf-wide"
+              disabled={!selected.id || !indicado || indicado === ministrante?.profissionalId || designando}
+              onClick={() => designar(indicado)}
+            >
+              <Icon name="how_to_reg" size={18} />
+              {ministrante ? "Trocar ministrante" : "Designar ministrante"}
+            </button>
+            {ministrante && (
+              <button
+                type="button"
+                className="tv-btn tv-btn-ghost gf-wide"
+                disabled={designando}
+                onClick={() => designar(null)}
+              >
+                <Icon name="person_remove" size={18} />
+                Encerrar designação
+              </button>
+            )}
+            {erroMinistrante && <p className="gf-meta">{erroMinistrante}</p>}
+          </aside>
+        </div>
+      </section>
+
       <section className="dv-section gf-section" aria-labelledby="gf-referral">
         <SectionHead
           id="gf-referral"
@@ -393,6 +475,14 @@ function Management() {
               </span>
               <h3>Comprovante enviado</h3>
             </div>
+            {external && prof ? (
+              <AnexosFormacao
+                tipo="formacao_externa"
+                ofertaId={null}
+                professorId={prof}
+                recordKey={"external:" + prof}
+              />
+            ) : null}
             {external ? (
               <History record={external} />
             ) : (
@@ -480,6 +570,12 @@ function Management() {
                 "upload_file",
               ],
               [
+                "F-12",
+                "Área do ministrante",
+                "Presença, devolutiva e material das ofertas ministradas",
+                "co_present",
+              ],
+              [
                 "D-01",
                 "Necessidades institucionais",
                 "Visão da Direção",
@@ -490,7 +586,13 @@ function Management() {
             <PortalLink
               key={screen}
               screen={screen}
-              params={screen === "F-10" && prof ? { prof } : undefined}
+              params={
+                screen === "F-10" && prof
+                  ? { prof }
+                  : screen === "F-12"
+                    ? { requester: direction ? "direcao" : "coordenacao" }
+                    : undefined
+              }
               className="gf-link"
             >
               <span className="gf-link-icon" aria-hidden>

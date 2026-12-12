@@ -25,6 +25,7 @@ import {
   ArrowLeftRight,
   TriangleAlert,
   GraduationCap,
+  Presentation,
   Landmark,
   ShieldCheck,
   History,
@@ -150,6 +151,7 @@ const screenIcons: Record<string, LucideIcon> = {
   "F-09": Music2,
   "F-10": ChartColumn,
   "F-11": GraduationCap,
+  "F-12": Presentation,
 };
 /** Ícone e cor do cabeçalho de cada tela (padrão Stitch). Só aparência. */
 const extraIcons: Record<string, LucideIcon> = {
@@ -258,7 +260,7 @@ const iconFor = (id: string): LucideIcon =>
  */
 const isFormation = (id: string) => /^F-0[1-9]$/.test(id);
 const formationSub: readonly NavItem[] = catalog
-  .filter((s) => isFormation(s.id) && s.id !== "F-01")
+  .filter((s) => (isFormation(s.id) && s.id !== "F-01") || s.id === "F-12")
   .map((s) => [s.id, s.title, iconFor(s.id)] as const);
 const toneFor = (id: string) =>
   /^(P-11|P-14|C-10|S-07|S-08|S-09|D-02|P-06|C-02)$/.test(id)

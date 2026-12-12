@@ -20,7 +20,12 @@ const PREFIXO = {
   validacao_externa: "external-review:",
   encaminhamento: "referral:",
   sintese: "development:",
+  presenca: "presence:",
+  conclusao: "completion:",
+  devolutiva: "feedback:",
+  material: "material:",
 };
+const COM_OFERTA = ["interesse", "reflexao", "aplicacao", "encaminhamento", "presenca", "conclusao", "devolutiva", "material"];
 const DO_PROFESSOR = ["interesse", "reflexao", "aplicacao", "formacao_externa"];
 
 function criarApiFormacao({ load, getState, setState, autor }) {
@@ -79,8 +84,8 @@ function criarApiFormacao({ load, getState, setState, autor }) {
       const tipo = Object.keys(PREFIXO).find((t) => t !== "oferta" && k.startsWith(PREFIXO[t]));
       if (!tipo) continue;
       const resto = k.slice(PREFIXO[tipo].length);
-      const ofertaId = ["interesse", "reflexao", "aplicacao", "encaminhamento"].includes(tipo) ? resto.split(":")[0] : null;
-      out.push(...versoes(v, { tipo, ofertaId, professorId: PROF.id }));
+      const ofertaId = COM_OFERTA.includes(tipo) ? resto.split(":")[0] : null;
+      out.push(...versoes(v, { tipo, ofertaId, professorId: tipo === "material" ? null : PROF.id }));
     }
     return out;
   };
@@ -88,13 +93,18 @@ function criarApiFormacao({ load, getState, setState, autor }) {
   function ler(rota) {
     const p = strip(rota);
     const s = getState();
-    if (p === "/api/formacao") return { ofertas: ofertas(s), registros: registros(s) };
-    if (p === "/api/formacao/gestao") return { ofertas: ofertas(s), professores: [PROF], registros: registros(s) };
-    if (/^\/api\/formacao\/professores\/[^/]+$/.test(p)) return { professor: PROF, ofertas: ofertas(s), registros: registros(s) };
+    const extra = { anexos: [], ministrantes: [] };
+    if (p === "/api/formacao") return { ofertas: ofertas(s), registros: registros(s), ...extra };
+    if (p === "/api/formacao/gestao")
+      return { ofertas: ofertas(s), professores: [PROF], profissionais: [PROF], registros: registros(s), ...extra };
+    if (/^\/api\/formacao\/professores\/[^/]+$/.test(p))
+      return { professor: PROF, ofertas: ofertas(s), registros: registros(s), ...extra };
+    if (p === "/api/formacao/ministrante") return { ofertas: [], participantes: [], registros: [], ...extra };
     return undefined;
   }
 
-  const trata = (rota) => ["/api/formacao/registros", "/api/formacao/ofertas"].includes(strip(rota));
+  const trata = (rota) =>
+    ["/api/formacao/registros", "/api/formacao/ofertas", "/api/formacao/ministrante", "/api/formacao/anexos"].includes(strip(rota));
 
   async function enviar(rota, c) {
     const p = strip(rota);
@@ -111,9 +121,9 @@ function criarApiFormacao({ load, getState, setState, autor }) {
       const prof = DO_PROFESSOR.includes(tipo) ? "" : c.professorId || "";
       const chave =
         PREFIXO[tipo] +
-        (tipo === "encaminhamento"
+        (["encaminhamento", "presenca", "conclusao", "devolutiva"].includes(tipo)
           ? c.ofertaId + ":" + prof
-          : ["oferta", "interesse", "reflexao", "aplicacao"].includes(tipo)
+          : ["oferta", "interesse", "reflexao", "aplicacao", "material"].includes(tipo)
             ? c.ofertaId
             : DO_PROFESSOR.includes(tipo)
               ? "eu"
