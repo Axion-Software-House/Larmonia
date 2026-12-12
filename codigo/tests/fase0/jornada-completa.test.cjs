@@ -65,6 +65,11 @@ test("VT-14 · C-05 Jornada completa: cabeçalho próprio sobre a composição a
   // Jornada inexistente: mantém o cabeçalho do shell (com h1).
   const missing = h.render("C-05", "jornada-inexistente");
   assert.ok(missing.includes("<h1") && missing.includes("Jornada não encontrada"));
+  // Jornada do servidor (UUID): vai à leitura da Jornada completa, sem a
+  // recusa pelos dados de demonstração (conferência no navegador, 12/12/2026).
+  const doServidor = h.render("C-05", "00000000-0000-4000-8000-0000000000c5");
+  assert.ok(doServidor.includes("lj-page"), "leitura da Jornada completa");
+  assert.ok(!doServidor.includes("Voltar à lista"), "sem a recusa da demonstração");
 });
 
 test("PDV-03 · responsável da matrícula como responsável financeiro (contratante), nunca legal", () => {

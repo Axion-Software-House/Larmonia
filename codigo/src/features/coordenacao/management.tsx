@@ -48,6 +48,9 @@ const ROTULO_POR_NUCLEO_ID: Record<string, string> = {
   "formacao-musical-7": "Formação Musical",
 };
 
+/** Identificador de Jornada do servidor (UUID). */
+const ID_SERVIDOR = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+
 export function Management({
   screen,
   personId,
@@ -67,7 +70,10 @@ export function Management({
     return <LevelingsView personId={jId} selected={selected} />;
   if (screen === "C-14") return <TransitionsView />;
   if (screen === "C-05")
-    return selected && !personById(personId) ? (
+    // Jornada do servidor (UUID): a JourneyFullView lê e trata a ausência,
+    // como o cabeçalho em screen-page.tsx. Só o id que não é do servidor nem
+    // da demonstração vira "não encontrada" aqui.
+    return selected && !personById(personId) && !ID_SERVIDOR.test(personId) ? (
       <Empty>
         Jornada não encontrada.{" "}
         <PortalLink screen={screen}>Voltar à lista</PortalLink>
