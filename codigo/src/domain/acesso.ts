@@ -4,12 +4,20 @@
  * privilégios ao entrar (catálogo S-01). Sem competência vigente, a S-03
  * (sem acesso). A autorização de cada tela continua no servidor (F1.4).
  */
-export type CompetenciaPortal = "direcao" | "coordenacao" | "professor";
+export type CompetenciaPortal =
+  | "direcao"
+  | "coordenacao"
+  | "professor"
+  | "atendimento"
+  | "tecnico";
 
 const ORDEM: readonly [CompetenciaPortal, string][] = [
   ["direcao", "D-01"],
   ["coordenacao", "C-01"],
   ["professor", "P-01"],
+  // A-01 e T-01 a T-04 na V1.0 desde 11/12/2026.
+  ["atendimento", "A-01"],
+  ["tecnico", "T-01"],
 ];
 
 export function telaInicial(competencias: readonly string[]): string {

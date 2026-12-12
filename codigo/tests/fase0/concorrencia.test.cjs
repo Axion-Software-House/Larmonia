@@ -174,10 +174,15 @@ test("Idempotência · ESC-18 e ESC-21 envio repetido cria dois registros (sem c
   const chaves = h.sent.map((x) => x.corpo.chaveOperacao);
   assert.equal(chaves[0], chaves[1], "nova tentativa depois da falha usa a mesma chave");
   assert.notEqual(chaves[1], chaves[2], "segundo envio conferido: outra chave, outro registro (ESC-18)");
+  // F2 (11/12/2026, autorizado pelo responsável): o chamado grava no servidor
+  // (API simulada); cada envio conferido leva uma chave nova.
+  h.usarApiAtendimentoTecnico("Priscilla · Direção (demonstração)");
   h.render("S-11");
   const tech = h.form("technical-new:");
   const vt = { kind: "Navegação ou botão", screen: "P-04", occurredAt: "2026-09-14", text: "Botão sem resposta" };
-  const s2 = tech.onSave(tech.onSave(h.state, vt), vt);
+  await tech.onSubmit(vt);
+  await tech.onSubmit(vt);
+  const s2 = h.state;
   assert.equal(s2.professor.supportTickets.filter((x) => x.text === "Botão sem resposta").length, 2, "comportamento atual (ESC-21)");
 });
 test.todo("ESPERADO E-DUP · ESC-14, ESC-18, ESC-21, ESC-26 e ESC-31 aceitam chave de operação; reenvio com a mesma chave devolve o resultado anterior sem gravar (camada de serviços)");

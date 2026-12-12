@@ -12,11 +12,15 @@
 import type pg from "pg";
 import { transacao, type Executor } from "../db/conexao.ts";
 import { erro } from "../erros.ts";
-import {
-  COMPETENCIAS,
-  ehCompetencia,
-  type Competencia,
-} from "../identidade/competencias.ts";
+import { type Competencia } from "../identidade/competencias.ts";
+
+/**
+ * Competências que um instrumento de designação (CT-21) pode autorizar: as
+ * da decisão institucional. Atendimento e Técnico (11/12/2026) não entram.
+ */
+const COMPETENCIAS_DESIGNACAO: readonly Competencia[] = ["direcao", "coordenacao", "professor"];
+const ehCompetenciaDesignacao = (c: unknown): c is Competencia =>
+  typeof c === "string" && (COMPETENCIAS_DESIGNACAO as readonly string[]).includes(c);
 import type { SessaoPortal } from "../identidade/sessao.ts";
 import {
   garantirSessaoApta,
@@ -358,9 +362,9 @@ export async function registrarInstrumentoDesignacao(
   }
   if (
     !p.competenciasAutorizadas.length ||
-    !p.competenciasAutorizadas.every((c) => ehCompetencia(c))
+    !p.competenciasAutorizadas.every((c) => ehCompetenciaDesignacao(c))
   ) {
-    throw erro("E-VAL", `Competências autorizadas devem estar em: ${COMPETENCIAS.join(", ")}.`);
+    throw erro("E-VAL", `Competências autorizadas devem estar em: ${COMPETENCIAS_DESIGNACAO.join(", ")}.`);
   }
   if (
     !p.tiposSituacao.length ||

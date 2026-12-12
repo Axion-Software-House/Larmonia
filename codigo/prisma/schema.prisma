@@ -110,6 +110,10 @@ model Profissional {
   vinculo               VinculoIntegracao?
   mapeamentosDecididos  MapeamentoDisciplina[]
   avisosLidos           LeituraAviso[]
+  retornosAtendimento   InconsistenciaRetornoAtendimento[] @relation("RetornoAtendimentoAutor")
+  registrosTecnicos     RegistroTecnico[]     @relation("RegistroTecnicoAutor")
+  chamadosAbertos       ChamadoSuporte[]      @relation("ChamadoSolicitante")
+  eventosChamado        ChamadoSuporteEvento[] @relation("ChamadoEventoAutor")
 
   @@map("profissional")
 }
@@ -334,7 +338,7 @@ model LimiteTentativa {
 model CompetenciaConta {
   id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   contaId      String       @map("conta_id") @db.Uuid
-  /// direcao | coordenacao | professor (CHECK na migração)
+  /// direcao | coordenacao | professor | atendimento | tecnico (CHECK na migração)
   competencia  String
   decididoPor  String       @map("decidido_por") @db.Uuid
   inicio       DateTime     @db.Date
@@ -947,11 +951,12 @@ model Inconsistencia {
   destino         String?
   devolutiva      String?
   conferidaEm     DateTime?    @map("conferida_em") @db.Timestamptz(3)
-  /// Situação informada pelo Atendimento (A-01, fora da V1.0: nada grava).
+  /// Situação informada pelo Atendimento (A-01, ESC-44; V1.0 desde 11/12/2026).
   situacaoAtendimento String?  @map("situacao_atendimento")
   jornada         Jornada?     @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
   autor           Profissional @relation("InconsistenciaAutor", fields: [autorId], references: [id], onDelete: Restrict)
   acoes           InconsistenciaAcao[]
+  retornos        InconsistenciaRetornoAtendimento[]
 
   @@index([autorId])
   @@map("inconsistencia")
@@ -1801,4 +1806,87 @@ model LeituraAviso {
 
   @@id([profissionalId, avisoId])
   @@map("leitura_aviso")
+}
+
+// ---------------------------------------------------------------------------
+// F2 · Atendimento (A-01) e Área Técnica (T-01 a T-04), V1.0 desde
+// 11/12/2026. Restrições e gatilhos em
+// prisma/migrations/20261222120000_atendimento_tecnico/migration.sql.
+// ---------------------------------------------------------------------------
+
+/// ESC-44 · Retorno do Atendimento sobre a inconsistência encaminhada (só inclusão).
+model InconsistenciaRetornoAtendimento {
+  id                   String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inconsistenciaId     String         @map("inconsistencia_id") @db.Uuid
+  situacao             String
+  texto                String
+  /// atendimento | direcao
+  origem               String
+  autorId              String         @map("autor_id") @db.Uuid
+  versaoInconsistencia Int            @map("versao_inconsistencia")
+  registradoEm         DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  inconsistencia       Inconsistencia @relation(fields: [inconsistenciaId], references: [id], onDelete: Restrict)
+  autor                Profissional   @relation("RetornoAtendimentoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([inconsistenciaId])
+  @@map("inconsistencia_retorno_atendimento")
+}
+
+/// ESC-45 a ESC-47 · Registro técnico versionado (registra; não executa).
+model RegistroTecnico {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// reprocessamento | conferencia_matriz | verificacao_recuperacao
+  tipo         String
+  versao       Int
+  campos       Json
+  /// tecnico | direcao
+  origem       String
+  autorId      String            @map("autor_id") @db.Uuid
+  anteriorId   String?           @map("anterior_id") @db.Uuid
+  registradoEm DateTime          @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  autor        Profissional      @relation("RegistroTecnicoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+  anterior     RegistroTecnico?  @relation("RegistroTecnicoAnterior", fields: [anteriorId], references: [id], onDelete: Restrict)
+  posteriores  RegistroTecnico[] @relation("RegistroTecnicoAnterior")
+
+  @@unique([tipo, versao], map: "registro_tecnico_tipo_versao_key")
+  @@map("registro_tecnico")
+}
+
+/// Chamado de suporte de funcionamento (T-04; P-15 e S-11). O relato não muda.
+model ChamadoSuporte {
+  id            String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  solicitanteId String                 @map("solicitante_id") @db.Uuid
+  /// professor | coordenacao | direcao | atendimento | tecnico
+  area          String
+  assunto       String
+  tela          String
+  ocorrido      String
+  texto         String
+  situacao      String                 @default("Aguardando análise técnica")
+  versao        Int                    @default(1)
+  registradoEm  DateTime               @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  atualizadoEm  DateTime               @default(now()) @map("atualizado_em") @db.Timestamptz(3)
+  solicitante   Profissional           @relation("ChamadoSolicitante", fields: [solicitanteId], references: [id], onDelete: Restrict)
+  eventos       ChamadoSuporteEvento[]
+
+  @@index([solicitanteId])
+  @@map("chamado_suporte")
+}
+
+/// Evento do chamado (só inclusão): retorno técnico ou conferência do solicitante.
+model ChamadoSuporteEvento {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chamadoId      String         @map("chamado_id") @db.Uuid
+  acao           String
+  texto          String
+  situacaoDepois String         @map("situacao_depois")
+  /// tecnico | solicitante
+  origem         String
+  autorId        String         @map("autor_id") @db.Uuid
+  registradoEm   DateTime       @default(now()) @map("registrado_em") @db.Timestamptz(3)
+  chamado        ChamadoSuporte @relation(fields: [chamadoId], references: [id], onDelete: Restrict)
+  autor          Profissional   @relation("ChamadoEventoAutor", fields: [autorId], references: [id], onDelete: Restrict)
+
+  @@index([chamadoId])
+  @@map("chamado_suporte_evento")
 }

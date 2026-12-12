@@ -916,6 +916,15 @@ function IssueDetail({
                 <strong>Contexto do encaminhamento:</strong> “{forward.texto}”
               </p>
             )}
+            {i.retornosAtendimento?.[0] && (
+              <p className="iq-context">
+                <strong>
+                  Retorno do Atendimento ({i.retornosAtendimento[0].autorNome} ·{" "}
+                  {dateLabel(i.retornosAtendimento[0].registradoEm)}):
+                </strong>{" "}
+                “{i.retornosAtendimento[0].texto}”
+              </p>
+            )}
             <p className="iq-links">
               {i.jornadaId && (
                 <PortalLink

@@ -16,6 +16,10 @@ test("S-01 · a área inicial vem das competências da conta; sem competência, 
   assert.equal(telaInicial(["coordenacao", "professor"]), "C-01");
   assert.equal(telaInicial([]), "S-03");
   assert.equal(telaInicial(["perfil-inventado"]), "S-03");
+  // A-01 e T-01 a T-04 na V1.0 desde 11/12/2026.
+  assert.equal(telaInicial(["atendimento"]), "A-01");
+  assert.equal(telaInicial(["tecnico"]), "T-01");
+  assert.equal(telaInicial(["tecnico", "professor"]), "P-01");
 });
 
 test("S-01/S-04 · regra da senha igual à do servidor (8+, letras e números)", () => {

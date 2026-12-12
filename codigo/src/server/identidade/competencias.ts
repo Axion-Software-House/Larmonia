@@ -4,7 +4,12 @@
  */
 import type { Executor } from "../db/conexao.ts";
 
-export const COMPETENCIAS = ["direcao", "coordenacao", "professor"] as const;
+/**
+ * `atendimento` (A-01) e `tecnico` (T-01 a T-04) desde 11/12/2026, com a
+ * autorização da Direção para trazê-los à V1.0. Nenhuma das duas lê as
+ * categorias A a E da E5 v1.6 (a política nega por padrão).
+ */
+export const COMPETENCIAS = ["direcao", "coordenacao", "professor", "atendimento", "tecnico"] as const;
 export type Competencia = (typeof COMPETENCIAS)[number];
 
 /**

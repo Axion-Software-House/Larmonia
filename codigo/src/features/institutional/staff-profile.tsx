@@ -19,8 +19,8 @@
 import { useSearchParams } from "next/navigation";
 import { useLeitura } from "@/infrastructure/api-portal";
 import catalog from "@/data/screen-catalog.json";
-import { list, obj, str } from "@/domain/records";
-import type { PortalState, Profile } from "@/domain/models";
+import { obj, str } from "@/domain/records";
+import type { Profile } from "@/domain/models";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { SoftChip } from "@/components/molecules/record-layout";
@@ -35,6 +35,7 @@ import {
 } from "@/features/professor/profile-view";
 import { ScreenHero } from "./screen-hero";
 import { TechnicalSupport } from "./technical-support";
+import { useChamados } from "./chamados";
 
 /** Áreas com "Perfil e suporte" próprio nesta tela. */
 const STAFF: Profile[] = ["direcao", "coordenacao", "atendimento", "tecnico"];
@@ -77,12 +78,12 @@ export function profileRequester(
     : "professor";
 }
 
-/** Chamados da área (a Direção acompanha todos, como na TechnicalSupport). */
-function ticketsOf(state: PortalState, profile: Profile) {
-  const tickets = list(state.professor.supportTickets).filter(
-    (t) =>
-      profile === "direcao" || (str(t.requester) || "professor") === profile,
-  );
+/**
+ * Chamados da área, do servidor desde 11/12/2026 (a Direção acompanha
+ * todos, como na TechnicalSupport).
+ */
+function useTicketsOf(profile: Profile) {
+  const { tickets } = useChamados(profile === "direcao" ? { todos: true } : { area: profile });
   const waiting = tickets.filter((t) =>
     ["Correção disponibilizada", "Aguardando informação"].includes(
       str(t.state),
@@ -135,7 +136,7 @@ function StaffProfile({ profile }: { profile: Profile }) {
   const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
   const id = IDENTITY[profile];
   const nomeExibicao = sessao.dados?.nome || id.name;
-  const { tickets, waiting, done } = ticketsOf(state, profile);
+  const { tickets, waiting, done } = useTicketsOf(profile);
   const screens = areaScreens(profile);
   const photo = str(obj(obj(state.staffProfiles)[profile]).photo);
   const setPhoto = (value: unknown) =>

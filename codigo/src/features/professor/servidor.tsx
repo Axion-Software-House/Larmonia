@@ -19,7 +19,7 @@ import {
   type PublicacaoServidor,
   type DetalheJornadaServidor,
 } from "@/domain/professor-servidor";
-import type { Person } from "@/domain/models";
+import type { Person, Profile } from "@/domain/models";
 import { FalhaLeitura } from "@/features/institutional/system-screens";
 import { ScreenHero } from "@/features/institutional/screen-hero";
 
@@ -59,7 +59,7 @@ export function EsperaServidor({
   leituras: Leitura<unknown>[];
   title: string;
   label: string;
-  profile?: "professor" | "coordenacao" | "direcao";
+  profile?: Profile;
 }): ReactNode {
   const falha = leituras.find((l) => l.erro && l.dados === undefined);
   if (falha)

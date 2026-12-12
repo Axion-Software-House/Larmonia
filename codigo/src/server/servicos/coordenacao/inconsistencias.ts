@@ -15,9 +15,10 @@
  *   anterior e posterior, auditoria referencial (sem texto).
  *
  * A C-10 não corrige cadastro, matrícula, agenda nem vínculo, e não escreve
- * no Emusys. O retorno do Atendimento (A-01, ESC-44) está fora da V1.0:
- * nenhuma operação desta versão grava `situacao_atendimento`, então
- * conferir e encerrar ficam indisponíveis até essa decisão.
+ * no Emusys. O retorno do Atendimento (A-01, ESC-44) entrou na V1.0 em
+ * 11/12/2026 (`servicos/atendimento/fila.ts`): conferir e encerrar exigem
+ * "Correção na origem concluída" informada por ele; a leitura traz os
+ * retornos, do mais recente ao mais antigo.
  *
  * Escopo: Coordenação nos núcleos vigentes da Jornada; Direção em todas.
  * "Aluno não aparece" não tem Jornada nem núcleo: por ora só a Direção vê.
@@ -80,6 +81,14 @@ export interface InconsistenciaGestao {
   versao: number;
   registradaEm: string;
   historico: AcaoRegistrada[];
+  /** ESC-44 · retornos do Atendimento (A-01), do mais recente ao mais antigo. */
+  retornosAtendimento: {
+    situacao: string;
+    texto: string;
+    origem: "atendimento" | "direcao";
+    autorNome: string;
+    registradoEm: string;
+  }[];
 }
 
 const CAMPOS = `
@@ -120,15 +129,26 @@ export async function listarInconsistencias(
   filtro: { abertas?: boolean } = {},
 ): Promise<InconsistenciaGestao[]> {
   const nucleos = await nucleosDaGestao(db, sessao);
-  const r = await db.query<Omit<InconsistenciaGestao, "historico">>(
+  const r = await db.query<Omit<InconsistenciaGestao, "historico" | "retornosAtendimento">>(
     `SELECT ${CAMPOS} ${ORIGEM}
       WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
         AND (NOT $2 OR i.situacao <> 'Encerrada')
       ORDER BY i.registrada_em DESC, i.id`,
     [nucleos, !!filtro.abertas],
   );
-  const h = await historicos(db, r.rows.map((x) => x.id));
-  return r.rows.map((x) => ({ ...x, historico: h.get(x.id) ?? [] }));
+  const ids = r.rows.map((x) => x.id);
+  const h = await historicos(db, ids);
+  const ret = await db.query<InconsistenciaGestao["retornosAtendimento"][number] & { id: string }>(
+    `SELECT r.inconsistencia_id AS id, r.situacao, r.texto, r.origem, p.nome_exibicao AS "autorNome",
+            to_char(r.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
+       FROM inconsistencia_retorno_atendimento r JOIN profissional p ON p.id = r.autor_id
+      WHERE r.inconsistencia_id = ANY($1::uuid[])
+      ORDER BY r.registrado_em DESC, r.id DESC`,
+    [ids],
+  );
+  const retPor = new Map<string, InconsistenciaGestao["retornosAtendimento"]>();
+  for (const { id, ...x } of ret.rows) retPor.set(id, [...(retPor.get(id) ?? []), x]);
+  return r.rows.map((x) => ({ ...x, historico: h.get(x.id) ?? [], retornosAtendimento: retPor.get(x.id) ?? [] }));
 }
 
 export interface PedidoAcaoInconsistencia {

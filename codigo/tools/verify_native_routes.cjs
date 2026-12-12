@@ -16,12 +16,13 @@ function load(file){file=path.resolve(file);if(file.endsWith('.json'))return JSO
  Function('require','module','exports',js)(req,m,m.exports);return m.exports;}
 const apiStub={
  useLeitura:p=>({dados:p?apiLer(p):undefined,erro:'',carregando:false,recarregar(){}}),
- lerApi:async p=>apiLer(p),enviarApi:async(p,c)=>apiDir.trata(p)?apiDir.enviar(p,c):apiCoord.trata(p)?apiCoord.enviar(p,c):({repetida:false}),novaChave:()=>'chave-verificador',ErroApi:Error};
+ lerApi:async p=>apiLer(p),enviarApi:async(p,c)=>apiAT.trata(p)?apiAT.enviar(p,c):apiDir.trata(p)?apiDir.enviar(p,c):apiCoord.trata(p)?apiCoord.enviar(p,c):({repetida:false}),novaChave:()=>'chave-verificador',ErroApi:Error};
 /* F2 (10/12/2026, autorizado pelo responsável): a D-02 lê e grava no servidor; API simulada da Direção com as mesmas funções de domínio (tools/api-simulada-direcao.cjs). */const apiDir=require('./api-simulada-direcao.cjs').criarApiDirecao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)'});
+/* F2 (11/12/2026, autorizado pelo responsável): A-01, T-01 a T-04 e chamados leem e gravam no servidor; API simulada com as mesmas regras (tools/api-simulada-atendimento-tecnico.cjs). */const apiAT=require('./api-simulada-atendimento-tecnico.cjs').criarApiAtendimentoTecnico({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)',getParams:()=>params});
 const apiCoord=require('./api-simulada-coordenacao.cjs').criarApiCoordenacao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)',getParams:()=>params});
 function apiItem(s){const SP=load('src/domain/support.ts'),Q=load('src/domain/support-queue.ts'),{personById}=load('src/data/catalog.ts');const pe=personById(s.person);
  return {id:s.id,jornadaId:s.person,pessoaNome:pe?.name||'',descricao:pe?.instrument||'',nucleoId:'',nucleoNome:pe?.nucleus||'',assunto:s.kind,prioridadeProfessor:s.priority,prioridadeCoordenacao:s.coordPriority||null,situacao:s.state,responsavel:s.responsible||null,docente:s.log.find(l=>l.kind==='request')?.author||null,ator:SP.actor(s),fila:Q.queueStatus(s),responsavelPrincipal:s.holder?{id:s.holder.id,nome:s.holder.name}:null,novidade:'',prazo:s.deadline||null,criadoEm:s.log[0]?.at||'',encaminhamento:null,podeAssumir:false,historicoEsperado:s.log.length};}
-function apiLer(p){if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);const d=apiDir.ler(p);if(d!==undefined)return d;const c=apiCoord.ler(p);if(c!==undefined)return c;if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};return undefined;}
+function apiLer(p){if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);const d=apiDir.ler(p);if(d!==undefined)return d;const c=apiCoord.ler(p);if(c!==undefined)return c;const at=apiAT.ler(p);if(at!==undefined)return at;if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};return undefined;}
 const {ScreenPage}=load('src/components/templates/screen-page.tsx');
 const {screenRoutes}=load('src/domain/navigation.ts');
 function render(screen,j='helena-v',o,extra={}){forms=[];params=new URLSearchParams({...j?{j}:{},...(o?{o}:{}),...extra});pathname=screenRoutes[screen];return renderToStaticMarkup(React.createElement(ScreenPage,{screen}));}
@@ -43,7 +44,7 @@ const child=fixture.people.find(p=>/IM[123]/.test(p.nucleus));forceEvolution=tru
 const {legacyDraft}=load('src/infrastructure/legacy-drafts.ts');state.draft['P-09:helena-v::report-0']='Rascunho anterior';assert.equal(legacyDraft(state,'report:helena-v',{r0:''}).r0,'Rascunho anterior');
 console.log('32 rotas P/C renderizadas em React, sem links automáticos para a referência. Contratos de aula, relatório P–C–P, ciclo, Singular, inconsistência, substituição e rascunho preservados. Não é validação de navegador.');
 // Extended areas: same session, explicit public projection, retained versions.
-render('A-01');f=forms.find(f=>f.id.startsWith('institutional:ops:'+issue.id));assert(f);state=f.onSave(state,{'Situação':'Correção na origem concluída','Retorno para a coordenação':'RETORNO OPERACIONAL'});assert(render('C-10','helena-v',undefined,{'item-issues':issue.id}).includes('RETORNO OPERACIONAL'));assert.equal(state.inconsistencies.find(i=>i.id===issue.id).state,'Devolutiva disponível');
+/* F2 (11/12/2026): a A-01 só lista as encaminhadas ao Atendimento (ESC-34), como o servidor. */state={...state,inconsistencies:state.inconsistencies.map(i=>i.id===issue.id?{...i,destination:'Atendimento'}:i)};render('A-01');f=forms.find(f=>f.id.startsWith('institutional:ops:'+issue.id));assert(f);await f.onSubmit({'Situação':'Correção na origem concluída','Retorno para a coordenação':'RETORNO OPERACIONAL'});assert(render('C-10','helena-v',undefined,{'item-issues':issue.id}).includes('RETORNO OPERACIONAL'));assert.equal(state.inconsistencies.find(i=>i.id===issue.id).state,'Devolutiva disponível');
 render('D-02','helena-v',undefined,{s:state.supports[0].id});f=forms.find(f=>f.id.startsWith('institutional:decision:'));assert(f);f.onSubmit({'Decisão e justificativa':'NOTA RESTRITA DIRECAO','Responsável pela continuidade':'Coordenação','Próxima revisão':'2026-09-30','Compartilhamento':'Orientação específica ao professor','Orientação compartilhável':'ORIENTACAO PUBLICA DIRECAO'});assert(!JSON.stringify(state.supports).includes('NOTA RESTRITA DIRECAO'));assert(JSON.stringify(state.supports).includes('ORIENTACAO PUBLICA DIRECAO'));assert(render('D-04').includes('NOTA RESTRITA DIRECAO'));f.onSubmit({}).then(()=>{throw new Error('D-02 aceitou decisão com versão desatualizada')},e=>{if(!/mudou/.test(e.message))throw e});
 render('F-07');f=forms.find(f=>f.id.startsWith('institutional:reflection:'));state=f.onSave(state,{'Minha reflexão':'REFLEXAO FORMATIVA','Referência da evidência':''});assert(render('F-03').includes('Reflexão registrada'));assert(render('F-07').includes('REFLEXAO FORMATIVA'));
 render('F-09');f=forms.find(f=>f.id.startsWith('institutional:application:'));state=f.onSave(state,{'O que vou experimentar':'Modelo sonoro','Contexto de aplicação':'Aula','Quando revisar':'2026-09-30','O que aconteceu':'RESPOSTA OBSERVADA','O que manter ou ajustar':'Continuar'});assert(render('F-03').includes('Observação registrada'));
@@ -188,7 +189,7 @@ assert(!render('C-01').includes(directionAuthor));
 console.log('DIREÇÃO: acesso C, retorno D, identificação, autoria de decisão/relatório e preservação do histórico verificados em React e funções de domínio.');
 assert(render('D-01').includes('/atendimento/a-01/?acting=direcao'));
 assert(render('D-01').includes('Conferência administrativa'));
-state.inconsistencies.unshift({id:'direction-ops-test',person:'helena-v',kind:'Horário',text:'Conferir horário no Emusys',state:'Em análise'});
+state.inconsistencies.unshift({id:'direction-ops-test',person:'helena-v',kind:'Horário',text:'Conferir horário no Emusys',state:'Em análise',destination:'Atendimento'});
 const opsIssue = state.inconsistencies[0];
 assert(opsIssue);
 const opsHtml = render('A-01','',undefined,{acting:'direcao'});
@@ -198,7 +199,7 @@ f=forms.find(f=>f.id.startsWith('institutional:ops:'+opsIssue.id+':'));
 assert(f);
 const oldOps = state.institutional?.['ops:'+opsIssue.id];
 const oldIssueState = opsIssue.state;
-state=f.onSave(state,{'Situação':'Aguardando informação','Retorno para a coordenação':'Conferência administrativa pela Direção'});
+await f.onSubmit({'Situação':'Aguardando informação','Retorno para a coordenação':'Conferência administrativa pela Direção'});
 assert.equal(state.institutional['ops:'+opsIssue.id].author,directionAuthor);
 assert.deepEqual(state.institutional['ops:'+opsIssue.id].previous,oldOps);
 assert.equal(state.inconsistencies[0].state,oldIssueState);
@@ -208,22 +209,22 @@ console.log('D→A: entrada, retorno, autoria do retorno operacional e preserva�
 // End-to-end support contract in memory, with legacy tickets preserved.
 state.professor.supportTickets=[{id:'legacy-tech',kind:'Erro antigo',text:'Relato anterior',state:'Aguardando resposta · demonstração',complements:['Complemento preservado']}];
 render('P-15');f=forms.find(f=>f.id==='technical-new:professor');assert(f);
-state=f.onSave(state,{kind:'Pedido ou resposta não chegou',screen:'P-06 → C-02',occurredAt:'18/09/2026 14h',text:'Pedido sem retorno'});
+await f.onSubmit({kind:'Pedido ou resposta não chegou',screen:'P-06 → C-02',occurredAt:'18/09/2026 14h',text:'Pedido sem retorno'});
 const newTicket=state.professor.supportTickets[0];
 render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));assert(f);
-state=f.onSave(state,{state:'Correção disponibilizada',text:'Confira novamente o pedido'});
-assert.throws(()=>f.onSave(state,{state:'Resolvido',text:'Tentativa antiga'}),/mudou/);
+await f.onSubmit({state:'Correção disponibilizada',text:'Confira novamente o pedido'});
+await assert.rejects(()=>f.onSubmit({state:'Resolvido',text:'Tentativa antiga'}),/mudou/);
 assert.equal(state.professor.supportTickets[0].history[0].author,'Técnico');
 assert(render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id}).includes('Confira novamente o pedido'));
-f=forms.find(f=>f.id.startsWith('tech-reply:'));state=f.onSave(state,{action:'O problema continua',text:'Ainda não aparece'});
+f=forms.find(f=>f.id.startsWith('tech-reply:'));await f.onSubmit({action:'O problema continua',text:'Ainda não aparece'});
 assert.equal(state.professor.supportTickets[0].state,'Aguardando análise técnica');
-render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));state=f.onSave(state,{state:'Correção disponibilizada',text:'Nova correção para conferir'});
-render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-reply:'));state=f.onSave(state,{action:'Confirmar solução',text:'Funcionou'});
+render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));await f.onSubmit({state:'Correção disponibilizada',text:'Nova correção para conferir'});
+render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-reply:'));await f.onSubmit({action:'Confirmar solução',text:'Funcionou'});
 assert.equal(state.professor.supportTickets[0].state,'Resolvido');
 assert.equal(state.professor.supportTickets[0].history.length,4);
 assert(render('P-15','',undefined,{'item-tech-mine-professor':'legacy-tech'}).includes('Complemento preservado'));
 render('S-11','',undefined,{requester:'coordenacao'});assert(!render('S-11','',undefined,{requester:'coordenacao'}).includes('Pedido sem retorno'));
-f=forms.find(f=>f.id==='technical-new:coordenacao');state=f.onSave(state,{kind:'Relatório ou exportação',screen:'C-07',occurredAt:'18/09',text:'Exportação indisponível'});
+f=forms.find(f=>f.id==='technical-new:coordenacao');await f.onSubmit({kind:'Relatório ou exportação',screen:'C-07',occurredAt:'18/09',text:'Exportação indisponível'});
 assert(render('S-11','',undefined,{acting:'direcao',requester:'direcao'}).includes('Relatório ou exportação'));
 assert(!render('T-02').split('<main')[1].split('</main>')[0].includes('/coordenacao/jornada/'));
 assert(render('T-03').includes('Violão'));
