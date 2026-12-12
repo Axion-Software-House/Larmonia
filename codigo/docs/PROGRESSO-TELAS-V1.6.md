@@ -509,7 +509,9 @@ Testes: Fase 1 `tests/fase1/formacao-ministrante.test.ts` (novo: designação, h
 Migração aplicada no banco local; **não aplicada no Supabase**. Conferência por HTTP e no navegador ainda não feitas.
 
 **Decisões de implementação a validar:**
-- presença e conclusão são por oferta (edição), não por encontro: a oferta não tem datas estruturadas ("Datas e carga horária" é texto);
+- presença e conclusão são por oferta (edição), como o guia funcional (F-03, F-11, F-12) e o protótipo; presença por encontro não está prevista na documentação e não foi implementada;
 - participantes da F-12 = professores com interesse vigente "Tenho interesse"/"Preciso de informações", encaminhados ou com presença registrada;
 - material da oferta segue os campos da F-12 do protótipo (título, orientação, referência no Classroom) e aceita anexos lidos por qualquer professor;
 - anexos não são apagados nem substituídos (só inclusão); um novo arquivo entra ao lado dos anteriores.
+
+**Conferência visual da F-12 (11/12/2026):** capturas em computador e celular com dados fictícios, blocos, regras e perguntas para a Direção em `docs/CONFERENCIA-VISUAL-F12.md` (imagens em `docs/conferencia/f-12/`). Ajustes feitos ao preparar a conferência: cabeçalho duplicado retirado (a F-12 entrou na lista de telas com cabeçalho próprio, como a F-11); reflexão e aplicação do participante passaram a mostrar a versão vigente com os campos, além do histórico; seletores com nomes longos deixaram de alargar a página no celular (`gf-formacao-gestao.css`, só `min-width`/`max-width`). Decisão da Direção pendente.

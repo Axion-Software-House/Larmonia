@@ -146,32 +146,37 @@ function Area() {
                       </span>
                       <h3>Reflexão e aplicação</h3>
                     </div>
-                    {records[k("reflection")] ? (
-                      <>
-                        <History record={records[k("reflection")]} />
-                        <AnexosFormacao
-                          tipo="reflexao"
-                          ofertaId={selected.id}
-                          professorId={prof}
-                          recordKey={k("reflection")}
-                        />
-                      </>
-                    ) : (
-                      <p className="gf-empty">Reflexão ainda não registrada.</p>
-                    )}
-                    {records[k("application")] ? (
-                      <>
-                        <History record={records[k("application")]} />
-                        <AnexosFormacao
-                          tipo="aplicacao"
-                          ofertaId={selected.id}
-                          professorId={prof}
-                          recordKey={k("application")}
-                        />
-                      </>
-                    ) : (
-                      <p className="gf-empty">Aplicação ainda não registrada.</p>
-                    )}
+                    <Registro
+                      titulo="Reflexão"
+                      record={records[k("reflection")]}
+                      campos={["Minha reflexão", "Referência da evidência"]}
+                      vazio="Reflexão ainda não registrada."
+                    />
+                    <AnexosFormacao
+                      tipo="reflexao"
+                      ofertaId={selected.id}
+                      professorId={prof}
+                      recordKey={k("reflection")}
+                    />
+                    <Registro
+                      titulo="Aplicação"
+                      record={records[k("application")]}
+                      campos={[
+                        "O que vou experimentar",
+                        "Contexto de aplicação",
+                        "Quando revisar",
+                        "O que aconteceu",
+                        "O que manter ou ajustar",
+                        "Referência da evidência",
+                      ]}
+                      vazio="Aplicação ainda não registrada."
+                    />
+                    <AnexosFormacao
+                      tipo="aplicacao"
+                      ofertaId={selected.id}
+                      professorId={prof}
+                      recordKey={k("application")}
+                    />
                   </article>
                   <aside className="lr-card gf-card gf-action">
                     <FormacaoForm
@@ -211,5 +216,40 @@ function Area() {
         </>
       )}
     </div>
+  );
+}
+
+/** Versão vigente de um registro do participante (só leitura), com o histórico. */
+function Registro({
+  titulo,
+  record,
+  campos,
+  vazio,
+}: {
+  titulo: string;
+  record: Record<string, unknown> | undefined;
+  campos: string[];
+  vazio: string;
+}) {
+  if (!record) return <p className="gf-empty">{vazio}</p>;
+  const linhas = campos.filter((c) => typeof record[c] === "string" && record[c]);
+  return (
+    <>
+      <dl className="gf-facts">
+        <div>
+          <dt>{titulo}</dt>
+          <dd>
+            Versão {String(record.version)} · {String(record.author || "")}
+          </dd>
+        </div>
+        {linhas.map((c) => (
+          <div key={c}>
+            <dt>{c}</dt>
+            <dd>{String(record[c])}</dd>
+          </div>
+        ))}
+      </dl>
+      <History record={record} />
+    </>
   );
 }

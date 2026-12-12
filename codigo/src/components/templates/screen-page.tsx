@@ -219,6 +219,8 @@ export function ScreenPage({ screen }: { screen: string }) {
           // Gestão da formação no padrão leve, única para Coordenação e
           // Direção (10/12/2026).
           "F-11",
+          // Área do ministrante no padrão leve da F-11 (11/12/2026).
+          "F-12",
         ].includes(screen) &&
           !(
             screen === "C-05" &&
