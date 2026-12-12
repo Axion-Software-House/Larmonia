@@ -434,9 +434,9 @@ Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este re
 1. ~~**A-01 · Fila do Atendimento e T-01 a T-04 · Área Técnica.**~~ Resolvido em 11/12/2026: autorização da Direção para trazê-las à V1.0 informada pelo responsável; ver a seção seguinte. Falta acrescentar as colunas Atendimento e Técnico à E5 (documentação da Direção).
 2. ~~**F-01 a F-11 · Formação MIL.**~~ Resolvido em 11/12/2026: autorização da Direção informada pelo responsável; ver "Formação MIL ligada ao servidor". Modelo, anexos e devolutiva decididos pela Direção em 11/12/2026 (ver "Formação MIL · ministrante, estados e anexos").
 3. **P-15 e S-11 · foto e preferências.** Continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração). Os chamados de suporte técnico foram ligados ao servidor em 11/12/2026, junto com a T-04.
-4. **P-02 · "Vínculos encerrados"** sem leitura própria no servidor.
-5. **P-10 · período e orientação da substituição (C-14) para o substituto.** Registrado como pendente na entrega 2 do Professor; a C-14 foi ligada em `07e1aa2`, falta conferir no navegador se o substituto já recebe esses dados.
-6. **Mural:** o servidor não valida o esquema de `acaoDestino` (`mural-configuracoes.ts`).
+4. ~~**P-02 · "Vínculos encerrados"**~~ Resolvido em 12/12/2026 (ver "Pendências de backend fechadas").
+5. ~~**P-10 · período e orientação da substituição (C-14) para o substituto.**~~ Resolvido em 12/12/2026 (ver "Pendências de backend fechadas").
+6. ~~**Mural:** o servidor não valida o esquema de `acaoDestino`.~~ Anotação desatualizada: o servidor já aceita só `https://` ou caminho interno (`mural-configuracoes.ts`).
 7. **Conferência no navegador** das entregas 2 a 4 da Coordenação com o banco local (feita só para a entrega 1).
 8. **`npm run test:visual`** não roda neste ambiente (Playwright ausente do `package.json`).
 9. **Conferência visual e funcional pela Direção** antes da homologação (VIS §3.7); as "Decisões de implementação a validar" de cada entrega acima entram nessa conferência.
@@ -534,3 +534,20 @@ Pedido do responsável ("faça tudo o que falta") depois do levantamento das lac
 Testes: Fase 1 com vagas e prazo inválidos, situação da aplicação fora da lista e contagem de inscritos sem nomes (164/164); `npm test` 225/225 e Fase 0 com 96 aprovados e 14 `todo`.
 
 Conferência por HTTP e captura no servidor local (11/12/2026, contas fictícias `ministrante@exemplo.invalid` e `direcao3@exemplo.invalid`, criadas pelo LF-01B no banco local): anexo de material enviado pelo ministrante e baixado como arquivo (`Content-Disposition: attachment`, `nosniff`), 401 sem sessão; gestão com professores acompanhados, ministrante e inscritos; F-10 da Direção recusada sem finalidade (422); F-03, F-04, F-05, F-07, F-10, F-11 e F-12 renderizadas com os dados do banco, sem erros.
+
+## Pendências de backend fechadas · 12/12/2026
+
+Branch `feature/backend-residuals`.
+
+| Pendência | Entrega | Arquivos |
+|---|---|---|
+| Contador da C-02 no menu da Direção lia o estado de demonstração | Lê a fila do servidor (`/api/coordenacao/apoio/`) | `portal-shell.tsx` |
+| P-02 · "Vínculos encerrados" (guia funcional P-02; CFF-01.1, item 4) | Leitura própria só do professor da sessão: Jornadas cuja titularidade dele terminou com a entrada de outro titular (C-14) e sem período vigente dele; devolve pessoa, Jornada, novo titular e data, sem o motivo da troca e sem ligação para a Jornada (o antigo titular deixa de ter acesso; E5 v1.6) | `src/server/servicos/professor/vinculos-encerrados.ts`, `GET /api/professor/vinculos-encerrados/`, `roster.tsx` |
+| P-10 · período e observação da substituição | A leitura do registro da aula entrega ao substituto (só a ele) o período e a observação registrados na C-14; a P-10 mostra "Acesso até" e "Orientação da Coordenação" | `registro-aula.ts` (`substituicao`), `professor-servidor.ts`, `records.tsx` |
+| Mural · `acaoDestino` | Já validado no servidor; anotação corrigida | — |
+
+Auditoria das leituras do estado de demonstração: além do contador, `CoordinationReport`, `CoordinationLearningMap`, `MapValidation`, `Guidance` e o ramo sem `coordination` do `JourneyHistory` não são renderizados por nenhuma tela ligada ao servidor, mas são exercitados por verificadores e testes da Fase 0 (`verify_native_routes.cjs`, `consolidacao.test.cjs`, `registros-professor.test.cjs`); ficam como legado sem tela, sem remoção (regra 11).
+
+Testes: Fase 1 `tests/fase1/professor-vinculos-substituicao.test.ts` (novo: vínculo encerrado só para o antigo titular, sem o motivo, E-PERM para quem não é Professor; substituição entregue só ao substituto) (166/166); `npm test` 225/225 e Fase 0 com 96 aprovados e 14 `todo`; build ok. Sem migração.
+
+**Decisão de implementação a validar:** o antigo titular vê o vínculo encerrado na P-02, mas não abre mais a Jornada (o protótipo levava à P-13; o servidor recusaria, pela E5).
