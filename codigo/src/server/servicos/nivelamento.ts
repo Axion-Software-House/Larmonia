@@ -386,7 +386,7 @@ export async function listarNivelamentos(
                SELECT data, dimensoes FROM observacao_misa_versao WHERE observacao_id = om.id ORDER BY versao DESC LIMIT 1
              ) v ON true
             WHERE om.jornada_id = $1
-            ORDER BY v.data DESC, om.registrado_em DESC`,
+            ORDER BY v.data DESC, om.criada_em DESC`,
           [j.id],
         )
       ).rows;
