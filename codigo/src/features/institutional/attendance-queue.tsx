@@ -1,17 +1,18 @@
 "use client";
 /**
- * A-01 · Fila do Atendimento no padrão leve da Direção (09/12/2026).
+ * A-01 · Fila do Atendimento no padrão leve da Direção (09/12/2026), ligada
+ * ao servidor em 11/12/2026 (ESC-44; V1.0 com a autorização da Direção).
  *
- * Mesma regra de antes (operations.tsx): o Atendimento confere a informação
+ * Mesma regra e mesma composição: o Atendimento confere a informação
  * administrativa no Emusys e registra o retorno; a Coordenação decide o
- * encerramento. Mesma chave ("ops:<id>"), mesmo id de formulário, mesmo
- * saveRecord e o mesmo efeito na inconsistência (operationalStatus,
- * operationalReturn, operationalAt): só a apresentação muda. A seleção
- * padrão é a primeira inconsistência da fila (a mais recente).
+ * encerramento (C-10). A fila e o retorno vêm de `/api/atendimento/` (só as
+ * inconsistências encaminhadas ao Atendimento); versão esperada, chave de
+ * operação e autoria são do servidor. A seleção padrão é a primeira
+ * inconsistência da fila (a atualizada mais recentemente).
  */
 import { useRef, useState } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
 import {
   RecordForm,
   type FormField,
@@ -20,14 +21,15 @@ import {
 import { Dropdown } from "@/components/molecules/dropdown";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { personById } from "@/data/catalog";
-import { list, obj, str, stamp } from "@/domain/records";
-import type { PortalState } from "@/domain/models";
+import {
+  pessoaDaFila,
+  type ItemFilaAtendimentoServidor,
+} from "@/domain/atendimento-tecnico-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
 import { ScreenHero } from "./screen-hero";
-import { data, saveRecord } from "./shared";
 import { Fact, Kpi, SectionHead, SheetTitle } from "./direction-light";
 
-type Issue = Record<string, unknown>;
+type Issue = ItemFilaAtendimentoServidor;
 
 const NO_RETURN = "Sem retorno";
 const STATUSES = [
@@ -89,7 +91,9 @@ const when = (at: string) => {
 };
 const fold = (t: string) =>
   t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const statusOf = (i: Issue) => str(i.operationalStatus) || NO_RETURN;
+const statusOf = (i: Issue) => i.situacaoAtendimento || NO_RETURN;
+/** Último retorno registrado (os retornos vêm do mais recente ao mais antigo). */
+const lastReturn = (i: Issue) => i.retornos[0];
 const statusTone = (s: string) =>
   s === STATUSES[2]
     ? "green"
@@ -100,11 +104,20 @@ const statusTone = (s: string) =>
         : "coral";
 
 export function AttendanceQueue() {
-  const { state } = usePortal();
+  const fila = useLeitura<ItemFilaAtendimentoServidor[]>("/api/atendimento/fila/");
+  const espera = EsperaServidor({
+    leituras: [fila],
+    title: "Fila do Atendimento",
+    label: "Carregando a fila do Atendimento",
+    profile: "atendimento",
+  });
+  if (espera) return espera;
+  return <Queue issues={fila.dados ?? []} reload={fila.recarregar} />;
+}
+
+function Queue({ issues, reload }: { issues: Issue[]; reload: () => void }) {
   const acting = useActingAuthor();
-  const author = acting.direction ? acting.author : "Atendimento";
-  const issues = list(state.inconsistencies) as Issue[];
-  const [selected, setSelected] = useState(str(issues[0]?.id));
+  const [selected, setSelected] = useState(issues[0]?.id ?? "");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
@@ -114,15 +127,13 @@ export function AttendanceQueue() {
   const rows = issues.filter((i) => {
     if (status && statusOf(i) !== status) return false;
     if (!q) return true;
-    const p = personById(str(i.person));
     return fold(
-      [p?.name, p?.instrument, i.kind, i.text, i.description, i.state].join(
+      [pessoaDaFila(i), i.descricaoJornada, i.tipo, i.descricao, i.situacao].join(
         " ",
       ),
     ).includes(q);
   });
-  const current =
-    issues.find((i) => str(i.id) === selected) || rows[0] || undefined;
+  const current = issues.find((i) => i.id === selected) || rows[0] || undefined;
 
   return (
     <div className="dg-page aq-page dv">
@@ -242,15 +253,15 @@ export function AttendanceQueue() {
                     </h3>
                     <ol className="au-tl">
                       {g.items.map((i) => {
-                        const p = personById(str(i.person));
-                        const id = str(i.id);
+                        const id = i.id;
+                        const last = lastReturn(i);
                         return (
                           <li key={id}>
                             <button
                               type="button"
                               className="au-tl-item"
                               data-kc={statusTone(g.key)}
-                              aria-pressed={id === str(current?.id)}
+                              aria-pressed={id === current?.id}
                               data-issue={id}
                               onClick={() => {
                                 setSelected(id);
@@ -265,38 +276,32 @@ export function AttendanceQueue() {
                               <span className="au-tl-card">
                                 <span className="au-tl-top">
                                   <span className="au-tl-kind">
-                                    {str(i.kind) || "Inconsistência"}
+                                    {i.tipo || "Inconsistência"}
                                   </span>
-                                  {str(i.state) && (
+                                  {i.situacao && (
                                     <span
                                       className="au-phase"
                                       data-tone="neutral"
                                     >
-                                      {str(i.state)}
+                                      {i.situacao}
                                     </span>
                                   )}
                                 </span>
                                 <strong className="au-tl-title">
-                                  {p?.name || "Aluno não encontrado"}
+                                  {pessoaDaFila(i)}
                                 </strong>
                                 <span className="au-tl-scope">
-                                  {str(i.text) ||
-                                    str(i.description) ||
-                                    "Sem descrição registrada"}
+                                  {i.descricao || "Sem descrição registrada"}
                                 </span>
                                 <span className="au-tl-meta">
                                   <Icon name="music_note" size={14} />
-                                  {p?.instrument || "Instrumento não informado"}
-                                  {str(i.operationalAt) && (
+                                  {i.descricaoJornada || "Jornada não informada"}
+                                  {last && (
                                     <>
                                       <span aria-hidden>·</span>
                                       <Icon name="schedule" size={14} />
                                       Retorno em{" "}
-                                      {
-                                        when(str(i.operationalAt)).split(
-                                          " · ",
-                                        )[0]
-                                      }
+                                      {when(last.registradoEm).split(" · ")[0]}
                                     </>
                                   )}
                                 </span>
@@ -311,7 +316,7 @@ export function AttendanceQueue() {
             ) : (
               <div className="dg-empty" role="status">
                 <strong>Nada para conferir</strong>
-                <p>Não há inconsistências administrativas para conferir.</p>
+                <p>Não há inconsistências encaminhadas ao Atendimento.</p>
               </div>
             )}
           </section>
@@ -323,7 +328,12 @@ export function AttendanceQueue() {
             aria-label="Inconsistência selecionada"
           >
             {current ? (
-              <Detail issue={current} author={author} />
+              <Detail
+                key={current.id}
+                issue={current}
+                author={acting.direction ? acting.author : "Atendimento"}
+                reload={reload}
+              />
             ) : (
               <div className="dg-empty dg-empty--detail">
                 <Icon name="touch_app" size={28} />
@@ -338,17 +348,18 @@ export function AttendanceQueue() {
   );
 }
 
-function Detail({ issue, author }: { issue: Issue; author: string }) {
-  const { state } = usePortal();
-  const id = str(issue.id);
-  const key = "ops:" + id;
-  const record = obj(data(state)[key]);
-  const saved = data(state)[key];
-  const p = personById(str(issue.person));
+function Detail({
+  issue,
+  author,
+  reload,
+}: {
+  issue: Issue;
+  author: string;
+  reload: () => void;
+}) {
   const s = statusOf(issue);
-  const versions: Record<string, unknown>[] = [];
-  for (let r = record; Object.keys(r).length; r = obj(r.previous))
-    versions.push(r);
+  const last = lastReturn(issue);
+  const versions = issue.retornos;
 
   return (
     <article className="au-sheet" data-kc={statusTone(s)}>
@@ -358,7 +369,7 @@ function Detail({ issue, author }: { issue: Issue; author: string }) {
           Inconsistência administrativa
         </p>
         <h2 className="dg-selected-title">
-          {(p?.name || "Aluno") + " · " + (str(issue.kind) || "Inconsistência")}
+          {pessoaDaFila(issue) + " · " + (issue.tipo || "Inconsistência")}
         </h2>
         <p className="au-chips">
           <span
@@ -373,8 +384,8 @@ function Detail({ issue, author }: { issue: Issue; author: string }) {
           >
             {s}
           </span>
-          {str(issue.state) && (
-            <span className="au-tl-kind">Coordenação: {str(issue.state)}</span>
+          {issue.situacao && (
+            <span className="au-tl-kind">Coordenação: {issue.situacao}</span>
           )}
         </p>
       </header>
@@ -385,84 +396,79 @@ function Detail({ issue, author }: { issue: Issue; author: string }) {
         </SheetTitle>
         <dl className="au-facts">
           <Fact icon="person_outline" tone="blue" label="Aluno">
-            {p?.name || "Não encontrado"}
+            {pessoaDaFila(issue)}
           </Fact>
-          <Fact icon="music_note" tone="green" label="Instrumento">
-            {p?.instrument || "Não informado"}
+          <Fact icon="music_note" tone="green" label="Jornada">
+            {issue.descricaoJornada || "Não informada"}
           </Fact>
           <Fact icon="category" tone="orange" label="Tipo">
-            {str(issue.kind) || "Não informado"}
+            {issue.tipo || "Não informado"}
           </Fact>
           <Fact icon="flag" tone="coral" label="Situação na coordenação">
-            {str(issue.state) || "Não informada"}
+            {issue.situacao || "Não informada"}
           </Fact>
           <Fact icon="reply" tone="yellow" label="Retorno operacional">
             {s}
           </Fact>
           <Fact icon="schedule" tone="olive" label="Último retorno">
-            {str(issue.operationalAt)
-              ? when(str(issue.operationalAt))
-              : "Nenhum registrado"}
+            {last ? when(last.registradoEm) : "Nenhum registrado"}
           </Fact>
         </dl>
         <div className="au-doc">
           <dl className="au-doc-long">
             <div>
               <dt>Descrição</dt>
-              <dd>
-                {str(issue.text) ||
-                  str(issue.description) ||
-                  "Sem descrição registrada."}
-              </dd>
+              <dd>{issue.descricao || "Sem descrição registrada."}</dd>
             </div>
-            {str(issue.operationalReturn) && (
+            {issue.encaminhamento && (
+              <div>
+                <dt>
+                  Encaminhamento da coordenação ·{" "}
+                  {issue.encaminhamento.autorNome} ·{" "}
+                  {when(issue.encaminhamento.registradaEm)}
+                </dt>
+                <dd>{issue.encaminhamento.texto}</dd>
+              </div>
+            )}
+            {last && (
               <div>
                 <dt>Último retorno para a coordenação</dt>
-                <dd>{str(issue.operationalReturn)}</dd>
+                <dd>{last.texto}</dd>
               </div>
             )}
           </dl>
         </div>
       </section>
 
-      <section className="au-block aq-form" aria-label="Registrar retorno">
-        <RecordForm
-          variant="stitch"
-          sections={SECTIONS}
-          key={key + str(record.version)}
-          id={"institutional:" + key + ":" + str(record.version)}
-          fields={FIELDS}
-          submit="Registrar retorno"
-          submitIcon="send"
-          reviewTitle={"Conferir retorno operacional · registro de " + author}
-          initial={{
-            Situação: "Em conferência no Emusys",
-            ...Object.fromEntries(
-              Object.entries(record).filter(
-                ([k, v]) =>
-                  typeof v === "string" &&
-                  !["at", "author", "version"].includes(k),
-              ),
-            ),
-          }}
-          onSave={(st: PortalState, v) => {
-            const next = saveRecord(st, key, v, author, saved);
-            return {
-              ...next,
-              inconsistencies: list(next.inconsistencies).map((x) =>
-                x.id === issue.id
-                  ? {
-                      ...x,
-                      operationalStatus: v.Situação,
-                      operationalReturn: v["Retorno para a coordenação"],
-                      operationalAt: stamp(),
-                    }
-                  : x,
-              ),
-            };
-          }}
-        />
-      </section>
+      {issue.situacao !== "Encerrada" && (
+        <section className="au-block aq-form" aria-label="Registrar retorno">
+          <RecordForm
+            variant="stitch"
+            sections={SECTIONS}
+            key={issue.id + ":" + issue.versao}
+            id={"institutional:ops:" + issue.id + ":" + issue.versao}
+            fields={FIELDS}
+            submit="Registrar retorno"
+            submitIcon="send"
+            reviewTitle={"Conferir retorno operacional · registro de " + author}
+            initial={{
+              Situação: last?.situacao || "Em conferência no Emusys",
+            }}
+            onSubmit={async (v) => {
+              await enviarApi(
+                `/api/atendimento/inconsistencias/${issue.id}/retorno/`,
+                {
+                  chaveOperacao: novaChave(),
+                  versaoEsperada: issue.versao,
+                  situacao: v["Situação"],
+                  texto: v["Retorno para a coordenação"],
+                },
+              );
+              reload();
+            }}
+          />
+        </section>
+      )}
 
       {versions.length > 0 && (
         <section className="au-block" aria-label="Histórico de retornos">
@@ -476,17 +482,13 @@ function Detail({ issue, author }: { issue: Issue; author: string }) {
                 <span className="au-v-dot" aria-hidden />
                 <span className="au-v-main">
                   <strong>
-                    {str(r["Situação"]) || "Retorno"}
+                    {r.situacao || "Retorno"}
                     {n === 0 ? " · atual" : ""}
                   </strong>
                   <span>
-                    {str(r.author)} · {when(str(r.at))}
+                    {r.autorNome} · {when(r.registradoEm)}
                   </span>
-                  {str(r["Retorno para a coordenação"]) && (
-                    <span className="ds-why">
-                      {str(r["Retorno para a coordenação"])}
-                    </span>
-                  )}
+                  {r.texto && <span className="ds-why">{r.texto}</span>}
                 </span>
               </li>
             ))}

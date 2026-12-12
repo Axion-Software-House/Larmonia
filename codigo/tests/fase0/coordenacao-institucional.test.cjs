@@ -95,11 +95,13 @@ test("ESC-18 e ESC-34 · P-14 → C-10: encerrar só após correção na origem 
   let cur = h.state.inconsistencies.find((x) => x.id === i.id);
   assert.equal(cur.state, "Encaminhada ao Atendimento");
   assert.deepEqual([cur.history.at(-1).from, cur.history.at(-1).to], ["Aguardando conferência", "Encaminhada ao Atendimento"]);
-  // ESC-44 · A-01 retorno operacional (tela POS-V1; regra testada)
+  // ESC-44 · A-01 retorno operacional (V1.0 desde 11/12/2026; F2: grava no
+  // servidor, aqui pela API simulada com as mesmas regras, autorizado pelo responsável)
+  h.usarApiAtendimentoTecnico("Priscilla · Direção (demonstração)");
   h.render("A-01");
   const ops = h.form("institutional:ops:" + i.id);
   assert.ok(ops, "retorno operacional na A-01");
-  h.state = ops.onSave(h.state, { "Situação": "Correção na origem concluída", "Retorno para a coordenação": "Corrigido" });
+  await ops.onSubmit({ "Situação": "Correção na origem concluída", "Retorno para a coordenação": "Corrigido" });
   assert.equal(h.state.inconsistencies.find((x) => x.id === i.id).operationalStatus, "Correção na origem concluída");
   h.render("C-10", "helena-v", undefined, { "item-issues": i.id });
   f = h.form("issue-response:" + i.id);
@@ -154,30 +156,35 @@ test("ESC-38 · C-01 publicação institucional no mural é versionada", () => {
   assert.throws(() => f.onSave(s1, { title: "Aviso 2" }), /mudou/);
 });
 
-test("ESC-21 e ESC-22 · S-11 chamado técnico: abertura, retorno técnico e confirmação só após correção", () => {
+test("ESC-21 e ESC-22 · S-11 chamado técnico: abertura, retorno técnico e confirmação só após correção", async () => {
+  // F2 (11/12/2026, autorizado pelo responsável): chamados no servidor; aqui
+  // pela API simulada com as mesmas regras (src/server/servicos/chamados.ts).
   const h = createHarness();
+  h.usarApiAtendimentoTecnico("Priscilla · Direção (demonstração)");
   h.render("S-11");
   const f = h.form("technical-new:");
-  const s1 = f.onSave(h.state, { kind: "Navegação ou botão", screen: "P-04", occurredAt: "2026-09-14", text: "Botão sem resposta" });
-  const t = s1.professor.supportTickets[0];
+  await f.onSubmit({ kind: "Navegação ou botão", screen: "P-04", occurredAt: "2026-09-14", text: "Botão sem resposta" });
+  const t = h.state.professor.supportTickets[0];
   assert.equal(t.state, "Aguardando análise técnica");
   assert.equal(t.version, 1);
-  const { changeTicket } = h.load("src/features/institutional/technical-support.tsx");
-  const s2 = changeTicket(s1, t.id, 1, "Correção publicada", "Técnico", "Correção disponibilizada");
-  const t2 = s2.professor.supportTickets.find((x) => x.id === t.id);
-  assert.equal(t2.state, "Correção disponibilizada");
-  assert.equal(t2.version, 2);
-  assert.throws(() => changeTicket(s2, t.id, 1, "stale", "Técnico", "Resolvido"), /mudou|versão|atualiz/i);
   // Solicitante: confirmar solução antes do retorno técnico é recusado.
-  h.state = s1;
   h.render("S-11", undefined, undefined, { "item-tech-mine-professor": t.id });
   const reply = h.forms.find((x) => String(x.id).startsWith("tech-reply:" + t.id));
   assert.ok(reply, "retorno do solicitante");
-  assert.throws(() => reply.onSave(h.state, { action: "Confirmar solução", text: "ok" }), /Aguarde o retorno técnico/);
-  h.state = s2;
+  await assert.rejects(() => reply.onSubmit({ action: "Confirmar solução", text: "ok" }), /Aguarde o retorno técnico/);
+  // Retorno técnico na T-04 (antes `changeTicket`), com versão esperada.
+  h.render("T-04", undefined, undefined, { "item-tech-queue": t.id });
+  const tech = h.forms.find((x) => String(x.id).startsWith("tech-response:" + t.id));
+  assert.ok(tech, "retorno técnico na T-04");
+  await tech.onSubmit({ state: "Correção disponibilizada", text: "Correção publicada" });
+  const t2 = h.state.professor.supportTickets.find((x) => x.id === t.id);
+  assert.equal(t2.state, "Correção disponibilizada");
+  assert.equal(t2.version, 2);
+  await assert.rejects(() => tech.onSubmit({ state: "Resolvido", text: "stale" }), /mudou|versão|atualiz/i);
   h.render("S-11", undefined, undefined, { "item-tech-mine-professor": t.id });
   const reply2 = h.forms.find((x) => String(x.id).startsWith("tech-reply:" + t.id));
-  assert.equal(reply2.onSave(h.state, { action: "Confirmar solução", text: "ok" }).professor.supportTickets.find((x) => x.id === t.id).state, "Resolvido");
+  await reply2.onSubmit({ action: "Confirmar solução", text: "ok" });
+  assert.equal(h.state.professor.supportTickets.find((x) => x.id === t.id).state, "Resolvido");
 });
 
 test("ESC-48 · Formação (POS-V1): reflexão versionada pelo mecanismo comum", () => {

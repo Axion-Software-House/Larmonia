@@ -16,9 +16,9 @@ import { useLeitura } from "@/infrastructure/api-portal";
 import { useJornadasProfessor } from "./servidor";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { list, obj, str } from "@/domain/records";
-import type { PortalState } from "@/domain/models";
+import { obj, str } from "@/domain/records";
 import { TechnicalSupport } from "@/features/institutional/technical-support";
+import { useChamados } from "@/features/institutional/chamados";
 import { SoftChip } from "@/components/molecules/record-layout";
 import { Avatar } from "@/components/molecules/ds";
 import { PortalLink } from "@/components/atoms/portal-link";
@@ -56,11 +56,12 @@ function useCarteira() {
 /** Nome e e-mail da própria conta (GET /api/professor/perfil/). */
 const usePerfil = () => useLeitura<{ nome: string; email: string }>("/api/professor/perfil/").dados;
 
-/** Chamados técnicos do próprio professor e os que aguardam o retorno dele. */
-function myTickets(state: PortalState) {
-  const tickets = list(state.professor.supportTickets).filter(
-    (t) => (str(t.requester) || "professor") === "professor",
-  );
+/**
+ * Chamados técnicos do próprio professor (servidor, 11/12/2026) e os que
+ * aguardam o retorno dele.
+ */
+function useMyTickets() {
+  const { tickets } = useChamados({ area: "professor" });
   const waiting = tickets.filter((t) =>
     ["Correção disponibilizada", "Aguardando informação"].includes(
       str(t.state),
@@ -195,9 +196,8 @@ export function ProfilePhoto({
 
 /** Números informativos do vínculo (sem meta nem desempenho docente). */
 function ProfileNumbers() {
-  const { state } = usePortal();
   const { mine, instruments, nuclei } = useCarteira();
-  const { tickets, waiting } = myTickets(state);
+  const { tickets, waiting } = useMyTickets();
   return (
     <Kpis
       label="Resumo do perfil"
@@ -500,8 +500,7 @@ export function SupportTile({
 }
 
 function Support() {
-  const { state } = usePortal();
-  const { tickets } = myTickets(state);
+  const { tickets } = useMyTickets();
   return (
     <SupportTile
       tickets={tickets}

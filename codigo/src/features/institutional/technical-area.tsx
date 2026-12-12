@@ -1,17 +1,21 @@
 "use client";
 /**
- * Área Técnica (T-01 a T-04) no padrão leve da Direção (09/12/2026).
+ * Área Técnica (T-01 a T-04) no padrão leve da Direção (09/12/2026), ligada
+ * ao servidor em 11/12/2026 (V1.0 com a autorização da Direção).
  *
- * Mesmas regras e registros de antes (operations.tsx): chaves "sync-plan",
- * "matrix-review" e "recovery-plan" com o mesmo saveRecord, autoria e id de
- * formulário; a fila de ocorrências continua sendo a TechnicalSupport.
- * Nada aqui conecta, sincroniza, publica ou restaura: os estados do Emusys
- * aparecem como "ainda não disponível" (informação ausente não significa
- * integração saudável) e os números vêm só dos dados de demonstração.
+ * Mesma composição e mesmos formulários: os registros "sync-plan",
+ * "matrix-review" e "recovery-plan" viraram registros técnicos versionados
+ * no servidor (ESC-45, ESC-46, ESC-47; `/api/tecnico/registros/`); os
+ * painéis leem o conector, os vínculos, as matrizes publicadas e o
+ * funcionamento (`/api/tecnico/*`); a fila de ocorrências é a
+ * TechnicalSupport com os chamados do servidor. Nada aqui conecta,
+ * sincroniza, publica ou restaura. O Técnico não recebe nome de aluno nem
+ * conteúdo de Jornada (E5 v1.6): a T-02 mostra referências técnicas; a
+ * Direção, pela Área Técnica do seu menu, recebe também os nomes.
  */
 import { useRef, useState, type ReactNode } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
 import {
   RecordForm,
   type FormField,
@@ -22,13 +26,24 @@ import { RankedBars } from "@/components/organisms/charts";
 import { Dropdown } from "@/components/molecules/dropdown";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
-import { people } from "@/data/catalog";
 import pedagogy from "@/data/pedagogy.json";
-import { list, obj, str } from "@/domain/records";
-import type { Person } from "@/domain/models";
+import {
+  camposAlterados,
+  grupoDoVinculo,
+  referenciaCurta,
+  situacaoExecucao,
+  type ExecucaoServidor,
+  type MatrizTecnicaServidor,
+  type PainelFuncionamentoServidor,
+  type PainelIntegracaoServidor,
+  type RegistroTecnicoServidor,
+  type RespostaVinculosServidor,
+  type VinculoTecnicoServidor,
+} from "@/domain/atendimento-tecnico-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
 import { ScreenHero } from "./screen-hero";
 import { TechnicalSupport } from "./technical-support";
-import { data, saveRecord, field, choice } from "./shared";
+import { field, choice } from "./shared";
 import {
   ChartCard,
   Fact,
@@ -59,7 +74,6 @@ const fold = (t: string) =>
   t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const inGroup = (f: FormField, group: string, extra: Partial<FormField> = {}) =>
   ({ ...f, group, ...extra }) as FormField;
-const PENDING = "Ainda não disponível";
 
 function Page({
   title,
@@ -141,10 +155,12 @@ function Board({
 }
 
 /**
- * Formulário versionado em cartões coloridos (mesma regra do SavedForm:
- * chave, id, saveRecord e autoria) com o histórico do que mudou.
+ * Formulário versionado em cartões coloridos (mesmos campos e ids do
+ * protótipo), gravado como registro técnico no servidor, com o histórico do
+ * que mudou entre as versões.
  */
 function LightForm({
+  tipo,
   recordKey,
   title,
   lead,
@@ -156,6 +172,7 @@ function LightForm({
   initial = {},
   foot,
 }: {
+  tipo: RegistroTecnicoServidor["tipo"];
   recordKey: string;
   title: string;
   lead: string;
@@ -167,13 +184,10 @@ function LightForm({
   initial?: Values;
   foot: string;
 }) {
-  const { state } = usePortal();
   const acting = useActingAuthor();
-  const current = data(state)[recordKey];
-  const record = obj(current);
-  const versions: Record<string, unknown>[] = [];
-  for (let r = record; Object.keys(r).length; r = obj(r.previous))
-    versions.push(r);
+  const leitura = useRegistro(tipo);
+  const versions = leitura.dados?.versoes ?? [];
+  const atual = versions[0];
   const names = fields.map((f) => f.name);
   const who = acting.direction ? acting.author : author;
   return (
@@ -196,24 +210,36 @@ function LightForm({
             : "Primeiro registro"}
         </span>
       </div>
-      <RecordForm
-        variant="stitch"
-        sections={sections}
-        key={recordKey + str(record.version)}
-        id={"institutional:" + recordKey + ":" + str(record.version)}
-        fields={fields}
-        submit={submit}
-        reviewTitle={title + " · registro de " + who}
-        initial={
-          {
-            ...initial,
-            ...Object.fromEntries(
-              Object.entries(record).filter(([, v]) => typeof v === "string"),
-            ),
-          } as Values
-        }
-        onSave={(s, v) => saveRecord(s, recordKey, v, who, current)}
-      />
+      {leitura.erro && leitura.dados === undefined ? (
+        <p className="au-note tl-warn" role="alert">
+          <Icon name="warning" size={14} />
+          <span>{leitura.erro}</span>
+        </p>
+      ) : leitura.dados === undefined ? (
+        <p className="au-note" role="status">
+          <Icon name="hourglass_top" size={14} />
+          <span>Carregando o registro</span>
+        </p>
+      ) : (
+        <RecordForm
+          variant="stitch"
+          sections={sections}
+          key={recordKey + (atual?.versao ?? 0)}
+          id={"institutional:" + recordKey + ":" + (atual?.versao ?? "")}
+          fields={fields}
+          submit={submit}
+          reviewTitle={title + " · registro de " + who}
+          initial={{ ...initial, ...(atual?.campos ?? {}) } as Values}
+          onSubmit={async (v) => {
+            await enviarApi(`/api/tecnico/registros/${tipo}/`, {
+              chaveOperacao: novaChave(),
+              versaoEsperada: atual?.versao ?? 0,
+              campos: v,
+            });
+            leitura.recarregar();
+          }}
+        />
+      )}
       {versions.length > 0 && (
         <div className="tl-history">
           <SheetTitle icon="history" tone="orange">
@@ -222,20 +248,17 @@ function LightForm({
           </SheetTitle>
           <ol className="au-versions">
             {versions.map((r, i) => {
-              const prev = obj(r.previous);
-              const diff = r.previous
-                ? names.filter((n) => str(prev[n]) !== str(r[n]))
-                : [];
+              const diff = camposAlterados(versions, i, names);
               return (
-                <li key={i} aria-current={i === 0 || undefined}>
+                <li key={r.versao} aria-current={i === 0 || undefined}>
                   <span className="au-v-dot" aria-hidden />
                   <span className="au-v-main">
                     <strong>
-                      Versão {str(r.version)}
+                      Versão {r.versao}
                       {i === 0 ? " · atual" : ""}
                     </strong>
                     <span>
-                      {str(r.author)} · {when(str(r.at))}
+                      {r.autorNome} · {when(r.registradoEm)}
                     </span>
                     {diff.length > 0 && (
                       <span className="ds-diff">
@@ -262,6 +285,13 @@ function LightForm({
   );
 }
 
+const useRegistro = (tipo: RegistroTecnicoServidor["tipo"]) =>
+  useLeitura<RegistroTecnicoServidor>(`/api/tecnico/registros/${tipo}/`);
+
+/** Execução do conector em texto (situação e data), sem detalhe técnico. */
+const execucaoTexto = (e: ExecucaoServidor | null) =>
+  e ? `${situacaoExecucao(e.situacao)} · ${when(e.iniciadaEm)}` : situacaoExecucao(undefined);
+
 /* ------------------------------------------------- T-01 Integração Emusys */
 
 const G_WHAT = "O que reprocessar";
@@ -280,13 +310,22 @@ const SYNC_SECTIONS: Record<string, FormSection> = {
 };
 
 function Integration() {
+  const painel = useLeitura<PainelIntegracaoServidor>("/api/tecnico/integracao/");
+  const espera = EsperaServidor({
+    leituras: [painel],
+    title: "Integração Emusys",
+    label: "Carregando o estado da integração",
+    profile: "tecnico",
+  });
+  if (espera) return espera;
+  const p = painel.dados!;
   return (
     <Page
       title="Integração Emusys"
       lead="Acompanhar a entrada administrativa de dados."
       tag="Emusys → Portal · somente leitura"
       tagIcon="sync_alt"
-      note="Nenhuma conexão real está ativa nesta demonstração."
+      note={p.ativacao.descricao}
     >
       <div className="ds-grid">
         <Board
@@ -299,34 +338,41 @@ function Integration() {
         >
           <div className="tl-body">
             <dl className="au-facts">
-              <Fact icon="link_off" tone="coral" label="Conexão">
-                Não conectada
+              <Fact
+                icon={p.ativacao.ativo ? "link" : "link_off"}
+                tone={p.ativacao.ativo ? "green" : "coral"}
+                label="Conexão"
+              >
+                {p.ativacao.ativo ? "Ativa, só leitura" : "Não conectada"}
               </Fact>
               <Fact icon="sync_alt" tone="blue" label="Sentido">
                 Emusys → Portal, só leitura
               </Fact>
               <Fact icon="schedule" tone="yellow" label="Última execução">
-                {PENDING}
+                {execucaoTexto(p.ultimaExecucao)}
               </Fact>
               <Fact
                 icon="inventory_2"
                 tone="green"
                 label="Registros processados"
               >
-                {PENDING}
+                {p.matriculas.total} matrículas · {p.eventos.processados}{" "}
+                eventos
               </Fact>
               <Fact icon="error" tone="orange" label="Falhas">
-                {PENDING}
+                {p.execucoes.comFalha} execuções · {p.eventos.falhas} eventos
+                reprocessáveis
               </Fact>
               <Fact icon="replay" tone="olive" label="Reprocessamentos">
-                {PENDING}
+                {p.matriculas.releituraPendente} releituras pendentes ·{" "}
+                {p.divergencias.abertas} divergências abertas
               </Fact>
             </dl>
             <p className="au-note tl-warn" role="note">
               <Icon name="warning" size={14} />
               <span>
-                Uma informação ausente não significa integração saudável. O
-                programador deverá ligar estes indicadores ao serviço real.
+                Uma informação ausente não significa integração saudável.
+                Divergências seguem para a conferência humana na C-10.
               </span>
             </p>
           </div>
@@ -359,6 +405,7 @@ function Integration() {
         </Board>
       </div>
       <LightForm
+        tipo="reprocessamento"
         recordKey="sync-plan"
         title="Preparar reprocessamento"
         lead="Registra o plano; não executa sincronização. Reprocessar não duplica matrículas."
@@ -376,60 +423,99 @@ function Integration() {
 
 /* ---------------------------------------------- T-02 Matrículas e vínculos */
 
+const GRUPOS_VINCULO = [
+  "Com identificador Emusys",
+  "Sem correspondente no Emusys",
+  "Sem identificador Emusys",
+];
+/** Rótulo da pessoa: o nome (só Direção) ou a referência técnica. */
+const rotuloPessoa = (v: VinculoTecnicoServidor) =>
+  v.pessoaNome || "Pessoa · ref. " + referenciaCurta(v.pessoaId);
+
 function Enrollments() {
+  const leitura = useLeitura<RespostaVinculosServidor>("/api/tecnico/vinculos/");
+  const espera = EsperaServidor({
+    leituras: [leitura],
+    title: "Matrículas e vínculos",
+    label: "Carregando os vínculos",
+    profile: "tecnico",
+  });
+  if (espera) return espera;
+  return <EnrollmentsBoard data={leitura.dados!} />;
+}
+
+function EnrollmentsBoard({ data }: { data: RespostaVinculosServidor }) {
+  const pessoas = data.pessoas;
   const [query, setQuery] = useState("");
-  const [instrument, setInstrument] = useState("");
-  const [selected, setSelected] = useState(people[0]?.id || "");
+  const [nucleo, setNucleo] = useState("");
+  const [selected, setSelected] = useState(pessoas[0]?.pessoaId || "");
   const detailRef = useRef<HTMLDivElement>(null);
-  const instruments = [...new Set(people.map((p) => p.instrument))].sort();
+  const nucleos = [
+    ...new Set(pessoas.flatMap((p) => p.jornadas.map((j) => j.nucleoNome))),
+  ];
   const q = fold(query.trim());
-  const rows = people.filter(
+  const rows = pessoas.filter(
     (p) =>
-      (!instrument || p.instrument === instrument) &&
-      (!q || fold(`${p.name} ${p.id} ${p.instrument}`).includes(q)),
+      (!nucleo || p.jornadas.some((j) => j.nucleoNome === nucleo)) &&
+      (!q ||
+        fold(
+          [
+            p.pessoaNome,
+            p.pessoaId,
+            p.vinculo?.idExterno,
+            ...p.matriculas.map((m) => m.id),
+          ].join(" "),
+        ).includes(q)),
   );
-  const current = people.find((p) => p.id === selected);
-  const byInstrument = instruments.map((i) => ({
-    label: i,
-    value: people.filter((p) => p.instrument === i).length,
+  const current = pessoas.find((p) => p.pessoaId === selected);
+  const jornadas = pessoas.flatMap((p) => p.jornadas);
+  const byNucleo = nucleos.map((n) => ({
+    label: n,
+    value: jornadas.filter((j) => j.nucleoNome === n).length,
   }));
+  const comVinculo = pessoas.filter((p) => p.vinculo).length;
+  const matriculas = pessoas.flatMap((p) => p.matriculas);
   return (
     <Page
       title="Matrículas e vínculos"
       lead="Inspecionar a relação pessoa, matrícula e jornada."
-      tag="Identificadores locais da demonstração"
+      tag={
+        data.comNomes
+          ? "Identificadores do Emusys e do Portal"
+          : "Referências técnicas, sem nome de aluno"
+      }
       tagIcon="badge"
-      note="A origem Emusys e a vigência ainda não estão conectadas."
+      note="Vínculos e matrículas vêm do conector Emusys, só leitura. O Portal não concilia pessoas pelo nome."
     >
       <section className="dv-kpis" aria-label="Panorama dos vínculos">
         <h2 className="visually-hidden">Panorama dos vínculos</h2>
         <Kpi
           icon="group"
           tone="blue"
-          value={people.length}
-          label="Vínculos locais"
-          note="Pessoa e Jornada da demonstração"
+          value={pessoas.length}
+          label="Pessoas"
+          note={`${jornadas.length} Jornadas no Portal`}
         />
         <Kpi
-          icon="music_note"
+          icon="hub"
           tone="yellow"
-          value={instruments.length}
-          label="Instrumentos"
-          note="Modalidades distintas"
+          value={nucleos.length}
+          label="Núcleos"
+          note="Com Jornada registrada"
         />
         <Kpi
           icon="fingerprint"
           tone="coral"
-          value="—"
+          value={comVinculo}
           label="Identificador Emusys"
-          note="Aguardando integração"
+          note={`${pessoas.length - comVinculo} sem identificador`}
         />
         <Kpi
           icon="event_available"
           tone="green"
-          value="—"
-          label="Vigências"
-          note="Aguardando integração"
+          value={matriculas.length}
+          label="Matrículas"
+          note={`${matriculas.filter((m) => m.releituraPendente).length} com releitura pendente`}
         />
       </section>
 
@@ -437,12 +523,12 @@ function Enrollments() {
         <ChartCard
           id="tl-by-instrument"
           tone="blue"
-          title="Vínculos por instrumento"
-          sub={`${people.length} vínculos em ${instruments.length} instrumentos`}
+          title="Jornadas por núcleo"
+          sub={`${jornadas.length} Jornadas em ${nucleos.length} núcleos`}
         >
           <RankedBars
-            caption="Vínculos por instrumento"
-            data={byInstrument}
+            caption="Jornadas por núcleo"
+            data={byNucleo}
             tone="blue"
           />
         </ChartCard>
@@ -493,14 +579,14 @@ function Enrollments() {
               />
             </label>
             <Dropdown
-              label="Instrumento"
-              icon="music_note"
-              value={instrument}
+              label="Núcleo"
+              icon="hub"
+              value={nucleo}
               allValue=""
-              onChange={setInstrument}
+              onChange={setNucleo}
               options={[
-                { value: "", label: "Todos os instrumentos" },
-                ...instruments.map((i) => ({ value: i, label: i })),
+                { value: "", label: "Todos os núcleos" },
+                ...nucleos.map((n) => ({ value: n, label: n })),
               ]}
             />
           </>
@@ -512,28 +598,27 @@ function Enrollments() {
             aria-label="Vínculos"
           >
             {rows.length ? (
-              instruments
-                .map((i) => ({
-                  i,
-                  items: rows.filter((p) => p.instrument === i),
-                }))
-                .filter((g) => g.items.length)
-                .map((g) => (
-                  <div className="au-tl-day" key={g.i}>
-                    <h3 className="au-tl-date" data-kc={kindColor(g.i)}>
-                      <Icon name="music_note" size={14} />
-                      {g.i} · {g.items.length}
+              GRUPOS_VINCULO.map((g) => ({
+                g,
+                items: rows.filter((p) => grupoDoVinculo(p) === g),
+              }))
+                .filter((x) => x.items.length)
+                .map((x) => (
+                  <div className="au-tl-day" key={x.g}>
+                    <h3 className="au-tl-date" data-kc={kindColor(x.g)}>
+                      <Icon name="fingerprint" size={14} />
+                      {x.g} · {x.items.length}
                     </h3>
                     <ol className="au-tl">
-                      {g.items.map((p) => (
-                        <li key={p.id}>
+                      {x.items.map((p) => (
+                        <li key={p.pessoaId}>
                           <button
                             type="button"
                             className="au-tl-item"
-                            data-kc={kindColor(p.instrument)}
-                            aria-pressed={p.id === selected}
+                            data-kc={kindColor(p.jornadas[0]?.nucleoNome || x.g)}
+                            aria-pressed={p.pessoaId === selected}
                             onClick={() => {
-                              setSelected(p.id);
+                              setSelected(p.pessoaId);
                               detailRef.current?.focus({ preventScroll: true });
                             }}
                           >
@@ -541,19 +626,29 @@ function Enrollments() {
                               className="au-tl-icon tl-initials"
                               aria-hidden
                             >
-                              {initialsOf(p.name)}
+                              {p.pessoaNome
+                                ? initialsOf(p.pessoaNome)
+                                : referenciaCurta(p.pessoaId).slice(0, 2)}
                             </span>
                             <span className="au-tl-card">
                               <span className="au-tl-top">
-                                <span className="au-tl-kind">{p.nucleus}</span>
+                                <span className="au-tl-kind">
+                                  {p.jornadas.map((j) => j.nucleoNome).join(" · ") ||
+                                    "Sem Jornada"}
+                                </span>
                                 <span className="au-phase" data-tone="neutral">
-                                  Sem identificador Emusys
+                                  {p.vinculo
+                                    ? "Emusys " + p.vinculo.idExterno
+                                    : "Sem identificador Emusys"}
                                 </span>
                               </span>
-                              <strong className="au-tl-title">{p.name}</strong>
+                              <strong className="au-tl-title">{rotuloPessoa(p)}</strong>
                               <span className="au-tl-meta">
                                 <Icon name="tag" size={14} />
-                                Referência local: {p.id}
+                                {p.matriculas.length}{" "}
+                                {p.matriculas.length === 1 ? "matrícula" : "matrículas"} ·{" "}
+                                {p.jornadas.length}{" "}
+                                {p.jornadas.length === 1 ? "Jornada" : "Jornadas"}
                               </span>
                             </span>
                           </button>
@@ -565,7 +660,7 @@ function Enrollments() {
             ) : (
               <div className="dg-empty" role="status">
                 <strong>Nenhum vínculo nesta seleção</strong>
-                <p>Revise a busca ou o instrumento.</p>
+                <p>Revise a busca ou o núcleo.</p>
               </div>
             )}
           </section>
@@ -599,26 +694,39 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join("");
+const dataCurta = (d: string | null) =>
+  d ? new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { timeZone: "UTC" }) : "";
 
-function PersonSheet({ p }: { p: Person }) {
-  // Jornadas da mesma pessoa só quando o identificador foi declarado
-  // (nunca pelo nome). Sem link para a Jornada: consulta técnica.
-  const related = p.personRef
-    ? people.filter((x) => x.personRef === p.personRef && x.id !== p.id)
-    : [];
+function PersonSheet({ p }: { p: VinculoTecnicoServidor }) {
+  // Jornadas da mesma pessoa pelo identificador (nunca pelo nome). Sem link
+  // para a Jornada: consulta técnica.
+  const ativa = p.matriculas.find((m) => m.status === "ativa");
+  const vigencia = ativa
+    ? "Ativa" +
+      (ativa.dataPrevistaUltimaAula
+        ? " · prevista até " + dataCurta(ativa.dataPrevistaUltimaAula)
+        : "")
+    : p.matriculas[0]
+      ? (p.matriculas[0].status || "Sem situação") +
+        (p.matriculas[0].dataEfetivaEncerramento
+          ? " · encerrada em " + dataCurta(p.matriculas[0].dataEfetivaEncerramento)
+          : "")
+      : "Sem matrícula lida";
   return (
-    <article className="au-sheet" data-kc={kindColor(p.instrument)}>
+    <article className="au-sheet" data-kc={kindColor(p.jornadas[0]?.nucleoNome || "")}>
       <header className="dg-selected au-sheet-head">
         <p className="au-eyebrow">
           <span className="au-dot" aria-hidden />
-          Vínculo local · {p.id}
+          Vínculo · ref. {referenciaCurta(p.pessoaId)}
         </p>
-        <h2 className="dg-selected-title">{p.name}</h2>
+        <h2 className="dg-selected-title">{rotuloPessoa(p)}</h2>
         <p className="au-chips">
-          <span className="au-tl-kind">{p.instrument}</span>
-          <span className="au-phase" data-tone="neutral">
-            Aguardando integração
-          </span>
+          <span className="au-tl-kind">{grupoDoVinculo(p)}</span>
+          {p.matriculas.some((m) => m.releituraPendente) && (
+            <span className="au-phase" data-tone="neutral">
+              Releitura pendente
+            </span>
+          )}
         </p>
       </header>
       <section className="au-block" aria-label="Identificação">
@@ -627,37 +735,41 @@ function PersonSheet({ p }: { p: Person }) {
         </SheetTitle>
         <dl className="au-facts">
           <Fact icon="person_outline" tone="blue" label="Pessoa">
-            {p.name}
+            {rotuloPessoa(p)}
           </Fact>
-          <Fact icon="tag" tone="olive" label="Referência local">
-            {p.id}
+          <Fact icon="tag" tone="olive" label="Referência no Portal">
+            {referenciaCurta(p.pessoaId)}
           </Fact>
-          <Fact icon="music_note" tone="green" label="Instrumento">
-            {p.instrument}
+          <Fact icon="badge" tone="green" label="Matrículas">
+            {p.matriculas.map((m) => m.id).join(", ") || "Nenhuma lida"}
           </Fact>
           <Fact icon="hub" tone="orange" label="Núcleo">
-            {p.nucleus}
+            {[...new Set(p.jornadas.map((j) => j.nucleoNome))].join(" · ") ||
+              "Sem Jornada"}
           </Fact>
           <Fact icon="fingerprint" tone="coral" label="Identificador Emusys">
-            Aguardando integração
+            {p.vinculo?.idExterno || "Sem identificador"}
           </Fact>
           <Fact icon="event_available" tone="yellow" label="Vigência">
-            Aguardando integração
+            {vigencia}
           </Fact>
         </dl>
       </section>
       <section className="au-block" aria-label="Jornadas relacionadas">
         <SheetTitle icon="call_split" tone="green">
           Jornadas relacionadas
-          <span className="au-badge">{related.length}</span>
+          <span className="au-badge">{p.jornadas.length}</span>
         </SheetTitle>
-        {related.length ? (
+        {p.jornadas.length ? (
           <ul className="tl-related">
-            {related.map((x) => (
-              <li key={x.id}>
+            {p.jornadas.map((j) => (
+              <li key={j.id}>
                 <Icon name="music_note" size={16} />
-                <strong>{x.instrument}</strong>
-                <span>Referência local: {x.id}</span>
+                <strong>{j.descricao || j.nucleoNome}</strong>
+                <span>
+                  Ref. {referenciaCurta(j.id)} · disciplina Emusys{" "}
+                  {j.disciplinaEmusysId || "sem correspondência"}
+                </span>
               </li>
             ))}
           </ul>
@@ -665,8 +777,8 @@ function PersonSheet({ p }: { p: Person }) {
           <p className="au-note">
             <Icon name="info" size={14} />
             <span>
-              Nenhuma outra Jornada ligada por identificador declarado. O Portal
-              não concilia pessoas pelo nome.
+              Nenhuma Jornada ligada a esta pessoa. O Portal não concilia
+              pessoas pelo nome.
             </span>
           </p>
         )}
@@ -678,7 +790,8 @@ function PersonSheet({ p }: { p: Person }) {
 /* ----------------------------------------------- T-03 Matrizes e versões */
 
 type Level = { title: string; columns: string[][] };
-const MATRICES = Object.entries(pedagogy.matrices) as [string, Level[]][];
+/** Matrizes de referência (conteúdo institucional), para conferir as ainda não publicadas. */
+const REFERENCE = Object.entries(pedagogy.matrices) as [string, Level[]][];
 const G_MATRIX = "Matriz conferida";
 const G_RESULT = "Resultado";
 const MATRIX_FIELDS: FormField[] = [
@@ -701,12 +814,46 @@ const MATRIX_SECTIONS: Record<string, FormSection> = {
   [G_RESULT]: { title: G_RESULT, number: 2 },
 };
 
+interface MatrixRow {
+  name: string;
+  levels: Level[];
+  /** Versão publicada no Portal (ESC-46); sem ela, só a referência. */
+  published?: MatrizTecnicaServidor;
+}
+
 function Matrices() {
-  const { state } = usePortal();
-  const [selected, setSelected] = useState(MATRICES[0]?.[0] || "");
-  const review = obj(data(state)["matrix-review"]);
-  const levels = MATRICES.reduce((n, [, l]) => n + l.length, 0);
-  const current = MATRICES.find(([k]) => k === selected);
+  const publicadas = useLeitura<MatrizTecnicaServidor[]>("/api/tecnico/matrizes/");
+  const registro = useRegistro("conferencia_matriz");
+  const espera = EsperaServidor({
+    leituras: [publicadas],
+    title: "Matrizes e versões",
+    label: "Carregando as matrizes",
+    profile: "tecnico",
+  });
+  if (espera) return espera;
+  const fold2 = (t: string) => fold(t.trim());
+  const pub = publicadas.dados ?? [];
+  // Publicadas primeiro; as de referência ainda não publicadas depois.
+  const rows: MatrixRow[] = [
+    ...pub.map((m) => ({ name: m.instrumento, levels: m.niveis, published: m })),
+    ...REFERENCE.filter(([k]) => !pub.some((m) => fold2(m.instrumento) === fold2(k))).map(
+      ([k, l]) => ({ name: k, levels: l }),
+    ),
+  ];
+  return <MatricesBoard rows={rows} review={registro.dados?.versoes[0]} />;
+}
+
+function MatricesBoard({
+  rows: MATRICES,
+  review,
+}: {
+  rows: MatrixRow[];
+  review?: RegistroTecnicoServidor["versoes"][number];
+}) {
+  const [selected, setSelected] = useState(MATRICES[0]?.name || "");
+  const levels = MATRICES.reduce((n, m) => n + m.levels.length, 0);
+  const current = MATRICES.find((m) => m.name === selected);
+  const published = MATRICES.filter((m) => m.published).length;
   return (
     <Page
       title="Matrizes e versões"
@@ -722,7 +869,7 @@ function Matrices() {
           tone="blue"
           value={MATRICES.length}
           label="Matrizes"
-          note="Uma por instrumento"
+          note={`${published} publicadas no Portal`}
         />
         <Kpi
           icon="stairs"
@@ -741,9 +888,9 @@ function Matrices() {
         <Kpi
           icon="fact_check"
           tone="coral"
-          value={str(review.version) || "—"}
+          value={review ? String(review.versao) : "—"}
           label="Conferência registrada"
-          note={str(review["Situação"]) || "Nenhuma conferência nesta sessão"}
+          note={review?.campos["Situação"] || "Nenhuma conferência registrada"}
         />
       </section>
 
@@ -761,7 +908,7 @@ function Matrices() {
             aria-label="Matrizes"
           >
             <ol className="au-tl">
-              {MATRICES.map(([name, l]) => (
+              {MATRICES.map(({ name, levels: l, published: m }) => (
                 <li key={name}>
                   <button
                     type="button"
@@ -777,7 +924,8 @@ function Matrices() {
                       <strong className="au-tl-title">{name}</strong>
                       <span className="au-tl-meta">
                         <Icon name="stairs" size={14} />
-                        {l.length} níveis · Conteúdos Musicais e Técnicos
+                        {l.length} níveis ·{" "}
+                        {m ? `versão ${m.versao} publicada` : "não publicada no Portal"}
                       </span>
                     </span>
                   </button>
@@ -786,12 +934,19 @@ function Matrices() {
             </ol>
           </section>
           <div className="dg-detail" aria-label="Matriz selecionada">
-            {current && <MatrixSheet name={current[0]} levels={current[1]} />}
+            {current && (
+              <MatrixSheet
+                name={current.name}
+                levels={current.levels}
+                published={current.published}
+              />
+            )}
           </div>
         </div>
       </Board>
 
       <LightForm
+        tipo="conferencia_matriz"
         recordKey="matrix-review"
         title="Conferência para publicação autorizada"
         lead="Acompanha a homologação; não substitui nem publica conteúdos curriculares."
@@ -807,7 +962,15 @@ function Matrices() {
   );
 }
 
-function MatrixSheet({ name, levels }: { name: string; levels: Level[] }) {
+function MatrixSheet({
+  name,
+  levels,
+  published,
+}: {
+  name: string;
+  levels: Level[];
+  published?: MatrizTecnicaServidor;
+}) {
   return (
     <article className="au-sheet" data-kc={kindColor(name)}>
       <header className="dg-selected au-sheet-head">
@@ -819,7 +982,9 @@ function MatrixSheet({ name, levels }: { name: string; levels: Level[] }) {
         <p className="au-chips">
           <span className="au-tl-kind">{levels.length} níveis</span>
           <span className="au-phase" data-tone="neutral">
-            Referência institucional
+            {published
+              ? `Versão ${published.versao} de ${published.versoes} · publicada em ${when(published.publicadaEm).split(" · ")[0]}`
+              : "Referência institucional · não publicada"}
           </span>
         </p>
       </header>
@@ -900,23 +1065,23 @@ const RECOVERY_SECTIONS: Record<string, FormSection> = {
   [G_COPY]: { title: G_COPY, number: 1 },
   [G_CHECK]: { title: G_CHECK, number: 2 },
 };
-const OPEN = ["Aguardando análise técnica"];
-const WORKING = [
-  "Em análise técnica",
-  "Aguardando informação",
-  "Correção disponibilizada",
-];
 
 function Recovery() {
-  const { state } = usePortal();
-  const tickets = list(state.professor.supportTickets);
-  const n = (states: string[]) =>
-    tickets.filter((t) => states.includes(str(t.state))).length;
+  const painel = useLeitura<PainelFuncionamentoServidor>("/api/tecnico/funcionamento/");
+  const espera = EsperaServidor({
+    leituras: [painel],
+    title: "Recuperação e funcionamento",
+    label: "Carregando o funcionamento",
+    profile: "tecnico",
+  });
+  if (espera) return espera;
+  const f = painel.dados!;
+  const c = f.chamados;
   return (
     <Page
       title="Recuperação e funcionamento"
       lead="Acompanhar integridade e continuidade técnica."
-      tag="Registros locais nesta sessão"
+      tag="Servidor e banco do Portal"
       tagIcon="settings_backup_restore"
       note="Uma cópia existente não prova recuperação. Nenhuma restauração é executada por esta tela."
     >
@@ -925,28 +1090,28 @@ function Recovery() {
         <Kpi
           icon="support"
           tone="blue"
-          value={tickets.length}
+          value={c.total}
           label="Ocorrências"
-          note="Chamados desta sessão"
+          note="Chamados registrados no Portal"
         />
         <Kpi
           icon="pending"
           tone="coral"
-          value={n(OPEN)}
+          value={c.aguardando}
           label="Aguardando análise"
           note="Ainda sem retorno técnico"
         />
         <Kpi
           icon="build"
           tone="yellow"
-          value={n(WORKING)}
+          value={c.emAndamento}
           label="Em andamento"
           note="Análise, informação ou correção"
         />
         <Kpi
           icon="task_alt"
           tone="green"
-          value={n(["Resolvido"])}
+          value={c.resolvidos}
           label="Resolvidas"
           note="Confirmadas pelo solicitante"
         />
@@ -956,27 +1121,34 @@ function Recovery() {
         id="tl-health"
         icon="monitor_heart"
         tone="green"
-        title="Funcionamento da demonstração"
+        title="Funcionamento do Portal"
         count={6}
         countLabel="itens"
       >
         <div className="tl-body">
           <dl className="au-facts">
             <Fact icon="storage" tone="blue" label="Registros">
-              Locais nesta sessão
+              {f.banco === "ok"
+                ? "Banco do Portal respondendo" +
+                  (f.horaServidor ? " · " + when(f.horaServidor) : "")
+                : f.banco === "indisponivel"
+                  ? "Banco do Portal indisponível"
+                  : "Banco não configurado"}
             </Fact>
             <Fact icon="lock" tone="coral" label="Autenticação própria">
-              Não conectada
+              Ativa (sessão no servidor)
             </Fact>
             <Fact
-              icon="sync_disabled"
+              icon={f.ativacao.ativo ? "sync" : "sync_disabled"}
               tone="orange"
               label="Sincronização Emusys"
             >
-              Não conectada
+              {f.ativacao.ativo
+                ? execucaoTexto(f.ultimaExecucao)
+                : "Não conectada"}
             </Fact>
             <Fact icon="backup" tone="yellow" label="Cópias em servidor">
-              Não conectadas
+              Fora da aplicação (gestão técnica)
             </Fact>
             <Fact icon="block" tone="olive" label="Cópia integral da sessão">
               Indisponível na interface
@@ -1000,8 +1172,8 @@ function Recovery() {
         icon="support"
         tone="blue"
         title="Ocorrências técnicas"
-        count={tickets.length}
-        countLabel={tickets.length === 1 ? "ocorrência" : "ocorrências"}
+        count={c.total}
+        countLabel={c.total === 1 ? "ocorrência" : "ocorrências"}
         className="tl-support"
       >
         <div className="tl-body">
@@ -1010,6 +1182,7 @@ function Recovery() {
       </Board>
 
       <LightForm
+        tipo="verificacao_recuperacao"
         recordKey="recovery-plan"
         title="Plano de verificação de recuperação"
         lead="Prepara a verificação em ambiente isolado, com a autorização correspondente."

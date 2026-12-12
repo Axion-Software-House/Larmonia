@@ -11,6 +11,8 @@
 // F2 (10/12/2026): `h.usarApiDirecao(autor)` liga a API simulada da Direção
 // (tools/api-simulada-direcao.cjs), que projeta `h.state` como o servidor e
 // grava com as mesmas funções de domínio; `h.api` continua valendo antes dela.
+// F2 (11/12/2026): `h.usarApiAtendimentoTecnico(autor)` faz o mesmo para a
+// A-01, a Área Técnica e os chamados (tools/api-simulada-atendimento-tecnico.cjs).
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), ts = require("typescript");
 const ROOT = path.resolve(__dirname, "..", "..");
@@ -110,6 +112,26 @@ function createHarness() {
           enviar: (p, c) => (dir.trata(p) ? dir.enviar(p, c) : prev.enviar(p, c)),
         }
       : dir;
+    return h.apiDinamica;
+  };
+  // F2 (11/12/2026, autorizado pelo responsável): A-01, T-01 a T-04 e chamados.
+  h.usarApiAtendimentoTecnico = (autor) => {
+    const { criarApiAtendimentoTecnico } = require(path.join(ROOT, "tools/api-simulada-atendimento-tecnico.cjs"));
+    const prev = h.apiDinamica;
+    const at = criarApiAtendimentoTecnico({
+      load,
+      getState: () => h.state,
+      setState: (x) => { h.state = x; },
+      autor,
+      getParams: () => h.params,
+    });
+    h.apiDinamica = prev
+      ? {
+          ler: (p) => { const r = at.ler(p); return r !== undefined ? r : prev.ler(p); },
+          trata: (p) => at.trata(p) || prev.trata(p),
+          enviar: (p, c) => (at.trata(p) ? at.enviar(p, c) : prev.enviar(p, c)),
+        }
+      : at;
     return h.apiDinamica;
   };
   h.usarApiCoordenacao = (autor) => {

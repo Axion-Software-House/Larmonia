@@ -277,6 +277,14 @@ export interface InconsistenciaGestaoServidor {
   versao: number;
   registradaEm: string;
   historico: AcaoInconsistenciaServidor[];
+  /** ESC-44 · retornos do Atendimento (A-01), do mais recente ao mais antigo. */
+  retornosAtendimento?: {
+    situacao: string;
+    texto: string;
+    origem: "atendimento" | "direcao";
+    autorNome: string;
+    registradoEm: string;
+  }[];
 }
 
 export interface DivergenciaIntegracaoServidor {

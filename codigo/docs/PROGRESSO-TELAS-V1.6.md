@@ -297,6 +297,21 @@ Testes: Fase 1 com os dados novos da fila e do pedido (`tests/fase1/coordenacao-
 
 Conferência no navegador (10/12/2026, banco local com dados fictícios: conta `coordenacao@exemplo.invalid` com o núcleo Formação Musical 7+ pelo PROC-01 e dois pedidos do professor fictício): login com a sessão real, C-02 com os dois pedidos ("Novo pedido", "Disponível na fila", "Assumir"), C-03 com pessoa, núcleo e docente; "Assumir" grava e passa a "Em condução · Coordenação Fictícia A" com Transferir e Devolver; "Orientar o professor" (requer resposta) grava a orientação e a justificativa restrita em entradas separadas, e o pedido vai para "Aguardando professor". Sem erros no console.
 
+### Entregas 2 a 4 · demais telas da Coordenação (C-01, C-04 a C-14) · 10 e 11/12/2026
+
+Branch `feature/coordination-server-completion`, mesclada na `develop` em `ce1aafa` e enviada ao GitHub em 11/12/2026.
+
+| Commit | Entrega | Telas | Arquivos principais |
+|---|---|---|---|
+| `9777bdd` | Leituras novas no servidor: visão da Coordenação, Jornadas (lista e detalhe), professores, transições, nivelamento e conselhos; relatórios, ciclos, ofertas, Singular e Recital ampliados; migração `20261221120000_periodo_titularidade_motivo` (motivo da substituição ou troca definitiva em `periodo_titularidade`, ESC-36, com o gatilho de histórico cobrindo o campo novo) | — | `src/server/servicos/coordenacao/{visao,jornadas,professores,transicoes}.ts`, `nivelamento.ts`, `relatorio.ts`, rotas `api/coordenacao/{visao,jornadas,professores,transicoes,nivelamento,conselhos}`, `tests/fase1/coordenacao-leituras.test.ts` |
+| `81214c1` | Ciclos, Relatórios e Inconsistências pelo servidor; mural e gestão da Coordenação | C-06, C-07, C-10 | `cycles-view.tsx`, `reports-view.tsx`, `inconsistencies-view.tsx`, `closure.tsx`, `management.tsx`, `mural-management.tsx`, `src/domain/coordenacao-servidor.ts`, `tools/api-simulada-coordenacao.cjs` |
+| `8198222` | Mapas/Nivelamento (com leitura MISA), Experiências, Conselho Singular, Recital, Encontros e Ofertas pelo servidor; a P-07 passou a usar as mesmas leituras | C-08, C-09, C-11, C-12, C-13 | `levelings-view.tsx`, `misa-reading.tsx`, `experiences-view.tsx`, `singular-view.tsx`, `recital-view.tsx`, `encounters-view.tsx`, `offers.tsx`, `professor/experiences.tsx` |
+| `07e1aa2` | Início, Alunos e Professores, Jornada completa e Transições (substituição e troca definitiva com motivo) pelo servidor | C-01, C-04, C-05, C-14 | `home-view.tsx`, `students-view.tsx`, `teachers-view.tsx`, `directory.tsx`, `journey-full-view.tsx`, `transitions-view.tsx`, `components/organisms/journey-history.tsx` |
+
+Testes e verificadores, com a autorização de 10/12/2026 para as telas C: Fase 1 `coordenacao-leituras.test.ts` (novo), `persistencia.test.ts` (lista de migrações) e `titularidade-servico.test.ts`; Fase 0 migrada para a API simulada da Coordenação (`concorrencia`, `consolidacao`, `coordenacao-institucional`, `jornada-completa`, `registros-professor`, `conselho-singular`, `experiencias`, `justificativa-misa`); `verify_native_routes.cjs`, `verify_base_c_final.cjs` e `verify_direction_audit.cjs` com a API simulada. No push de 11/12/2026 a Fase 0 terminou com 96 aprovados, 14 `todo` e nenhuma falha.
+
+Migração `20261221120000_periodo_titularidade_motivo` aplicada no Supabase em 11/12/2026, a pedido do responsável (27 de 27 migrações; ensaio numa transação desfeita antes; conferência depois sem acesso da API do Supabase às tabelas).
+
 ## Direção ligada ao servidor (F2) · 10/12/2026
 
 Pedido do responsável pelo projeto em 10/12/2026: "fazer a Direção inteira" (D-01 a D-05; A-01 e T-01 a T-04 ficam fora). Mesmo modelo do Professor e da Coordenação. Branch `feature/direction-server-reads`, a partir de `feature/coordination-server-reads` (`e138312`). Autorização do responsável para ajustar verificadores e migrar a Fase 0 das telas D, nas mesmas condições das telas P e C.
@@ -398,3 +413,56 @@ Ligação do sino no shell (`notifications-bell.tsx`) e da tela S-02 (`system-sc
 | Serviço no servidor: Professor lê `listarPendencias`; Coordenação lê pedidos de `listarFila` com `ator === "Ação da coordenação"` nos próprios núcleos (Direção vê todos na área de Coordenação, e vazio na área de Direção), sem C1/C2/C3; `marcarAvisosLidos` persiste por usuário sem resolver pendência | `src/server/servicos/avisos.ts`, `src/app/api/avisos/route.ts`, `src/app/api/avisos/leitura/route.ts` |
 | Domínio puro (`avisoComoNotice`) e hook `useAvisos` com sincronização entre o sino e a S-02 | `src/domain/avisos-servidor.ts`, `src/features/institutional/notices.ts`, `notifications-bell.tsx`, `system-screens.tsx` |
 | Testes de unidade e servidor (Fase 1) | `tests/avisos-servidor.test.ts`, `tests/fase1/avisos.test.ts`, `tests/fase1/persistencia.test.ts` |
+
+## Situação da integração com o servidor e o que falta · 11/12/2026
+
+Levantamento feito em 11/12/2026 sobre a `develop` (`ce1aafa`), cruzando este registro com o código (telas que leem `/api/...` × telas que ainda leem o estado de demonstração).
+
+| Área | Telas | Situação |
+|---|---|---|
+| Professor | P-01 a P-19 | Ligadas ao servidor (28 rotas em `/api/professor/`) |
+| Coordenação | C-01 a C-14 | Ligadas ao servidor (55 rotas em `/api/coordenacao/`) |
+| Direção | D-01 a D-05 | Ligadas ao servidor (16 rotas em `/api/direcao/`); trava C-01 retirada com autorização |
+| Comuns | S-01, S-04 (login e sessão), S-02 e sino, menu lateral, S-11 (só o nome) | Ligadas (`/api/auth`, `/api/sessao/`, `/api/avisos/`) |
+| Emusys (INT-01) | conector, só leitura | No servidor (`/api/integracao/`); roda só em produção, com o token |
+| Atendimento | A-01 | Ligada ao servidor em 11/12/2026 (ver "Atendimento e Área Técnica ligados ao servidor") |
+| Área Técnica | T-01 a T-04 | Ligadas ao servidor em 11/12/2026 (idem) |
+| Formação MIL | F-01 a F-11 | Estado de demonstração |
+
+**O que falta:**
+
+1. ~~**A-01 · Fila do Atendimento e T-01 a T-04 · Área Técnica.**~~ Resolvido em 11/12/2026: autorização da Direção para trazê-las à V1.0 informada pelo responsável; ver a seção seguinte. Falta acrescentar as colunas Atendimento e Técnico à E5 (documentação da Direção).
+2. **F-01 a F-11 · Formação MIL.** "C (posterior), fora da V1.0, não antecipar (POS-V1)" no E3; sem modelo no E7A v1.6 nem no Prisma. O responsável pediu que fique no banco do Portal para a entrega de 18/12/2026; criar as tabelas depende da autorização da Direção.
+3. **P-15 e S-11 · foto e preferências.** Continuam no navegador: o servidor não tem esse modelo de dados (exige decisão e migração). Os chamados de suporte técnico foram ligados ao servidor em 11/12/2026, junto com a T-04.
+4. **P-02 · "Vínculos encerrados"** sem leitura própria no servidor.
+5. **P-10 · período e orientação da substituição (C-14) para o substituto.** Registrado como pendente na entrega 2 do Professor; a C-14 foi ligada em `07e1aa2`, falta conferir no navegador se o substituto já recebe esses dados.
+6. **Mural:** o servidor não valida o esquema de `acaoDestino` (`mural-configuracoes.ts`).
+7. **Conferência no navegador** das entregas 2 a 4 da Coordenação com o banco local (feita só para a entrega 1).
+8. **`npm run test:visual`** não roda neste ambiente (Playwright ausente do `package.json`).
+9. **Conferência visual e funcional pela Direção** antes da homologação (VIS §3.7); as "Decisões de implementação a validar" de cada entrega acima entram nessa conferência.
+
+## Atendimento e Área Técnica ligados ao servidor (F2) · 11/12/2026
+
+Autorização da Direção para trazer A-01 e T-01 a T-04 à V1.0 (o E3 v1.2 as classificava como "C (posterior)") informada pelo responsável em 11/12/2026, junto com a autorização para ajustar os trechos de verificadores e da Fase 0 que exercitam essas telas, nas mesmas condições das telas P, C e D. Branch `feature/attendance-technical-server`.
+
+| Entrega | Telas | Arquivos principais |
+|---|---|---|
+| Migração `20261222120000_atendimento_tecnico`: competências `atendimento` e `tecnico` no CHECK de `competencia_conta`; `inconsistencia_retorno_atendimento` (ESC-44, só inclusão); `registro_tecnico` (ESC-45 a 47, versões ligadas, só inclusão); `chamado_suporte` (relato imutável, situação com nova versão) e `chamado_suporte_evento` (só inclusão) | — | `prisma/migrations/20261222120000_atendimento_tecnico/migration.sql`, `prisma/schema.prisma` |
+| Competências novas e área inicial (A-01 para Atendimento, T-01 para Técnico); a designação excepcional (CT-21) continua só com Direção, Coordenação e Professor | — | `src/server/identidade/competencias.ts`, `src/domain/acesso.ts`, `src/server/servicos/impedimento.ts` |
+| Fila do Atendimento: só as inconsistências encaminhadas pela C-10 ("Encaminhar ao Atendimento"), com o encaminhamento da Coordenação e os retornos; retorno com situação e texto, versão esperada, chave de operação e auditoria sem texto; não encerra e não muda a situação da Coordenação; encerrada não recebe retorno. Atendimento ou Direção | A-01 | `src/server/servicos/atendimento/fila.ts`, `GET /api/atendimento/fila/`, `POST /api/atendimento/inconsistencias/{id}/retorno/`, `attendance-queue.tsx` |
+| C-10 recebe os retornos do Atendimento; "Confirmar sincronização" e "Encerrar" passam a ser alcançáveis (exigem "Correção na origem concluída") | C-10 | `coordenacao/inconsistencias.ts` (`retornosAtendimento`), `inconsistencies-view.tsx` |
+| Registros técnicos versionados com os campos dos formulários aprovados (opções conferidas no servidor); registram, não executam | T-01, T-03, T-04 | `src/server/servicos/tecnico/registros.ts`, `GET/POST /api/tecnico/registros/{tipo}/` |
+| Painéis: conector (ativação sem credencial, execuções, eventos, divergências, matrículas), vínculos e matrículas, matrizes MIL publicadas (as de referência ainda não publicadas aparecem como "não publicada no Portal"), funcionamento do servidor e chamados. Técnico ou Direção | T-01 a T-04 | `src/server/servicos/tecnico/paineis.ts`, `GET /api/tecnico/{integracao,vinculos,matrizes,funcionamento}/`, `technical-area.tsx` |
+| Chamados de suporte: abertura em nome de uma competência da sessão; quem informou vê os próprios; Técnico e Direção veem todos e registram o retorno técnico; o solicitante acrescenta informação, diz que continua ou confirma a solução (só depois da correção) | T-04, P-15, S-11 | `src/server/servicos/chamados.ts`, `GET/POST /api/chamados/`, `POST /api/chamados/{id}/{retorno,conferencia}/`, `technical-support.tsx`, `chamados.ts`, `profile-view.tsx`, `staff-profile.tsx` |
+| Contratos e conversões (funções puras) | — | `src/domain/atendimento-tecnico-servidor.ts` |
+
+Testes: unidade `tests/atendimento-tecnico-servidor.test.ts` (novo) e área inicial em `tests/acesso.test.ts`; Fase 1 `tests/fase1/atendimento-tecnico.test.ts` (novo: positivos, negativos por perfil, E-VER, idempotência, só inclusão e auditoria sem conteúdo) e lista de migrações em `persistencia.test.ts` (156/156). Com a autorização: API simulada `tools/api-simulada-atendimento-tecnico.cjs` (mesmas regras do servidor) usada por `verify_native_routes.cjs` (ensaio numa cópia antes; as gravações viraram `onSubmit`; as duas inconsistências do cenário D→A passam a ser marcadas como encaminhadas ao Atendimento, como o servidor exige; nenhuma asserção afrouxada) e pelo harness da Fase 0 (`h.usarApiAtendimentoTecnico`): ESC-44 em `coordenacao-institucional`, ESC-21/22 no mesmo arquivo (o `changeTicket` do protótipo virou o retorno técnico da T-04, com os mesmos critérios) e ESC-21 em `concorrencia`.
+
+Migração aplicada no banco local; **não aplicada no Supabase** (depende de novo pedido). Contas fictícias no banco local: `atendimento@exemplo.invalid` e `tecnico@exemplo.invalid` (LF-01B, decisor Direção Fictícia). Conferência por HTTP num servidor local: Atendimento lê a fila e registra o retorno (versão antiga recusada com E-VER); Técnico recebe 403 na fila do Atendimento e o Atendimento, 403 nas rotas técnicas; a T-02 do Técnico sem nenhum nome de aluno; registro técnico e chamado com retorno técnico gravados; as cinco telas respondem 200. Conferência visual no navegador ainda não feita.
+
+**Decisões de implementação a validar:**
+- A-01 mostra só as encaminhadas ao Atendimento (E3: "resolver somente os encaminhamentos operacionais recebidos"); o protótipo listava todas as inconsistências;
+- E5 v1.6 não tem coluna para Atendimento nem para Técnico: o Atendimento lê só o necessário para conferir no Emusys (pessoa, Jornada, tipo, nome e data informados, relato, encaminhamento); o Técnico não recebe nome de aluno nem descrição de Jornada (T-02 por referência técnica); a Direção, pela Área Técnica do seu menu, recebe os nomes;
+- Direção registra retorno da A-01, registros técnicos e retorno técnico de chamado (origem `direcao`, autoria real), como no protótipo, onde a Direção percorria essas telas;
+- T-02 agrupa por situação do vínculo e filtra por núcleo (o protótipo agrupava por instrumento do catálogo de demonstração); T-03 lista primeiro as matrizes publicadas;
+- protocolo do chamado exibido como os 8 primeiros caracteres do identificador.
