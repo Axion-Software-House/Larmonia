@@ -29,11 +29,13 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { dateLabel } from "@/domain/selectors";
 import {
   classFor,
+  formationClasses,
   topicsFor,
   type FormationClass,
   type FormationMaterial,
 } from "@/data/demo-formacao";
-import { EU } from "@/domain/formacao-servidor";
+import { EU, inscritosNa, ministranteDa, type AnexoFormacaoServidor } from "@/domain/formacao-servidor";
+import { useJornadasProfessor } from "@/features/professor/servidor";
 import {
   AnexosFormacao,
   FormacaoForm,
@@ -54,6 +56,32 @@ const useTeacher = () =>
 function useOffers(): { offers: Offer[]; records: Records } {
   const { offers, records } = useFormacao();
   return { offers, records };
+}
+
+/**
+ * Turma da oferta. As ofertas de demonstração do protótipo mantêm os
+ * materiais de `demo-formacao.ts`; as ofertas do banco usam só os arquivos
+ * que o ministrante anexou ao material da oferta (F-12), sem conteúdo de
+ * demonstração.
+ */
+function classOf(offer: Offer, index: number, anexos: AnexoFormacaoServidor[]): FormationClass {
+  const base = classFor(offer.id, offer.name, index);
+  if (formationClasses[offer.id]) return base;
+  return {
+    ...base,
+    materials: anexos
+      .filter((a) => a.tipo === "material" && a.ofertaId === offer.id)
+      .map((a) => ({
+        id: "anexo-" + a.id,
+        kind: "file" as const,
+        title: a.nome,
+        meta: (a.mime === "application/pdf" ? "PDF" : a.mime === "text/plain" ? "Texto" : "Imagem") +
+          " · " + Math.max(1, Math.round(a.tamanho / 1024)) + " KB",
+        summary: "Material anexado por " + a.autorNome + ".",
+        src: `/api/formacao/anexos/${a.id}/`,
+      })),
+    posts: [],
+  };
 }
 
 /** Situação das atividades de uma oferta (só leitura dos registros). */
@@ -416,11 +444,12 @@ function ClassCard({
 
 function Home() {
   const { offers, records } = useOffers();
+  const anexosTurma = useFormacao().anexos;
   // Cada atividade leva a cor da turma e o ícone do tipo (09/12/2026: o
   // "Para fazer" parecia apagado, tudo no mesmo azul claro).
   const todo = offers.flatMap((o, i) => {
     const p = progressOf(records, o.id);
-    const tone = classFor(o.id, o.name, i).tone;
+    const tone = classOf(o, i, anexosTurma).tone;
     const items: {
       screen: string;
       label: string;
@@ -530,7 +559,7 @@ function Home() {
             <ClassCard
               key={o.id}
               offer={o}
-              cls={classFor(o.id, o.name, i)}
+              cls={classOf(o, i, anexosTurma)}
               records={records}
             />
           ))}
@@ -547,10 +576,11 @@ function Home() {
 function useClass() {
   const q = useSearchParams();
   const { offers, records } = useOffers();
-  const id = q.get("f") || "mil01";
+  const { anexos } = useFormacao();
+  const id = q.get("f") || offers[0]?.id || "";
   const index = offers.findIndex((o) => o.id === id);
   const offer = offers[index];
-  const cls = offer ? classFor(offer.id, offer.name, index) : undefined;
+  const cls = offer ? classOf(offer, index, anexos) : undefined;
   return { offer, cls, records, offers };
 }
 
@@ -642,6 +672,9 @@ function SectionMenu({
 
 function ClassBanner({ offer, records }: { offer: Offer; records: Records }) {
   const meta = obj(records["offer:" + offer.id]);
+  // F-05: o ministrante designado na F-11; sem designação, o campo da oferta.
+  const { ministrantes } = useFormacao();
+  const designado = ministranteDa(ministrantes, offer.id)?.nome;
   return (
     <header className="fm-banner">
       <BannerArt />
@@ -652,7 +685,7 @@ function ClassBanner({ offer, records }: { offer: Offer; records: Records }) {
       <p>{offer.goal}</p>
       <span className="fm-banner-meta">
         <Icon name="groups" size={18} />
-        {str(meta.Ministrante) || "Equipe formadora"}
+        {designado || str(meta.Ministrante) || "Equipe formadora"}
         <span aria-hidden>·</span>
         {str(meta["Datas e carga horária"]) || "Conforme edição institucional"}
       </span>
@@ -680,6 +713,7 @@ function MissingClass() {
 /* F-05 · Mural */
 function Stream() {
   const { offer, cls, records } = useClass();
+  const { inscritos } = useFormacao();
   const TEACHER = useTeacher();
   const viewer = useViewer(offer, cls?.tone || "blue");
   if (!offer || !cls) return <MissingClass />;
@@ -782,6 +816,17 @@ function Stream() {
                 <dd>
                   {str(meta["Critérios de conclusão"]) ||
                     "Percurso, atividade e aplicação conforme edição"}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Icon name="event_seat" size={18} className="fm-about-icon" />
+                  Vagas
+                </dt>
+                <dd>
+                  {str(meta.Vagas)
+                    ? `${inscritosNa(inscritos, offer.id)} com interesse · ${str(meta.Vagas)} vagas`
+                    : `${inscritosNa(inscritos, offer.id)} com interesse · vagas não informadas`}
                 </dd>
               </div>
             </dl>
@@ -1140,6 +1185,7 @@ function Reflection() {
   if (!offer || !cls) return <MissingClass />;
   const p = progressOf(records, offer.id);
   const reflection = obj(records["reflection:" + offer.id]);
+  const offerMeta = obj(records["offer:" + offer.id]);
   const feedbackRecord = records["feedback:" + offer.id];
   const study = cls.materials.filter(
     (m) => m.kind !== "file" && m.id !== "guia" && m.id !== "boas-vindas",
@@ -1177,6 +1223,23 @@ function Reflection() {
       }
       aside={
         <>
+          {/* Guia F-07: a atividade tem prazo e critério explícitos (da oferta). */}
+          <section className="fm-side-card">
+            <h2>
+              <span className="fm-side-icon" aria-hidden>
+                <Icon name="event" size={18} />
+              </span>
+              Prazo e critério
+            </h2>
+            <p className="fm-muted">
+              Prazo: {str(offerMeta["Prazo da atividade"])
+                ? str(offerMeta["Prazo da atividade"]).split("-").reverse().join("/")
+                : "não informado"}
+            </p>
+            <p className="fm-muted">
+              Critério: {str(offerMeta["Critérios de conclusão"]) || "conforme a edição"}
+            </p>
+          </section>
           <section className="fm-side-card">
             <h2>
               <span className="fm-side-icon" aria-hidden>
@@ -1284,7 +1347,15 @@ function Application() {
               field("O que aconteceu", "textarea", false),
               field("O que manter ou ajustar", "textarea", false),
               field("Referência da evidência", "text", false),
+              {
+                // Guia F-09: enviar para revisão de efeito; o ministrante responde na devolutiva.
+                name: "Situação da aplicação",
+                label: "Situação da aplicação",
+                options: ["Em planejamento", "Enviada para revisão de efeito"],
+                required: false,
+              },
             ]}
+            initial={{ "Situação da aplicação": "Em planejamento" }}
           />
           <AnexosFormacao tipo="aplicacao" ofertaId={offer.id} recordKey={"application:" + offer.id} podeEnviar />
         </>
@@ -1384,9 +1455,10 @@ function TypeFilter({
 
 function Catalog() {
   const { offers } = useOffers();
+  const anexosTurma = useFormacao().anexos;
   const [filter, setFilter] = useState("Todas");
   const shown = offers
-    .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+    .map((o, i) => ({ o, cls: classOf(o, i, anexosTurma) }))
     .filter(({ o }) => filter === "Todas" || o.type === filter);
   return (
     <div className="fm">
@@ -1439,9 +1511,10 @@ function Catalog() {
 
 function FormationHistory() {
   const { offers, records } = useOffers();
+  const anexosTurma = useFormacao().anexos;
   const [filter, setFilter] = useState("Todas");
   const shown = offers
-    .map((o, i) => ({ o, cls: classFor(o.id, o.name, i) }))
+    .map((o, i) => ({ o, cls: classOf(o, i, anexosTurma) }))
     .filter(({ o }) => filter === "Todas" || o.type === filter);
   return (
     <div className="fm">
@@ -1461,13 +1534,16 @@ function FormationHistory() {
       <ul className="fm-history fm-history-grid">
         {shown.map(({ o, cls }) => {
           const p = progressOf(records, o.id);
-          const presence = str(obj(records["presence:" + o.id])["Situação"]);
+          const presenceRec = obj(records["presence:" + o.id]);
+          const presence = str(presenceRec["Situação"]);
+          const justification = str(presenceRec.Justificativa);
+          const completion = str(obj(records["completion:" + o.id])["Situação"]);
           const steps = [
             {
               label: "Participação",
               icon: "event_available",
               done: !!presence,
-              value: presence || "Não registrada",
+              value: (presence || "Não registrada") + (justification ? " · " + justification : ""),
             },
             {
               label: "Aprendizagem",
@@ -1480,6 +1556,13 @@ function FormationHistory() {
               icon: "music_note",
               done: !!p.observed,
               value: p.observed ? "Observação registrada" : "A acompanhar",
+            },
+            {
+              // Conclusão registrada pelo ministrante ou pela gestão, pelos critérios da oferta.
+              label: "Conclusão",
+              icon: "verified",
+              done: completion === "Concluída",
+              value: completion || "Não registrada",
             },
           ];
           const done = steps.filter((st) => st.done).length;
@@ -1546,11 +1629,20 @@ function FormationHistory() {
  */
 function AcademicProfile() {
   const { offers, records } = useOffers();
+  // F-02: modalidades e núcleos da carteira (Jornadas como titular) e ofertas ministradas.
+  const jornadas = useJornadasProfessor().dados?.jornadas ?? [];
+  const minhas = jornadas.filter((j) => j.papel === "titular");
+  const modalidades = [...new Set(minhas.map((j) => j.descricao))];
+  const nucleos = [...new Set(minhas.map((j) => j.nucleoNome))];
+  const { ministrantes } = useFormacao();
+  const eu = useLeitura<{ profissionalId?: string }>("/api/sessao/").dados?.profissionalId;
+  const ministradas = offers.filter((o) => ministranteDa(ministrantes, o.id)?.profissionalId === eu);
+  const anexosTurma = useFormacao().anexos;
   const TEACHER = useTeacher();
   const [sending, setSending] = useState(false);
   const rows = offers.map((o, i) => ({
     o,
-    cls: classFor(o.id, o.name, i),
+    cls: classOf(o, i, anexosTurma),
     p: progressOf(records, o.id),
     presence: str(obj(records["presence:" + o.id])["Situação"]) === "Presente",
   }));
@@ -1597,7 +1689,15 @@ function AcademicProfile() {
           </div>
           <Avatar name={TEACHER} tone="strong" size="lg" />
           <h2>{TEACHER}</h2>
-          <p className="fm-muted">Docente da Larmonia · Formação MIL</p>
+          <p className="fm-muted">
+            {["Docente", ...nucleos].join(" · ")}
+            {modalidades.length ? " · " + modalidades.join(", ") : ""}
+          </p>
+          {ministradas.length > 0 && (
+            <p className="fm-muted">
+              Ministrante de: {ministradas.map((o) => o.name).join("; ")}
+            </p>
+          )}
           <dl className="fm-profile-stats">
             <div className="tone-blue">
               <dt>Formações</dt>
@@ -1719,6 +1819,7 @@ function AcademicProfile() {
 
 function Referrals() {
   const { offers, records } = useOffers();
+  const anexosTurma = useFormacao().anexos;
   return (
     <div className="fm">
       <AreaHead
@@ -1729,7 +1830,7 @@ function Referrals() {
       />
       <ul className="fm-history">
         {offers.map((o, i) => {
-          const cls = classFor(o.id, o.name, i);
+          const cls = classOf(o, i, anexosTurma);
           const r = records["referral:" + o.id];
           const need = str(obj(r).Necessidade);
           return (

@@ -70,6 +70,8 @@ export interface FormacaoProfessorServidor {
   registros: RegistroFormacaoServidor[];
   anexos: AnexoFormacaoServidor[];
   ministrantes: MinistranteServidor[];
+  /** Professores com interesse vigente "Tenho interesse" por oferta (número). */
+  inscritos?: { ofertaId: string; total: number }[];
 }
 
 export interface GestaoFormacaoServidor extends FormacaoProfessorServidor {
@@ -199,3 +201,7 @@ export function anexosDoRegistro(
 /** Ministrante vigente da oferta (ou `undefined`). */
 export const ministranteDa = (ministrantes: MinistranteServidor[], ofertaId: string) =>
   ministrantes.find((m) => m.ofertaId === ofertaId);
+
+/** Inscritos ("Tenho interesse") na oferta. */
+export const inscritosNa = (inscritos: { ofertaId: string; total: number }[] | undefined, ofertaId: string) =>
+  inscritos?.find((i) => i.ofertaId === ofertaId)?.total ?? 0;

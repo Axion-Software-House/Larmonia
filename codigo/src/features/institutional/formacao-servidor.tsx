@@ -42,6 +42,7 @@ export interface DadosFormacao {
   profissionais: ProfessorFormacaoServidor[];
   /** F-12: participantes de cada oferta ministrada. */
   participantes: (ProfessorFormacaoServidor & { ofertaId: string })[];
+  inscritos: { ofertaId: string; total: number }[];
   recarregar: () => void;
 }
 
@@ -51,6 +52,7 @@ const VAZIO: Omit<DadosFormacao, "recarregar" | "offers" | "records"> = {
   ministrantes: [],
   profissionais: [],
   participantes: [],
+  inscritos: [],
 };
 
 const Contexto = createContext<DadosFormacao>({
@@ -112,6 +114,7 @@ export function FormacaoProfessorProvider({ children }: { children: ReactNode })
         records: registrosComoRecords(d.registros, d.ofertas, () => EU),
         anexos: d.anexos,
         ministrantes: d.ministrantes,
+        inscritos: d.inscritos ?? [],
       })}
     >
       {children}
@@ -137,6 +140,7 @@ export function GestaoFormacaoProvider({ children }: { children: ReactNode }) {
         profissionais: d.profissionais,
         anexos: d.anexos,
         ministrantes: d.ministrantes,
+        inscritos: d.inscritos ?? [],
       })}
     >
       {children}
@@ -171,6 +175,7 @@ export function DesenvolvimentoProvider({
         professores: [d.professor],
         anexos: d.anexos,
         ministrantes: d.ministrantes,
+        inscritos: d.inscritos ?? [],
       })}
     >
       {children}
@@ -255,6 +260,7 @@ export function AreaMinistranteProvider({ children }: { children: ReactNode }) {
         records: registrosComoRecords(d.registros, d.ofertas, (id) => id, true),
         anexos: d.anexos,
         ministrantes: d.ministrantes,
+        inscritos: d.inscritos ?? [],
         participantes: d.participantes,
       })}
     >

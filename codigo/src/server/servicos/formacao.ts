@@ -79,6 +79,9 @@ export const CAMPOS_FORMACAO: Record<TipoFormacao, readonly Campo[]> = {
     c("Ministrante"),
     c("Critérios de conclusão"),
     c("Aplicação esperada"),
+    // Guia funcional F-05/F-11 ("vagas") e F-07 ("prazo explícito"): informativos.
+    c("Vagas", false, "numero"),
+    c("Prazo da atividade", false, "data"),
   ],
   interesse: [
     escolha("Interesse", ["Tenho interesse", "Preciso de informações", "Não participarei nesta edição"]),
@@ -92,6 +95,8 @@ export const CAMPOS_FORMACAO: Record<TipoFormacao, readonly Campo[]> = {
     c("O que aconteceu", false),
     c("O que manter ou ajustar", false),
     c("Referência da evidência", false),
+    // Guia funcional F-09: "enviar para revisão de efeito" (o ministrante responde na devolutiva).
+    { nome: "Situação da aplicação", obrigatorio: false, opcoes: ["Em planejamento", "Enviada para revisão de efeito"] },
   ],
   formacao_externa: [
     c("Atividade e instituição"),
@@ -377,6 +382,21 @@ export interface LeituraFormacao {
   registros: RegistroFormacao[];
   anexos: AnexoFormacao[];
   ministrantes: MinistranteVigente[];
+  /** Professores com interesse vigente "Tenho interesse" por oferta (número, sem nomes). */
+  inscritos: { ofertaId: string; total: number }[];
+}
+
+async function inscritos(db: Executor): Promise<{ ofertaId: string; total: number }[]> {
+  return (
+    await db.query<{ ofertaId: string; total: number }>(
+      `SELECT oferta_id AS "ofertaId", count(*)::int AS total
+         FROM (SELECT DISTINCT ON (oferta_id, professor_id) oferta_id, campos->>'Interesse' AS interesse
+                 FROM formacao_registro WHERE tipo = 'interesse'
+                ORDER BY oferta_id, professor_id, versao DESC) v
+        WHERE interesse = 'Tenho interesse'
+        GROUP BY oferta_id`,
+    )
+  ).rows;
 }
 
 /** F-01 a F-09 · catálogo, material das ofertas e registros do próprio professor. */
@@ -395,6 +415,7 @@ export async function lerFormacaoProfessor(db: pg.Pool | pg.PoolClient, sessao: 
       ...(await anexos(db, { tipos: ["material"] })),
     ],
     ministrantes: await ministrantesVigentes(db),
+    inscritos: await inscritos(db),
   };
 }
 
@@ -432,6 +453,7 @@ export async function lerGestaoFormacao(
       ...(await anexos(db, { tipos: ["material"] })),
     ],
     ministrantes: await ministrantesVigentes(db),
+    inscritos: await inscritos(db),
   };
 }
 
@@ -470,6 +492,7 @@ export async function lerAreaMinistrante(
           )
         : [],
     ministrantes: ministradas,
+    inscritos: await inscritos(db),
   };
 }
 
@@ -503,6 +526,7 @@ export async function lerDesenvolvimentoProfessor(
     }),
     anexos: await anexos(db, { tipos: ["reflexao", "aplicacao", "formacao_externa"], professores: [professorId] }),
     ministrantes: await ministrantesVigentes(db),
+    inscritos: await inscritos(db),
   };
 }
 
@@ -520,7 +544,8 @@ function camposValidos(tipo: TipoFormacao, recebidos: unknown): Record<string, s
     }
     if (campo.opcoes && !campo.opcoes.includes(v)) throw erro("E-VAL", `Escolha uma opção em "${campo.nome}".`);
     if (campo.formato === "data" && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw erro("E-VAL", `Informe uma data em "${campo.nome}".`);
-    if (campo.formato === "numero" && !(Number(v) > 0)) throw erro("E-VAL", "Informe uma carga horária positiva.");
+    if (campo.formato === "numero" && !(Number.isInteger(Number(v)) && Number(v) > 0))
+      throw erro("E-VAL", `Informe um número inteiro positivo em "${campo.nome}".`);
     out[campo.nome] = v;
   }
   return out;

@@ -168,6 +168,7 @@ function Area() {
                         "O que aconteceu",
                         "O que manter ou ajustar",
                         "Referência da evidência",
+                        "Situação da aplicação",
                       ]}
                       vazio="Aplicação ainda não registrada."
                     />

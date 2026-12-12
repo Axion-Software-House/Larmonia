@@ -292,3 +292,55 @@ test("F-10 · categoria D: Coordenação do núcleo lê e registra; Direção s�
   const meu = await lerFormacaoProfessor(db.app, professor());
   assert.ok(!meu.registros.some((r) => r.tipo === "sintese"), "a síntese é leitura da Coordenação");
 });
+
+test("F-05, F-07, F-09 · vagas e prazo informativos, envio para revisão de efeito e contagem de inscritos sem nomes", async () => {
+  await assert.rejects(
+    criarOferta(db.app, coord(), { chaveOperacao: chave(), campos: { ...OFERTA_CAMPOS, Vagas: "0" } }),
+    codigo("E-VAL"),
+  );
+  await assert.rejects(
+    criarOferta(db.app, coord(), { chaveOperacao: chave(), campos: { ...OFERTA_CAMPOS, "Prazo da atividade": "30/12" } }),
+    codigo("E-VAL"),
+  );
+  const { ofertaId } = await criarOferta(db.app, coord(), {
+    chaveOperacao: chave(),
+    campos: { ...OFERTA_CAMPOS, Vagas: "12", "Prazo da atividade": "2026-12-30" },
+  });
+  const aplicacao = { "O que vou experimentar": "Ação", "Contexto de aplicação": "Aula", "Quando revisar": "2026-12-20" };
+  await assert.rejects(
+    registrarFormacao(db.app, professor(), {
+      chaveOperacao: chave(),
+      tipo: "aplicacao",
+      ofertaId,
+      versaoEsperada: 0,
+      campos: { ...aplicacao, "Situação da aplicação": "Aprovada" },
+    }),
+    codigo("E-VAL"),
+  );
+  await registrarFormacao(db.app, professor(), {
+    chaveOperacao: chave(),
+    tipo: "aplicacao",
+    ofertaId,
+    versaoEsperada: 0,
+    campos: { ...aplicacao, "Situação da aplicação": "Enviada para revisão de efeito" },
+  });
+  await registrarFormacao(db.app, professor(), {
+    chaveOperacao: chave(),
+    tipo: "interesse",
+    ofertaId,
+    versaoEsperada: 0,
+    campos: { Interesse: "Tenho interesse" },
+  });
+  await registrarFormacao(db.app, outroProfessor(), {
+    chaveOperacao: chave(),
+    tipo: "interesse",
+    ofertaId,
+    versaoEsperada: 0,
+    campos: { Interesse: "Preciso de informações" },
+  });
+  const outro = await lerFormacaoProfessor(db.app, outroProfessor());
+  assert.equal(outro.inscritos.find((i) => i.ofertaId === ofertaId)?.total, 1, "só 'Tenho interesse' conta");
+  assert.ok(!outro.registros.some((r) => r.professorId === P.titular), "a contagem não revela quem");
+  const o = outro.ofertas.find((x) => x.id === ofertaId);
+  assert.equal(o?.versoes[0].campos.Vagas, "12");
+});

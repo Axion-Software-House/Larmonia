@@ -515,3 +515,22 @@ Migração aplicada no banco local; **não aplicada no Supabase**. Conferência 
 - anexos não são apagados nem substituídos (só inclusão); um novo arquivo entra ao lado dos anteriores.
 
 **Conferência visual da F-12 (11/12/2026):** capturas em computador e celular com dados fictícios, blocos, regras e perguntas para a Direção em `docs/CONFERENCIA-VISUAL-F12.md` (imagens em `docs/conferencia/f-12/`). Ajustes feitos ao preparar a conferência: cabeçalho duplicado retirado (a F-12 entrou na lista de telas com cabeçalho próprio, como a F-11); reflexão e aplicação do participante passaram a mostrar a versão vigente com os campos, além do histórico; seletores com nomes longos deixaram de alargar a página no celular (`gf-formacao-gestao.css`, só `min-width`/`max-width`). Decisão da Direção pendente.
+
+### Formação MIL · lacunas do guia funcional fechadas · 11/12/2026
+
+Pedido do responsável ("faça tudo o que falta") depois do levantamento das lacunas em relação ao guia funcional (F-01 a F-12). Sem regra nova além do texto do guia: vagas e prazo são informativos (o guia não diz que bloqueiam), e a revisão de efeito é respondida pela devolutiva do ministrante.
+
+| Lacuna (guia funcional) | Entrega | Arquivos |
+|---|---|---|
+| F-03 · consultar conclusão e justificativa | Histórico mostra a conclusão registrada e a justificativa da presença | `classroom.tsx` |
+| F-11 · acompanhar presença e devolutivas | Bloco "Presença e conclusão" do professor acompanhado na oferta selecionada (a devolutiva, categoria D, fica com o ministrante e o professor) | `formation-management.tsx` |
+| F-02 · funções, modalidades, núcleos e atuação como ministrante | Perfil com núcleos e modalidades das Jornadas como titular e as ofertas que a pessoa ministra | `classroom.tsx` |
+| F-05 · ministrante | Banner da turma mostra o ministrante designado (sem designação, o campo da oferta) | `classroom.tsx` |
+| F-05/F-11 · vagas | Campo "Vagas" (inteiro positivo, opcional) na oferta; contagem de professores com "Tenho interesse", sem nomes | `formacao.ts` (`inscritos`), F-05, F-11 |
+| F-07 · prazo e critério explícitos | Campo "Prazo da atividade" (data, opcional) na oferta; a F-07 mostra prazo e critério | `formacao.ts`, `classroom.tsx` |
+| F-09 · enviar para revisão de efeito | Campo "Situação da aplicação" (Em planejamento, Enviada para revisão de efeito); a F-12 mostra a situação ao ministrante, que responde na devolutiva | `formacao.ts`, `classroom.tsx`, `minister-area.tsx` |
+| F-01/F-06 · trilha e materiais | Ofertas do banco usam só os arquivos anexados pelo ministrante ao material (download real); o conteúdo de `demo-formacao.ts` fica só para as ofertas de demonstração; a turma padrão passou a ser a primeira oferta do catálogo | `classroom.tsx` (`classOf`) |
+
+Testes: Fase 1 com vagas e prazo inválidos, situação da aplicação fora da lista e contagem de inscritos sem nomes (164/164); `npm test` 225/225 e Fase 0 com 96 aprovados e 14 `todo`.
+
+Conferência por HTTP e captura no servidor local (11/12/2026, contas fictícias `ministrante@exemplo.invalid` e `direcao3@exemplo.invalid`, criadas pelo LF-01B no banco local): anexo de material enviado pelo ministrante e baixado como arquivo (`Content-Disposition: attachment`, `nosniff`), 401 sem sessão; gestão com professores acompanhados, ministrante e inscritos; F-10 da Direção recusada sem finalidade (422); F-03, F-04, F-05, F-07, F-10, F-11 e F-12 renderizadas com os dados do banco, sem erros.

@@ -30,7 +30,7 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { History, field, choice } from "./shared";
-import { ministranteDa } from "@/domain/formacao-servidor";
+import { inscritosNa, ministranteDa } from "@/domain/formacao-servidor";
 import { AnexosFormacao, FormacaoForm, GestaoFormacaoProvider, useFormacao } from "./formacao-servidor";
 
 type Offer = { id: string; name: string; type: string; goal: string };
@@ -61,6 +61,9 @@ const OFFER_FIELDS = [
   field("Ministrante", "text"),
   field("Critérios de conclusão"),
   field("Aplicação esperada"),
+  // Guia F-05/F-11 (vagas) e F-07 (prazo da atividade): informativos.
+  field("Vagas", "number", false),
+  field("Prazo da atividade", "date", false),
 ];
 const REVIEW_FIELDS = [
   choice("Situação", [
@@ -93,7 +96,7 @@ const NO_OFFER: Offer = { id: "", name: "Nenhuma oferta no catálogo", type: "",
 function Management() {
   const q = useSearchParams();
   const { direction } = useActingAuthor();
-  const { offers, records, professores, profissionais, ministrantes, recarregar } = useFormacao();
+  const { offers, records, professores, profissionais, ministrantes, inscritos, recarregar } = useFormacao();
   const selected = offers.find((o) => o.id === (q.get("f") || "")) || offers[0] || NO_OFFER;
   // Professor acompanhado: encaminhamento, formação externa e validação são por professor.
   const [prof, setProf] = useState(
@@ -296,6 +299,13 @@ function Management() {
                     <Icon name={has ? "task_alt" : "schedule"} size={14} />
                     {has ? "Encaminhamento registrado" : "Sem encaminhamento"}
                   </p>
+                  <p className="gf-tag">
+                    <Icon name="event_seat" size={14} />
+                    {inscritosNa(inscritos, o.id)} com interesse
+                    {str(obj(records["offer:" + o.id]).Vagas)
+                      ? " · " + str(obj(records["offer:" + o.id]).Vagas) + " vagas"
+                      : ""}
+                  </p>
                 </div>
                 <PortalLink
                   screen="F-11"
@@ -373,6 +383,42 @@ function Management() {
             {erroMinistrante && <p className="gf-meta">{erroMinistrante}</p>}
           </aside>
         </div>
+      </section>
+
+      <section className="dv-section gf-section" aria-labelledby="gf-follow">
+        <SectionHead
+          id="gf-follow"
+          icon="fact_check"
+          tone="blue"
+          title={"Presença e conclusão" + (profName ? " · " + profName : "")}
+        />
+        <article className="lr-card gf-card">
+          <dl className="gf-facts">
+            {(
+              [
+                ["Presença", "presence:"],
+                ["Conclusão", "completion:"],
+              ] as const
+            ).map(([rotulo, prefixo]) => {
+              const r = obj(records[prefixo + selected.id + ":" + prof]);
+              return (
+                <div key={rotulo}>
+                  <dt>{rotulo}</dt>
+                  <dd>
+                    {str(r["Situação"])
+                      ? [str(r["Situação"]), str(r.Justificativa || r["Critérios observados"]), str(r.author)]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : "Não registrada"}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          <p className="gf-meta">
+            Registradas na Área do ministrante (F-12). A devolutiva é do ministrante e não aparece aqui.
+          </p>
+        </article>
       </section>
 
       <section className="dv-section gf-section" aria-labelledby="gf-referral">
