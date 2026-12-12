@@ -12,6 +12,7 @@
  */
 import pg from "pg";
 import { erro } from "../erros.ts";
+import { CA_SUPABASE_2021, NOME_ARQUIVO_CA_SUPABASE } from "./ca-supabase.ts";
 
 export interface Executor {
   query<T extends pg.QueryResultRow = pg.QueryResultRow>(
@@ -37,10 +38,34 @@ export function tamanhoPool(valor = process.env.LARMONIA_DB_POOL_MAX): number {
   return n;
 }
 
+/**
+ * Configuração do `pg` a partir da URL. Quando a URL aponta, em
+ * `sslrootcert`, para a CA pública do banco gerenciado, a CA vem do código
+ * (ca-supabase.ts) em vez do arquivo: o Proxy do Next roda num pacote sem a
+ * pasta certs/. A verificação continua completa (cadeia e nome do servidor),
+ * como em `sslmode=verify-full`. Qualquer outra URL segue sem mudança.
+ */
+export function configuracaoConexao(url: string): pg.PoolConfig {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return { connectionString: url };
+  }
+  const raiz = u.searchParams.get("sslrootcert") ?? "";
+  if (raiz.split(/[\\/]/).pop() !== NOME_ARQUIVO_CA_SUPABASE) return { connectionString: url };
+  u.searchParams.delete("sslrootcert");
+  u.searchParams.delete("sslmode");
+  return {
+    connectionString: u.toString(),
+    ssl: { ca: CA_SUPABASE_2021, rejectUnauthorized: true },
+  };
+}
+
 /** Pool da aplicação, com o papel `larmonia_app` (DATABASE_URL). */
 export function poolAplicacao(url = process.env.DATABASE_URL): pg.Pool {
   if (!url) throw erro("E-TMP", "Banco não configurado.");
-  if (!pool) pool = new pg.Pool({ connectionString: url, max: tamanhoPool() });
+  if (!pool) pool = new pg.Pool({ ...configuracaoConexao(url), max: tamanhoPool() });
   return pool;
 }
 
