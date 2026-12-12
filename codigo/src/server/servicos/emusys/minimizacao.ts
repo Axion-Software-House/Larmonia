@@ -10,18 +10,20 @@
  * - GET /matriculas: `{ items: Matricula[], paginacao }`, com `id`, `status`,
  *   `motivo_inativa`, `qtd_contratos`, `aluno.id`, `responsavel`,
  *   `contrato_atual.data_original_ultima_aula` e
- *   `contrato_atual.disciplinas[].{disciplina_id, tipo, id_professor}`;
+ *   `contrato_atual.disciplinas[].{disciplina_id, tipo, id_professor, nome}`;
  * - GET /professores: `{ professores: [{ id, nome }] }`;
  * - GET /aulas: `{ items: Aula[], paginacao }`, com `curso_id` (disciplina),
  *   `tipo`, `cancelada`, `data_hora_inicio`, `professores[]` e `alunos[]`;
  * - GET /instrumentos: `{ instrumentos: [{ id, nome }] }`.
  *
- * Data de nascimento do aluno (D-PD-25, adendo de 03/12/2026): o nome exato
- * do campo em `aluno` **ainda não foi conferido** na documentação do
- * fornecedor. Aceitam-se os nomes candidatos de `CAMPOS_NASCIMENTO`, nos
- * formatos AAAA-MM-DD e DD/MM/AAAA. Sem campo válido, `nascimento` é `null` e
- * a matrícula regular fica para análise (nunca se classifica sem a idade).
- * A data só é usada em memória; não é gravada.
+ * Data de nascimento do aluno (D-PD-25, adendo de 03/12/2026): conferida na
+ * especificação OpenAPI 1.8.3 do fornecedor em 12/12/2026 como
+ * `aluno.data_nascimento` (`format: date`, ex.: `2010-05-15`). Nos webhooks o
+ * nome é outro (`data_nascimento_aluno`), mas webhooks não são lidos para isso.
+ * Os demais nomes de `CAMPOS_NASCIMENTO` ficam como tolerância, e DD/MM/AAAA
+ * também é aceito. Sem campo válido, `nascimento` é `null` e a matrícula
+ * regular fica para análise (nunca se classifica sem a idade). A data só é
+ * usada em memória; não é gravada.
  */
 import type {
   AulaMinimizada,
@@ -36,7 +38,8 @@ import type {
 } from "./tipos.ts";
 import { normalizarData } from "../../../domain/classificacao-curricular.ts";
 
-/** Nomes candidatos do campo de nascimento em `aluno` (a conferir, D-PD-25). */
+/** Campo de nascimento em `aluno`: `data_nascimento` (conferido na 1.8.3);
+ * os demais são tolerância (D-PD-25). */
 export const CAMPOS_NASCIMENTO = [
   "data_nascimento",
   "dt_nascimento",
@@ -84,10 +87,12 @@ function disciplina(d: unknown): DisciplinaMinimizada | null {
   const b = obj(d);
   const disciplinaId = id(b.disciplina_id);
   if (!disciplinaId) return null;
+  const nome = texto(b.nome);
   return {
     disciplinaId,
     tipo: texto(b.tipo),
     idProfessorIndicio: id(b.id_professor),
+    ...(nome ? { nome } : {}),
   };
 }
 

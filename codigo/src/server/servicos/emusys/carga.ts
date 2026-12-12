@@ -5,8 +5,9 @@
  * (E8 v1.6, G-03; INT_EMUSYS_RESPOSTA_OFICIAL, carga inicial):
  *
  * 1. **Planilha do mapeamento** (`levantarPlanilha`): uma linha por disciplina
- *    e tipo das matrículas ativas, com o nome da disciplina (`curso_nome` das
- *    aulas), a quantidade de matrículas e os professores da disciplina. Sem
+ *    e tipo das matrículas ativas, com o nome da disciplina (o `nome` da
+ *    disciplina na própria matrícula; sem ele, o `curso_nome` das aulas), a
+ *    quantidade de matrículas e os professores da disciplina. Sem
  *    dados de alunos. A coluna `modalidade` fica em branco: quem preenche é a
  *    Direção (IM1, IM2, IM3, regular ou não contemplada; D-PD-25, adendo de
  *    03/12/2026). `modalidade_sugerida` só aponta a etapa IM explícita no nome
@@ -70,8 +71,9 @@ function ativas(ms: MatriculaMinimizada[]) {
 }
 
 /**
- * Levanta a planilha do mapeamento. `desde` (AAAA-MM-DD) limita a consulta
- * de aulas usada só para achar o nome da disciplina.
+ * Levanta a planilha do mapeamento. O nome da disciplina vem da matrícula
+ * (`contrato_atual.disciplinas[].nome`, documentação 1.8.3); só as disciplinas
+ * sem nome ali consultam aulas, e `desde` (AAAA-MM-DD) limita essa consulta.
  */
 export async function levantarPlanilha(
   conector: ConectorEmusys,
@@ -85,8 +87,10 @@ export async function levantarPlanilha(
     string,
     LinhaPlanilha & { profs: Set<string>; amostras: string[] }
   >();
+  const nomes = new Map<string, string>();
   for (const m of matriculas)
     for (const d of m.disciplinas) {
+      if (d.nome && !nomes.has(d.disciplinaId)) nomes.set(d.disciplinaId, d.nome);
       const k = chaveDisciplina(d.disciplinaId, d.tipo);
       let l = linhas.get(k);
       if (!l) {
@@ -112,8 +116,7 @@ export async function levantarPlanilha(
         l.amostras.push(m.idPessoa);
     }
 
-  // Nome da disciplina: `curso_nome` nas aulas de um aluno da disciplina.
-  const nomes = new Map<string, string>();
+  // Sem nome na matrícula: `curso_nome` nas aulas de um aluno da disciplina.
   let consultas = op.consultasMaximo ?? CONSULTAS_NOME_MAXIMO;
   for (const l of linhas.values()) {
     for (const pessoaId of l.amostras) {

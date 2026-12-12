@@ -167,6 +167,25 @@ test("G-03 · planilha: uma linha por disciplina e tipo ativos, com nome e profe
   assert.deepEqual(nomesDaPlanilha(csv), { "11": "Disciplina Sintética" });
 });
 
+test("G-03 · planilha: nome da disciplina vem da matrícula, sem consultar aulas", async () => {
+  const linhas = await levantarPlanilha(
+    conector([
+      {
+        id: 8101, status: "ativa", aluno: { id: 701 },
+        contrato_atual: { disciplinas: [
+          { disciplina_id: 21, tipo: "individual", id_professor: 301, nome: "Violão Sintético" },
+          { disciplina_id: 22, tipo: "turma" },
+        ] },
+      },
+    ]),
+    { desde: "2026-01-01", consultasMaximo: 0 },
+  );
+  assert.deepEqual(
+    linhas.map((l) => [l.disciplinaId, l.nome]),
+    [["21", "Violão Sintético"], ["22", null]],
+  );
+});
+
 test("D-PD-25 · planilha preenchida: só linhas com modalidade; rótulos usuais; sugestão só pela etapa IM explícita", () => {
   const t =
     "\ufeffdisciplina_id;tipo;nome;matriculas_ativas;professores;modalidade_sugerida;modalidade\r\n" +

@@ -35,6 +35,10 @@ export interface DisciplinaMinimizada {
   tipo: string | null;
   /** Professor da disciplina no Emusys: **indício**, nunca titularidade. */
   idProfessorIndicio: string | null;
+  /** `contrato_atual.disciplinas[].nome`: nome da disciplina, usado só na
+   * planilha do mapeamento (G-03). Ausente quando o fornecedor não informa.
+   * Não é gravado com a matrícula. */
+  nome?: string;
 }
 
 /** Responsável da matrícula: sempre o contratante (PDV-03). Nunca é
