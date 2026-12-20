@@ -8,6 +8,7 @@
  *   `professor` vigente) para seletores de Mural (C-06) e Transições (C-14).
  */
 import type pg from "pg";
+import { JORNADA_ATIVA_SQL } from "../jornada-ativa.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
 import { hoje } from "../professor/comum.ts";
 import { nucleosDaGestao } from "./comum.ts";
@@ -135,6 +136,7 @@ export async function listarProfessoresCoordenacao(
         WHERE pt.tipo = 'titular'
           AND pt.inicio <= $2::date AND (pt.fim IS NULL OR pt.fim >= $2::date)
           AND ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND ${JORNADA_ATIVA_SQL("j")}
         ORDER BY pr.nome_exibicao, pe.nome, j.descricao`,
       [meus, dataReferencia],
     )

@@ -130,7 +130,7 @@ export const reportCyclesOf = (state: PortalState, pid: string) =>
  * (E2 v1.3 §3) e a entrega à família separada do estado (CT-19).
  */
 export function reportStatus(r: RecordData | undefined) {
-  if (!r || !Object.keys(r).length) return "Em elaboração";
+  if (!r || !Object.keys(r).length) return "Não iniciado";
   const label = reportStateLabel(r);
   if (pendingRectification(r)) return label + " · retificação solicitada";
   if (!isFrozenReport(r)) return label;
@@ -144,6 +144,7 @@ export function reportStatus(r: RecordData | undefined) {
 }
 export const STATUS_TABS = [
   ["Todos", "Todos"],
+  ["Não iniciado", "Não iniciados"],
   ["Em revisão", "Aguardando revisão"],
   ["Ajustes solicitados", "Ajustes solicitados"],
   ["Aprovado", "Aprovados"],

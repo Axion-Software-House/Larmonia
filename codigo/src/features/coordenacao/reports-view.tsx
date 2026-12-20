@@ -113,9 +113,9 @@ const STAGE: Record<
   draft: {
     order: 4,
     tone: "neutral",
-    icon: "edit_note",
-    label: "Em elaboração",
-    lane: "Em elaboração pelo professor",
+    icon: "hourglass_empty",
+    label: "Não iniciados",
+    lane: "Professor ainda não enviou",
   },
 };
 const LANES: Stage[] = ["review", "returned", "approved", "delivered", "draft"];
@@ -216,10 +216,10 @@ export function ReportsView({
       tone: "green",
     },
     {
-      label: "Em elaboração",
+      label: "Não iniciados",
       value: count.draft,
-      note: "Ainda sem envio do professor",
-      icon: "edit_note",
+      note: "Professor ainda não enviou",
+      icon: "hourglass_empty",
       tone: "yellow",
     },
   ];

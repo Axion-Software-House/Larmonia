@@ -11,6 +11,8 @@ import {
   detalharJornadaCoordenacao,
   listarJornadasCoordenacao,
 } from "../../src/server/servicos/coordenacao/jornadas.ts";
+import { criarPedido } from "../../src/server/servicos/professor/apoio.ts";
+import { listarFila } from "../../src/server/servicos/coordenacao/pedidos.ts";
 import { listarProfessoresCoordenacao } from "../../src/server/servicos/coordenacao/professores.ts";
 import { listarTransicoesCoordenacao } from "../../src/server/servicos/coordenacao/transicoes.ts";
 import { lerVisaoCoordenacao } from "../../src/server/servicos/coordenacao/visao.ts";
@@ -165,9 +167,9 @@ test("C-01, C-07 e C-08 · visao, relatorios (incluirSemEnvio) e nivelamentos se
   assert.match(visaoA.dataReferencia, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(visaoA.nucleos.map((n) => n.id), [helenaV.nucleo_id]);
 
-  // C-07 com incluirSemEnvio lista Jornadas "Em elaboração" apenas do núcleo da sessão
+  // C-07 com incluirSemEnvio lista Jornadas sem relatório ("Não iniciado") apenas do núcleo da sessão
   const rels = await listarRelatorios(db.app, coordA(), { incluirSemEnvio: true });
-  assert.ok(rels.some((r) => r.jornadaId === helenaV.id && r.situacao === "Em elaboração"));
+  assert.ok(rels.some((r) => r.jornadaId === helenaV.id && r.situacao === "Não iniciado"));
   assert.ok(!rels.some((r) => r.jornadaId === liaT.id));
 
   // C-08: listarNivelamentos e lerMapa enriquecido
@@ -251,4 +253,51 @@ test("C-11 · conselhos e lerSingular com apenas recorte compartilhável (sem C1
   const sing = await lerSingular(db.app, coordA(), helenaV.id);
   assert.equal(sing.conselhos?.length, 1);
   assert.equal(sing.conselhos?.[0].id, ab.conselhoId);
+});
+
+test("BC-C-04 · Jornada com matrícula Emusys inativa some das contagens e listas da Coordenação; fictícia continua", async () => {
+  const total = async () => (await listarJornadasCoordenacao(db.app, coordA())).jornadas.length;
+  const professoresTotal = async () =>
+    (await listarProfessoresCoordenacao(db.app, coordA())).professores.reduce((t, p) => t + p.jornadas.length, 0);
+  const cont = async () => (await lerVisaoCoordenacao(db.app, coordA())).kpis;
+  // Pedido de apoio aberto, criado pelo serviço do Professor, para a Jornada que ficará inativa.
+  await criarPedido(db.app, professor(), {
+    jornadaId: helenaV.id,
+    chaveOperacao: "bc-c-04-" + randomUUID(),
+    assunto: "Leitura rítmica BC-C-04",
+    contexto: "Contexto fictício do pedido",
+    estrategias: ["Estratégia fictícia"],
+    prioridade: "Preciso de orientação",
+  });
+  const antes = { j: await total(), p: await professoresTotal(), k: await cont() };
+  assert.ok((await listarRelatorios(db.app, coordA(), { incluirSemEnvio: true })).some((r) => r.jornadaId === helenaV.id));
+  await db.admin.query(`UPDATE jornada SET disciplina_emusys_id = '9101' WHERE id = $1`, [helenaV.id]);
+  // Sem matrícula correspondente (dado fictício): continua em tudo.
+  assert.equal(await total(), antes.j);
+  assert.equal(await professoresTotal(), antes.p);
+  const vin = (
+    await db.admin.query<{ id: string }>(
+      `INSERT INTO vinculo_integracao (tipo, id_externo, pessoa_id) VALUES ('pessoa', 'bcc04', $1) RETURNING id`,
+      [helenaV.pessoa_id],
+    )
+  ).rows[0].id;
+  await db.admin.query(
+    `INSERT INTO matricula_emusys (id_matricula_emusys, vinculo_id, status, disciplinas)
+     VALUES ('bcc04-m', $1, 'inativa', '[{"disciplinaId":"9101"}]'::jsonb)`,
+    [vin],
+  );
+  assert.equal(await total(), antes.j - 1);
+  assert.equal(await professoresTotal(), antes.p - 1);
+  assert.ok(!(await listarRelatorios(db.app, coordA(), { incluirSemEnvio: true })).some((r) => r.jornadaId === helenaV.id));
+  // Pedido de apoio não some com a matrícula: a contagem da C-01 bate com a fila da C-02.
+  const ap = (await lerVisaoCoordenacao(db.app, coordA())).apoio;
+  assert.ok((await listarFila(db.app, coordA())).some((p) => p.jornadaId === helenaV.id), "pedido da Jornada inativa segue na fila");
+  assert.equal(ap.triagem + ap.comVoce + ap.comProfessor + ap.encerrados, (await listarFila(db.app, coordA())).length);
+  // O detalhe por id direto continua abrindo a Jornada encerrada.
+  assert.equal((await detalharJornadaCoordenacao(db.app, coordA(), helenaV.id)).jornada.id, helenaV.id);
+  assert.deepEqual(Object.keys(await cont()), Object.keys(antes.k));
+  await db.admin.query(`UPDATE matricula_emusys SET status = 'ativa' WHERE id_matricula_emusys = 'bcc04-m'`);
+  assert.equal(await total(), antes.j);
+  await db.admin.query(`DELETE FROM matricula_emusys WHERE id_matricula_emusys = 'bcc04-m'`);
+  await db.admin.query(`UPDATE jornada SET disciplina_emusys_id = NULL WHERE id = $1`, [helenaV.id]);
 });

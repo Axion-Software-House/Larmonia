@@ -4,9 +4,10 @@
  * - Escopo estrito pelos núcleos vigentes da sessão (Direção: todos).
  * - Coordenador sem núcleo vigente recebe visão agregada zerada (E5 §2).
  * - Nenhum dado C1, C2, C3 ou E é exposto nesta leitura (Categoria A).
- * - Datas e prazos avaliados exclusivamente contra `current_date` do servidor.
+ * - Datas e prazos avaliados exclusivamente contra `larmonia_hoje()` do servidor.
  */
 import type pg from "pg";
+import { JORNADA_ATIVA_SQL } from "../jornada-ativa.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
 import { listarEncaminhamentos } from "../direcao/decisoes.ts";
 import { resumoExcecoesNivelamento } from "../nivelamento.ts";
@@ -156,6 +157,7 @@ export async function lerVisaoCoordenacao(
          JOIN jornada j ON j.id = pa.jornada_id
          JOIN pessoa pe ON pe.id = j.pessoa_id
         WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          -- Sem filtro de Jornada ativa: pedido aberto ainda pede atendimento e a fila da C-02 também o lista.
         ORDER BY pa.criado_em DESC`,
       [meus],
     )
@@ -233,7 +235,8 @@ export async function lerVisaoCoordenacao(
   // 3. Relatórios semestrais
   const totalJornadas = (
     await db.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM jornada WHERE ($1::text[] IS NULL OR nucleo_id = ANY($1))`,
+      `SELECT count(*)::int AS n FROM jornada j WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND ${JORNADA_ATIVA_SQL("j")}`,
       [meus],
     )
   ).rows[0].n;
@@ -243,7 +246,8 @@ export async function lerVisaoCoordenacao(
          FROM relatorio_semestral r
          JOIN jornada j ON j.id = r.jornada_id
          JOIN pessoa pe ON pe.id = j.pessoa_id
-        WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))`,
+        WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND ${JORNADA_ATIVA_SQL("j")}`,
       [meus],
     )
   ).rows;
@@ -406,7 +410,8 @@ export async function lerVisaoCoordenacao(
          JOIN pessoa pe ON pe.id = j.pessoa_id
          JOIN profissional pr ON pr.id = pt.profissional_id
         WHERE pt.tipo = 'substituicao' AND pt.fim >= $2::date
-          AND ($1::text[] IS NULL OR j.nucleo_id = ANY($1))`,
+          AND ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND ${JORNADA_ATIVA_SQL("j")}`,
       [meus, dataReferencia],
     )
   ).rows;

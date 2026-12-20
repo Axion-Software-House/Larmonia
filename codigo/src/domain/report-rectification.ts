@@ -4,7 +4,7 @@
  * da nova versão durante a retificação. VT-20 (P-09 e C-07).
  *
  * Estados institucionais (P-R7) × estados técnicos já gravados (E2 v1.3 §3):
- *   Em elaboração ← sem relatório / rascunho · Em revisão ← "Em análise" ·
+ *   Não iniciado ← sem relatório · Em elaboração ← rascunho · Em revisão ← "Em análise" ·
  *   Ajustes solicitados ← "Devolvido para ajuste" · Aprovado · Em retificação ·
  *   Retificado (novos).
  * A solicitação aguardando decisão e a recusa não são estados: ficam no
@@ -44,7 +44,8 @@ const LABELS: Record<string, string> = {
 /** Nome institucional (P-R7) do estado técnico gravado. */
 export function reportStateLabel(r: RecordData | Report | undefined): string {
   const st = str(r?.state);
-  if (!r || !Object.keys(r).length || !st) return "Em elaboração";
+  if (!r || !Object.keys(r).length) return "Não iniciado";
+  if (!st) return "Em elaboração";
   return LABELS[st] || st;
 }
 /** Versão aprovada (Aprovado ou Retificado): conteúdo congelado. */

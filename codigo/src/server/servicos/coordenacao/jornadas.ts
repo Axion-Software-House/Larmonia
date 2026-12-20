@@ -9,6 +9,7 @@
  *   vigências curriculares (D-PD-25) e contagens de acompanhamento (sem C1).
  */
 import type pg from "pg";
+import { JORNADA_ATIVA_SQL } from "../jornada-ativa.ts";
 import { autorizarLeituraCategoria } from "../../autorizacao/politica.ts";
 import { erro } from "../../erros.ts";
 import type { SessaoPortal } from "../../identidade/sessao.ts";
@@ -132,6 +133,7 @@ export async function listarJornadasCoordenacao(
        ) sg ON true
        LEFT JOIN relatorio_semestral rel ON rel.jornada_id = j.id
       WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+        AND ${JORNADA_ATIVA_SQL("j")}
       ORDER BY pe.nome, j.descricao, j.id`,
     [meus, dataReferencia],
   );
@@ -181,7 +183,7 @@ export async function listarJornadasCoordenacao(
         apoiosAbertos: x.apoiosAbertos,
         singularAtivo: x.singularAtivo === true,
         singularNivel: x.singularAtivo ? x.singularNivel : null,
-        relatorioSituacao: x.relatorioSituacao ?? "Em elaboração",
+        relatorioSituacao: x.relatorioSituacao ?? "Não iniciado",
         inconsistenciasAbertas: x.inconsistenciasAbertas,
       },
     })),
@@ -288,6 +290,7 @@ export async function detalharJornadaCoordenacao(
          FROM jornada j JOIN nucleo_formacao n ON n.id = j.nucleo_id
         WHERE j.pessoa_id = $1 AND j.id <> $2
           AND ($3::text[] IS NULL OR j.nucleo_id = ANY($3))
+          AND ${JORNADA_ATIVA_SQL("j")}
         ORDER BY j.descricao, j.id`,
       [j.pessoaId, jornadaId, meus],
     )
@@ -357,7 +360,7 @@ export async function detalharJornadaCoordenacao(
     acompanhamentos: {
       apoiosAbertos: acomp?.apoiosAbertos ?? 0,
       inconsistenciasAbertas: acomp?.inconsistenciasAbertas ?? 0,
-      relatorioSituacao: acomp?.relatorioSituacao ?? "Em elaboração",
+      relatorioSituacao: acomp?.relatorioSituacao ?? "Não iniciado",
       singularAtivo: acomp?.singularAtivo === true,
       singularNivel: acomp?.singularAtivo ? acomp.singularNivel : null,
     },
