@@ -139,7 +139,7 @@ export async function registrarMomentoAtual(
         await tx.query<{ id: string }>(
           `INSERT INTO momento_atual (jornada_id, versao, objetivo, foco_atual, conteudos,
              estrategias, cuidados, proxima_revisao, autor_id, data_referencia)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, current_date) RETURNING id`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, larmonia_hoje()) RETURNING id`,
           [
             p.jornadaId,
             versao,

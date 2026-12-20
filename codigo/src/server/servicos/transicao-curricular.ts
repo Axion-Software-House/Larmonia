@@ -124,7 +124,7 @@ export async function registrarDecisaoCurricular(
     );
     if (pendente.rowCount)
       throw erro("E-VAL", "Já há uma transição autorizada aguardando o início da vigência.");
-    const hoje = (await tx.query<{ d: string }>(`SELECT current_date::text AS d`)).rows[0].d;
+    const hoje = (await tx.query<{ d: string }>(`SELECT larmonia_hoje()::text AS d`)).rows[0].d;
 
     let destino = origem;
     let etapaDestino = etapaOrigem;
@@ -233,7 +233,7 @@ export async function aplicarVigenciasDevidas(db: pg.Pool): Promise<number> {
     }>(
       `SELECT id, jornada_id, nucleo_origem, etapa_origem, nucleo_id, etapa, decidido_por
          FROM vigencia_curricular
-        WHERE tipo = 'transicao' AND aplicada_em IS NULL AND inicio <= current_date
+        WHERE tipo = 'transicao' AND aplicada_em IS NULL AND inicio <= larmonia_hoje()
         ORDER BY inicio, registrado_em
         FOR UPDATE`,
     );

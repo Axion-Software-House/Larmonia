@@ -160,14 +160,14 @@ export async function mapearDisciplina(db: pg.Pool, p: PedidoLF01B, m: NovoMapea
     throw erro("E-VAL", `Modalidade inválida. Use: ${MODALIDADES.join(", ")}.`);
   return executar(db, "emusys.mapeamento", p, async (tx) => {
     const anterior = await tx.query<{ id: string }>(
-      `UPDATE mapeamento_disciplina SET fim = current_date - 1
+      `UPDATE mapeamento_disciplina SET fim = larmonia_hoje() - 1
         WHERE disciplina_id = $1 AND COALESCE(tipo, '') = COALESCE($2, '') AND fim IS NULL
         RETURNING id`,
       [disciplinaId, tipo],
     );
     const r = await tx.query<{ id: string }>(
       `INSERT INTO mapeamento_disciplina (disciplina_id, tipo, modalidade, decidido_por, inicio)
-       VALUES ($1, $2, $3, $4, current_date) RETURNING id`,
+       VALUES ($1, $2, $3, $4, larmonia_hoje()) RETURNING id`,
       [disciplinaId, tipo, m.modalidade, p.decididoPor],
     );
     return {

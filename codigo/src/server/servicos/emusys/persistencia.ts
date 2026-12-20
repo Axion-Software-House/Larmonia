@@ -189,8 +189,8 @@ export function leituraPortalPostgres(db: Executor): LeituraPortal {
       const t = await db.query<{ id_externo: string | null }>(
         `SELECT vp.id_externo FROM periodo_titularidade p
            LEFT JOIN vinculo_integracao vp ON vp.profissional_id = p.profissional_id
-          WHERE p.jornada_id = $1 AND p.tipo = 'titular' AND p.inicio <= current_date
-            AND (p.fim IS NULL OR p.fim >= current_date)
+          WHERE p.jornada_id = $1 AND p.tipo = 'titular' AND p.inicio <= larmonia_hoje()
+            AND (p.fim IS NULL OR p.fim >= larmonia_hoje())
           LIMIT 1`,
         [j.rows[0].id],
       );
@@ -200,7 +200,7 @@ export function leituraPortalPostgres(db: Executor): LeituraPortal {
       const r = await db.query<{ modalidade: Modalidade }>(
         `SELECT modalidade FROM mapeamento_disciplina
           WHERE disciplina_id = $1 AND (tipo = $2 OR tipo IS NULL) AND modalidade IS NOT NULL
-            AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)
+            AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje())
           ORDER BY tipo NULLS LAST LIMIT 1`,
         [disciplinaId, tipo],
       );

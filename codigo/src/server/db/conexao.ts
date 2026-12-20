@@ -37,10 +37,40 @@ export function tamanhoPool(valor = process.env.LARMONIA_DB_POOL_MAX): number {
   return n;
 }
 
+/**
+ * Fuso da instituição. O servidor do banco (Supabase) roda em UTC; sem isto,
+ * `current_date` entre 21h e 24h de Fortaleza já é o dia seguinte e discorda
+ * do dia que o layout mostra. Colunas `date` e `to_char(... AT TIME ZONE
+ * 'UTC')` não mudam; só `current_date`, `now()::date` e `timestamptz::text`.
+ */
+export const FUSO_BANCO = "America/Fortaleza";
+
+/**
+ * O parâmetro de inicialização `options` não é aceito por pooler em modo
+ * transação (Supavisor/PgBouncer, porta 6543): ali o fuso vem do
+ * `SET LOCAL` de `transacao()` e, para leituras avulsas, do fuso do papel
+ * (`ALTER ROLE larmonia_app SET timezone`, que exige migração).
+ */
+export function opcoesPool(url: string): pg.PoolConfig {
+  let porta = "";
+  let host = "";
+  try {
+    const u = new URL(url);
+    porta = u.port;
+    host = u.hostname;
+  } catch {
+    /* URL inválida: o pg acusa depois */
+  }
+  const viaPooler = porta === "6543" || /pooler/i.test(host);
+  return viaPooler
+    ? { connectionString: url }
+    : { connectionString: url, options: `-c timezone=${FUSO_BANCO}` };
+}
+
 /** Pool da aplicação, com o papel `larmonia_app` (DATABASE_URL). */
 export function poolAplicacao(url = process.env.DATABASE_URL): pg.Pool {
   if (!url) throw erro("E-TMP", "Banco não configurado.");
-  if (!pool) pool = new pg.Pool({ connectionString: url, max: tamanhoPool() });
+  if (!pool) pool = new pg.Pool({ ...opcoesPool(url), max: tamanhoPool() });
   return pool;
 }
 
@@ -61,6 +91,7 @@ export async function transacao<T>(
   const client = await db.connect();
   try {
     await client.query("BEGIN");
+    await client.query(`SET LOCAL TIME ZONE '${FUSO_BANCO}'`);
     const r = await fn(client);
     await client.query("COMMIT");
     return r;

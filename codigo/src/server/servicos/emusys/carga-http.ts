@@ -73,7 +73,7 @@ export async function obterPlanilha(
   try {
     // Janela de aulas para achar os nomes: 120 dias, pelo relógio do banco.
     const desde = (
-      await db.query<{ d: string }>(`SELECT (current_date - 120)::text AS d`)
+      await db.query<{ d: string }>(`SELECT (larmonia_hoje() - 120)::text AS d`)
     ).rows[0].d;
     const linhas = await levantarPlanilha(criarConectorAutorizado(env), { desde });
     return {

@@ -56,7 +56,7 @@ export async function listarInstrumentosDesignacao(
             i.tipos_situacao AS "tiposSituacao",
             i.limites, i.fundamento, i.inicio::text AS inicio, i.fim::text AS fim,
             i.estado,
-            (i.estado = 'vigente' AND i.inicio <= current_date AND i.fim >= current_date) AS "vigenteHoje",
+            (i.estado = 'vigente' AND i.inicio <= larmonia_hoje() AND i.fim >= larmonia_hoje()) AS "vigenteHoje",
             a.nome_exibicao AS "autorNome",
             to_char(i.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
        FROM instrumento_designacao i

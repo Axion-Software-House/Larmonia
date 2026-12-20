@@ -100,7 +100,7 @@ export async function atribuirNucleo(
     const apto = await tx.query(
       `SELECT 1 FROM conta c JOIN competencia_conta k ON k.conta_id = c.id
         WHERE c.profissional_id = $1 AND c.situacao = 'ativa' AND k.competencia = 'coordenacao'
-          AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)`,
+          AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())`,
       [m.profissionalId],
     );
     if (!apto.rowCount)
@@ -114,7 +114,7 @@ export async function atribuirNucleo(
     const id = (
       await tx.query<{ id: string }>(
         `INSERT INTO atribuicao_nucleo (profissional_id, nucleo_id, decidido_por, inicio)
-         VALUES ($1, $2, $3, current_date) RETURNING id`,
+         VALUES ($1, $2, $3, larmonia_hoje()) RETURNING id`,
         [m.profissionalId, m.nucleoId, p.decididoPor],
       )
     ).rows[0].id;
@@ -139,7 +139,7 @@ export async function encerrarAtribuicaoNucleo(
     semAutoatribuicao(p.decididoPor, a.profissional_id);
     if (a.fim !== null) throw erro("E-VAL", "A atribuição já está encerrada.");
     await tx.query(
-      `UPDATE atribuicao_nucleo SET fim = GREATEST(current_date - 1, inicio - 1) WHERE id = $1`,
+      `UPDATE atribuicao_nucleo SET fim = GREATEST(larmonia_hoje() - 1, inicio - 1) WHERE id = $1`,
       [m.atribuicaoId],
     );
     // CT-18 · na mesma transação. As contas já refletem o encerramento.

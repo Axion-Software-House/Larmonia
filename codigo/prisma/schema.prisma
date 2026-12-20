@@ -1224,7 +1224,7 @@ model IndicacaoExperiencia {
   cuidados            String?
   funcaoBanda         String?                         @map("funcao_banda")
   autorId             String                          @map("autor_id") @db.Uuid
-  data                DateTime                        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data                DateTime                        @default(dbgenerated("larmonia_hoje()")) @db.Date
   decisao             String                          @default("Em análise")
   disponibilidade     String?
   motivoEspera        String?                         @map("motivo_espera")
@@ -1332,7 +1332,7 @@ model ApresentacaoRealizacao {
   apresentacaoId String                               @id @map("apresentacao_id") @db.Uuid
   texto          String
   autorId        String                               @map("autor_id") @db.Uuid
-  data           DateTime                             @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime                             @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime                             @default(now()) @map("registrado_em") @db.Timestamptz(3)
   apresentacao   ApresentacaoRecital                  @relation(fields: [apresentacaoId], references: [id], onDelete: Restrict)
   autor          Profissional                         @relation("RealizacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
@@ -1381,7 +1381,7 @@ model RelatorioVersao {
   blocos         String[]
   retificacao    Boolean            @default(false)
   autorId        String             @map("autor_id") @db.Uuid
-  data           DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime           @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
   relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
   autor          Profissional       @relation("RelatorioVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
@@ -1556,7 +1556,7 @@ model MapaVersao {
   notas          Json            @default("{}")
   revisados      Json            @default("{}")
   autorId        String          @map("autor_id") @db.Uuid
-  data           DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime        @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
   mapa           MapaNivelamento @relation(fields: [mapaId], references: [id], onDelete: Restrict)
   matriz         MatrizMil       @relation(fields: [matrizId], references: [id], onDelete: Restrict)

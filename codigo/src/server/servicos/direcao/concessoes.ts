@@ -195,7 +195,7 @@ export async function listarConcessoes(db: pg.Pool, sessao: SessaoPortal) {
       `SELECT DISTINCT p.id, p.nome_exibicao AS nome
          FROM profissional p JOIN conta c ON c.profissional_id = p.id AND c.situacao = 'ativa'
          JOIN competencia_conta k ON k.conta_id = c.id AND k.competencia = 'direcao'
-          AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)
+          AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())
         ORDER BY p.nome_exibicao`,
     )
   ).rows;

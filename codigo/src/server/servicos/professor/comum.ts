@@ -25,7 +25,7 @@ export async function titularVigente(
   const r = await db.query(
     `SELECT 1 FROM periodo_titularidade
       WHERE jornada_id = $1 AND profissional_id = $2 AND tipo = 'titular'
-        AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)
+        AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje())
       LIMIT 1`,
     [jornadaId, profissionalId],
   );
@@ -47,7 +47,7 @@ export async function exigirTitularVigente(
 }
 
 export async function hoje(db: Executor): Promise<string> {
-  return (await db.query<{ d: string }>(`SELECT current_date::text AS d`)).rows[0].d;
+  return (await db.query<{ d: string }>(`SELECT larmonia_hoje()::text AS d`)).rows[0].d;
 }
 
 /**

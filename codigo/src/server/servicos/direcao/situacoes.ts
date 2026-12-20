@@ -92,7 +92,7 @@ export async function lerSituacaoCompleta(db: pg.Pool, sessao: SessaoPortal, ped
       `SELECT pe.nome AS "pessoaNome", j.descricao, n.nome AS "nucleoNome",
               (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
                 WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
-                  AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date) LIMIT 1) AS titular,
+                  AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()) LIMIT 1) AS titular,
               (SELECT count(*)::int FROM periodo_titularidade pt WHERE pt.jornada_id = j.id) AS periodos
          FROM jornada j JOIN pessoa pe ON pe.id = j.pessoa_id JOIN nucleo_formacao n ON n.id = j.nucleo_id
         WHERE j.id = $1`,
@@ -191,7 +191,7 @@ export async function lerSituacaoCompleta(db: pg.Pool, sessao: SessaoPortal, ped
       `SELECT DISTINCT p.id, p.nome_exibicao AS nome
          FROM profissional p JOIN conta c ON c.profissional_id = p.id AND c.situacao = 'ativa'
          JOIN competencia_conta k ON k.conta_id = c.id AND k.competencia = 'direcao'
-          AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)
+          AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())
         ORDER BY p.nome_exibicao`,
     )
   ).rows;

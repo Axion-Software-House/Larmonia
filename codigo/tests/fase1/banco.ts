@@ -5,6 +5,7 @@
 // (ver .env.example). Os papéis são criados se ainda não existirem.
 import pg from "pg";
 import { randomBytes } from "node:crypto";
+import { opcoesPool } from "../../src/server/db/conexao.ts";
 // @ts-expect-error módulo .mjs sem tipos
 import { aplicarMigracoes } from "../../tools/migracoes.mjs";
 // @ts-expect-error módulo .mjs sem tipos
@@ -87,7 +88,7 @@ export async function criarBancoTeste(): Promise<BancoTeste> {
     await r.end();
     throw e;
   }
-  const app = new pg.Pool({ connectionString: urlApp, max: 6 });
+  const app = new pg.Pool({ ...opcoesPool(urlApp), max: 6 });
   return {
     nome,
     app,

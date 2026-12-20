@@ -1,5 +1,5 @@
 /**
- * F1.3 · Competências vigentes da conta (EN-07) e exigência de segundo fator. A data de referência é sempre a do servidor do banco (`current_date`),
+ * F1.3 · Competências vigentes da conta (EN-07) e exigência de segundo fator. A data de referência é sempre a do servidor do banco (`larmonia_hoje()`),
  * nunca a do processo nem a do navegador.
  */
 import type { Executor } from "../db/conexao.ts";
@@ -32,8 +32,8 @@ export async function competenciasVigentes(
 ): Promise<Competencia[]> {
   const r = await db.query<{ competencia: Competencia }>(
     `SELECT DISTINCT competencia FROM competencia_conta
-      WHERE conta_id = $1 AND inicio <= current_date
-        AND (fim IS NULL OR fim >= current_date)
+      WHERE conta_id = $1 AND inicio <= larmonia_hoje()
+        AND (fim IS NULL OR fim >= larmonia_hoje())
       ORDER BY competencia`,
     [contaId],
   );

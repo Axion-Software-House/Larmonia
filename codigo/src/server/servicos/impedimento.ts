@@ -260,8 +260,8 @@ export async function registrarImpedimento(
          JOIN competencia_conta cc ON cc.conta_id = c.id
         WHERE c.situacao = 'ativa'
           AND cc.competencia = 'direcao'
-          AND cc.inicio <= current_date
-          AND (cc.fim IS NULL OR cc.fim >= current_date)`,
+          AND cc.inicio <= larmonia_hoje()
+          AND (cc.fim IS NULL OR cc.fim >= larmonia_hoje())`,
     );
     const impedidas = await tx.query<{ profissional_id: string }>(
       `SELECT profissional_id FROM impedimento
@@ -493,7 +493,7 @@ export async function acionarDesignacao(
       vigente_hoje: boolean;
     }>(
       `SELECT designado_id, suplente_id, tipos_situacao, estado,
-              (inicio <= current_date AND fim >= current_date) AS vigente_hoje
+              (inicio <= larmonia_hoje() AND fim >= larmonia_hoje()) AS vigente_hoje
          FROM instrumento_designacao
         WHERE id = $1`,
       [p.instrumentoId],

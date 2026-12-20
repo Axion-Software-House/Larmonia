@@ -411,7 +411,7 @@ export async function registrarAula(
         await tx.query<{ id: string }>(
           `INSERT INTO registro_aula_versao (registro_id, versao, foco, trabalho, apoios, retomar,
              motivo_correcao, retrato_orientacoes, data_referencia)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, current_date) RETURNING id`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, larmonia_hoje()) RETURNING id`,
           [
             registroId,
             versao,
