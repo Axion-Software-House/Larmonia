@@ -111,6 +111,16 @@ O teste "nenhum outro módulo de `src` importa o conector" era da fase de protó
 
 A prova está feita: um arquivo fora da lista que importava o cliente foi recusado pelo teste.
 
+### Sincronização sob demanda (20/12/2026)
+
+A pedido do responsável pelo projeto (bateria de correções, item BC-D-01), a
+Direção e a Coordenação podem disparar a mesma reconciliação do cron pela rota
+`/api/integracao/emusys/sincronizar/`, que entra no conector só pela fachada
+`sincronizar-manual.ts` (incluída em `ENTRADAS_PERMITIDAS`). Somente leitura do
+Emusys; nunca duas execuções ao mesmo tempo; a sincronização automática ao abrir
+a D-01/C-01 só roda se a última tiver mais de 15 minutos. Sem ativação, responde
+"inativa".
+
 ## Itens a conferir antes de qualquer uso real
 
 1. ~~Nomes de campos marcados com `CONFERIR`~~: conferidos e corrigidos em 02/12/2026 (ver "Formato real da API").
