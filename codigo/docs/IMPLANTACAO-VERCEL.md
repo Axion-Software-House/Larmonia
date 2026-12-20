@@ -9,7 +9,8 @@ Em 02/12/2026 o desenvolvedor responsável informou que a Direção autorizou um
 - **Projeto na Vercel:** separado, só de testes. Usa o domínio `*.vercel.app` do projeto, que fica público para o cliente acessar.
 - **Dados:** nenhum dado pessoal real (C-02: banco fora do Brasil, análise jurídica pendente).
 - **Emusys:** continua travado, sem nenhuma variável `LARMONIA_EMUSYS_*`.
-- **Envio:** a CLI usa o `.vercelignore`, que impede o envio do `.env` local.
+- **Envio:** desde 20/12/2026 o projeto está ligado ao repositório `Axion-Software-House/Larmonia` (Root Directory `codigo`). Cada merge na `main` publica em produção sozinho, e cada PR ganha um deploy de prévia. Publicar sem passar pela `main` só em emergência, pela CLI a partir de cópia limpa da tag (`git archive <tag> codigo`), que usa o `.vercelignore` e não envia o `.env` local.
+- **Autor dos commits:** no plano atual, a Vercel bloqueia o deploy ("commit author doesn't have permission") quando quem fez o commit não é membro do projeto. Isso já aconteceu em 12/12/2026. Se acontecer, adicionar a pessoa ao projeto na Vercel, ou mesclar pela conta que é dona dele.
 
 ## O que o código já resolve
 
