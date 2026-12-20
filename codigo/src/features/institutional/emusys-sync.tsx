@@ -11,15 +11,16 @@ import { Icon } from "@/components/atoms/icon";
 import { enviarApi, lerApi } from "@/infrastructure/api-portal";
 
 const CAMINHO = "/api/integracao/emusys/sincronizar/";
-const INTERVALO_MS = 15 * 60_000;
 
 interface Ultima {
   iniciadaEm: string;
   concluidaEm: string | null;
+  rotulo: string;
 }
 interface Estado {
   ativa: boolean;
   emAndamento: boolean;
+  deveSincronizar: boolean;
   ultima: Ultima | null;
 }
 interface Resposta {
@@ -28,13 +29,7 @@ interface Resposta {
 }
 type Fase = "lendo" | "pronto" | "carregando" | "sucesso" | "erro" | "inativa";
 
-const quando = (u: Ultima | null) =>
-  u
-    ? new Date(u.concluidaEm ?? u.iniciadaEm).toLocaleString("pt-BR", {
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "ainda não houve";
+const quando = (u: Ultima | null) => (u ? u.rotulo : "ainda não houve");
 
 export function EmusysSync() {
   const [fase, setFase] = useState<Fase>("lendo");
@@ -68,10 +63,7 @@ export function EmusysSync() {
       .then((e) => {
         setUltima(e.ultima);
         if (!e.ativa) return setFase("inativa");
-        const velha =
-          !e.ultima ||
-          Date.now() - new Date(e.ultima.iniciadaEm).getTime() > INTERVALO_MS;
-        if (velha && !e.emAndamento) void sincronizar("automatica");
+        if (e.deveSincronizar) void sincronizar("automatica");
         else setFase("pronto");
       })
       .catch(() => {

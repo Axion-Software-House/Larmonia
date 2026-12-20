@@ -35,10 +35,14 @@ export interface UltimaExecucao {
   concluidaEm: string | null;
   situacao: string;
   origem: "manual" | "automatica" | "agendada";
+  /** Data e hora no fuso de Fortaleza, formatadas pelo banco. */
+  rotulo: string;
 }
 export interface EstadoSincronizacao {
   ativa: boolean;
   emAndamento: boolean;
+  /** Sem execução, ou a última começou há mais do intervalo mínimo (relógio do banco). */
+  deveSincronizar: boolean;
   ultima: UltimaExecucao | null;
 }
 export type ResultadoSincronizacao =
@@ -74,26 +78,33 @@ export async function estadoSincronizacao(
     situacao: string;
     origem: string | null;
     em_andamento: boolean;
+    recente: boolean;
+    rotulo: string;
   }>(
     `SELECT e.iniciada_em::text AS iniciada, e.concluida_em::text AS concluida,
             e.situacao,
             (SELECT substr(a.operacao, length($1) + 2) FROM consultar_auditoria(5000) a
               WHERE a.operacao LIKE $1 || '.%' AND a.entidade_id = e.id::text LIMIT 1) AS origem,
             (e.situacao = 'em_reconciliacao'
-              AND e.iniciada_em > now() - make_interval(mins => $2::int)) AS em_andamento
+              AND e.iniciada_em > now() - make_interval(mins => $2::int)) AS em_andamento,
+            (e.iniciada_em > now() - make_interval(mins => $3::int)) AS recente,
+            to_char(COALESCE(e.concluida_em, e.iniciada_em) AT TIME ZONE 'America/Fortaleza',
+                    'DD/MM/YYYY HH24:MI') AS rotulo
        FROM execucao_conector e WHERE e.tipo = 'reconciliacao'
       ORDER BY e.iniciada_em DESC LIMIT 1`,
-    [OPERACAO, EXECUCAO_ABANDONADA_MINUTOS],
+    [OPERACAO, EXECUCAO_ABANDONADA_MINUTOS, INTERVALO_MINIMO_MINUTOS],
   );
   const l = r.rows[0];
   return {
     ativa: situacaoAtivacao(env).ativo,
     emAndamento: l?.em_andamento ?? false,
+    deveSincronizar: !l || (!l.recente && !l.em_andamento),
     ultima: l
       ? {
-          iniciadaEm: new Date(l.iniciada).toISOString(),
-          concluidaEm: l.concluida ? new Date(l.concluida).toISOString() : null,
+          iniciadaEm: l.iniciada,
+          concluidaEm: l.concluida,
           situacao: l.situacao,
+          rotulo: l.rotulo,
           origem: l.origem === "manual" || l.origem === "automatica" ? l.origem : "agendada",
         }
       : null,
@@ -119,11 +130,8 @@ export async function sincronizarAgora(
     const antes = await estadoSincronizacao(db, env);
     if (!trava || antes.emAndamento)
       return { estado: "em_andamento", ultima: antes.ultima };
-    if (origem === "automatica" && antes.ultima) {
-      const idade = Date.now() - new Date(antes.ultima.iniciadaEm).getTime();
-      if (idade < INTERVALO_MINIMO_MINUTOS * 60_000)
-        return { estado: "recente", ultima: antes.ultima };
-    }
+    if (origem === "automatica" && !antes.deveSincronizar)
+      return { estado: "recente", ultima: antes.ultima };
     try {
       await aplicarVigenciasDevidas(db);
       await reprocessarEventosPendentes(db);
