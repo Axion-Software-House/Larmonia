@@ -58,7 +58,9 @@ eq(literal, [path.join("src", "domain", "records.ts")], "C1 a data de demonstra�
 const clock = files.flatMap((f) => (fs.readFileSync(f, "utf8").match(/new Date\(\)\.toISOString\(\)\.slice\(0, 10\)|Date\.now\(\)/g) || []).map((x) => f + ": " + x));
 eq(clock, [], "C1 nenhuma comparação operacional com o relógio do navegador");
 const stamps = files.filter((f) => /new Date\(\)/.test(fs.readFileSync(f, "utf8"))).sort();
-eq(stamps, ["src/domain/records.ts", "src/features/coordenacao/support-detail.tsx", "src/features/professor/support.tsx"].map((x) => path.join(...x.split("/"))).sort(), "C1 new Date() só em carimbos de registro");
+// F2 (09/12/2026, autorizado pelo responsável): a P-06 grava no servidor, que carimba a data; saiu da lista.
+// F2 (10/12/2026, autorizado pelo responsável): a C-03 também (a decisão é carimbada no servidor).
+eq(stamps, ["src/domain/records.ts"].map((x) => path.join(...x.split("/"))).sort(), "C1 new Date() só em carimbos de registro");
 
 // 2 · navegação na Agenda não cria pendência (AUD-04)
 {

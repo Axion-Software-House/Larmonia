@@ -1,15 +1,23 @@
 /**
  * INT-01 · Execução agendada do conector (Vercel Cron ou chamada técnica).
  *
- * GET /nova/api/integracao/emusys/reconciliar/. Com `CRON_SECRET`
+ * GET /api/integracao/emusys/reconciliar/. Com `CRON_SECRET`
  * configurado, exige `Authorization: Bearer <CRON_SECRET>`. Sem ele (decisão
  * da Direção de 02/12/2026: só o token), a rota é pública e roda no máximo
  * uma vez a cada 20 horas, para não gastar o limite do fornecedor. Responde
  * 404, sem detalhe, quando o conector não está ativado ou o segredo
  * configurado não confere, e 429 quando já rodou dentro da janela. Reprocessa os eventos
  * com falha (ou parados em "recebido") e relê o Emusys, só leitura.
+ *
+ * Com `CRON_SECRET` (BC-D-04) é seguro chamar com frequência, por exemplo de
+ * 15 em 15 minutos: a chamada usa a trava única das sincronizações (nunca
+ * duas ao mesmo tempo) e, se outra execução começou nos últimos
+ * `JANELA_COM_SEGREDO_MINUTOS`, responde 200 "recente" sem reler o Emusys.
+ * Não muda a regra sem segredo. A frequência em `vercel.json` depende do
+ * plano da Vercel.
  * Devolve só contagens, sem dado pessoal.
  */
+import { aplicarVigenciasDevidas } from "../transicao-curricular.ts";
 import type pg from "pg";
 import { ErroServico } from "../../erros.ts";
 import {
@@ -18,12 +26,15 @@ import {
   type AmbienteEmusys,
 } from "./ativacao.ts";
 import { executarReconciliacao } from "./sincronizacao.ts";
+import { comTrava } from "./trava.ts";
 import { receptorPostgres, type RespostaWebhook } from "./webhook-http.ts";
 import { origemAutentica } from "./webhooks.ts";
 
 const NAO_ENCONTRADO: RespostaWebhook = { status: 404, corpo: {} };
 
 export const JANELA_SEM_SEGREDO_HORAS = 20;
+/** Com segredo: execução iniciada há menos disto adia a seguinte. */
+export const JANELA_COM_SEGREDO_MINUTOS = 10;
 
 /**
  * Confere `Authorization: Bearer <CRON_SECRET>` em tempo constante. Sem
@@ -47,6 +58,16 @@ export async function execucaoRecente(db: pg.Pool, horas: number) {
     `SELECT 1 FROM execucao_conector
       WHERE iniciada_em > now() - make_interval(hours => $1::int) LIMIT 1`,
     [horas],
+  );
+  return r.rows.length === 1;
+}
+
+/** Alguma execução começou nos últimos `minutos`? Relógio do banco. */
+export async function execucaoRecenteMinutos(db: pg.Pool, minutos: number) {
+  const r = await db.query(
+    `SELECT 1 FROM execucao_conector
+      WHERE iniciada_em > now() - make_interval(mins => $1::int) LIMIT 1`,
+    [minutos],
   );
   return r.rows.length === 1;
 }
@@ -79,7 +100,23 @@ export async function executarAgendada(
     (await execucaoRecente(db, JANELA_SEM_SEGREDO_HORAS))
   )
     return { status: 429, corpo: {} };
+  if (env.CRON_SECRET?.trim()) {
+    const r = await comTrava(db, () => rodarAgendada(db, env, true));
+    return r.obtida ? r.valor : { status: 200, corpo: { situacao: "em_andamento" } };
+  }
+  return rodarAgendada(db, env, false);
+}
+
+async function rodarAgendada(
+  db: pg.Pool,
+  env: AmbienteEmusys,
+  espacada: boolean,
+): Promise<RespostaWebhook> {
+  if (espacada && (await execucaoRecenteMinutos(db, JANELA_COM_SEGREDO_MINUTOS)))
+    return { status: 200, corpo: { situacao: "recente" } };
   try {
+    // D-PD-25: transições autorizadas cuja vigência começou (antes da releitura).
+    const vigenciasAplicadas = await aplicarVigenciasDevidas(db);
     const eventos = await reprocessarEventosPendentes(db);
     const r = await executarReconciliacao(db, criarConectorAutorizado(env), {
       incluirAulas: true,
@@ -88,6 +125,7 @@ export async function executarAgendada(
       status: 200,
       corpo: {
         eventos,
+        vigenciasAplicadas,
         situacao: r.situacao,
         matriculasLidas: r.matriculasLidas,
         divergencias: r.divergencias,

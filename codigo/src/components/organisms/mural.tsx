@@ -6,7 +6,6 @@ import { usePortal } from "@/infrastructure/portal-provider";
 import { Button } from "@/components/atoms/button";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Section } from "@/components/molecules/section";
-import { publications, activePublication } from "@/domain/mural";
 import { author } from "@/domain/records";
 import { Icon } from "@/components/atoms/icon";
 import { presentationMatches } from "@/domain/recital";
@@ -17,72 +16,97 @@ import {
 } from "@/domain/encounter-flow";
 /** Apresentação por categoria editorial (só aparência; o conteúdo vem da publicação). */
 function muralKind(category: string) {
-  if (/forma/i.test(category))
-    return { kind: "formacao", icon: "school", mobileIcon: "psychology" };
-  if (/recital/i.test(category))
-    return { kind: "recital", icon: "theater_comedy", mobileIcon: "festival" };
-  if (/encontro|conjunto/i.test(category))
-    return { kind: "encontros", icon: "groups", mobileIcon: "groups" };
-  if (/comunicad|aviso|institucional/i.test(category))
-    return { kind: "comunicado", icon: "article", mobileIcon: "campaign" };
-  return { kind: "outro", icon: "campaign", mobileIcon: "campaign" };
+  if (/forma/i.test(category)) return { kind: "formacao", icon: "school" };
+  if (/recital/i.test(category)) return { kind: "recital", icon: "theater_comedy" };
+  if (/encontro|conjunto/i.test(category)) return { kind: "encontros", icon: "groups" };
+  if (/evento|festival|semana|apresenta/i.test(category)) return { kind: "evento", icon: "celebration" };
+  if (/comunicad|aviso|institucional/i.test(category)) return { kind: "comunicado", icon: "campaign" };
+  return { kind: "outro", icon: "campaign" };
 }
-export function Mural() {
-  const { state } = usePortal();
-  const rows = publications(state)
-    .filter((p) => activePublication(p, author))
-    .sort(
-      (a, b) =>
-        Number(b.priority === "Destaque") - Number(a.priority === "Destaque") ||
-        Number(a.order || 0) - Number(b.order || 0) ||
-        a.key.localeCompare(b.key),
-    );
-  if (!rows.length) return null;
+/** Só caminho interno do Portal ou endereço https (nunca `javascript:`). */
+const destinoSeguro = (d: string) => (/^\/(?!\/)/.test(d) || /^https:\/\//i.test(d) ? d : "");
+function MuralCta({ p }: { p: MuralItem }) {
+  const destino = destinoSeguro(p.destination ?? "");
+  return p.cta && destino ? (
+    <a className="tv-mural-cta" href={destino}>
+      <span>{p.cta}</span>
+      <Icon name="arrow_forward" size={16} />
+    </a>
+  ) : null;
+}
+/** Publicação do mural pronta para exibir (vigência, público e ordem já aplicados). */
+export interface MuralItem {
+  key: string;
+  category: string;
+  title: string;
+  description: string;
+  priority: string;
+  cta?: string | null;
+  destination?: string | null;
+}
+/**
+ * P-01 · Mural Larmonia (ESC-38): o que está acontecendo na escola, publicado
+ * pela Coordenação ou pela Direção. Vigência, público e ordem vêm do servidor
+ * (`GET /api/professor/mural/`); a primeira publicação ganha mais espaço.
+ */
+export function Mural({ rows }: { rows: MuralItem[] }) {
   return (
-    <section className="lp-mural" aria-labelledby="mural-title">
-      <div className="lp-mural-head">
-        <div className="lp-block-title">
-          <span className="lp-round-icon is-neutral d-only" aria-hidden>
-            <Icon name="campaign" size={18} />
-          </span>
-          <Icon
-            name="auto_stories"
-            size={22}
-            className="lp-block-icon is-muted m-only"
-          />
+    <section className="tv-mural" aria-labelledby="mural-title">
+      <div className="tv-card-head">
+        <div>
           <h2 id="mural-title">Mural Larmonia</h2>
+          <p className="tv-card-sub">Recitais, eventos e comunicados da escola</p>
         </div>
-        <p className="d-only">
-          Informações institucionais, eventos pedagógicos e comunicados da
-          escola
-        </p>
       </div>
-      <div className="lp-mural-grid">
-        {rows.map((p) => {
-          const k = muralKind(str(p.category));
-          return (
-            <article className={`lp-mural-card kind-${k.kind}`} key={p.key}>
-              <div className="lp-mural-top">
-                <span className="lp-mural-icon" aria-hidden>
-                  <Icon name={k.icon} size={20} className="d-only" />
-                  <Icon name={k.mobileIcon} size={20} className="m-only" />
-                </span>
-                <span className="lp-mural-heading">
-                  <span className="lp-mural-tag">{str(p.category)}</span>
-                  <h3>{str(p.title)}</h3>
-                </span>
-              </div>
-              <p className="lp-mural-text">{str(p.description)}</p>
-              {p.cta && p.destination ? (
-                <a className="lp-mural-cta" href={str(p.destination)}>
-                  <span>{str(p.cta)}</span>
-                  <Icon name="arrow_forward" size={16} />
-                </a>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
+      {!rows.length ? (
+        <div className="tv-mural-empty" role="status">
+          <span className="tv-mural-empty-icon" aria-hidden>
+            <Icon name="campaign" size={26} />
+          </span>
+          <div>
+            <strong>Nenhuma novidade no mural por enquanto</strong>
+            <p>
+              Quando a Coordenação ou a Direção publicarem recitais, eventos ou
+              comunicados, eles aparecem aqui.
+            </p>
+          </div>
+          <span className="tv-mural-empty-dots" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      ) : (
+        <div className="tv-mural-grid">
+          {rows.map((p, i) => {
+            const k = muralKind(p.category);
+            const featured = i === 0;
+            return (
+              <article
+                className={`tv-mural-card kind-${k.kind} ${featured ? "is-featured" : ""}`}
+                key={p.key}
+                style={{ ["--i" as string]: i }}
+              >
+                <div className="tv-mural-top">
+                  <span className="tv-mural-icon" aria-hidden>
+                    <Icon name={k.icon} size={featured ? 26 : 20} />
+                  </span>
+                  <span className="tv-mural-tag">{p.category}</span>
+                  {p.priority === "Destaque" && (
+                    <span className="tv-mural-star">
+                      <Icon name="star" size={14} />
+                      Destaque
+                    </span>
+                  )}
+                </div>
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
+                <MuralCta p={p} />
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

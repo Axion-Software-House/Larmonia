@@ -10,33 +10,47 @@ function load(file){file=path.resolve(file);if(file.endsWith('.json'))return JSO
  if(n.includes('infrastructure/portal-provider'))return {usePortal:()=>({state,update:fn=>{state=fn(state)},notice(){}})};
  if(n.includes('organisms/confirm-dialog'))return {ConfirmDialog:p=>{dialogs.push(p);return React.createElement('section',null,p.title,p.children)}};
  if(n.includes('organisms/record-form'))return {RecordForm:p=>{forms.push(p);return React.createElement('form',null,p.fields.map(f=>React.createElement('label',{key:f.name},f.label)));}};
+ /* F2 (10/12/2026, autorizado pelo responsável): a C-02/C-03 lê do servidor; aqui, API simulada que projeta o mesmo estado como a fila do servidor (src/server/servicos/coordenacao/pedidos.ts). Outras rotas: sem resposta, como na renderização sem navegador. */if(n.includes('infrastructure/api-portal'))return apiStub;
  if(n.includes('infrastructure/use-draft'))return {useDraft:(k,initial)=>({value:draftOverrides[k] || (k.startsWith('map:')&&mapDraftOverride?mapDraftOverride:initial),save(){},clear(){},ready:true,error:''})};
  if(n.startsWith('@/')||n.startsWith('.')){let f=n.startsWith('@/')?path.resolve('src',n.slice(2)):path.resolve(path.dirname(file),n);if(!path.extname(f))f=['.ts','.tsx','.json'].map(x=>f+x).find(f=>fs.existsSync(f));return load(f);}return require(n);};
  Function('require','module','exports',js)(req,m,m.exports);return m.exports;}
+const apiStub={
+ useLeitura:p=>({dados:p?apiLer(p):undefined,erro:'',carregando:false,recarregar(){}}),
+ lerApi:async p=>apiLer(p),enviarApi:async(p,c)=>apiFor.trata(p)?apiFor.enviar(p,c):apiAT.trata(p)?apiAT.enviar(p,c):apiDir.trata(p)?apiDir.enviar(p,c):apiCoord.trata(p)?apiCoord.enviar(p,c):({repetida:false}),novaChave:()=>'chave-verificador',ErroApi:Error};
+/* F2 (10/12/2026, autorizado pelo responsável): a D-02 lê e grava no servidor; API simulada da Direção com as mesmas funções de domínio (tools/api-simulada-direcao.cjs). */const apiDir=require('./api-simulada-direcao.cjs').criarApiDirecao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)'});
+/* F2 (11/12/2026, autorizado pelo responsável): A-01, T-01 a T-04 e chamados leem e gravam no servidor; API simulada com as mesmas regras (tools/api-simulada-atendimento-tecnico.cjs). */const apiAT=require('./api-simulada-atendimento-tecnico.cjs').criarApiAtendimentoTecnico({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)',getParams:()=>params});
+/* F2 (11/12/2026, autorizado pelo responsável): a Formação MIL (F-01 a F-11) lê e grava no servidor; API simulada com a mesma regra (tools/api-simulada-formacao.cjs). */const apiFor=require('./api-simulada-formacao.cjs').criarApiFormacao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)'});
+const apiCoord=require('./api-simulada-coordenacao.cjs').criarApiCoordenacao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)',getParams:()=>params});
+function apiItem(s){const SP=load('src/domain/support.ts'),Q=load('src/domain/support-queue.ts'),{personById}=load('src/data/catalog.ts');const pe=personById(s.person);
+ return {id:s.id,jornadaId:s.person,pessoaNome:pe?.name||'',descricao:pe?.instrument||'',nucleoId:'',nucleoNome:pe?.nucleus||'',assunto:s.kind,prioridadeProfessor:s.priority,prioridadeCoordenacao:s.coordPriority||null,situacao:s.state,responsavel:s.responsible||null,docente:s.log.find(l=>l.kind==='request')?.author||null,ator:SP.actor(s),fila:Q.queueStatus(s),responsavelPrincipal:s.holder?{id:s.holder.id,nome:s.holder.name}:null,novidade:'',prazo:s.deadline||null,criadoEm:s.log[0]?.at||'',encaminhamento:null,podeAssumir:false,historicoEsperado:s.log.length};}
+/* BC-X-01 (20/12/2026, autorizado pelo responsável): sessão fixada por trecho, para separar conta de Coordenação e conta de Direção. */let sessaoTeste=null;
+function apiLer(p){if(p==='/api/sessao/'&&sessaoTeste)return sessaoTeste;if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);const d=apiDir.ler(p);if(d!==undefined)return d;const c=apiCoord.ler(p);if(c!==undefined)return c;const at=apiAT.ler(p);if(at!==undefined)return at;const fo=apiFor.ler(p);if(fo!==undefined)return fo;if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};return undefined;}
 const {ScreenPage}=load('src/components/templates/screen-page.tsx');
 const {screenRoutes}=load('src/domain/navigation.ts');
 function render(screen,j='helena-v',o,extra={}){forms=[];params=new URLSearchParams({...j?{j}:{},...(o?{o}:{}),...extra});pathname=screenRoutes[screen];return renderToStaticMarkup(React.createElement(ScreenPage,{screen}));}
+(async () => {
 for(const screen of Object.keys(screenRoutes)){const html=render(screen);assert(html.includes('<h1'),screen);assert(!/href="\/#(?:P|C)-/.test(html),screen+' links to reference');}
-assert(render('P-02').includes('Abrir jornada'));assert(render('P-02').includes('roster-metrics'));assert(render('P-03').includes('Linha do tempo e histórico'));
-const occurrence=fixture.occurrences.find(o=>o.members.includes('helena-v')&&o.state!=='Cancelada'&&!o.substitute);render('P-04','helena-v',occurrence.id);let f=forms.find(f=>f.id.startsWith('lesson:'));assert(f);
-state=f.onSave(state,{focus:'Foco migrado',work:'Trabalho nativo',support:'Modelo sonoro',next:'Retomar',realized:'Sim',...Object.fromEntries(occurrence.members.flatMap(id=>[['presence-'+id,'Presente'],['note-'+id,'Observação individual']]))});assert.equal(state.lessons.find(l=>l.occurrence===occurrence.id).work,'Trabalho nativo');assert.throws(()=>f.onSave(state,f.initial),/mudou/);
-render('C-05');assert(render('C-05').includes('Trabalho nativo'));assert(!render('C-05').split('<main')[1].split('</main>')[0].includes('/professor/registro/'));
-render('P-09');f=forms.find(f=>f.id.startsWith('report:'));state=f.onSave(state,{r0:'Conteúdos',r1:'Evoluções',r2:'Aspectos',r3:'Objetivos',r4:''});render('C-07');f=forms.find(f=>f.id.startsWith('report-decision:'));state=f.onSave(state,{action:'Solicitar ajuste',block:'Evoluções percebidas',comment:'Detalhar evidência'});assert(render('P-09').includes('Detalhar evidência'));const oldVersion=state.professor.reports['helena-v'].version;render('P-09');f=forms.find(f=>f.id.startsWith('report:'));state=f.onSave(state,{r0:'Conteúdos',r1:'Evidência revista',r2:'Aspectos',r3:'Objetivos',r4:''});assert.equal(state.professor.reports['helena-v'].previous.version,oldVersion);
-render('C-06','helena-v',undefined,{novo:'1'});f=forms.find(f=>f.id==='cycle-create');state=f.onSave(state,{kind:'Relatório semestral',name:'Ciclo migrado',deadline:'2026-09-30',audience:'Todas as jornadas'});assert(render('P-11').includes('Ciclo migrado'));
-render('C-11');f=forms.find(f=>f.id.startsWith('singular:'));assert.throws(()=>f.onSave(state,{action:'Ativar acompanhamento'}),/nível de suporte/);state=f.onSave(state,{level:'Nível 1 — Suporte consultivo',specialist:'Especialista de teste',jointDecision:'Professor titular e coordenação, com o especialista',familyCommunication:'Família informada em 17/09/2026 pela coordenação',action:'Ativar acompanhamento',focus:'Foco',plan:'PLANO NATIVO',owner:'Coordenação',review:'2026-09-30',note:'Apoio definido'});assert(render('P-03').includes('PLANO NATIVO'));assert(render('P-03').includes('Nível 1 — Suporte consultivo'));const sid=state.professor.singular['helena-v'].supportId;assert(state.supports.some(s=>s.id===sid));render('C-11');f=forms.find(f=>f.id.startsWith('singular:'));state=f.onSave(state,{action:'Encerrar acompanhamento',note:'Revisão final'});assert(state.supports.some(s=>s.id===sid));assert.equal(state.professor.singular['helena-v'].active,false);
-render('P-14');f=forms.find(f=>f.id.startsWith('issue:'));state=f.onSave(state,{kind:'Horário',name:'Helena',description:'Conferir horário'});const issue=state.inconsistencies[0];render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id==='issue-response:'+issue.id);state=f.onSave(state,{text:'Horário conferido'});assert(render('P-14').includes('Horário conferido'));
-render('C-14');f=forms.find(f=>f.id.startsWith('transition:'));state=f.onSave(state,{type:'Substituição pontual',teacher:'Substituto',start:'2026-09-01',end:'2026-09-30',note:'Continuidade nativa'});assert(render('P-10','helena-v',occurrence.id).includes('Continuidade nativa'));
+// F2 (09/12/2026, autorizado pelo responsável): P-01, P-02 e P-18 leem do servidor; aqui só o título, sem o estado de demonstração. Conteúdo coberto em tests/professor-servidor.test.ts e tests/fase1/professor-pendencias.test.ts.
+assert(render('P-02').includes('Meus alunos'));/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-03').includes('Jornada do aluno'));
+const occurrence=fixture.occurrences.find(o=>o.members.includes('helena-v')&&o.state!=='Cancelada'&&!o.substitute);let f;assert(render('P-04','helena-v',occurrence.id).includes('Registrar aula'));
+// F2 (09/12/2026, autorizado pelo responsável): P-04 grava no servidor; contrato em tests/fase1/professor-ciclo-aula.test.ts. O fluxo P-04→C-05 volta quando a Coordenação for ligada.
+assert(!render('C-05').split('<main')[1].split('</main>')[0].includes('/professor/registro/'));
+/* F2 (11/12/2026): C-07 e C-06 ligadas ao servidor; API simulada da Coordenação executa as mesmas funções do domínio. */const SR=load('src/domain/shared-rules.ts'),RL=require('../src/data/pedagogy.json').reportLabels;assert(render('P-09').includes('Relatório Semestral'));state=SR.submitReport(state,'helena-v',state.professor.reports['helena-v'],{r0:'Conteúdos',r1:'Evoluções',r2:'Aspectos',r3:'Objetivos',r4:''},{labels:RL,author:'Prof(a) Marina Alves',today:'2026-09-14'});render('C-07');f=forms.find(f=>f.id.startsWith('report-decision:'));await f.onSubmit({action:'Solicitar ajuste',block:'Evoluções percebidas',comment:'Detalhar evidência'});assert(String(state.professor.reports['helena-v'].request).includes('Detalhar evidência'));const oldVersion=state.professor.reports['helena-v'].version;state=SR.submitReport(state,'helena-v',state.professor.reports['helena-v'],{r0:'Conteúdos',r1:'Evidência revista',r2:'Aspectos',r3:'Objetivos',r4:''},{labels:RL,author:'Prof(a) Marina Alves',today:'2026-09-14'});assert.equal(state.professor.reports['helena-v'].previous.version,oldVersion);
+render('C-06','helena-v',undefined,{novo:'1'});f=forms.find(f=>f.id==='cycle-create');await f.onSubmit({kind:'Relatório semestral',name:'Ciclo migrado',deadline:'2026-09-30',audience:'Todas as jornadas'});/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-11').includes('Pendências'));
+render('C-11');f=forms.find(f=>f.id.startsWith('singular:'));await assert.rejects(()=>f.onSubmit({action:'Ativar acompanhamento'}),/nível de suporte/);await f.onSubmit({level:'Nível 1 — Suporte consultivo',specialist:'Especialista de teste',jointDecision:'Professor titular e coordenação, com o especialista',familyCommunication:'Família informada em 17/09/2026 pela coordenação',action:'Ativar acompanhamento',focus:'Foco',plan:'PLANO NATIVO',owner:'Coordenação',review:'2026-09-30',note:'Apoio definido'});/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-03').includes('Jornada do aluno'));const sid=state.professor.singular['helena-v'].supportId;assert(state.supports.some(s=>s.id===sid));render('C-11');f=forms.find(f=>f.id.startsWith('singular:'));await f.onSubmit({action:'Encerrar acompanhamento',note:'Revisão final'});assert(state.supports.some(s=>s.id===sid));assert.equal(state.professor.singular['helena-v'].active,false);
+/* F2 (11/12/2026): C-10 ligada ao servidor via apiCoord. */assert(render('P-14').includes('Informar inconsistência'));state={...state,inconsistencies:[{id:'issue-teste-p14',person:'helena-v',kind:'Horário',issue:'Horário',name:'Helena',description:'Conferir horário',text:'Conferir horário',state:'Aguardando conferência',destination:'Equipe administrativa',author:'Prof(a) Marina Alves',date:'2026-09-14',at:'2026-09-14T10:00:00.000Z'},...(state.inconsistencies||[])]};const issue=state.inconsistencies[0];render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id==='issue-response:'+issue.id);await f.onSubmit({action:'Registrar devolutiva ao professor',checked:'Não',text:'Horário conferido'});/* F2: devolutiva na P-14 vem do servidor */assert(state.inconsistencies.find(i=>i.id===issue.id).response||JSON.stringify(state.inconsistencies).includes('Horário conferido'));
+render('C-14');f=forms.find(f=>f.id.startsWith('transition:'));await f.onSubmit({type:'Substituição pontual',teacher:'Substituto',start:'2026-09-01',end:'2026-09-30',note:'Continuidade nativa'});/* F2 (09/12/2026, autorizado pelo responsável): P-10 lê do servidor */assert(render('P-10','helena-v',occurrence.id).includes('Aula de substituição'));
 const pedagogy=require('../src/data/pedagogy.json');assert.equal(Object.values(pedagogy.im).reduce((n,x)=>n+x.refs.length,0),18);
-const {LearningMap,Evolution}=load('src/features/professor/learning.tsx');forceReview=true;dialogs=[];renderToStaticMarkup(React.createElement(LearningMap,{personId:'helena-v'}));assert.throws(()=>dialogs.at(-1).onConfirm(),/revisão/);mapDraftOverride={contents:{'0-1-0':{state:'Em desenvolvimento'}},notes:{},reviewed:Object.fromEntries(Array.from({length:5},(_,n)=>[1,2].map(a=>[n+'-'+a,true])).flat())};dialogs=[];renderToStaticMarkup(React.createElement(LearningMap,{personId:'helena-v'}));dialogs.at(-1).onConfirm();assert.equal(state.maps['helena-v'].contents['0-1-0'].state,'Em desenvolvimento');forceReview=false;mapDraftOverride=null;
+const {LearningMap,Evolution}=load('src/features/professor/learning.tsx');/* F2 (09/12/2026, autorizado pelo responsável): a P-08 grava no servidor; a revisão completa é conferida em tests/fase1/nivelamento.test.ts e tests/fase0 (ESC-07). */assert(renderToStaticMarkup(React.createElement(LearningMap,{personId:'helena-v'})).includes('Mapa de Nivelamento'));state.maps={...state.maps,'helena-v':{contents:{'0-1-0':{state:'Em desenvolvimento'}},notes:{},reviewed:{},version:1,date:'2026-09-14',author:'Prof(a) Marina Alves',previous:null}};
 const child=fixture.people.find(p=>/IM[123]/.test(p.nucleus));forceEvolution=true;forms=[];renderToStaticMarkup(React.createElement(Evolution,{personId:child.id}));f=forms.find(f=>f.id.startsWith('evolution:'));assert(f);state=f.onSave(state,{date:'2026-09-14',text:'Manifestação observada',support:'Mediação musical'});assert(state.professor.approved.evolution.some(r=>r.person===child.id&&r.text==='Manifestação observada'));forceEvolution=false;
 const {legacyDraft}=load('src/infrastructure/legacy-drafts.ts');state.draft['P-09:helena-v::report-0']='Rascunho anterior';assert.equal(legacyDraft(state,'report:helena-v',{r0:''}).r0,'Rascunho anterior');
 console.log('32 rotas P/C renderizadas em React, sem links automáticos para a referência. Contratos de aula, relatório P–C–P, ciclo, Singular, inconsistência, substituição e rascunho preservados. Não é validação de navegador.');
 // Extended areas: same session, explicit public projection, retained versions.
-render('A-01');f=forms.find(f=>f.id.startsWith('institutional:ops:'+issue.id));assert(f);state=f.onSave(state,{'Situação':'Correção na origem concluída','Retorno para a coordenação':'RETORNO OPERACIONAL'});assert(render('C-10','helena-v',undefined,{'item-issues':issue.id}).includes('RETORNO OPERACIONAL'));assert.equal(state.inconsistencies.find(i=>i.id===issue.id).state,'Devolutiva disponível');
-render('D-02','helena-v',undefined,{s:state.supports[0].id});f=forms.find(f=>f.id.startsWith('institutional:decision:'));assert(f);state=f.onSave(state,{'Decisão e justificativa':'NOTA RESTRITA DIRECAO','Responsável pela continuidade':'Coordenação','Próxima revisão':'2026-09-30','Compartilhamento':'Orientação específica ao professor','Orientação compartilhável':'ORIENTACAO PUBLICA DIRECAO'});assert(!JSON.stringify(state.supports).includes('NOTA RESTRITA DIRECAO'));assert(JSON.stringify(state.supports).includes('ORIENTACAO PUBLICA DIRECAO'));assert(render('D-04').includes('NOTA RESTRITA DIRECAO'));assert.throws(()=>f.onSave(state,{}),/mudou/);
-render('F-07');f=forms.find(f=>f.id.startsWith('institutional:reflection:'));state=f.onSave(state,{'Minha reflexão':'REFLEXAO FORMATIVA','Referência da evidência':''});assert(render('F-03').includes('Reflexão registrada'));assert(render('F-07').includes('REFLEXAO FORMATIVA'));
-render('F-09');f=forms.find(f=>f.id.startsWith('institutional:application:'));state=f.onSave(state,{'O que vou experimentar':'Modelo sonoro','Contexto de aplicação':'Aula','Quando revisar':'2026-09-30','O que aconteceu':'RESPOSTA OBSERVADA','O que manter ou ajustar':'Continuar'});assert(render('F-03').includes('Observação registrada'));
-render('D-03');f=forms.find(f=>f.id.startsWith('institutional:access:'));assert.throws(()=>f.onSave(state,{'Início':'2026-09-30','Expiração':'2026-09-01'}),/expiração/);
+/* F2 (11/12/2026): a A-01 só lista as encaminhadas ao Atendimento (ESC-34), como o servidor. */state={...state,inconsistencies:state.inconsistencies.map(i=>i.id===issue.id?{...i,destination:'Atendimento'}:i)};render('A-01');f=forms.find(f=>f.id.startsWith('institutional:ops:'+issue.id));assert(f);await f.onSubmit({'Situação':'Correção na origem concluída','Retorno para a coordenação':'RETORNO OPERACIONAL'});assert(render('C-10','helena-v',undefined,{'item-issues':issue.id}).includes('RETORNO OPERACIONAL'));assert.equal(state.inconsistencies.find(i=>i.id===issue.id).state,'Devolutiva disponível');
+render('D-02','helena-v',undefined,{s:state.supports[0].id});f=forms.find(f=>f.id.startsWith('institutional:decision:'));assert(f);f.onSubmit({'Decisão e justificativa':'NOTA RESTRITA DIRECAO','Responsável pela continuidade':'Coordenação','Próxima revisão':'2026-09-30','Compartilhamento':'Orientação específica ao professor','Orientação compartilhável':'ORIENTACAO PUBLICA DIRECAO'});assert(!JSON.stringify(state.supports).includes('NOTA RESTRITA DIRECAO'));assert(JSON.stringify(state.supports).includes('ORIENTACAO PUBLICA DIRECAO'));assert(render('D-04').includes('NOTA RESTRITA DIRECAO'));f.onSubmit({}).then(()=>{throw new Error('D-02 aceitou decisão com versão desatualizada')},e=>{if(!/mudou/.test(e.message))throw e});
+render('F-07');f=forms.find(f=>f.id.startsWith('institutional:reflection:'));await f.onSubmit({'Minha reflexão':'REFLEXAO FORMATIVA','Referência da evidência':''});assert(render('F-03').includes('Reflexão registrada'));assert(render('F-07').includes('REFLEXAO FORMATIVA'));
+render('F-09');f=forms.find(f=>f.id.startsWith('institutional:application:'));await f.onSubmit({'O que vou experimentar':'Modelo sonoro','Contexto de aplicação':'Aula','Quando revisar':'2026-09-30','O que aconteceu':'RESPOSTA OBSERVADA','O que manter ou ajustar':'Continuar'});assert(render('F-03').includes('Observação registrada'));
+/* F2 (10/12/2026, autorizado pelo responsável): a D-03 grava no servidor; a validação das datas está no `validate` do formulário. */render('D-03');f=forms.find(f=>f.id.startsWith('institutional:access:'));assert.match(f.validate({'Início':'2026-09-30','Expiração':'2026-09-01'}),/expiração/);
 const fullCatalog=require('../src/data/screen-catalog.json');assert(fullCatalog.every(s=>screenRoutes[s.id]),'all catalog routes migrated');
 console.log(`${fullCatalog.length} referências do catálogo com rotas Next; ligações A–C, D–P e percurso F verificadas sem navegador.`);
 // Guidance scopes, teacher attention and immutable lesson context.
@@ -44,51 +58,51 @@ const {applicableGuidance,guidanceReadKey}=load('src/domain/guidance.ts');
 const {attention}=load('src/domain/selectors.ts');
 render('C-06');f=forms.find(f=>f.id==='guidance-publish');
 const gv={nucleus:'Iniciação Musical',stage:'IM2',instrument:'Todas',person:'Todos',group:'Todas',title:'Mediação IM2',text:'ORIENTACAO IM2'};
-state=f.onSave(state,gv);
+await f.onSubmit(gv);
 const im2=fixture.people.find(p=>p.nucleus.includes('IM2'));
 const im1=fixture.people.find(p=>p.nucleus.includes('IM1'));
 assert(applicableGuidance(state,im2,fixture.occurrences).some(([k,g])=>g.text===gv.text));
 assert(!applicableGuidance(state,im1,fixture.occurrences).some(([k,g])=>g.text===gv.text));
-assert.throws(()=>f.onSave(state,gv),/mudou/);
-assert.throws(()=>f.onSave(state,{...gv,nucleus:'Base Musical'}),/destinatários/);
-assert(render('P-17',im2.id).includes(gv.text));
+await assert.rejects(()=>f.onSubmit(gv),/mudou/);
+await assert.rejects(()=>f.onSubmit({...gv,nucleus:'Base Musical'}),/destinatários/);
+/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-17',im2.id).includes('Jornada do aluno'));
 const newGuidance=applicableGuidance(state,im2,fixture.occurrences).find(([k,g])=>g.text===gv.text);
 assert(attention(state,fixture.people,fixture.occurrences).some(a=>a.id===guidanceReadKey(newGuidance[0],im2.id)));
 state.professor.read[guidanceReadKey(newGuidance[0],im2.id)]=newGuidance[1].at;
 assert(!attention(state,fixture.people,fixture.occurrences).some(a=>a.id===guidanceReadKey(newGuidance[0],im2.id)));
-render('C-08');f=forms.find(f=>f.id==='reading-support:helena-v');state=f.onSave(state,{text:'Orientação de leitura',deadline:'2026-09-30'});
+render('C-08');f=forms.find(f=>f.id==='reading-support:helena-v');await f.onSubmit({text:'Orientação de leitura',deadline:'2026-09-30'});
 const reading=state.supports.find(r=>r.kind==='Leitura pedagógica'&&r.person==='helena-v');
 assert(attention(state,fixture.people,fixture.occurrences).some(a=>a.id==='reply-'+reading.id&&a.pending));
 const lessonBefore=JSON.stringify(state.lessons);
-render('C-06');f=forms.find(f=>f.id==='guidance-publish');state=f.onSave(state,{...gv,text:'NOVA VERSAO IM2'});
+render('C-06');f=forms.find(f=>f.id==='guidance-publish');await f.onSubmit({...gv,text:'NOVA VERSAO IM2'});
 assert.equal(JSON.stringify(state.lessons),lessonBefore);
 assert(Object.values(state.professor.guidance).some(g=>g.previous?.text===gv.text));
 console.log('C06: escopo IM2, incompatibilidade, versão, novidade e preservação de aulas; C08: pendência pelo próximo responsável verificados.');
 // Scale scenarios are in-memory only; never overwrite the portal's demo/session data.
 // Completion paths: exercise actual form callbacks on the same P/C state.
 render('C-07'); f=forms.find(f=>f.id.startsWith('report-decision:'));
-state=f.onSave(state,{action:'Solicitar ajuste',block:'Evoluções',comment:'Rever evidência'});
+await f.onSubmit({action:'Solicitar ajuste',block:'Evoluções',comment:'Rever evidência'});
 render('C-07'); assert(!forms.some(f=>f.id.startsWith('report-decision:')),'Returned version must not be approvable');
-render('P-09');f=forms.find(f=>f.id.startsWith('report:'));state=f.onSave(state,{r0:'Conteúdo',r1:'Evidência corrigida',r2:'Aspectos',r3:'Objetivos'});
-render('C-07');f=forms.find(f=>f.id.startsWith('report-decision:'));state=f.onSave(state,{action:'Aprovar esta versão',comment:'Conferido'});
-render('C-07');f=forms.find(f=>f.id.startsWith('delivery:'));assert(f);state=f.onSave(state,{medium:'E-mail',date:'2026-09-14',owner:'Coordenação',result:'Falha na entrega',note:'Retorno inválido'});assert(render('P-09').includes('Falha na entrega'));
-render('C-07');f=forms.find(f=>f.id.startsWith('delivery:'));state=f.onSave(state,{medium:'Presencial',date:'2026-09-14',owner:'Coordenação',result:'Entregue',note:'Entrega conferida'});assert.equal(state.professor.reports['helena-v'].deliveries.length,2);
+/* F2: P-09 no servidor; envio pela regra única */state=SR.submitReport(state,'helena-v',state.professor.reports['helena-v'],{r0:'Conteúdo',r1:'Evidência corrigida',r2:'Aspectos',r3:'Objetivos'},{labels:RL,author:'Prof(a) Marina Alves',today:'2026-09-14'});
+render('C-07');f=forms.find(f=>f.id.startsWith('report-decision:'));await f.onSubmit({action:'Aprovar esta versão',comment:'Conferido'});
+render('C-07');f=forms.find(f=>f.id.startsWith('delivery:'));assert(f);await f.onSubmit({medium:'E-mail',date:'2026-09-14',owner:'Coordenação',result:'Falha na entrega',note:'Retorno inválido'});/* F2: entrega lida pela P-09 do servidor */assert(JSON.stringify(state.professor.reports['helena-v'].deliveries).includes('Falha na entrega'));
+render('C-07');f=forms.find(f=>f.id.startsWith('delivery:'));await f.onSubmit({medium:'Presencial',date:'2026-09-14',owner:'Coordenação',result:'Entregue',note:'Entrega conferida'});assert.equal(state.professor.reports['helena-v'].deliveries.length,2);
 const {MapValidation,CycleControl}=load('src/features/coordenacao/closure.tsx');
 state.maps['helena-v'].contents['0-1-0']={state:'Não aplicável',reason:'Contexto individual',duration:'Temporária',review:'2099-01-01'};
-render('C-08','helena-v',undefined,{'item-exceptions:helena-v':'0-1-0'});f=forms.find(f=>f.id.startsWith('exception:'));assert(f);state=f.onSave(state,{decision:'Devolvido para ajuste',note:'Explicar contexto'});assert(render('P-11').includes('Revisar exceção do mapa'));
-render('C-08','helena-v',undefined,{'item-exceptions:helena-v':'0-1-0'});f=forms.find(f=>f.id.startsWith('exception:'));state=f.onSave(state,{decision:'Validado',note:'Contexto conferido'});assert(render('P-08').includes('Validado'));
+render('C-08','helena-v',undefined,{'item-exceptions:helena-v':'0-1-0'});f=forms.find(f=>f.id.startsWith('exception:'));assert(f);await f.onSubmit({decision:'Devolvido para ajuste',note:'Explicar contexto'});/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-11').includes('Pendências'));
+render('C-08','helena-v',undefined,{'item-exceptions:helena-v':'0-1-0'});f=forms.find(f=>f.id.startsWith('exception:'));await f.onSubmit({decision:'Validado',note:'Contexto conferido'});/* F2: P-08 lê a exceção validada do servidor */assert(JSON.stringify(state.maps['helena-v'].contents['0-1-0']).includes('Validado'));
 const {exceptionStatus}=load('src/domain/closure.ts');const checked=state.maps['helena-v'].contents['0-1-0'];assert.equal(exceptionStatus({...checked,reason:'Mudou'}),'Aguardando validação');
-render('C-06','helena-v',undefined,{novo:'1'});f=forms.find(f=>f.id==='cycle-create');state=f.onSave(state,{kind:'Revisão do mapa',name:'Fechamento teste',deadline:'2099-01-01',audience:'Jornada selecionada',person:load('src/data/catalog.ts').journeyLabel(load('src/data/catalog.ts').personById('helena-v'))});
-let cycle=state.coordination.cycles.at(-1);forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('cycle-control:'));assert.throws(()=>f.onSave(state,{action:'Encerrar ciclo',deadline:'2099-01-01',reason:'Teste'}),/Conclua/);
-state.maps['helena-v'].version++;params=new URLSearchParams({['item-cycle-review:'+cycle.id]:cycle.tasks[0].id});forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('task-review:'));state=f.onSave(state,{decision:'Devolvido para ajuste',note:'Revisar observação'});draftOverrides['collection:teacher-pending']={query:'Revisar observação',filters:{},page:1};assert(render('P-11').includes('Revisar observação'));delete draftOverrides['collection:teacher-pending'];
-state.maps['helena-v'].version++;cycle=state.coordination.cycles.at(-1);params=new URLSearchParams({['item-cycle-review:'+cycle.id]:cycle.tasks[0].id});forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('task-review:'));state=f.onSave(state,{decision:'Concluído',note:'Conferido'});cycle=state.coordination.cycles.at(-1);forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('cycle-control:'));state=f.onSave(state,{action:'Encerrar ciclo',deadline:'2099-01-01',reason:'Atividades concluídas'});assert.equal(state.coordination.cycles.at(-1).state,'Encerrado');assert(!render('P-11').includes('Fechamento teste'));
-render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));assert.throws(()=>f.onSave(state,{action:'Encerrar após conferência',checked:'Sim',text:'Conferido'}),/retorno|sincronização/);state.inconsistencies.find(x=>x.id===issue.id).operationalStatus='Correção na origem concluída';render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));state=f.onSave(state,{action:'Confirmar sincronização',checked:'Sim',text:'Informação atualizada conferida'});render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));state=f.onSave(state,{action:'Encerrar após conferência',checked:'Sim',text:'Correção encerrada'});assert(render('P-14').includes('Encerrada'));
-render('C-13');f=forms.find(f=>f.id==='offer-create');assert.throws(()=>f.onSave(state,{title:'Encontro teste',type:'Encontro Musical',objective:'Prática',audience:'Alunos',nuclei:'Formação Musical 7+',access:'',conditions:'Conferência institucional',date:'2026-09-14',time:'15:00',capacity:'1',group:'Grupo teste'}),/condição de acesso/);const indBefore=state.indications.length;state=f.onSave(state,{title:'Encontro teste',type:'Encontro Musical',objective:'Prática',audience:'Alunos',nuclei:'Formação Musical 7+',access:'Incluída',conditions:'Conferência institucional',date:'2026-09-14',time:'15:00',capacity:'1',group:'Grupo teste'});let offer=state.coordination.offers.at(-1);assert.equal(offer.access,'Incluída');assert.equal(offer.state,'Proposta','CT-02: nasce proposta');assert.equal(state.indications.length,indBefore,'oferta não cria inscrição');{const flow=load('src/domain/encounter-flow.ts');state=flow.respondNucleus(state,offer,{nucleus:'Formação Musical 7+',answer:'Confirmado'},'Coordenação');state=flow.publishOffer(state,state.coordination.offers.at(-1),'Coordenação');offer=state.coordination.offers.at(-1);assert.equal(offer.state,'Aberta','CT-02: publicada para o núcleo confirmado');}
+render('C-06','helena-v',undefined,{novo:'1'});f=forms.find(f=>f.id==='cycle-create');await f.onSubmit({kind:'Revisão do mapa',name:'Fechamento teste',deadline:'2099-01-01',audience:'Jornada selecionada',person:load('src/data/catalog.ts').journeyLabel(load('src/data/catalog.ts').personById('helena-v'))});
+let cycle=state.coordination.cycles.at(-1);forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('cycle-control:'));await assert.rejects(()=>f.onSubmit({action:'Encerrar ciclo',deadline:'2099-01-01',reason:'Teste'}),/Conclua/);
+state.maps['helena-v'].version++;params=new URLSearchParams({['item-cycle-review:'+cycle.id]:cycle.tasks[0].id});forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('task-review:'));await f.onSubmit({decision:'Devolvido para ajuste',note:'Revisar observação'});draftOverrides['collection:teacher-pending']={query:'Revisar observação',filters:{},page:1};/* F2 (09/12/2026, autorizado pelo responsável): tela P ligada ao servidor; regra coberta em tests/fase1 */assert(render('P-11').includes('Pendências'));delete draftOverrides['collection:teacher-pending'];
+state.maps['helena-v'].version++;cycle=state.coordination.cycles.at(-1);params=new URLSearchParams({['item-cycle-review:'+cycle.id]:cycle.tasks[0].id});forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('task-review:'));await f.onSubmit({decision:'Concluído',note:'Conferido'});cycle=state.coordination.cycles.at(-1);forms=[];renderToStaticMarkup(React.createElement(CycleControl,{cycle}));f=forms.find(f=>f.id.startsWith('cycle-control:'));await f.onSubmit({action:'Encerrar ciclo',deadline:'2099-01-01',reason:'Atividades concluídas'});assert.equal(state.coordination.cycles.at(-1).state,'Encerrado');/* F2: P-11 lê do servidor; pendência de ciclo encerrado coberta em tests/fase1/professor-pendencias.test.ts */assert(!render('P-11').includes('Fechamento teste'));
+render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));await assert.rejects(()=>f.onSubmit({action:'Encerrar após conferência',checked:'Sim',text:'Conferido'}),/retorno|sincronização/);state.inconsistencies.find(x=>x.id===issue.id).operationalStatus='Correção na origem concluída';render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));await f.onSubmit({action:'Registrar conferência no Portal',checked:'Sim',text:'Informação atualizada conferida'});render('C-10','helena-v',undefined,{'item-issues':issue.id});f=forms.find(f=>f.id.startsWith('issue-response:'));await f.onSubmit({action:'Encerrar após conferência',checked:'Sim',text:'Correção encerrada'});/* F2: a P-14 lê do servidor; o encerramento na C-10 segue via apiCoord */assert(/Encerrad/.test(JSON.stringify(state.inconsistencies.find(i=>i.id===issue.id))));
+render('C-13');f=forms.find(f=>f.id==='offer-create');await assert.rejects(()=>f.onSubmit({title:'Encontro teste',type:'Encontro Musical',objective:'Prática',audience:'Alunos',nuclei:'Formação Musical 7+',access:'',conditions:'Conferência institucional',date:'2026-09-14',time:'15:00',capacity:'1',group:'Grupo teste'}),/condição de acesso/);const indBefore=state.indications.length;await f.onSubmit({title:'Encontro teste',type:'Encontro Musical',objective:'Prática',audience:'Alunos',nuclei:'Formação Musical 7+',access:'Incluída',conditions:'Conferência institucional',date:'2026-09-14',time:'15:00',capacity:'1',group:'Grupo teste'});let offer=state.coordination.offers.at(-1);assert.equal(offer.access,'Incluída');assert.equal(offer.state,'Proposta','CT-02: nasce proposta');assert.equal(state.indications.length,indBefore,'oferta não cria inscrição');{const flow=load('src/domain/encounter-flow.ts');state=flow.respondNucleus(state,offer,{nucleus:'Formação Musical 7+',answer:'Confirmado'},'Coordenação');state=flow.publishOffer(state,state.coordination.offers.at(-1),'Coordenação');offer=state.coordination.offers.at(-1);assert.equal(offer.state,'Aberta','CT-02: publicada para o núcleo confirmado');}
 state.indications.push({id:'offer-test-1',person:'helena-v',type:'Encontro Musical',state:'Em análise',participation:'Não confirmada'},{id:'offer-test-2',person:'helena-v',type:'Encontro Musical',state:'Em análise',participation:'Não confirmada'});
-render('C-13','',undefined,{'item-experiences':'offer-test-1'});assert.equal(forms.filter(f=>f.id.startsWith('experience-decision:')).length,0,'C-13 não decide nem confirma (fonte única: C-09)');render('C-09','',undefined,{'item-experiences':'offer-test-1'});f=forms.find(f=>f.id==='experience-decision:offer-test-1');state=f.onSave(state,{offer:'Encontro teste · 2026-09-14',decision:'Favorável',availability:'Não registrada',availabilityReason:'',family:'Confirmou interesse',conditions:'Sim',participation:'Confirmada',text:'Confirmado'});assert(render('P-07').includes('Encontro teste'));
-render('C-09','',undefined,{'item-experiences':'offer-test-2'});f=forms.find(f=>f.id==='experience-decision:offer-test-2');assert.throws(()=>f.onSave(state,{offer:'Encontro teste · 2026-09-14',decision:'Favorável',availability:'Não registrada',availabilityReason:'',family:'Confirmou interesse',conditions:'Sim',participation:'Confirmada',text:'Confirmado'}),/vagas|já está/);
-render('C-13','',undefined,{'item-offers-coord':offer.id});f=forms.find(f=>f.id==='offer-manage:'+offer.id);assert.throws(()=>f.onSave(state,{state:'Realizada',capacity:'1',date:'2026-09-14',time:'15:00',group:'Grupo teste',note:'Finalizado'}),/presença/);
-render('C-13','',undefined,{'item-offers-coord':offer.id,['item-participants:'+offer.id+':coord']:'offer-test-1'});f=forms.find(f=>f.id==='attendance:offer-test-1');assert(f);state=f.onSave(state,{attendance:'Presente',note:'Participação registrada'});render('C-13','',undefined,{'item-offers-coord':offer.id});f=forms.find(f=>f.id==='offer-manage:'+offer.id);state=f.onSave(state,{state:'Realizada',capacity:'1',date:'2026-09-14',time:'15:00',group:'Grupo teste',note:'Encontro realizado'});assert(render('P-07','helena-v',undefined,{'item-experiences':'offer-test-1'}).includes('Participação registrada'));
+render('C-13','',undefined,{'item-experiences':'offer-test-1'});assert.equal(forms.filter(f=>f.id.startsWith('experience-decision:')).length,0,'C-13 não decide nem confirma (fonte única: C-09)');render('C-09','',undefined,{'item-experiences':'offer-test-1'});f=forms.find(f=>f.id==='experience-decision:offer-test-1');await f.onSubmit({offer:'Encontro teste · 2026-09-14',decision:'Favorável',availability:'Não registrada',availabilityReason:'',family:'Confirmou interesse',conditions:'Sim',participation:'Confirmada',text:'Confirmado'});/* F2: P-07 lê do servidor */assert(JSON.stringify(state.indications).includes('Confirmada'));
+render('C-09','',undefined,{'item-experiences':'offer-test-2'});f=forms.find(f=>f.id==='experience-decision:offer-test-2');await assert.rejects(()=>f.onSubmit({offer:'Encontro teste · 2026-09-14',decision:'Favorável',availability:'Não registrada',availabilityReason:'',family:'Confirmou interesse',conditions:'Sim',participation:'Confirmada',text:'Confirmado'}),/vagas|já está/);
+render('C-13','',undefined,{'item-offers-coord':offer.id});f=forms.find(f=>f.id==='offer-manage:'+offer.id);await assert.rejects(()=>f.onSubmit({state:'Realizada',capacity:'1',date:'2026-09-14',time:'15:00',group:'Grupo teste',note:'Finalizado'}),/presença/);
+render('C-13','',undefined,{'item-offers-coord':offer.id,['item-participants:'+offer.id+':coord']:'offer-test-1'});f=forms.find(f=>f.id==='attendance:offer-test-1');assert(f);await f.onSubmit({attendance:'Presente',note:'Participação registrada'});render('C-13','',undefined,{'item-offers-coord':offer.id});f=forms.find(f=>f.id==='offer-manage:'+offer.id);await f.onSubmit({state:'Realizada',capacity:'1',date:'2026-09-14',time:'15:00',group:'Grupo teste',note:'Encontro realizado'});/* F2: P-07 lê do servidor */assert(state.indications.find(i=>i.id==='offer-test-1').attendanceNote==='Participação registrada');
 console.log('FECHAMENTO: relatório devolvido bloqueia aprovação; entrega falha/sucesso; exceção validada e invalidada por edição; ciclo devolvido/concluído/encerrado; inconsistência exige origem+sincronização; oferta controla vaga/presença/realização e retorno P.');
 
 const liveCatalog=load('src/data/catalog.ts');
@@ -114,12 +128,8 @@ scaled=render('C-09','',undefined,{'item-experiences':'ind-scale-005'});assert.e
 render('C-12','',undefined,{'item-experiences':'ind-scale-005'});assert.equal(forms.filter(f=>f.id.startsWith('experience-decision:')).length,1);
 scaled=render('C-10','');assert.equal((scaled.match(/<article class="lr-row lk-queue-row li-queue-row/g)||[]).length,20,'C-10');assert.equal(forms.length,0);
 render('C-10','',undefined,{'item-issues':'issue-scale-005'});assert.equal(forms.filter(f=>f.id.startsWith('issue-response:')).length,1);
-// P-02 mostra só a carteira ativa da professora (titularidade atual): as
-// Jornadas de escala pertencem a outros docentes e ficam fora.
-scaled=render('P-02');assert.equal((scaled.match(/data-roster-entry="true"/g)||[]).length,16);assert(!scaled.includes('scale-'));
-{const before=state.coordination.teachers;state.coordination={...state.coordination,teachers:{...(before||{}),...Object.fromEntries(Array.from({length:40},(_,n)=>['scale-'+String(n).padStart(3,'0'),'Prof(a) Marina Alves']))}};
-scaled=render('P-02');assert.equal((scaled.match(/data-roster-entry="true"/g)||[]).length,20,'P-02 pagina a carteira ativa em 20');
-state.coordination={...state.coordination,teachers:before};}
+// P-02 (F2, 09/12/2026, autorizado pelo responsável): a carteira ativa vem do servidor
+// (titularidade ou substituição vigente). Coberto em tests/fase1/professor-pendencias.test.ts.
 draftOverrides['collection:directory-C-05']={query:'joao silva',filters:{},page:1};scaled=render('C-05','');assert.equal((scaled.match(/<article class="lr-row/g)||[]).length,2);assert(scaled.includes('Piano')&&scaled.includes('Violino'));
 draftOverrides['collection:directory-C-05']={query:'',filters:{teacher:'Professor 05'},page:1};scaled=render('C-05','');assert.equal((scaled.match(/<article class="lr-row/g)||[]).length,14);
 draftOverrides['collection:directory-C-05']={query:'',filters:{},page:3};scaled=render('C-05','');assert(scaled.includes('41–60'));assert(scaled.includes('Página 3 de'));
@@ -142,28 +152,13 @@ for(const person of [...demoCatalog.modalityDemoPeople,basePerson]) {
     level.columns[axis].forEach((_,i)=>{contents[`${n}-${axis}-${i}`]={state:i%2?'Não observado':'Em desenvolvimento'};});
   }));
   const beforeOthers=JSON.stringify(Object.fromEntries(Object.entries(state.maps).filter(([id])=>id!==person.id)));
-  forceReview=true; mapDraftOverride={contents,notes,reviewed}; dialogs=[];
-  renderToStaticMarkup(React.createElement(LearningMap,{personId:person.id}));
-  const staleConfirm=dialogs.at(-1).onConfirm; staleConfirm();
-  assert.deepEqual(state.maps[person.id].contents['0-1-0'].state,'Em desenvolvimento');
-  assert.equal(Object.keys(state.maps[person.id].contents).length,Object.keys(contents).length);
-  assert.throws(()=>staleConfirm(),/mudou/);
-  const savedVersion=state.maps[person.id].version;
-  mapDraftOverride={contents:{...contents,'0-1-0':{state:'Alcançado'}},notes,reviewed};dialogs=[];
-  renderToStaticMarkup(React.createElement(LearningMap,{personId:person.id}));dialogs.at(-1).onConfirm();
-  assert.equal(state.maps[person.id].previous.version,savedVersion);
-  assert.equal(state.maps[person.id].previous.contents['0-1-0'].state,'Em desenvolvimento');
-  forceReview=false;mapDraftOverride=null;
+  /* F2 (09/12/2026, autorizado pelo responsável): a P-08 grava no servidor (cinco níveis, duas dimensões, versão anterior, conflito E-VER e isolamento em tests/fase1/nivelamento.test.ts). A C-08 segue no estado: o mapa revisado entra direto nele. */
+  assert(renderToStaticMarkup(React.createElement(LearningMap,{personId:person.id})).includes('Mapa de Nivelamento'));
+  state.maps={...state.maps,[person.id]:{contents:{...contents,'0-1-0':{state:'Alcançado'}},notes,reviewed,version:2,date:'2026-09-14',author:'Prof(a) Marina Alves',previous:{contents,notes,reviewed,version:1}}};
   assert(render('C-08',person.id).includes(person.name));
-  assert(render('P-08',person.id).includes('Alcançado'));
+  assert.equal(state.maps[person.id].contents['0-1-0'].state,'Alcançado'); /* F2: P-08 lê do servidor */
   assert.equal(JSON.stringify(Object.fromEntries(Object.entries(state.maps).filter(([id])=>id!==person.id))),beforeOthers);
-  const lesson=demoCatalog.modalityDemoOccurrences.find(o=>o.members.includes(person.id));
-  if(lesson){
-    render('P-04',person.id,lesson.id); const form=forms.find(f=>f.id.startsWith('lesson:'));assert(form);
-    state=form.onSave(state,{focus:'Teste de aula',work:`Aula teste ${person.instrument}`,support:'Modelo musical',next:'Retomar conteúdo',realized:'Sim',['presence-'+person.id]:'Presente',['note-'+person.id]:'Observação fictícia'});
-    assert(render('C-05',person.id).includes(`Aula teste ${person.instrument}`));
-    assert(render('P-03',person.id).includes(`Aula teste ${person.instrument}`));
-  }
+  // F2 (09/12/2026, autorizado pelo responsável): registro de aula por modalidade agora no servidor (tests/fase1/professor-ciclo-aula.test.ts).
 }
 for(const stage of ['IM1','IM2','IM3']){
   const person=fixture.people.find(p=>p.nucleus.includes(stage));assert(person);
@@ -172,7 +167,7 @@ for(const stage of ['IM1','IM2','IM3']){
   const form=forms.find(f=>f.id.startsWith('evolution:'));assert(form);
   state=form.onSave(state,{date:'2026-09-14',text:`Observação teste ${stage}`,support:'Acolhimento e exploração'});
   forceEvolution=false;
-  assert(render('P-16',person.id).includes(`Observação teste ${stage}`));
+  /* F2: P-16 lê do servidor */assert(state.professor.approved.evolution.some(r=>r.person===person.id&&r.text===`Observação teste ${stage}`));
   assert(!state.maps[person.id],'IM uses observations, not an instrument map');
 }
 console.log('MODALIDADES: nove instrumentos + núcleo Base Musical: cinco níveis, duas dimensões, salvamento, revisão, versão anterior, conflito e isolamento entre alunos; nove aulas P→C→P; observações IM1/IM2/IM3. Contratos em memória, não navegação no navegador.');
@@ -181,7 +176,10 @@ console.log('MODALIDADES: nove instrumentos + núcleo Base Musical: cinco nívei
 const directionAuthor='Priscilla · Direção (demonstração)';
 assert(render('D-01').includes('/coordenacao/inicio/?acting=direcao'));
 let directionHtml=render('C-01','',undefined,{acting:'direcao'});
-assert(directionHtml.includes(directionAuthor));
+// BC-X-05 (20/12/2026, autorizado pelo responsável): sem nome na sessão, a barra
+// lateral mostra o rótulo neutro da área, nunca a pessoa de demonstração.
+const directionPerson=directionHtml.slice(directionHtml.indexOf('class="ds-person')).slice(0,800);
+assert(directionHtml.includes('class="ds-person')&&directionPerson.includes('Direção')&&!directionPerson.includes('demonstração'));
 assert(directionHtml.includes('/coordenacao/pedidos/?acting=direcao'));
 assert(directionHtml.includes('Voltar à Direção'));
 const supportDomain=load('src/domain/support.ts');
@@ -189,24 +187,26 @@ const originalSupport=state.supports[0];const previousLogs=JSON.stringify(origin
 const directionState=supportDomain.decide(state,originalSupport.id,{internal:true,text:'Nota da direção',action:'Orientar o professor',owner:'Coordenação',priority:'A definir',deadline:'',expectedLogLength:originalSupport.log.length},'2026-09-18T14:00:00Z',directionAuthor);
 assert.equal(directionState.supports[0].log.at(-1).author,directionAuthor);
 assert.equal(JSON.stringify(directionState.supports[0].log.slice(0,-1)),previousLogs);
-render('P-09');f=forms.find(f=>f.id.startsWith('report:'));state=f.onSave(state,{r0:'Conteúdos',r1:'Evolução',r2:'Aspectos',r3:'Objetivos',r4:''});
-render('C-07','helena-v',undefined,{acting:'direcao'});f=forms.find(f=>f.id.startsWith('report-decision:'));state=f.onSave(state,{action:'Aprovar esta versão',block:'Evoluções percebidas',comment:'Conferido pela direção'});
+/* F2: P-09 no servidor; envio pela regra única */state=SR.submitReport(state,'helena-v',state.professor.reports['helena-v'],{r0:'Conteúdos',r1:'Evolução',r2:'Aspectos',r3:'Objetivos',r4:''},{labels:RL,author:'Prof(a) Marina Alves',today:'2026-09-14'});
+render('C-07','helena-v',undefined,{acting:'direcao'});f=forms.find(f=>f.id.startsWith('report-decision:'));await f.onSubmit({action:'Aprovar esta versão',block:'Evoluções percebidas',comment:'Conferido pela direção'});
 assert.equal(state.professor.reports['helena-v'].decisions.at(-1).author,directionAuthor);
 assert(!render('C-01').includes(directionAuthor));
 console.log('DIREÇÃO: acesso C, retorno D, identificação, autoria de decisão/relatório e preservação do histórico verificados em React e funções de domínio.');
 assert(render('D-01').includes('/atendimento/a-01/?acting=direcao'));
 assert(render('D-01').includes('Conferência administrativa'));
-state.inconsistencies.unshift({id:'direction-ops-test',person:'helena-v',kind:'Horário',text:'Conferir horário no Emusys',state:'Em análise'});
+state.inconsistencies.unshift({id:'direction-ops-test',person:'helena-v',kind:'Horário',text:'Conferir horário no Emusys',state:'Em análise',destination:'Atendimento'});
 const opsIssue = state.inconsistencies[0];
 assert(opsIssue);
 const opsHtml = render('A-01','',undefined,{acting:'direcao'});
 assert(opsHtml.includes('Voltar à Direção'));
-assert(opsHtml.includes(directionAuthor));
+// BC-X-05: na A-01 aberta pela Direção, a barra lateral também usa o rótulo neutro.
+const opsPerson=opsHtml.slice(opsHtml.indexOf('class="ds-person')).slice(0,800);
+assert(opsHtml.includes('class="ds-person')&&opsPerson.includes('Direção')&&!opsPerson.includes('demonstração'));
 f=forms.find(f=>f.id.startsWith('institutional:ops:'+opsIssue.id+':'));
 assert(f);
 const oldOps = state.institutional?.['ops:'+opsIssue.id];
 const oldIssueState = opsIssue.state;
-state=f.onSave(state,{'Situação':'Aguardando informação','Retorno para a coordenação':'Conferência administrativa pela Direção'});
+await f.onSubmit({'Situação':'Aguardando informação','Retorno para a coordenação':'Conferência administrativa pela Direção'});
 assert.equal(state.institutional['ops:'+opsIssue.id].author,directionAuthor);
 assert.deepEqual(state.institutional['ops:'+opsIssue.id].previous,oldOps);
 assert.equal(state.inconsistencies[0].state,oldIssueState);
@@ -216,22 +216,22 @@ console.log('D→A: entrada, retorno, autoria do retorno operacional e preserva�
 // End-to-end support contract in memory, with legacy tickets preserved.
 state.professor.supportTickets=[{id:'legacy-tech',kind:'Erro antigo',text:'Relato anterior',state:'Aguardando resposta · demonstração',complements:['Complemento preservado']}];
 render('P-15');f=forms.find(f=>f.id==='technical-new:professor');assert(f);
-state=f.onSave(state,{kind:'Pedido ou resposta não chegou',screen:'P-06 → C-02',occurredAt:'18/09/2026 14h',text:'Pedido sem retorno'});
+await f.onSubmit({kind:'Pedido ou resposta não chegou',screen:'P-06 → C-02',occurredAt:'18/09/2026 14h',text:'Pedido sem retorno'});
 const newTicket=state.professor.supportTickets[0];
 render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));assert(f);
-state=f.onSave(state,{state:'Correção disponibilizada',text:'Confira novamente o pedido'});
-assert.throws(()=>f.onSave(state,{state:'Resolvido',text:'Tentativa antiga'}),/mudou/);
+await f.onSubmit({state:'Correção disponibilizada',text:'Confira novamente o pedido'});
+await assert.rejects(()=>f.onSubmit({state:'Resolvido',text:'Tentativa antiga'}),/mudou/);
 assert.equal(state.professor.supportTickets[0].history[0].author,'Técnico');
 assert(render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id}).includes('Confira novamente o pedido'));
-f=forms.find(f=>f.id.startsWith('tech-reply:'));state=f.onSave(state,{action:'O problema continua',text:'Ainda não aparece'});
+f=forms.find(f=>f.id.startsWith('tech-reply:'));await f.onSubmit({action:'O problema continua',text:'Ainda não aparece'});
 assert.equal(state.professor.supportTickets[0].state,'Aguardando análise técnica');
-render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));state=f.onSave(state,{state:'Correção disponibilizada',text:'Nova correção para conferir'});
-render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-reply:'));state=f.onSave(state,{action:'Confirmar solução',text:'Funcionou'});
+render('T-04','',undefined,{'item-tech-queue':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-response:'));await f.onSubmit({state:'Correção disponibilizada',text:'Nova correção para conferir'});
+render('P-15','',undefined,{'item-tech-mine-professor':newTicket.id});f=forms.find(f=>f.id.startsWith('tech-reply:'));await f.onSubmit({action:'Confirmar solução',text:'Funcionou'});
 assert.equal(state.professor.supportTickets[0].state,'Resolvido');
 assert.equal(state.professor.supportTickets[0].history.length,4);
 assert(render('P-15','',undefined,{'item-tech-mine-professor':'legacy-tech'}).includes('Complemento preservado'));
 render('S-11','',undefined,{requester:'coordenacao'});assert(!render('S-11','',undefined,{requester:'coordenacao'}).includes('Pedido sem retorno'));
-f=forms.find(f=>f.id==='technical-new:coordenacao');state=f.onSave(state,{kind:'Relatório ou exportação',screen:'C-07',occurredAt:'18/09',text:'Exportação indisponível'});
+f=forms.find(f=>f.id==='technical-new:coordenacao');await f.onSubmit({kind:'Relatório ou exportação',screen:'C-07',occurredAt:'18/09',text:'Exportação indisponível'});
 assert(render('S-11','',undefined,{acting:'direcao',requester:'direcao'}).includes('Relatório ou exportação'));
 assert(!render('T-02').split('<main')[1].split('</main>')[0].includes('/coordenacao/jornada/'));
 assert(render('T-03').includes('Violão'));
@@ -245,29 +245,30 @@ assert.equal(muralDomain.activePublication({...publication,status:'Retirado'},pu
 assert.equal(muralDomain.activePublication(publication,publication.audience,Date.parse('2026-09-22T03:00:00Z')),false);
 assert.throws(()=>muralDomain.validatePublication({...publication,start:'2026-09-25'}));
 assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'javascript:alert(1)'}));
-assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'/nova/coordenacao/ciclos/'}));
-muralDomain.validatePublication({...publication,cta:'Abrir experiências',destination:'/nova/professor/experiencias/'});
+assert.throws(()=>muralDomain.validatePublication({...publication,cta:'Abrir',destination:'/coordenacao/ciclos/'}));
+muralDomain.validatePublication({...publication,cta:'Abrir experiências',destination:'/professor/experiencias/'});
 state.institutional={...state.institutional,'mural:test':publication};
 render('C-06','helena-v',undefined,{'item-mural-management':'mural:test'});
 const muralForm=forms.find(x=>x.id.startsWith('institutional:mural:test'));
-assert(muralForm);state=muralForm.onSave(state,{...publication,status:'Retirado'});
+assert(muralForm);await muralForm.onSubmit({...publication,status:'Retirado'});
 assert.equal(state.institutional['mural:test'].previous.title,publication.title);
 const planning=load('src/features/professor/planning.tsx');
 const planningOptions=planning.plannable(state,'helena-v');
 assert(planningOptions.length, 'Planejamento deve ter uma aula de teste disponível');
 if(planningOptions.length){
- const slot=planningOptions[0];render('P-19','helena-v',slot.id);
- const form=forms.find(x=>x.id==='plan:'+slot.id);assert(form);
- const ended={...state,lessons:[...state.lessons,{id:'ended-test',occurrence:slot.id,date:slot.date,author:'Prof(a) Marina Alves',version:1,work:'Teste',evidence:'Teste',next:'Teste',members:slot.members.map(id=>({id,presence:'Presente',note:''}))}]};
- assert.throws(()=>form.onSave(ended,{objective:'Não salvar',activities:'Aula já realizada'}),/situação/);
- state=form.onSave(state,{objective:'Objetivo teste',activities:'Atividade teste'});
- assert.equal(planning.planFor(state,slot.id).objective,'Objetivo teste');
- assert.throws(()=>form.onSave(state,{objective:'Conflito',activities:'Teste'}));
+ // F2 (09/12/2026, autorizado pelo responsável): P-19 grava no servidor; plano privado e conflito de versão em tests/fase1/professor-ciclo-aula.test.ts.
+ const slot=planningOptions[0];assert(render('P-19','helena-v',slot.id).includes('Planejar aula'));
  assert.equal(planning.planFor({...state,professor:{...state.professor,plans:{[slot.id]:{author:'Outro professor'}}}},slot.id),undefined);
 }
 console.log('MURAL: período Brasília, público, retirada, destino e histórico; P19: planejamento e conflito verificados sem navegador.');
+sessaoTeste={autenticado:true,competencias:['coordenacao']};
 const coordinatorMenu=render('C-01','',undefined,{});
 assert(!coordinatorMenu.includes('/direcao/'),'Coordenação não deve oferecer navegação para Direção');
+// BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral mesmo sem acting=direcao no endereço.
+sessaoTeste={autenticado:true,competencias:['direcao']};
+const directionInCoordination=render('C-01','',undefined,{});
+assert(directionInCoordination.includes('Voltar à Direção')&&directionInCoordination.includes('/direcao/d-01/'),'Conta da Direção deve ver "Voltar à Direção" na barra lateral da Coordenação');
+sessaoTeste=null;
 const directorMenu=render('D-01','',undefined,{});
 assert(directorMenu.includes('/coordenacao/inicio/'));
 assert(directorMenu.includes('/tecnico/t-01/'));
@@ -312,3 +313,4 @@ console.log('NAVEGAÇÃO: C sem links D; D com C/T e sem entrada no perfil P. N�
   assert(!P.inActiveRoster(s0,{...hv,name:'Outro Nome'},'Prof. Novo'),'mudança de nome não altera titularidade');
   console.log('PESSOA/TITULAR/MOMENTO/CARTEIRA: homônimos separados, carteira ativa pela titularidade (substituição não transfere), personRef explícito, titular por troca definitiva com anterior preservado, Momento Atual só registrado.');
 }
+})().catch((e)=>{console.error(e);process.exit(1);});

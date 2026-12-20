@@ -22,7 +22,7 @@ export function autenticacao(): Autenticacao {
       prisma: prismaAplicacao(),
       pool: poolAplicacao(),
       segredo: process.env.LARMONIA_AUTH_SEGREDO ?? "",
-      urlBase: process.env.LARMONIA_URL_BASE ?? "http://localhost:3000",
+      urlBase: process.env.LARMONIA_URL_BASE ?? "http://localhost:4173",
       correio:
         process.env.NODE_ENV === "production"
           ? correioIndisponivel

@@ -12,11 +12,15 @@
 import type pg from "pg";
 import { transacao, type Executor } from "../db/conexao.ts";
 import { erro } from "../erros.ts";
-import {
-  COMPETENCIAS,
-  ehCompetencia,
-  type Competencia,
-} from "../identidade/competencias.ts";
+import { type Competencia } from "../identidade/competencias.ts";
+
+/**
+ * Competências que um instrumento de designação (CT-21) pode autorizar: as
+ * da decisão institucional. Atendimento e Técnico (11/12/2026) não entram.
+ */
+const COMPETENCIAS_DESIGNACAO: readonly Competencia[] = ["direcao", "coordenacao", "professor"];
+const ehCompetenciaDesignacao = (c: unknown): c is Competencia =>
+  typeof c === "string" && (COMPETENCIAS_DESIGNACAO as readonly string[]).includes(c);
 import type { SessaoPortal } from "../identidade/sessao.ts";
 import {
   garantirSessaoApta,
@@ -256,8 +260,8 @@ export async function registrarImpedimento(
          JOIN competencia_conta cc ON cc.conta_id = c.id
         WHERE c.situacao = 'ativa'
           AND cc.competencia = 'direcao'
-          AND cc.inicio <= current_date
-          AND (cc.fim IS NULL OR cc.fim >= current_date)`,
+          AND cc.inicio <= larmonia_hoje()
+          AND (cc.fim IS NULL OR cc.fim >= larmonia_hoje())`,
     );
     const impedidas = await tx.query<{ profissional_id: string }>(
       `SELECT profissional_id FROM impedimento
@@ -358,9 +362,9 @@ export async function registrarInstrumentoDesignacao(
   }
   if (
     !p.competenciasAutorizadas.length ||
-    !p.competenciasAutorizadas.every((c) => ehCompetencia(c))
+    !p.competenciasAutorizadas.every((c) => ehCompetenciaDesignacao(c))
   ) {
-    throw erro("E-VAL", `Competências autorizadas devem estar em: ${COMPETENCIAS.join(", ")}.`);
+    throw erro("E-VAL", `Competências autorizadas devem estar em: ${COMPETENCIAS_DESIGNACAO.join(", ")}.`);
   }
   if (
     !p.tiposSituacao.length ||
@@ -489,7 +493,7 @@ export async function acionarDesignacao(
       vigente_hoje: boolean;
     }>(
       `SELECT designado_id, suplente_id, tipos_situacao, estado,
-              (inicio <= current_date AND fim >= current_date) AS vigente_hoje
+              (inicio <= larmonia_hoje() AND fim >= larmonia_hoje()) AS vigente_hoje
          FROM instrumento_designacao
         WHERE id = $1`,
       [p.instrumentoId],
@@ -675,6 +679,33 @@ export interface PedidoConcessaoExtraordinaria {
   inicio: string;
   fim: string;
   chaveOperacao: string;
+  /** D-03: papel da concessão (opcional na chamada técnica). */
+  papel?: string;
+  /** D-03: situação registrada; Revogado ou Encerrado já nasce encerrada. */
+  situacao?: string;
+  /** D-03 (DI-07, pendência 2): solicitante distinto do aprovador, quando houver. */
+  solicitanteId?: string;
+}
+
+export const SITUACOES_CONCESSAO = ["Ativo", "Revogado", "Encerrado"] as const;
+export const PAPEIS_CONCESSAO = [
+  "Professor",
+  "Professor substituto",
+  "Apoio autorizado",
+  "Atendimento",
+  "Técnico",
+  "Coordenação",
+  "Direção",
+] as const;
+
+/** Papel e situação da D-03 (validação comum à primeira versão e às seguintes). */
+export function papelESituacao(p: { papel?: string; situacao?: string }) {
+  const situacao = p.situacao ?? "Ativo";
+  if (!(SITUACOES_CONCESSAO as readonly string[]).includes(situacao))
+    throw erro("E-VAL", "Escolha a situação registrada.");
+  if (p.papel !== undefined && !(PAPEIS_CONCESSAO as readonly string[]).includes(p.papel))
+    throw erro("E-VAL", "Escolha o papel da concessão.");
+  return { papel: p.papel ?? null, situacao };
 }
 
 export interface ResultadoConcessaoExtraordinaria {
@@ -702,6 +733,14 @@ export async function registrarConcessaoExtraordinaria(
   if (p.beneficiarioId === sessao.profissionalId) {
     throw erro("E-PERM", "Autoconcessão recusada.");
   }
+  const solicitanteId = p.solicitanteId?.trim() || null;
+  if (solicitanteId === sessao.profissionalId) {
+    throw erro("E-PERM", "Segregação de função: quem solicitou a concessão não pode aprová-la nem recusá-la.");
+  }
+  if (solicitanteId && solicitanteId === p.beneficiarioId) {
+    throw erro("E-PERM", "Ninguém pode solicitar concessão para si mesmo.");
+  }
+  const { papel, situacao } = papelESituacao(p);
 
   const operacao = "concessao.extraordinaria";
   return transacao(db, async (tx) => {
@@ -713,10 +752,15 @@ export async function registrarConcessaoExtraordinaria(
     );
     if (prev) return prev;
 
+    // Primeira versão: é a própria raiz do histórico (D-03).
     const r = await tx.query<{ id: string }>(
-      `INSERT INTO concessao_extraordinaria (beneficiario_id, decidido_por, escopo, justificativa, inicio, fim)
-       VALUES ($1, $2, $3, $4, $5::date, $6::date) RETURNING id`,
-      [p.beneficiarioId, sessao.profissionalId, escopo, justificativa, inicio, fim],
+      `WITH novo AS (SELECT gen_random_uuid() AS id)
+       INSERT INTO concessao_extraordinaria (id, raiz_id, beneficiario_id, decidido_por, solicitante_id, aprovado_por,
+                                             escopo, justificativa, inicio, fim, papel, situacao, encerrada_em)
+       SELECT id, id, $1, $2, $3, $2, $4, $5, $6::date, $7::date, $8, $9,
+              CASE WHEN $9 = 'Ativo' THEN NULL ELSE now() END
+         FROM novo RETURNING id`,
+      [p.beneficiarioId, sessao.profissionalId, solicitanteId, escopo, justificativa, inicio, fim, papel, situacao],
     );
 
     const res: ResultadoConcessaoExtraordinaria = {

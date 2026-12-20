@@ -1,5 +1,6 @@
 import fixture from "./legacy-v18.json";
 import { modalityDemoPeople, modalityDemoOccurrences } from "./demo-modalities";
+import { demoMural } from "./demo-mural";
 import type { Person, Occurrence, PortalState } from "@/domain/models";
 import { today } from "@/domain/records";
 export const people: Person[] = [...fixture.people, ...modalityDemoPeople];
@@ -12,7 +13,12 @@ export const momentLabels = fixture.MOMENT.map((m) => m[0]);
 export const calendarOffers = fixture.calendarOffers;
 /** Data de referência do Portal (fonte única em `domain/records.ts`). */
 export const demoDate = today;
-export const initialState = fixture.integrated as unknown as PortalState;
+// Mural de demonstração (fictício) para a P-01 abrir com conteúdo na versão
+// de teste; ver src/data/demo-mural.ts.
+export const initialState = {
+  ...fixture.integrated,
+  institutional: demoMural,
+} as unknown as PortalState;
 export const personById = (id: string) => people.find((p) => p.id === id);
 
 export const defaultMoment = {

@@ -49,9 +49,35 @@ export const author = "Prof(a) Marina Alves";
  * (`state.professor.date`) e não serve para carimbos de registro (`stamp`).
  */
 export const DEMO_REFERENCE_DATE = "2026-09-14";
-export const referenceDate = (): string => DEMO_REFERENCE_DATE;
-/** Data de referência do Portal (o "hoje" operacional), lida de `referenceDate`. */
-export const today = referenceDate();
+let currentReference = DEMO_REFERENCE_DATE;
+export const referenceDate = (): string => currentReference;
+/**
+ * Data de referência do Portal (o "hoje" operacional). Binding vivo: em
+ * execução real o layout (servidor) chama `setReferenceDate` com a data do
+ * relógio do SERVIDOR antes de renderizar; testes e verificadores importam
+ * sem chamar e ficam na data fixa da demonstração (ou injetam a sua).
+ */
+export let today = currentReference;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const setReferenceDate = (iso: string): void => {
+  if (!ISO_DAY.test(iso)) return;
+  currentReference = iso;
+  today = iso;
+};
+/**
+ * Dia de hoje no fuso institucional (America/Fortaleza), pelo relógio de quem
+ * executa. Só o servidor chama (layout). `PORTAL_DATA_REFERENCIA` (AAAA-MM-DD)
+ * fixa a data para E2E e conferências.
+ */
+export const serverReferenceDate = (
+  fixed: string | undefined = process.env.PORTAL_DATA_REFERENCIA,
+): string =>
+  fixed && ISO_DAY.test(fixed)
+    ? fixed
+    : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+/** Semestre civil: jan–jun = 1º, jul–dez = 2º. */
+export const semesterLabel = (date: string): string =>
+  `${Number(date.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${date.slice(0, 4)}`;
 /** Carimbo de registro: data e hora reais da gravação (autoria e histórico). */
 export const stamp = () => new Date().toISOString();
 export const uid = (): string => {

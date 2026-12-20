@@ -1,0 +1,112 @@
+/*
+ * Ajustes de celular comuns ao Portal (09/12/2026, pedido do responsável
+ * pelo projeto). Carregado por último no layout, para valer sobre as
+ * variações de cada tela. Somente tokens.
+ */
+
+/* ---------- Rodapé dos formulários ("Rascunho preservado") ----------
+ * Em várias telas o aviso de rascunho ficava espremido ao lado do botão
+ * ou numa caixa grudada embaixo dele. No celular: botão principal na
+ * largura toda, secundário embaixo, e o aviso como etiqueta centralizada.
+ * Os seletores repetem as classes para vencer as variações por tela. */
+@media (max-width: 640px) {
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .button,
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .lp-form-secondary {
+    justify-content: center;
+    width: 100%;
+    min-height: 3rem;
+  }
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .button.primary {
+    order: 0;
+  }
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .lp-form-secondary {
+    order: 1;
+  }
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .draft-status.draft-status {
+    order: 2;
+    display: inline-flex;
+    flex: none;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--success-container);
+    color: var(--success);
+    font: var(--type-label-md);
+    text-align: center;
+  }
+  :is(main, dialog) .record-form.record-form > .form-actions.form-actions > .draft-status.draft-status.is-error {
+    background: var(--error-container);
+    color: var(--on-error-container);
+  }
+}
+
+/* ---------- T-01 · Integração Emusys no celular ----------
+ * A etiqueta do formulário saía da tela e as linhas de conferência
+ * espremiam o nome em uma palavra por linha. */
+@media (max-width: 640px) {
+  .tl-page .dv-form-head {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+  .tl-page .dv-form-head .dv-chip {
+    order: 3;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .tl-page .au-link {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+  .tl-page .au-link small {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Suporte técnico no modal: filtros um embaixo do outro ---------- */
+.tpf-support-modal .collection-controls.collection-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tpf-support-modal .collection-controls.collection-controls > .field {
+  grid-column: auto;
+}
+
+/* ---------- D-04 · Registros da Direção no celular ----------
+ * O quadro tomava a largura mínima do cabeçalho (busca e datas) e cortava
+ * a busca, as datas e a linha do tempo à direita. */
+@media (max-width: 640px) {
+  .au-board.dv-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .au-board.dv-board > * {
+    min-width: 0;
+  }
+  .au-board .au-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .au-board .au-dates label,
+  .au-board .au-dates input {
+    min-width: 0;
+    width: 100%;
+  }
+}

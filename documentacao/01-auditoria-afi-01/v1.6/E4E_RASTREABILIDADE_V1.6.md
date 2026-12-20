@@ -15,3 +15,9 @@ Data: 23/11/2026. Cadeia exigida: **Fonte → Decisão → Regra vigente → Con
 | Manifestação da Direção                      | MISA-C               | P-16 único local de edição; P-08 consulta; 0 a 4 dimensões; próximo convite opcional                                                                              | CT-13                                 | E7A v1.4 (EN-14)                        | E5 (observação MISA)                     | E7 v1.2 §3; E7A v1.4                       | CA (CT-13)         |
 | Manifestação da Direção                      | CT20-R               | Encerrar é aprovado; reabertura nem aprovada nem proibida; fora da V1.0                                                                                           | CT-20                                 | E7A v1.6 §1 e §3                        | E5 v1.6                                  | E7A v1.5 §3                                | CA (CT-20)         |
 | Manifestação da Direção                      | VIS-AX               | Telas e composições pendentes são tarefas da AXION, com o DS e conferência                                                                                        | VIS v1.6 (VT-01 a VT-20)              | Não se aplica                           | Não se aplica                            | Catraca de tokens; regressão visual (F-03) | VIS v1.6, §3       |
+
+## Atualização · adendo D-PD-25 de 03/12/2026
+
+| Origem | Decisão | Regra | Contrato | Modelo | Implementação e testes |
+| --- | --- | --- | --- | --- | --- |
+| Adendo da Direção (03/12/2026) | D-PD-25 | Classificação inicial por matrícula (etapa IM ou idade); idade é referência, não gatilho; transição decidida pela Coordenação com histórico | INT-01; C-05 (sinal); fluxo de Jornada | EN-02, EN-37, `vigencia_curricular` | `codigo/docs/D-PD-25-CLASSIFICACAO-TRANSICAO.md` |

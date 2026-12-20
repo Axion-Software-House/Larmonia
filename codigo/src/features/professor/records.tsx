@@ -1,9 +1,32 @@
 "use client";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { ReportDelivery } from "@/features/coordenacao/closure";
 import { Collection } from "@/components/organisms/collection";
-import { applicableGuidance } from "@/domain/guidance";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Modal } from "@/components/organisms/modal";
+import { PageLoading } from "@/components/molecules/page-loading";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import {
+  anteriorComoLesson,
+  ocorrenciaLidaComoOcorrencia,
+  planoComoRegistro,
+  registroComoLesson,
+  aulaDaJornadaComoLesson,
+  CAMPOS_MOMENTO,
+  momentoComoMoment,
+  type AulaDaJornadaServidor,
+  relatorioComoReport,
+  type DetalheJornadaServidor,
+  type LeituraMomentoServidor,
+  type RelatorioServidor,
+  type LeituraPlanoServidor,
+  type LeituraRegistroServidor,
+  type PedidoApoioServidor,
+} from "@/domain/professor-servidor";
+import { EsperaServidor, useJornadasProfessor } from "./servidor";
+import { useJornadaServidor } from "./jornada-servidor";
 import {
   ClipboardList,
   NotebookPen,
@@ -24,8 +47,11 @@ import {
   type FormField,
   type Values,
 } from "@/components/organisms/record-form";
-import { RecordTitle } from "@/components/molecules/record-layout";
-import { LessonRecordView, MomentRecordView } from "./record-views";
+import {
+  LessonRecordView,
+  MomentRecordView,
+  MomentReviewModal,
+} from "./record-views";
 import { ReportView } from "./report-view";
 import { SubstitutionView } from "./substitution-view";
 import { Identity } from "@/components/molecules/identity";
@@ -33,97 +59,163 @@ import { Section, Disclosure, Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { RecordTopics } from "@/components/organisms/journey-history";
 import {
-  approved,
-  patchApproved,
   list,
-  obj,
   str,
   strings,
   versions,
   author,
   today,
-  stamp,
-  uid,
-  event,
-  assertVersion,
 } from "@/domain/records";
 import { schedule, attention } from "@/domain/selectors";
 import { decideReport, submitReport } from "@/domain/shared-rules";
 import {
   isFrozenReport,
   rectificationStage,
-  requestRectification,
-  submitRectification,
 } from "@/domain/report-rectification";
-import type { Lesson, PortalState } from "@/domain/models";
+import type { Person, PortalState } from "@/domain/models";
 import pedagogy from "@/data/pedagogy.json";
+/**
+ * P-04 (Registrar aula) e P-10 (Aula de substituição) ligadas ao servidor
+ * (F2, 09/12/2026). Leitura: GET /api/professor/aulas/{o}/registro/ (aula,
+ * papel na data, registro e versões, continuidade anterior, Singular ativo).
+ * Gravação: POST na mesma rota, com versão esperada e chave de operação; o
+ * servidor confere responsável na data, aula futura ou cancelada, realização,
+ * participação de todos e motivo da correção. `personId` é a Jornada e
+ * `occurrenceId` a ocorrência, ambos ids do servidor.
+ */
 export function LessonRecord({
   personId,
   occurrenceId,
   groupId,
   substitution = false,
+  onClose,
+  onChanged,
 }: {
   personId: string;
   occurrenceId?: string;
   groupId?: string;
   substitution?: boolean;
+  /** Abre em modal sobre a tela de origem (Agenda, Jornada). */
+  onClose?: () => void;
+  /** Depois de salvar: a tela de origem relê os dados do servidor. */
+  onChanged?: () => void;
 }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const o = schedule(state, occurrences).find(
-    (o) =>
-      o.id === (occurrenceId || state.occurrence) &&
-      o.members.includes(personId),
+  const hoje = useHojeServidor();
+  const reg = useLeitura<LeituraRegistroServidor>(
+    occurrenceId ? `/api/professor/aulas/${occurrenceId}/registro/` : null,
   );
+  const r = reg.dados;
+  const sub = substitution || r?.meuPapel === "substituicao";
+  const titularDaAula = r?.meuPapel === "titular";
+  const plano = useLeitura<LeituraPlanoServidor>(
+    r && titularDaAula && !sub ? `/api/professor/aulas/${r.ocorrencia.id}/planejamento/` : null,
+  );
+  const apoios = useLeitura<PedidoApoioServidor[]>(
+    r?.meuPapel && !sub ? `/api/professor/apoio/?jornada=${personId}` : null,
+  );
+  const jornadas = useJornadasProfessor();
+  const detalhe = useLeitura<DetalheJornadaServidor>(
+    r && sub ? `/api/professor/jornadas/${personId}/` : null,
+  );
+  const momento = useLeitura<{ vigente: Record<string, string> | null }>(
+    r && sub ? `/api/professor/jornadas/${personId}/momento-atual/` : null,
+  );
+  const chave = useRef(novaChave());
   // P-04 desenha o próprio cabeçalho (padrão Stitch); P-10 mantém o anterior.
-  const frame = (content: ReactNode) => (
-    <div className="lp-rec ds-scope">
-      <RecordTitle
-        title={substitution ? "Aula de substituição" : "Registrar aula"}
-      />
-      {content}
-    </div>
-  );
-  if (!p || !o)
-    return frame(
-      <Empty>
-        Selecione uma aula na Agenda.{" "}
-        <PortalLink screen="P-18">Abrir agenda</PortalLink>
-      </Empty>,
+  const frame = (content: ReactNode) =>
+    onClose ? (
+      <Modal
+        className="pz-lesson-modal"
+        icon={sub ? "swap_horiz" : "edit_note"}
+        tone="blue"
+        title={sub ? "Aula de substituição" : "Registrar aula"}
+        closeLabel="Fechar o registro de aula"
+        onClose={onClose}
+      >
+        {content}
+      </Modal>
+    ) : (
+      <div className="lp-rec ds-scope">
+        <ScreenHero
+          title={sub ? "Aula de substituição" : "Registrar aula"}
+          lead={
+            sub
+              ? "Registro da aula dada no lugar do professor titular, aberto pela Agenda."
+              : "Registro da aula, aberto pela Agenda a partir da aula escolhida."
+          }
+        />
+        {content}
+      </div>
     );
+  const semAula = (
+    <Empty>
+      Selecione uma aula na Agenda.{" "}
+      <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+        Abrir agenda
+      </PortalLink>
+    </Empty>
+  );
+  if (!occurrenceId) return frame(semAula);
+  if (reg.erro && !r)
+    return frame(
+      reg.codigo === "E-PERM" ? (
+        semAula
+      ) : (
+        <Empty>
+          {reg.erro}{" "}
+          <button type="button" className="tv-btn tv-btn-primary" onClick={reg.recarregar}>
+            Tentar novamente
+          </button>
+        </Empty>
+      ),
+    );
+  // Leituras de apoio (plano, apoios, titular, Momento) não bloqueiam o
+  // registro: sem elas, os painéis de consulta ficam vazios.
+  if (!r) return frame(<PageLoading label="Abrindo o registro da aula…" />);
+  const dataReferencia = hoje?.iso || r.ocorrencia.data;
+  const o = ocorrenciaLidaComoOcorrencia(r.ocorrencia, {
+    substituicao: r.meuPapel === "substituicao",
+    registrada: !!r.registro,
+    dataReferencia,
+  });
+  const participante = (id: string) => r.ocorrencia.participantes.find((x) => x.jornadaId === id);
+  const nameOf = (id: string) => participante(id)?.pessoaNome;
+  const doServidor = jornadas.dados?.jornadas.find((j) => j.id === personId);
+  const p = participante(personId) ?? r.ocorrencia.participantes[0];
+  const person: Person = {
+    id: p.jornadaId,
+    name: p.pessoaNome,
+    instrument: p.descricao,
+    nucleus: doServidor ? doServidor.nucleoNome + (doServidor.etapa ? " · " + doServidor.etapa : "") : "",
+    age: 0,
+  };
   if (o.state === "Cancelada")
     return frame(
       <Empty>
         Aula cancelada. Não há registro a preencher.{" "}
-        <PortalLink screen="P-18">Voltar à agenda</PortalLink>
+        <PortalLink screen="P-18" className="tv-btn tv-btn-ghost">
+          Voltar à agenda
+        </PortalLink>
       </Empty>,
     );
-  if (substitution && !o.substitute)
+  if (!r.meuPapel || (substitution && r.meuPapel !== "substituicao"))
     return frame(
       <Empty>
-        Abra a aula de substituição autorizada pela Agenda.{" "}
-        <PortalLink screen="P-18">Abrir agenda</PortalLink>
+        {substitution
+          ? "Abra a aula de substituição autorizada pela Agenda."
+          : "Esta aula não está sob a sua responsabilidade na data."}{" "}
+        <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+          Abrir agenda
+        </PortalLink>
       </Empty>,
     );
-  const old = state.lessons.find((l) => l.occurrence === o.id);
-  const prior = state.lessons
-    .filter(
-      (l) =>
-        l.occurrence !== o.id &&
-        l.date <= o.date &&
-        l.members.some((m) => o.members.includes(m.id)),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const old = r.registro ? registroComoLesson(r.registro, r.ocorrencia) : undefined;
+  const prior = r.anterior ? anteriorComoLesson(r.anterior) : undefined;
   // CT-09 (VT-15): Jornada com acompanhamento Singular ativo → o registro traz
   // a natureza "Atendimento Singular" e o nível de suporte registrado pela
-  // Coordenação na C-11 (ESC-35). O professor não escolhe o nível.
-  const singularOf = (s: PortalState, id: string) => {
-    const sg = s.professor.singular[id];
-    return sg?.active ? sg : undefined;
-  };
-  const singularMembers = substitution
-    ? []
-    : o.members.filter((id) => singularOf(state, id));
+  // Coordenação na C-11 (ESC-35), lidos no servidor. O professor não escolhe.
+  const nivelDe = (id: string) => r.singular.find((x) => x.jornadaId === id)?.rotulo;
+  const singularMembers = sub ? [] : o.members.filter((id) => nivelDe(id));
   const fields: FormField[] = [
     ...(o.state !== "Realizada"
       ? [
@@ -139,6 +231,7 @@ export function LessonRecord({
     {
       name: "focus",
       label: "Foco da aula",
+      placeholder: "Ex.: leitura rítmica, postura, repertório.",
       type: "text",
       required: true,
       group: "1. Trabalho realizado",
@@ -146,12 +239,14 @@ export function LessonRecord({
     {
       name: "work",
       label: "O que foi trabalhado?",
+      placeholder: "Descreva o que foi feito na aula, em poucas frases.",
       required: true,
       group: "1. Trabalho realizado",
     },
     {
       name: "support",
       label: "Estratégias e apoios · opcional",
+      placeholder: "Como você conduziu e que apoios ofereceu?",
       group: "1. Trabalho realizado",
     },
     ...o.members.flatMap((id) => [
@@ -159,12 +254,13 @@ export function LessonRecord({
         name: "presence-" + id,
         label: "Participação",
         options: ["Não informada", "Presente", "Ausente"],
-        group: "2. " + personById(id)?.name,
+        group: "2. " + nameOf(id),
       },
       {
         name: "note-" + id,
         label: "Observação individual",
-        group: "2. " + personById(id)?.name,
+        placeholder: "Algo específico deste aluno que vale registrar.",
+        group: "2. " + nameOf(id),
       },
       ...(singularMembers.includes(id)
         ? [
@@ -173,25 +269,22 @@ export function LessonRecord({
               label: "Natureza do registro",
               options: ["Atendimento Singular"],
               required: true,
-              group: "2. " + personById(id)?.name,
+              group: "2. " + nameOf(id),
             },
-            ...(str(singularOf(state, id)?.level)
-              ? [
-                  {
-                    name: "level-" + id,
-                    label: "Nível de suporte",
-                    options: [str(singularOf(state, id)?.level)],
-                    required: true,
-                    group: "2. " + personById(id)?.name,
-                  },
-                ]
-              : []),
+            {
+              name: "level-" + id,
+              label: "Nível de suporte",
+              options: [nivelDe(id)!],
+              required: true,
+              group: "2. " + nameOf(id),
+            },
           ]
         : []),
     ]),
     {
       name: "next",
       label: "O que retomar na próxima aula?",
+      placeholder: "O que deve continuar ou ser revisto na próxima aula.",
       group: "3. Continuidade",
     },
     ...(old
@@ -199,6 +292,7 @@ export function LessonRecord({
           {
             name: "correction",
             label: "Motivo da correção",
+            placeholder: "Explique o que está sendo corrigido e por quê.",
             required: true,
             group: "3. Continuidade",
           },
@@ -206,7 +300,7 @@ export function LessonRecord({
       : []),
   ];
   const initial = {
-    focus: str(old?.focus) || (substitution ? "Aula de substituição" : ""),
+    focus: str(old?.focus) || (sub ? "Aula de substituição" : ""),
     work: old?.work || "",
     support: old?.support || "",
     next: old?.next || "",
@@ -219,138 +313,126 @@ export function LessonRecord({
           ...(singularMembers.includes(id)
             ? [
                 ["singular-" + id, "Atendimento Singular"],
-                ["level-" + id, str(singularOf(state, id)?.level)],
+                ["level-" + id, nivelDe(id)!],
               ]
             : []),
         ];
       }),
     ),
   };
-  const onSave = (s: PortalState, v: Values) => {
-    const current = s.lessons.find((l) => l.occurrence === o.id);
-    assertVersion(current, old);
-    const actual = schedule(s, occurrences).find((x) => x.id === o.id);
-    if (
-      !actual ||
-      actual.state === "Cancelada" ||
-      (actual.state !== "Realizada" && v.realized !== "Sim")
-    )
-      throw Error("Confirme a realização da aula.");
-    if (substitution && !actual.substitute)
-      throw Error("Substituição não disponível.");
-    if (old && old.author !== author)
-      throw Error("Você pode editar apenas os próprios registros.");
-    if (
-      o.members.some(
-        (id) => !["Presente", "Ausente"].includes(v["presence-" + id]),
-      )
-    )
+  const onSubmit = async (v: Values) => {
+    if (o.members.some((id) => !["Presente", "Ausente"].includes(v["presence-" + id])))
       throw Error("Informe a participação de todos os alunos.");
-    const lesson: Lesson = {
-      ...old,
-      id: old?.id || uid(),
-      occurrence: o.id,
-      guidanceSnapshot: old
-        ? old.guidanceSnapshot
-        : o.members.map((id) => ({
-            person: id,
-            orientations: applicableGuidance(
-              s,
-              personById(id)!,
-              occurrences,
-            ).map(([key, g]) => ({ key, ...g })),
-          })),
-      date: o.date,
-      at: stamp(),
-      author,
-      version: (old?.version || 0) + 1,
-      focus: v.focus,
-      work: v.work,
-      support: v.support,
-      evidence: "",
-      next: v.next,
-      members: o.members.map((id) => {
-        const sg = substitution ? undefined : singularOf(s, id);
-        return {
-          id,
-          presence: v["presence-" + id],
-          note: v["note-" + id] || "",
-          // Lido do estado no momento do registro, não do formulário.
-          ...(sg
-            ? {
-                nature: "Atendimento Singular",
-                supportLevel: str(sg.level),
-              }
-            : {}),
-        };
-      }),
-      correction: v.correction || "",
-      previous: old || null,
-    };
-    let next = {
-      ...s,
-      lessons: [lesson, ...s.lessons.filter((l) => l.occurrence !== o.id)],
-    };
-    if (substitution)
-      next = patchApproved(next, {
-        substitution: {
-          ...obj(approved(s).substitution),
-          [o.id]: {
-            ...lesson,
-            presence: lesson.members[0]?.presence,
-            note: lesson.members[0]?.note,
-            previous: obj(approved(s).substitution)[o.id] || null,
-          },
-        },
-      });
-    return event(next, "Registro de aula salvo", v.focus, o.members);
+    await enviarApi(`/api/professor/aulas/${o.id}/registro/`, {
+      versaoEsperada: r.registro?.versao ?? 0,
+      chaveOperacao: chave.current,
+      realizada: o.state === "Realizada" || v.realized === "Sim",
+      foco: v.focus,
+      trabalho: v.work,
+      apoios: v.support,
+      retomar: v.next,
+      participacoes: o.members.map((id) => ({
+        jornadaId: id,
+        presenca: v["presence-" + id],
+        observacao: v["note-" + id] || "",
+      })),
+      ...(old ? { motivoCorrecao: v.correction } : {}),
+    });
+    chave.current = novaChave();
+    reg.recarregar();
+    onChanged?.();
   };
-  const journeyParams = {
-    j: p.id,
-    ...(groupId &&
-    occurrences.some((x) => x.id === groupId && x.members.includes(p.id))
-      ? { g: groupId, o: groupId }
-      : {}),
-  };
-  if (substitution)
+  const journeyParams = { j: person.id, ...(groupId ? { g: groupId, o: groupId } : {}) };
+  if (sub)
     return (
       <SubstitutionView
-        person={p}
+        person={person}
         occurrence={o}
         old={old}
         prior={prior}
         fields={fields}
         initial={initial}
-        onSave={onSave}
+        onSubmit={onSubmit}
         journeyParams={journeyParams}
         grouped={!!groupId}
+        onClose={onClose}
+        titular={detalhe.dados?.titular?.nome ?? "—"}
+        substitute={r.responsavelNome ?? ""}
+        transition={
+          r.substituicao
+            ? { start: r.substituicao.inicio, end: r.substituicao.fim ?? "", note: r.substituicao.motivo ?? "" }
+            : undefined
+        }
+        moment={
+          momento.dados?.vigente
+            ? {
+                values: [
+                  momento.dados.vigente.objetivo,
+                  momento.dados.vigente.focoAtual,
+                  momento.dados.vigente.conteudos,
+                  momento.dados.vigente.estrategias,
+                  momento.dados.vigente.cuidados,
+                  momento.dados.vigente.proximaRevisao,
+                ],
+              }
+            : undefined
+        }
+        nameOf={nameOf}
       />
     );
   return (
     <LessonRecordView
-      person={p}
+      person={person}
       occurrence={o}
       old={old}
       prior={prior}
       fields={fields}
       initial={initial}
-      onSave={onSave}
+      onSubmit={onSubmit}
       journeyParams={journeyParams}
       grouped={!!groupId}
+      onClose={onClose}
+      plan={
+        plano.dados?.vigente
+          ? planoComoRegistro(plano.dados.vigente, plano.dados.historico, r.responsavelNome ?? "")
+          : undefined
+      }
+      supports={(apoios.dados ?? [])
+        .filter((x) => x.ator !== "Encerrados")
+        .map((x) => ({ id: x.id, kind: x.assunto, state: x.situacao }))}
+      docente={r.responsavelNome ?? ""}
+      nameOf={nameOf}
     />
   );
 }
-export function MomentRecord({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  if (!p)
-    return (
-      <div className="lp-rec ds-scope">
-        <RecordTitle title="Momento Atual da Jornada" />
-        <Empty>Jornada não encontrada.</Empty>
-      </div>
-    );
-  const old = state.moments[p.id];
+/**
+ * Campos, valores iniciais e gravação da revisão do Momento Atual. Mesma
+ * regra na P-05 e no modal aberto pela Jornada (P-03): cada conclusão gera
+ * uma nova versão e a anterior vai para o histórico.
+ */
+/**
+ * Momento Atual (P-05 e modal da P-03) ligado ao servidor (F2, 09/12/2026):
+ * GET /api/professor/jornadas/{j}/momento-atual/ (vigente, histórico e
+ * revisão pendente) e POST na mesma rota, só pelo titular vigente, com versão
+ * esperada e chave de operação. Cada conclusão gera uma nova versão e a
+ * anterior vai para o histórico (regra do servidor).
+ */
+function useMomentReview(personId: string) {
+  const detalhe = useLeitura<DetalheJornadaServidor>(`/api/professor/jornadas/${personId}/`);
+  const leitura = useLeitura<LeituraMomentoServidor>(`/api/professor/jornadas/${personId}/momento-atual/`);
+  const chave = useRef(novaChave());
+  const d = detalhe.dados;
+  const l = leitura.dados;
+  const person: Person | undefined = d
+    ? {
+        id: d.id,
+        name: d.pessoaNome,
+        instrument: d.descricao,
+        nucleus: d.nucleoNome + (d.etapa ? " · " + d.etapa : ""),
+        age: 0,
+      }
+    : undefined;
+  const old = l?.vigente ? momentoComoMoment(l.vigente) : undefined;
   // Sem registro, o formulário começa vazio e a primeira gravação é a versão 1.
   const m = old || { values: [] as string[], version: 0 };
   const fields: FormField[] = momentLabels.map((label, i) => ({
@@ -358,50 +440,107 @@ export function MomentRecord({ personId }: { personId: string }) {
     label,
     type: i === 5 ? "date" : undefined,
     required: true,
+    placeholder: [
+      "Ex.: foco atual da jornada em poucas palavras",
+      "Ex.: o que orienta os próximos passos formativos",
+      "Ex.: o que está em desenvolvimento neste momento",
+      "Ex.: como o aluno vem respondendo ao trabalho",
+      "Ex.: o que dará continuidade ao processo",
+      "",
+    ][i],
     group: [
       "Direção da jornada",
       "Trabalho em desenvolvimento",
       "Continuidade",
     ][Math.floor(i / 2)],
   }));
-  const onSave = (s: PortalState, v: Values) => {
-    assertVersion(s.moments[p.id], old);
-    const record = {
-      person: p.id,
-      version: m.version + 1,
-      values: momentLabels.map((_, i) => v["m" + i]),
-      date: today,
-      author,
-      confirmed: true,
-    };
-    return event(
-      {
-        ...s,
-        moments: { ...s.moments, [p.id]: record },
-        momentHistory: [
-          ...list(s.momentHistory),
-          ...(old ? [{ ...old, person: p.id }] : []),
-        ],
-      },
-      "Momento Atual revisado",
-      record.values[0],
-      [p.id],
-    );
+  const onSubmit = async (v: Values) => {
+    await enviarApi(`/api/professor/jornadas/${personId}/momento-atual/`, {
+      versaoEsperada: l?.vigente?.versao ?? 0,
+      chaveOperacao: chave.current,
+      campos: Object.fromEntries(CAMPOS_MOMENTO.map((k, i) => [k, v["m" + i] ?? ""])),
+    });
+    chave.current = novaChave();
+    leitura.recarregar();
   };
-  // Mesmo critério da pendência "Revisar Momento Atual" (selectors.ts).
-  const pending =
-    !!old && (!old.confirmed || (!!old.values[5] && old.values[5] <= today));
+  const initial = Object.fromEntries(
+    momentLabels.map((_, i) => ["m" + i, m.values[i] || ""]),
+  );
+  const history = (l?.historico ?? []).map(momentoComoMoment);
+  return { detalhe, leitura, person, old, m, fields, onSubmit, initial, history, pending: !!l?.revisaoPendente };
+}
+
+export function MomentRecord({ personId }: { personId: string }) {
+  const r = useMomentReview(personId);
+  const desde = r.old?.date;
+  const aulas = useLeitura<AulaDaJornadaServidor[]>(
+    r.leitura.dados
+      ? `/api/professor/jornadas/${personId}/aulas/` + (desde ? `?desde=${desde}` : "")
+      : null,
+  );
+  if (r.detalhe.erro && !r.detalhe.dados)
+    return (
+      <div className="lp-rec ds-scope">
+        <ScreenHero title="Momento Atual da Jornada" />
+        <Empty>{r.detalhe.codigo === "E-PERM" ? "Jornada não encontrada." : r.detalhe.erro}</Empty>
+      </div>
+    );
+  if (!r.person || !r.leitura.dados)
+    return (
+      <div className="lp-rec ds-scope">
+        <ScreenHero title="Momento Atual da Jornada" />
+        <PageLoading label="Abrindo o Momento Atual…" />
+      </div>
+    );
   return (
     <MomentRecordView
-      person={p}
-      old={old}
-      moment={m}
-      pending={pending}
-      fields={fields}
-      initial={Object.fromEntries(
-        momentLabels.map((_, i) => ["m" + i, m.values[i] || ""]),
-      )}
-      onSave={onSave}
+      person={r.person}
+      old={r.old}
+      moment={r.m}
+      pending={r.pending}
+      fields={r.fields}
+      initial={r.initial}
+      onSubmit={r.onSubmit}
+      history={r.history}
+      recent={(aulas.dados ?? []).map((a) => aulaDaJornadaComoLesson(a, personId))}
+    />
+  );
+}
+
+/** Revisão do Momento Atual em modal, aberta direto da Jornada (P-03). */
+export function MomentReview({
+  personId,
+  onClose,
+  onChanged,
+}: {
+  personId: string;
+  onClose: () => void;
+  /** Depois de salvar: a tela de origem relê os dados do servidor. */
+  onChanged?: () => void;
+}) {
+  const r = useMomentReview(personId);
+  if (!r.person || !r.leitura.dados)
+    return (
+      <Modal icon="auto_awesome" tone="orange" title="Momento Atual" closeLabel="Fechar" onClose={onClose}>
+        {r.detalhe.erro || r.leitura.erro ? (
+          <Empty>{r.detalhe.erro || r.leitura.erro}</Empty>
+        ) : (
+          <PageLoading label="Abrindo o Momento Atual…" />
+        )}
+      </Modal>
+    );
+  return (
+    <MomentReviewModal
+      person={r.person}
+      first={!r.old}
+      version={r.m.version}
+      fields={r.fields}
+      initial={r.initial}
+      onSubmit={async (v) => {
+        await r.onSubmit(v);
+        onChanged?.();
+      }}
+      onClose={onClose}
     />
   );
 }
@@ -468,6 +607,14 @@ function ReportSteps({
     </ol>
   );
 }
+/**
+ * P-09 (professor) ligada ao servidor (F2, 09/12/2026): GET
+ * /api/professor/jornadas/{j}/relatorio/ (versões, decisões, ajuste,
+ * retificação e entregas) e POST na mesma rota (ESC-04, também durante a
+ * retificação autorizada) ou em /retificacao/ (ESC-77), com versão esperada
+ * e chave de operação. A C-07 (Coordenação) continua no estado de
+ * demonstração até a Coordenação ser ligada.
+ */
 export function ReportRecord({
   personId,
   coordination = false,
@@ -475,50 +622,82 @@ export function ReportRecord({
   personId: string;
   coordination?: boolean;
 }) {
-  const { state } = usePortal();
-  const { author: actingAuthor } = useActingAuthor();
-  const p = personById(personId);
-  if (!p)
-    return coordination ? (
-      <Empty>Jornada não encontrada.</Empty>
-    ) : (
+  if (!coordination) return <TeacherReport personId={personId} />;
+  return <CoordinationReport personId={personId} />;
+}
+
+function TeacherReport({ personId }: { personId: string }) {
+  const j = useJornadaServidor(personId);
+  const leitura = useLeitura<RelatorioServidor>(`/api/professor/jornadas/${personId}/relatorio/`);
+  const chave = useRef(novaChave());
+  if (j.detalhe.codigo === "E-PERM" || !personId)
+    return (
       <div className="lp-rec ds-scope">
-        <RecordTitle title="Relatório Semestral" />
+        <ScreenHero title="Relatório Semestral" />
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );
+  const espera = EsperaServidor({
+    leituras: [j.detalhe, leitura],
+    title: "Relatório Semestral",
+    label: "Abrindo o relatório…",
+  });
+  if (espera || !j.person || !leitura.dados) return espera;
+  const p = j.person;
+  const r = leitura.dados;
+  const old = relatorioComoReport(r) as PortalState["professor"]["reports"][string] | undefined;
+  const values = strings(old?.values);
+  const currentVersion = old?.version || 0;
+  const reler = () => {
+    chave.current = novaChave();
+    leitura.recarregar();
+  };
+  return (
+    <ReportView
+      person={p}
+      report={old}
+      values={values}
+      currentVersion={currentVersion}
+      steps={<ReportSteps report={old} />}
+      onSubmit={async (v) => {
+        // ESC-04 no servidor: nova versão em análise; na retificação autorizada,
+        // nova versão sem sobrescrever a aprovada (CT-19).
+        await enviarApi(`/api/professor/jornadas/${personId}/relatorio/`, {
+          chaveOperacao: chave.current,
+          versaoEsperada: r.versao,
+          blocos: pedagogy.reportLabels.map((_, i) => v["r" + i] ?? ""),
+        });
+        reler();
+      }}
+      onRequestRectification={async (v) => {
+        await enviarApi(`/api/professor/jornadas/${personId}/relatorio/retificacao/`, {
+          chaveOperacao: chave.current,
+          versaoEsperada: r.versao,
+          justificativa: v.justification ?? "",
+        });
+        reler();
+      }}
+      apoio={{
+        lessons: j.lessons,
+        moment: j.moment,
+        map: j.mapa && j.mapa.versao > 0 ? { date: j.mapa.data ?? undefined, contents: j.mapa.conteudos } : undefined,
+        evolution: [...j.observacoes].sort((a, b) => a.data.localeCompare(b.data)).map((o) => ({ date: o.data })),
+        indications: j.indicacoes.map((i) => ({ id: i.id, type: i.tipo, state: i.situacao, participation: i.participacao })),
+      }}
+      docente={j.detalhe.dados?.titular?.nome ?? ""}
+    />
+  );
+}
+
+function CoordinationReport({ personId }: { personId: string }) {
+  const coordination = true;
+  const { state } = usePortal();
+  const { author: actingAuthor } = useActingAuthor();
+  const p = personById(personId);
+  if (!p) return <Empty>Jornada não encontrada.</Empty>;
   const old = state.professor.reports[p.id];
   const values = strings(old?.values);
   const currentVersion = old?.version || 0;
-  // P-09 (professor) na composição Stitch; C-07 mantém a apresentação atual.
-  if (!coordination)
-    return (
-      <ReportView
-        person={p}
-        report={old}
-        values={values}
-        currentVersion={currentVersion}
-        steps={<ReportSteps report={old} />}
-        onSave={(s, v) =>
-          // Retificação autorizada (CT-19): nova versão sem sobrescrever a
-          // aprovada. Fora dela, regra única do envio (DV-04).
-          old?.state === "Em retificação"
-            ? submitRectification(s, p.id, old, v, {
-                labels: pedagogy.reportLabels,
-                author,
-                today,
-              })
-            : submitReport(s, p.id, old, v, {
-                labels: pedagogy.reportLabels,
-                author,
-                today,
-              })
-        }
-        onRequestRectification={(s, v) =>
-          requestRectification(s, p.id, old, v, { author, today })
-        }
-      />
-    );
   return (
     <>
       <Identity person={p} />

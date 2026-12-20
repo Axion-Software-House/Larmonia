@@ -77,6 +77,23 @@
   --depth-2: 0 8px 16px rgba(31, 41, 55, 0.08);
   --depth-3: 0 24px 64px rgba(26, 27, 31, 0.18), 0 4px 16px rgba(26, 27, 31, 0.08);
 
+  /* Marca Larmonia: cores da logo oficial (public/logo-larmonia.jpg, 06/12/2026).
+     Aplicadas primeiro nas telas de acesso; as demais telas seguem os papéis acima. */
+  --brand-logo-blue: #5f7fba;
+  --brand-logo-coral: #cd5556;
+  --brand-logo-yellow: #edcc5b;
+  --depth-brand:
+    0 32px 80px -32px color-mix(in srgb, var(--on-primary-fixed-variant) 45%, transparent),
+    var(--depth-1);
+  /* Elevação semântica (cartões e itens em destaque). */
+  --elevation-card: var(--depth-1);
+  --elevation-raised: var(--depth-2);
+  --ring-focus: 0 0 0 4px color-mix(in srgb, var(--brand-logo-blue) 24%, transparent);
+  --type-display: 800 2.75rem/1.1 var(--font-ui);
+  --type-display-mobile: 800 1.75rem/1.2 var(--font-ui);
+  --duration-slow: 900ms;
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+
   --font-ui: "Nunito Sans Variable", "Nunito Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --duration-fast: 140ms;
   --duration-normal: 220ms;

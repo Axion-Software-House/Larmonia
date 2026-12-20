@@ -6,9 +6,12 @@
  * - Direção: todas;
  * - Coordenação: só as de pessoas com Jornada em núcleo atribuído a ela
  *   (atribuição vigente); a de disciplina sem mapeamento institucional é
- *   configuração (PDV-06) e fica com a Direção;
+ *   configuração (PDV-06) e fica com a Direção. A matrícula sem
+ *   classificação curricular (D-PD-25, adendo de 03/12/2026) ainda não tem
+ *   Jornada nem núcleo: aparece para toda a Coordenação, para análise;
  * - demais perfis: E-PERM, sem revelar se há divergências (RQ-30).
- * A sessão já passou por `exigirSessao` (conta ativa e segundo fator, D5).
+ * A sessão já passou por `exigirSessao` (conta ativa e, quando exigido,
+ * segundo fator).
  */
 import type pg from "pg";
 import { erro } from "../../erros.ts";
@@ -54,13 +57,13 @@ export async function listarDivergencias(
        LEFT JOIN vinculo_integracao v
          ON v.tipo = 'pessoa' AND v.id_externo = d.referencias->>'idPessoa'
       WHERE d.situacao = 'aberta'
-        AND ($1::boolean OR (
+        AND ($1::boolean OR d.tipo = 'classificacao_curricular_pendente' OR (
               d.tipo <> 'disciplina_sem_mapeamento_institucional'
           AND EXISTS (
             SELECT 1 FROM jornada j
               JOIN atribuicao_nucleo a ON a.nucleo_id = j.nucleo_id
              WHERE j.pessoa_id = v.pessoa_id AND a.profissional_id = $2
-               AND a.inicio <= current_date AND (a.fim IS NULL OR a.fim >= current_date))))
+               AND a.inicio <= larmonia_hoje() AND (a.fim IS NULL OR a.fim >= larmonia_hoje()))))
       ORDER BY d.detectada_em, d.id`,
     [direcao, sessao.profissionalId],
   );

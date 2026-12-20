@@ -2,7 +2,7 @@
  * G-03 · Fachada HTTP da carga inicial (procedimento técnico, sem tela).
  *
  * Roda na hospedagem, onde está a credencial do Emusys: a credencial nunca
- * sai do servidor. Rota: /nova/api/integracao/emusys/carga/.
+ * sai do servidor. Rota: /api/integracao/emusys/carga/.
  *
  * - `GET`: devolve a planilha do mapeamento (CSV), sem dados de alunos;
  * - `POST`: executa a carga com `{ chave, decisor, pedido?, planilha? }`. O
@@ -73,7 +73,7 @@ export async function obterPlanilha(
   try {
     // Janela de aulas para achar os nomes: 120 dias, pelo relógio do banco.
     const desde = (
-      await db.query<{ d: string }>(`SELECT (current_date - 120)::text AS d`)
+      await db.query<{ d: string }>(`SELECT (larmonia_hoje() - 120)::text AS d`)
     ).rows[0].d;
     const linhas = await levantarPlanilha(criarConectorAutorizado(env), { desde });
     return {

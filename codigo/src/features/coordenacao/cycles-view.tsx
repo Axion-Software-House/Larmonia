@@ -1,226 +1,481 @@
 "use client";
 /**
- * C-06 · Ciclos Pedagógicos (composição Stitch final, desktop e mobile).
+ * C-06 · Ciclos Pedagógicos (F2 · ligada ao servidor).
  *
- * Fonte funcional: `coordination.cycles` (ciclos existentes) e as regras já
- * implementadas:
- * - abertura: o formulário `cycle-create` gera uma tarefa por Jornada
- *   elegível (`eligibleJourneys`), com a versão de partida (`baseline`), no
- *   próprio ciclo; não há abertura nem encerramento automáticos;
- * - acompanhamento: `taskStatus` (via `cycleCounts`), sem índice de
- *   produtividade;
- * - ações: `CycleActions` (prazo, encerrar, reabrir) e `TaskReviewForm`
- *   (análise de mapa e Momento Atual); o relatório é revisado na C-07.
- * Referência temporal: a data de referência do portal (`today`), a mesma da
- * C-01, para "prazo vencido". Datas gravadas são exibidas como estão.
+ * Lê ciclos em `/api/coordenacao/ciclos/`, Jornadas em
+ * `/api/coordenacao/jornadas/` e data de hoje do servidor. Grava abertura
+ * (ESC-26), alteração/encerramento (ESC-27) e análise de tarefas (ESC-28)
+ * exclusivamente no servidor.
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { people, personById, journeyLabel } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { useDraft } from "@/infrastructure/use-draft";
 import { searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
+import { CYCLE_KINDS, kindName, kindTask } from "@/domain/cycles";
+import type {
+  CicloLidoServidor,
+  JornadaCoordenacaoServidor,
+  TarefaLidaServidor,
+} from "@/domain/coordenacao-servidor";
 import {
-  list,
-  obj,
-  str,
-  stamp,
-  taskVersion,
-  today,
-  uid,
-} from "@/domain/records";
-import type { RecordData } from "@/domain/records";
-import {
-  CYCLE_KINDS,
-  bucketLabel,
-  bucketOf,
-  cycleCounts,
-  cycleState,
-  eligibleJourneys,
-  kindName,
-  kindTask,
-  structureFor,
-} from "@/domain/cycles";
-import { teacherOf } from "./directory";
-import { isTestRecord } from "@/domain/people";
+  EsperaServidor,
+  useCiclosCoordenacao,
+  useJornadasCoordenacao,
+} from "./servidor";
 import { RecordForm } from "@/components/organisms/record-form";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
+import {
+  ChartCard,
+  SectionHead,
+  type Tone,
+} from "@/features/institutional/direction-light";
+import {
+  DonutChart,
+  FlowSteps,
+  type FlowStep,
+} from "@/components/organisms/charts";
+import { Modal } from "@/components/organisms/modal";
 import { CycleActions, TaskReviewForm } from "./closure";
-import { Fold, Pill } from "./registry-ui";
+import { AdjustPills, Fold, Pill } from "./registry-ui";
 
 const initial = { query: "", kind: "Todos", situation: "Todas" };
 const uniq = (xs: string[]) => [...new Set(xs)];
-const late = (c: RecordData) =>
-  cycleState(c) !== "Encerrado" && !!str(c.deadline) && str(c.deadline) < today;
 
-export function CyclesView({
-  personId,
-  extra,
-}: {
-  personId: string;
-  extra?: ReactNode;
-}) {
-  const { state } = usePortal();
+const KIND_LOOK: Record<string, { tone: Tone; icon: string }> = {
+  "Relatório semestral": { tone: "blue", icon: "description" },
+  "Revisão do mapa": { tone: "yellow", icon: "insights" },
+  "Revisão do Momento Atual": { tone: "green", icon: "music_note" },
+};
+const lookOf = (c: CicloLidoServidor) =>
+  KIND_LOOK[c.tipo] || { tone: "blue" as Tone, icon: "autorenew" };
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+function bucketDe(t: TarefaLidaServidor): "waiting" | "review" | "returned" | "done" {
+  if (t.situacao === "Concluído") return "done";
+  if (t.situacao === "Devolvido para ajuste") return "returned";
+  if (t.situacao === "Aguardando professor") return "waiting";
+  return "review";
+}
+
+const ROTULO_BUCKET: Record<"waiting" | "review" | "returned" | "done", string> = {
+  waiting: "Aguardando envio",
+  review: "Em revisão",
+  returned: "Devolvido para ajuste",
+  done: "Concluído",
+};
+
+export function CyclesView({ extra }: { extra?: ReactNode }) {
   const q = useSearchParams();
   const draft = useDraft("c06-cycles", initial);
   const v = { ...initial, ...draft.value };
   const [creating, setCreating] = useState(q.get("novo") === "1");
-  const cycles = [...list(obj(state.coordination).cycles)].sort((a, b) =>
-    str(b.at).localeCompare(str(a.at)),
-  );
-  const open = cycles.filter((c) => cycleState(c) !== "Encerrado").length;
+  const hojeServidor = useHojeServidor();
+  const ciclosLeitura = useCiclosCoordenacao();
+  const jornadasLeitura = useJornadasCoordenacao();
+  const [picked, setPicked] = useState<string | null>(q.get("c"));
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  if (ciclosLeitura.carregando || (ciclosLeitura.erro && ciclosLeitura.dados === undefined)) {
+    return (
+      <EsperaServidor
+        leituras={[ciclosLeitura]}
+        title="Ciclos Pedagógicos"
+        label="ciclos"
+        profile="coordenacao"
+      />
+    );
+  }
+
+  const hojeIso =
+    hojeServidor?.iso || jornadasLeitura.dados?.dataReferencia || "2026-12-09";
+  const late = (c: CicloLidoServidor) =>
+    c.situacao !== "Encerrado" && !!c.prazo && c.prazo < hojeIso;
+
+  const cycles = ciclosLeitura.dados ?? [];
+  const jornadas = jornadasLeitura.dados?.jornadas ?? [];
+  const open = cycles.filter((c) => c.situacao !== "Encerrado").length;
   const rows = cycles.filter(
     (c) =>
-      searchText(str(c.name) + " " + kindName(str(c.kind))).includes(
-        searchText(v.query),
-      ) &&
-      (v.kind === "Todos" || kindName(str(c.kind)) === v.kind) &&
-      (v.situation === "Todas" || cycleState(c) === v.situation),
+      searchText(c.nome + " " + kindName(c.tipo)).includes(searchText(v.query)) &&
+      (v.kind === "Todos" || kindName(c.tipo) === v.kind) &&
+      (v.situation === "Todas" || c.situacao === v.situation),
   );
-  const chosen = q.get("c");
-  const selected = cycles.find((c) => str(c.id) === chosen) || rows[0];
+
+  const pick = (id: string) => {
+    setPicked(id);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("c", id);
+      window.history.replaceState(window.history.state, "", url);
+      requestAnimationFrame(() => {
+        const box = detailRef.current;
+        if (!box) return;
+        const top = box.getBoundingClientRect().top;
+        if (top < 80 || top > window.innerHeight * 0.6)
+          box.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  };
+
+  const selected = cycles.find((c) => c.id === picked) || rows[0];
+  const openCycles = cycles.filter((c) => c.situacao !== "Encerrado");
+  const sum = { waiting: 0, review: 0, returned: 0, done: 0, total: 0 };
+  for (const c of openCycles) {
+    sum.waiting += c.contagem.aguardando;
+    sum.review += c.contagem.emAnalise;
+    sum.returned += c.contagem.devolvidas;
+    sum.done += c.contagem.concluidas;
+    sum.total += c.contagem.total;
+  }
+  const lateCount = cycles.filter(late).length;
+  const kpis = [
+    {
+      label: "Ciclos abertos",
+      value: open,
+      note: lateCount
+        ? plural(lateCount, "com prazo vencido", "com prazo vencido")
+        : plural(cycles.length - open, "encerrado", "encerrados"),
+      icon: "autorenew",
+      tone: "blue",
+    },
+    {
+      label: "Aguardando envio",
+      value: sum.waiting,
+      note: "Tarefas sem nova versão",
+      icon: "hourglass_top",
+      tone: "yellow",
+    },
+    {
+      label: "Em revisão",
+      value: sum.review + sum.returned,
+      note: plural(sum.returned, "devolvida para ajuste", "devolvidas para ajuste"),
+      icon: "rate_review",
+      tone: "coral",
+    },
+    {
+      label: "Concluídas",
+      value: sum.done,
+      note: `de ${plural(sum.total, "tarefa", "tarefas")} nos ciclos abertos`,
+      icon: "task_alt",
+      tone: "green",
+    },
+  ];
+  const flow: FlowStep[] = [
+    {
+      key: "waiting",
+      label: "Aguardando envio",
+      value: sum.waiting,
+      tone: "yellow",
+      icon: "hourglass_top",
+    },
+    {
+      key: "review",
+      label: "Em revisão",
+      value: sum.review,
+      tone: "blue",
+      icon: "rate_review",
+    },
+    {
+      key: "returned",
+      label: "Devolvidas",
+      value: sum.returned,
+      tone: "coral",
+      icon: "undo",
+    },
+    {
+      key: "done",
+      label: "Concluídas",
+      value: sum.done,
+      tone: "green",
+      icon: "task_alt",
+    },
+  ];
+  const byKind = CYCLE_KINDS.map((k) => ({
+    key: k,
+    label: kindName(k),
+    value: cycles.filter((c) => c.tipo === k).length,
+    tone: KIND_LOOK[k].tone,
+  }));
+
   return (
-    <div className="lr-page lk-page lk-page--cycles">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow d-only">Rotina pedagógica · Ciclos</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Ciclos Pedagógicos
-          </h1>
-          <p className="lr-lead">
-            Organize nivelamentos, relatórios semestrais e revisões da Jornada.
-            Abrir um ciclo gera as tarefas de cada Jornada elegível.
-          </p>
-        </div>
-        <div className="lk-hero-side">
+    <div className="lr-page lk-page lk-page--cycles ct-page ck-page dv ch">
+      <ScreenHero
+        className="dv-hero ch-hero cd-hero"
+        title="Ciclos Pedagógicos"
+        lead="Nivelamentos, relatórios semestrais e revisões da Jornada. Abrir um ciclo gera as tarefas de cada Jornada elegível."
+      >
+        <p className="dv-hero-period">
+          <Icon name="autorenew" size={16} />
+          <span>
+            {plural(open, "ciclo aberto", "ciclos abertos")} ·{" "}
+            {plural(cycles.length - open, "encerrado", "encerrados")}
+          </span>
+        </p>
+        <div className="tv-welcome-actions dv-hero-actions">
           <button
             type="button"
-            className="lk-new"
+            className="tv-btn tv-btn-primary"
             aria-expanded={creating}
-            onClick={() => setCreating(!creating)}
+            onClick={() => setCreating(true)}
           >
-            <Icon name={creating ? "close" : "add_circle"} size={20} />
-            {creating ? "Fechar novo ciclo" : "Novo ciclo"}
+            <Icon name="add_circle" size={20} />
+            Novo ciclo
           </button>
         </div>
-      </header>
-      <p className="lk-summary">
-        <span className="lr-tag tone-primary">
-          {open} {open === 1 ? "ciclo aberto" : "ciclos abertos"}
-        </span>
-        <span className="lr-tag">
-          {cycles.length - open}{" "}
-          {cycles.length - open === 1 ? "ciclo encerrado" : "ciclos encerrados"}
-        </span>
-      </p>
+      </ScreenHero>
 
-      {creating && <CycleCreate personId={personId} />}
-
-      <div className="lr-layout">
-        <section className="lr-list" aria-labelledby="lk-list-title">
-          <div className="lr-card lk-filters">
-            <label className="lq-search lr-search">
-              <Icon name="search" size={20} />
-              <input
-                type="search"
-                aria-label="Buscar ciclo"
-                placeholder="Buscar ciclo..."
-                value={v.query}
-                onChange={(e) => draft.save({ ...v, query: e.target.value })}
-              />
-            </label>
-            <div className="lr-pills">
-              <Pill
-                label="Tipo"
-                value={v.kind}
-                options={["Todos", ...CYCLE_KINDS.map(kindName)]}
-                onChange={(x) => draft.save({ ...v, kind: x })}
-              />
-              <Pill
-                label="Situação"
-                value={v.situation}
-                options={["Todas", "Aberto", "Encerrado"]}
-                onChange={(x) => draft.save({ ...v, situation: x })}
-              />
-            </div>
+      <section
+        className="dv-kpis ch-kpis ck-kpis"
+        aria-label="Resumo dos ciclos"
+      >
+        {kpis.map((k) => (
+          <div key={k.label} className={`dv-kpi tone-${k.tone}`}>
+            <span className="dv-kpi-icon" aria-hidden>
+              <Icon name={k.icon} size={22} />
+            </span>
+            <span className="dv-kpi-value">{k.value}</span>
+            <span className="dv-kpi-label">{k.label}</span>
+            <span className="dv-kpi-note">{k.note}</span>
           </div>
-          <p className="lr-list-head">
-            <span id="lk-list-title" className="d-only">
-              Ciclos
-            </span>
-            <span className="m-only lr-list-title-m">Outros ciclos</span>
-            <span>
-              {rows.length} de {cycles.length}
-            </span>
-          </p>
-          {rows.map((c) => {
-            const n = cycleCounts(state, c);
-            const isSel = str(c.id) === str(selected?.id);
-            return (
-              <article
-                key={str(c.id)}
-                className={`lr-row lk-cycle ${isSel ? "is-selected" : ""}`}
-                data-cycle={str(c.id)}
-              >
-                <div className="lr-row-main">
-                  <p className="lr-row-tags lk-tags">
-                    <StateChip c={c} />
-                    <span className="lr-tag">{kindName(str(c.kind))}</span>
-                  </p>
-                  <h2>{str(c.name)}</h2>
-                  <p className="lr-row-sub">
-                    <Icon name="event" size={15} />
-                    Prazo: {dateLabel(str(c.deadline))}
-                    {late(c) && <strong className="lk-late"> · vencido</strong>}
-                  </p>
-                  <p className="lk-mini">
-                    {n.total} tarefas · {n.review} em revisão · {n.returned}{" "}
-                    devolvidas · {n.done} concluídas
-                  </p>
-                </div>
-                {isSel ? (
-                  <span className="lr-selected" aria-current="true">
-                    <Icon name="check_circle" size={16} />
-                    Selecionado
+        ))}
+      </section>
+
+      {cycles.length > 0 && (
+        <section className="dv-section" aria-labelledby="ck-charts">
+          <SectionHead
+            id="ck-charts"
+            icon="insights"
+            tone="blue"
+            title="Como estão os ciclos"
+          />
+          <div className="ch-panels ck-panels">
+            <ChartCard
+              id="ck-ch-flow"
+              tone="blue"
+              title="Tarefas dos ciclos abertos"
+              sub={plural(sum.total, "tarefa", "tarefas")}
+            >
+              {sum.total ? (
+                <FlowSteps
+                  caption="Tarefas dos ciclos abertos por etapa"
+                  steps={flow}
+                  renderIcon={(name) => <Icon name={name} size={18} />}
+                />
+              ) : (
+                <p className="ca-empty">
+                  <Icon name="task_alt" size={20} />
+                  <span>
+                    <strong>Nenhum ciclo aberto</strong>
+                    Abra um ciclo para acompanhar as tarefas.
                   </span>
-                ) : (
-                  <PortalLink
-                    screen="C-06"
-                    params={{ c: str(c.id) }}
-                    className="lr-open"
-                  >
-                    Ver ciclo
-                    <Icon name="chevron_right" size={18} />
-                  </PortalLink>
-                )}
-              </article>
-            );
-          })}
-          {!cycles.length && (
-            <p className="lr-empty">
-              Nenhum ciclo aberto ainda. Use “Novo ciclo” para configurar e
-              abrir o primeiro.
-            </p>
-          )}
-          {cycles.length > 0 && !rows.length && (
-            <p className="lr-empty">Nenhum ciclo nesta seleção.</p>
-          )}
+                </p>
+              )}
+            </ChartCard>
+            <ChartCard
+              id="ck-ch-kind"
+              tone="yellow"
+              title="Ciclos por tipo"
+              sub={plural(cycles.length, "ciclo", "ciclos")}
+            >
+              <DonutChart
+                caption="Ciclos por tipo de atividade"
+                data={byKind}
+                centerLabel={cycles.length === 1 ? "ciclo" : "ciclos"}
+              />
+            </ChartCard>
+          </div>
         </section>
-        {selected ? (
-          <CycleDetail key={str(selected.id)} cycle={selected} />
-        ) : (
-          <div className="lr-detail" />
-        )}
-      </div>
+      )}
+
+      <Modal
+        open={creating}
+        onClose={() => setCreating(false)}
+        icon="add_task"
+        eyebrow="Novo ciclo"
+        title="Configurar e abrir ciclo"
+        lead="Escolha o tipo de atividade, o prazo e quem recebe as tarefas."
+        closeLabel="Fechar novo ciclo"
+        className="ck-create-modal"
+      >
+        <CycleCreate
+          jornadas={jornadas}
+          onCriado={(id) => {
+            ciclosLeitura.recarregar();
+            setCreating(false);
+            pick(id);
+          }}
+        />
+      </Modal>
+
+      {!cycles.length ? (
+        <section
+          className="lr-card ck-empty-all"
+          aria-labelledby="ck-empty-title"
+        >
+          <span className="ck-empty-icon" aria-hidden>
+            <Icon name="autorenew" size={32} />
+          </span>
+          <h2 id="ck-empty-title">Nenhum ciclo aberto ainda</h2>
+          <p>
+            Abra um ciclo de Relatório Semestral, Nivelamento ou Revisão da
+            Jornada. Cada Jornada elegível recebe uma tarefa, e o andamento
+            aparece aqui.
+          </p>
+          <button
+            type="button"
+            className="tv-btn tv-btn-primary"
+            onClick={() => setCreating(true)}
+          >
+            <Icon name="add_circle" size={20} />
+            Abrir o primeiro ciclo
+          </button>
+        </section>
+      ) : (
+        <div className="lr-layout">
+          <section
+            className="lr-list ct-board ck-board"
+            aria-labelledby="lk-list-title"
+          >
+            <div className="lr-filters ct-filters lk-filters ct-adjust-host">
+              <label className="lq-search lr-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar ciclo"
+                  placeholder="Buscar ciclo..."
+                  value={v.query}
+                  onChange={(e) => draft.save({ ...v, query: e.target.value })}
+                />
+              </label>
+              <AdjustPills id="lk-adjust">
+                <Pill
+                  label="Tipo"
+                  value={v.kind}
+                  options={["Todos", ...CYCLE_KINDS.map(kindName)]}
+                  onChange={(x) => draft.save({ ...v, kind: x })}
+                />
+                <Pill
+                  label="Situação"
+                  value={v.situation}
+                  options={["Todas", "Aberto", "Encerrado"]}
+                  onChange={(x) => draft.save({ ...v, situation: x })}
+                />
+              </AdjustPills>
+            </div>
+            <p className="lr-list-head">
+              <span id="lk-list-title" className="d-only">
+                Ciclos
+              </span>
+              <span className="m-only lr-list-title-m">Outros ciclos</span>
+              <span>
+                {rows.length} de {cycles.length}
+              </span>
+            </p>
+            {rows.map((c) => {
+              const n = c.contagem;
+              const isSel = c.id === selected?.id;
+              const look = lookOf(c);
+              const pct = n.total ? Math.round((n.concluidas / n.total) * 100) : 0;
+              return (
+                <article
+                  key={c.id}
+                  className={`lr-row lk-cycle ck-row ${isSel ? "is-selected" : ""}`}
+                  data-cycle={c.id}
+                >
+                  <span
+                    className={`ck-kind-icon tone-${look.tone}`}
+                    aria-hidden
+                  >
+                    <Icon name={look.icon} size={20} />
+                  </span>
+                  <div className="lr-row-main">
+                    <h2>{c.nome}</h2>
+                    <p className="lr-row-tags lk-tags">
+                      <StateChip c={c} vencido={late(c)} />
+                      <span className={`ca-chip tone-${look.tone}`}>
+                        {kindName(c.tipo)}
+                      </span>
+                    </p>
+                    <p className="lr-row-sub">
+                      <Icon name="event" size={15} />
+                      Prazo: {dateLabel(c.prazo)}
+                      {late(c) && <strong className="lk-late"> · vencido</strong>}
+                    </p>
+                    <p className="ck-progress" aria-hidden>
+                      <span style={{ width: pct + "%" }} />
+                    </p>
+                    <p className="lk-mini">
+                      {n.total} tarefas · {n.emAnalise} em revisão ·{" "}
+                      {n.devolvidas} devolvidas · {n.concluidas} concluídas
+                    </p>
+                  </div>
+                  {isSel ? (
+                    <span
+                      className="lr-selected ca-selected"
+                      aria-current="true"
+                    >
+                      <Icon name="check" size={18} />
+                      <span className="visually-hidden">Selecionado</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="lr-open ca-row-link"
+                      onClick={() => pick(c.id)}
+                    >
+                      <span className="visually-hidden">
+                        Ver ciclo {c.nome}
+                      </span>
+                      <Icon name="chevron_right" size={20} />
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+            {cycles.length > 0 && !rows.length && (
+              <p className="lr-empty">Nenhum ciclo nesta seleção.</p>
+            )}
+          </section>
+          <div className="ca-detail-wrap" ref={detailRef}>
+            {selected ? (
+              <CycleDetail
+                key={selected.id}
+                cycle={selected}
+                vencido={late(selected)}
+                onAlterado={() => ciclosLeitura.recarregar()}
+              />
+            ) : (
+              <div className="lr-detail ck-none">
+                <p className="ca-empty">
+                  <Icon name="touch_app" size={20} />
+                  <span>
+                    <strong>Nenhum ciclo selecionado</strong>
+                    Abra um ciclo para ver as tarefas, o prazo e o histórico.
+                  </span>
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {extra && (
-        <section className="lk-extra" aria-labelledby="lk-extra-title">
-          <h2 id="lk-extra-title" className="lr-list-head">
-            Seções complementares da Coordenação
-          </h2>
+        <section
+          className="dv-section lk-extra"
+          aria-labelledby="lk-extra-title"
+        >
+          <SectionHead
+            id="lk-extra-title"
+            icon="campaign"
+            tone="yellow"
+            title="Orientações e mural"
+          />
           {extra}
         </section>
       )}
@@ -228,37 +483,36 @@ export function CyclesView({
   );
 }
 
-function StateChip({ c }: { c: RecordData }) {
-  const s = cycleState(c);
+function StateChip({ c, vencido }: { c: CicloLidoServidor; vencido: boolean }) {
   return (
     <span
-      className={`lr-tag ${s === "Encerrado" ? "tone-neutral" : late(c) ? "tone-secondary" : "tone-primary"}`}
+      className={`lr-tag ${c.situacao === "Encerrado" ? "tone-neutral" : vencido ? "tone-secondary" : "tone-primary"}`}
     >
-      {s === "Encerrado"
+      {c.situacao === "Encerrado"
         ? "Encerrado"
-        : late(c)
+        : vencido
           ? "Aberto · prazo vencido"
           : "Aberto"}
     </span>
   );
 }
 
-/** Configuração e abertura. Regras e gravação iguais às anteriores. */
-function CycleCreate({ personId }: { personId: string }) {
-  const { author } = useActingAuthor();
-  const base = people.filter((p) => !p.other && !isTestRecord(p));
-  const counts = CYCLE_KINDS.map((k) => [
-    k,
-    eligibleJourneys(k, "Todas as jornadas").length,
-  ]);
+function CycleCreate({
+  jornadas,
+  onCriado,
+}: {
+  jornadas: JornadaCoordenacaoServidor[];
+  onCriado: (id: string) => void;
+}) {
+  const rotulo = (j: JornadaCoordenacaoServidor) => `${j.pessoaNome} · ${j.descricao}`;
+  const elegiveisPorTipo = (k: string) =>
+    jornadas.filter(
+      (j) => k !== "Revisão do mapa" || !/^IM[123]$/.test(j.etapa ?? ""),
+    ).length;
+  const counts = CYCLE_KINDS.map((k) => [k, elegiveisPorTipo(k)] as const);
+
   return (
-    <section className="lr-card lk-create" aria-labelledby="lk-create-title">
-      <div className="lr-fold-head">
-        <span className="lr-fold-icon tone-primary" aria-hidden>
-          <Icon name="add_task" size={20} />
-        </span>
-        <h2 id="lk-create-title">Configurar e abrir ciclo</h2>
-      </div>
+    <div className="lk-create ck-create">
       <div className="lk-create-grid">
         <RecordForm
           id="cycle-create"
@@ -285,43 +539,27 @@ function CycleCreate({ personId }: { personId: string }) {
             {
               name: "person",
               label: "Jornada",
-              options: base.map((p) => journeyLabel(p)),
+              options: jornadas.map(rotulo),
             },
           ]}
           initial={{
             kind: "Relatório semestral",
             audience: "Todas as jornadas",
-            person: journeyLabel(personById(personId) || people[0]),
+            person: jornadas[0] ? rotulo(jornadas[0]) : "",
           }}
-          onSave={(s, v) => {
-            const eligible = eligibleJourneys(v.kind, v.audience, v.person);
-            if (!eligible.length)
-              throw Error("Selecione jornadas compatíveis com a atividade.");
-            const id = uid();
-            return {
-              ...s,
-              coordination: {
-                ...obj(s.coordination),
-                cycles: [
-                  ...list(obj(s.coordination).cycles),
-                  {
-                    id,
-                    state: "Aberto",
-                    name: v.name,
-                    kind: v.kind,
-                    deadline: v.deadline,
-                    at: stamp(),
-                    author,
-                    tasks: eligible.map((p) => ({
-                      id: id + "-" + p.id,
-                      pid: p.id,
-                      kind: v.kind,
-                      baseline: taskVersion(s, p.id, v.kind),
-                    })),
-                  },
-                ],
-              },
-            };
+          onSubmit={async (v) => {
+            const j =
+              v.audience === "Jornada selecionada"
+                ? jornadas.find((x) => rotulo(x) === v.person)
+                : undefined;
+            const res = await enviarApi<{ cicloId: string }>("/api/coordenacao/ciclos/", {
+              chaveOperacao: novaChave(),
+              tipo: v.kind,
+              nome: v.name,
+              prazo: v.deadline,
+              ...(j ? { jornadaId: j.id } : {}),
+            });
+            onCriado(res.cicloId);
           }}
         >
           <p className="lk-note">
@@ -334,7 +572,16 @@ function CycleCreate({ personId }: { personId: string }) {
           <h3>Público elegível por tipo</h3>
           <ul className="lr-items">
             {counts.map(([k, n]) => (
-              <li key={k}>
+              <li
+                key={k}
+                className={`tone-${KIND_LOOK[String(k)]?.tone || "blue"}`}
+              >
+                <span className="ck-kind-icon" aria-hidden>
+                  <Icon
+                    name={KIND_LOOK[String(k)]?.icon || "autorenew"}
+                    size={18}
+                  />
+                </span>
                 <div>
                   <strong>
                     {kindName(String(k))} · {n} Jornadas
@@ -351,92 +598,124 @@ function CycleCreate({ personId }: { personId: string }) {
           </ul>
           <p className="lr-note">
             <Icon name="info" size={16} />
-            Elegíveis: Jornadas da base, sem as de outra carteira. Nenhuma
-            matrícula é criada; Jornadas da mesma pessoa continuam separadas.
+            Elegíveis: Jornadas da base nos núcleos da sessão. Nenhuma matrícula
+            é criada; Jornadas da mesma pessoa continuam separadas.
           </p>
         </aside>
       </div>
-    </section>
+    </div>
   );
 }
 
-function CycleDetail({ cycle }: { cycle: RecordData }) {
-  const { state } = usePortal();
+function CycleDetail({
+  cycle,
+  vencido,
+  onAlterado,
+}: {
+  cycle: CicloLidoServidor;
+  vencido: boolean;
+  onAlterado: () => void;
+}) {
   const q = useSearchParams();
   const [teacher, setTeacher] = useState("Todos");
-  const n = cycleCounts(state, cycle);
-  const kind = str(cycle.kind);
+  const n = cycle.contagem;
+  const kind = cycle.tipo;
   const report = kind === "Relatório semestral";
-  const closedCycle = cycleState(cycle) === "Encerrado";
-  const tasks = list(cycle.tasks);
-  const openTask = q.get("item-cycle-review:" + str(cycle.id));
+  const closedCycle = cycle.situacao === "Encerrado";
+  const tasks = cycle.tarefas;
+  const openTask = q.get("item-cycle-review:" + cycle.id);
   const teachers = uniq(
-    tasks.map((t) => {
-      const p = personById(str(t.pid));
-      return p ? teacherOf(state, p) : "";
-    }),
-  ).filter(Boolean);
-  const shown = tasks.filter((t) => {
-    const p = personById(str(t.pid));
-    return teacher === "Todos" || (p && teacherOf(state, p) === teacher);
-  });
+    tasks.map((t) => t.titularNome ?? "").filter(Boolean),
+  );
+  const shown = tasks.filter(
+    (t) => teacher === "Todos" || (t.titularNome ?? "") === teacher,
+  );
   const boxes = [
-    [
-      "waiting",
-      "Aguardando envio",
-      "Tarefas ainda sem nova versão do professor",
-      "hourglass_top",
-      "neutral",
-    ],
-    [
-      "review",
-      "Enviados · em revisão",
-      report
+    {
+      key: "waiting" as const,
+      value: n.aguardando,
+      label: "Aguardando envio",
+      help: "Tarefas ainda sem nova versão do professor",
+      icon: "hourglass_top",
+      tone: "yellow",
+    },
+    {
+      key: "review" as const,
+      value: n.emAnalise,
+      label: "Enviados · em revisão",
+      help: report
         ? "Consultar na Revisão de Relatórios"
         : "Aguardando análise da Coordenação",
-      "rate_review",
-      "primary",
-    ],
-    ["returned", "Devolvidos", "Com orientação de ajuste", "undo", "secondary"],
-    [
-      "done",
-      report ? "Aprovados" : "Concluídos",
-      report ? `${n.delivered} entregues à família` : "Análise concluída",
-      "task_alt",
-      "neutral",
-    ],
-  ] as const;
+      icon: "rate_review",
+      tone: "blue",
+    },
+    {
+      key: "returned" as const,
+      value: n.devolvidas,
+      label: "Devolvidos",
+      help: "Com orientação de ajuste",
+      icon: "undo",
+      tone: "coral",
+    },
+    {
+      key: "done" as const,
+      value: n.concluidas,
+      label: report ? "Aprovados" : "Concluídos",
+      help: "Análise concluída",
+      icon: "task_alt",
+      tone: "green",
+    },
+  ];
+
   return (
     <div
       className="lr-detail"
-      aria-label={"Ciclo selecionado: " + str(cycle.name)}
+      aria-label={"Ciclo selecionado: " + cycle.nome}
     >
-      <section className="lr-card lk-head">
-        <p className="lr-row-tags lk-tags">
-          <StateChip c={cycle} />
-          <span className="lr-tag">Tipo: {kindName(kind)}</span>
-        </p>
-        <h2 className="lr-profile-name">{str(cycle.name)}</h2>
-        <dl className="lk-facts">
-          <div>
+      <section className={`lr-card lk-head ck-head tone-${lookOf(cycle).tone}`}>
+        <div className="ck-head-top">
+          <span className="ck-kind-icon ck-kind-icon--lg" aria-hidden>
+            <Icon name={lookOf(cycle).icon} size={26} />
+          </span>
+          <div className="ck-head-id">
+            <p className="lr-row-tags lk-tags">
+              <StateChip c={cycle} vencido={vencido} />
+              <span className={`ca-chip tone-${lookOf(cycle).tone}`}>
+                Tipo: {kindName(kind)}
+              </span>
+            </p>
+            <h2 className="lr-profile-name">{cycle.nome}</h2>
+          </div>
+        </div>
+        <dl className="lk-facts ca-quick ck-facts">
+          <div className="tone-blue">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="assignment" size={18} />
+            </span>
             <dt>Tarefa gerada</dt>
             <dd>{kindTask(kind)}</dd>
           </div>
-          <div className={late(cycle) ? "is-late" : ""}>
+          <div className={vencido ? "is-late tone-coral" : "tone-yellow"}>
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="event" size={18} />
+            </span>
             <dt>Prazo</dt>
             <dd>
-              {dateLabel(str(cycle.deadline))}
-              {late(cycle) ? " · vencido" : ""}
+              {dateLabel(cycle.prazo)}
+              {vencido ? " · vencido" : ""}
             </dd>
           </div>
-          <div>
+          <div className="tone-green">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="flag" size={18} />
+            </span>
             <dt>Abertura</dt>
-            <dd>
-              {str(cycle.at) ? dateLabel(str(cycle.at)) : "Não registrada"}
-              {str(cycle.author) ? " · " + str(cycle.author) : ""}
-            </dd>
+            <dd>{cycle.historico[0]?.autorNome || "Coordenação"}</dd>
           </div>
-          <div>
+          <div className="tone-blue">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="groups" size={18} />
+            </span>
             <dt>Público</dt>
             <dd>
               {n.total} {n.total === 1 ? "Jornada" : "Jornadas"} elegíveis
@@ -445,28 +724,42 @@ function CycleDetail({ cycle }: { cycle: RecordData }) {
         </dl>
       </section>
 
-      <section className="lr-card" aria-labelledby="lk-board">
+      <section className="lr-card ck-board-card" aria-labelledby="lk-board">
         <div className="lr-fold-head">
+          <span className="lr-fold-icon tone-primary" aria-hidden>
+            <Icon name="view_kanban" size={20} />
+          </span>
           <h2 id="lk-board">Quadro de tarefas geradas</h2>
-          <span className="lr-tag">{n.total} tarefas vinculadas</span>
+          <span className="lr-count">{n.total}</span>
         </div>
-        <p className="lr-note">
-          Acompanhamento do envio e da revisão, a partir dos registros. Não mede
-          produtividade docente.
+        <p className="ck-progress ck-progress--lg" aria-hidden>
+          <span
+            style={{
+              width: (n.total ? Math.round((n.concluidas / n.total) * 100) : 0) + "%",
+            }}
+          />
         </p>
         <dl className="lk-board">
-          {boxes.map(([key, label, help, icon, tone]) => (
-            <div key={key} className={`tone-${tone}`} data-bucket={key}>
+          {boxes.map((b) => (
+            <div key={b.key} className={`tone-${b.tone}`} data-bucket={b.key}>
               <dt>
-                {label}
-                <Icon name={icon} size={18} />
+                <span className="ck-box-icon" aria-hidden>
+                  <Icon name={b.icon} size={18} />
+                </span>
+                {b.label}
               </dt>
-              <dd>{n[key]}</dd>
-              {/* A4: texto de apoio dentro de dd, para a lista de definição ser válida. */}
-              <dd className="lk-board-help">{help}</dd>
+              <dd>{b.value}</dd>
+              <dd className="lk-board-help">{b.help}</dd>
             </div>
           ))}
         </dl>
+        <p className="lj-reference">
+          <Icon name="info" size={18} />
+          <span>
+            Acompanhamento do envio e da revisão, a partir dos registros. Não
+            mede produtividade docente.
+          </span>
+        </p>
       </section>
 
       <Fold
@@ -487,49 +780,48 @@ function CycleDetail({ cycle }: { cycle: RecordData }) {
         )}
         <ul className="lr-items lk-tasks">
           {shown.map((t) => {
-            const p = personById(str(t.pid));
-            if (!p) return null;
-            const b = bucketOf(state, t);
-            const version = taskVersion(state, p.id, kind);
+            const b = bucketDe(t);
             return (
-              <li key={str(t.id)} data-task={str(t.id)} data-bucket={b}>
+              <li key={t.id} data-task={t.id} data-bucket={b}>
                 <div>
                   <strong>
-                    {p.instrument} · {p.name}
-                    <span className="lk-teacher"> · {teacherOf(state, p)}</span>
+                    {t.descricao} · {t.pessoaNome}
+                    {t.titularNome && (
+                      <span className="lk-teacher"> · {t.titularNome}</span>
+                    )}
                   </strong>
                   <small className={`lk-status is-${b}`}>
                     <span className="lq-dot" aria-hidden />
-                    {report && b === "done" ? "Aprovado" : bucketLabel[b]}
-                    {version > Number(t.baseline) ? ` · versão ${version}` : ""}
-                    {" · "}
-                    {structureFor(p, kind)}
+                    {report && b === "done" ? "Aprovado" : ROTULO_BUCKET[b]}
+                    {t.analise?.versao ? ` · versão ${t.analise.versao}` : ""}
                   </small>
                   {!report &&
                     !closedCycle &&
-                    openTask === str(t.id) &&
+                    openTask === t.id &&
                     b !== "waiting" && (
                       <div className="lk-task-review">
-                        <TaskReviewForm cycle={cycle} t={t} />
+                        <TaskReviewForm
+                          cycle={cycle}
+                          t={t}
+                          onSalvo={onAlterado}
+                        />
                       </div>
                     )}
                 </div>
                 {kind === "Revisão do mapa" && (
                   <PortalLink
                     screen="C-08"
-                    params={{ j: p.id, c: str(cycle.id) }}
+                    params={{ j: t.jornadaId, c: cycle.id }}
                     className="lr-link"
                   >
-                    {b === "waiting"
-                      ? "Ver contexto"
-                      : "Abrir no acompanhamento"}
+                    {b === "waiting" ? "Ver contexto" : "Abrir no acompanhamento"}
                     <Icon name="north_east" size={16} />
                   </PortalLink>
                 )}
                 {report ? (
                   <PortalLink
                     screen="C-07"
-                    params={{ j: p.id, c: str(cycle.id) }}
+                    params={{ j: t.jornadaId, c: cycle.id }}
                     className="lr-link"
                   >
                     {b === "waiting" ? "Ver contexto" : "Abrir na revisão"}
@@ -538,12 +830,12 @@ function CycleDetail({ cycle }: { cycle: RecordData }) {
                 ) : (
                   !closedCycle &&
                   b !== "waiting" &&
-                  openTask !== str(t.id) && (
+                  openTask !== t.id && (
                     <PortalLink
                       screen="C-06"
                       params={{
-                        c: str(cycle.id),
-                        ["item-cycle-review:" + str(cycle.id)]: str(t.id),
+                        c: cycle.id,
+                        ["item-cycle-review:" + cycle.id]: t.id,
                       }}
                       className="lr-link"
                     >
@@ -558,56 +850,43 @@ function CycleDetail({ cycle }: { cycle: RecordData }) {
         </ul>
       </Fold>
 
-      <Fold id="lk-actions" title="Prazo e encerramento" icon="tune">
+      <Fold
+        id="lk-actions"
+        title="Prazo e encerramento"
+        icon="event_available"
+        tone="tertiary"
+      >
         <p className="lr-note">
           <Icon name="info" size={16} />
           Encerrar exige todas as tarefas concluídas. O prazo vencido não
           encerra o ciclo.
         </p>
-        <CycleActions cycle={cycle} />
+        <CycleActions cycle={cycle} onSalvo={onAlterado} />
       </Fold>
 
       <Fold
         id="lk-history"
         title="Histórico do ciclo"
         icon="history"
-        count={list(cycle.history).length + 1}
+        tone="green"
+        count={cycle.historico.length}
       >
         <ol className="ls-history lk-history">
-          <li>
-            <p className="ls-history-meta">
-              <time>
-                {str(cycle.at) ? dateLabel(str(cycle.at)) : "Sem data"}
-              </time>
-              <span>Abertura do ciclo</span>
-            </p>
-            {str(cycle.author) && (
-              <p className="ls-history-author">{str(cycle.author)}</p>
-            )}
-            <p>
-              {n.total} tarefas geradas para as Jornadas elegíveis ·{" "}
-              {kindTask(kind)}.
-            </p>
-          </li>
-          {list(cycle.history).map((h, i) => (
+          {cycle.historico.map((h, i) => (
             <li
               key={i}
-              className={
-                i === list(cycle.history).length - 1 ? "is-current" : ""
-              }
+              className={i === cycle.historico.length - 1 ? "is-current" : ""}
             >
               <p className="ls-history-meta">
-                <time>{dateLabel(str(h.at))}</time>
-                <span>{str(h.action)}</span>
+                <time>{dateLabel(h.prazo)}</time>
+                <span>{h.acao}</span>
               </p>
-              {str(h.author) && (
-                <p className="ls-history-author">{str(h.author)}</p>
+              {h.autorNome && (
+                <p className="ls-history-author">{h.autorNome}</p>
               )}
               <p>
-                {str(h.reason)}
-                {str(h.deadline)
-                  ? " · Prazo: " + dateLabel(str(h.deadline))
-                  : ""}
+                {h.motivo || `${n.total} tarefas geradas · ${kindTask(kind)}`}
+                {h.prazo ? " · Prazo: " + dateLabel(h.prazo) : ""}
               </p>
             </li>
           ))}
@@ -617,12 +896,6 @@ function CycleDetail({ cycle }: { cycle: RecordData }) {
   );
 }
 
-/**
- * Seção complementar recolhível (desktop e mobile). Usa `<details>`: o
- * conteúdo continua no documento (formulários, buscas e históricos), só a
- * apresentação fica recolhida. Abre sozinha quando a rota traz um item da
- * seção (`open` é o prefixo do parâmetro, por exemplo `item-mural`).
- */
 export function Complement({
   id,
   title,

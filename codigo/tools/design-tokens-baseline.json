@@ -1,15 +1,15 @@
 {
   "access.css": {
     "cor_hex": 0,
-    "cor_rgb": 3,
-    "raio_literal": 1,
-    "sombra_literal": 2,
-    "fonte_literal": 16
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 1,
+    "fonte_literal": 0
   },
   "c01.css": {
     "cor_hex": 0,
     "cor_rgb": 12,
-    "raio_literal": 7,
+    "raio_literal": 6,
     "sombra_literal": 1,
     "fonte_literal": 1
   },
@@ -20,12 +20,26 @@
     "sombra_literal": 0,
     "fonte_literal": 21
   },
+  "c02-fila.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "c04-c05.css": {
     "cor_hex": 2,
     "cor_rgb": 0,
     "raio_literal": 5,
     "sombra_literal": 1,
     "fonte_literal": 12
+  },
+  "c05-jornada.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "c06-c07.css": {
     "cor_hex": 2,
@@ -55,11 +69,25 @@
     "sombra_literal": 0,
     "fonte_literal": 0
   },
+  "c11-conselho.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "c11.css": {
     "cor_hex": 0,
     "cor_rgb": 0,
     "raio_literal": 0,
     "sombra_literal": 1,
+    "fonte_literal": 0
+  },
+  "c12-edicoes.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
     "fonte_literal": 0
   },
   "c12.css": {
@@ -68,6 +96,13 @@
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 1
+  },
+  "c13-nucleos.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "c13.css": {
     "cor_hex": 8,
@@ -82,6 +117,13 @@
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 1
+  },
+  "d-controles.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
   },
   "d01.css": {
     "cor_hex": 0,
@@ -111,6 +153,13 @@
     "sombra_literal": 1,
     "fonte_literal": 0
   },
+  "ds-charts.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "ds-components.css": {
     "cor_hex": 0,
     "cor_rgb": 1,
@@ -127,9 +176,16 @@
   },
   "ds-shell.css": {
     "cor_hex": 0,
-    "cor_rgb": 3,
-    "raio_literal": 3,
-    "sombra_literal": 4,
+    "cor_rgb": 1,
+    "raio_literal": 0,
+    "sombra_literal": 3,
+    "fonte_literal": 0
+  },
+  "ds-toast.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
     "fonte_literal": 0
   },
   "orientation.css": {
@@ -145,13 +201,6 @@
     "raio_literal": 3,
     "sombra_literal": 0,
     "fonte_literal": 1
-  },
-  "p02.css": {
-    "cor_hex": 0,
-    "cor_rgb": 0,
-    "raio_literal": 3,
-    "sombra_literal": 0,
-    "fonte_literal": 4
   },
   "p03.css": {
     "cor_hex": 0,
@@ -191,16 +240,16 @@
   "p16-p19.css": {
     "cor_hex": 0,
     "cor_rgb": 0,
-    "raio_literal": 5,
-    "sombra_literal": 2,
-    "fonte_literal": 6
+    "raio_literal": 2,
+    "sombra_literal": 0,
+    "fonte_literal": 4
   },
   "portal.css": {
-    "cor_hex": 84,
+    "cor_hex": 82,
     "cor_rgb": 0,
-    "raio_literal": 26,
-    "sombra_literal": 14,
-    "fonte_literal": 75
+    "raio_literal": 25,
+    "sombra_literal": 13,
+    "fonte_literal": 72
   },
   "records.css": {
     "cor_hex": 8,
@@ -209,12 +258,26 @@
     "sombra_literal": 3,
     "fonte_literal": 8
   },
+  "rt-retificacao.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "s-estados.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "screens.css": {
     "cor_hex": 0,
     "cor_rgb": 7,
     "raio_literal": 13,
     "sombra_literal": 28,
-    "fonte_literal": 43
+    "fonte_literal": 42
   },
   "stitch.css": {
     "cor_hex": 0,
@@ -223,9 +286,37 @@
     "sombra_literal": 24,
     "fonte_literal": 35
   },
+  "ta-agenda.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "tl-marco.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
   "tokens.css": {
-    "cor_hex": 36,
+    "cor_hex": 39,
     "cor_rgb": 4,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "ts-students.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
+    "raio_literal": 0,
+    "sombra_literal": 0,
+    "fonte_literal": 0
+  },
+  "tv-home.css": {
+    "cor_hex": 0,
+    "cor_rgb": 0,
     "raio_literal": 0,
     "sombra_literal": 0,
     "fonte_literal": 0

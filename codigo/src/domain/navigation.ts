@@ -65,6 +65,7 @@ export const screenRoutes: Record<string, string> = {
   "F-09": "/formacao/f-09/",
   "F-10": "/formacao/f-10/",
   "F-11": "/formacao/f-11/",
+  // F-12 reaberta em 11/12/2026 (docs/DECISAO-FORMACAO-MIL-ANEXOS-MINISTRANTE.md).
   "F-12": "/formacao/f-12/",
 };
 export interface RouteParams {

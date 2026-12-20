@@ -2,7 +2,7 @@
  * F1.3 · Sessão autenticada para a camada de serviços.
  *
  * `exigirSessao` é a porta de entrada de toda operação: sem sessão válida,
- * com conta não ativa ou sem o segundo fator exigido (D5), nega com E-AUT.
+ * com conta não ativa ou sem o segundo fator, quando exigido, nega com E-AUT.
  * O ator das operações vem daqui, nunca do formulário (DV-06, DV-07). A
  * permissão por competência, núcleo e titularidade é da política central
  * (F1.4).
@@ -50,7 +50,7 @@ export async function lerSessao(
   };
 }
 
-/** Exige sessão válida e, para Direção e Coordenação, o segundo fator. */
+/** Exige sessão válida e o segundo fator das competências que o exigem. */
 export async function exigirSessao(
   auth: Autenticacao,
   pool: pg.Pool,

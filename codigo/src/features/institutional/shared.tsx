@@ -53,9 +53,12 @@ export function SavedForm({
   initial = {},
   author = "Coordenação",
   effect,
+  plain = false,
 }: {
   recordKey: string;
   title: string;
+  /** Só o formulário, sem título nem histórico de versões (uso em modal). */
+  plain?: boolean;
   fields: FormField[];
   initial?: Values;
   author?: string;
@@ -65,25 +68,35 @@ export function SavedForm({
   const acting = useActingAuthor();
   const current = data(state)[recordKey];
   const record = obj(current);
+  const form = (
+    <RecordForm
+      key={recordKey + str(record.version)}
+      id={"institutional:" + recordKey + ":" + str(record.version)}
+      fields={fields}
+      initial={
+        {
+          ...initial,
+          ...Object.fromEntries(
+            Object.entries(record).filter(([, v]) => typeof v === "string"),
+          ),
+        } as Values
+      }
+      onSave={(s, v) => {
+        const next = saveRecord(
+          s,
+          recordKey,
+          v,
+          acting.direction ? acting.author : author,
+          current,
+        );
+        return effect ? effect(next, v) : next;
+      }}
+    />
+  );
+  if (plain) return form;
   return (
     <Section title={title}>
-      <RecordForm
-        key={recordKey + str(record.version)}
-        id={"institutional:" + recordKey + ":" + str(record.version)}
-        fields={fields}
-        initial={
-          {
-            ...initial,
-            ...Object.fromEntries(
-              Object.entries(record).filter(([, v]) => typeof v === "string"),
-            ),
-          } as Values
-        }
-        onSave={(s, v) => {
-          const next = saveRecord(s, recordKey, v, acting.direction ? acting.author : author, current);
-          return effect ? effect(next, v) : next;
-        }}
-      />
+      {form}
       {current !== undefined && <History record={record} />}
     </Section>
   );
@@ -162,11 +175,45 @@ export function RecordList({
     </Section>
   );
 }
+/** Textos de apoio específicos dos campos de registro (orientam a escrita, não criam regra). */
+const HINTS: Record<string, string> = {
+  "Entrega do relatório": "Ex.: operação autorizada após aprovação",
+  "Fuso institucional": "Ex.: America/Fortaleza",
+  "Condições de acesso às experiências": "Descreva as condições conforme a regra vigente",
+  Notificações: "Descreva como os avisos devem chegar",
+  "Orientação para urgência": "Indique a quem recorrer em necessidade imediata",
+  "Motivo da alteração": "Ex.: explique por que a regra muda",
+  "Lote ou referência": "Ex.: identificação do lote ou da execução",
+  "Ocorrência observada": "Descreva o que foi observado",
+  "Plano de conferência": "Liste os passos de conferência previstos",
+  "Matriz e versão": "Ex.: nome da matriz e versão conferida",
+  "Referência homologada": "Ex.: documento ou ata de homologação",
+  "Responsável pedagógico": "Nome de quem responde pela matriz",
+  "Resultado da conferência": "Descreva o resultado da conferência",
+  "Retorno para a coordenação": "Descreva o que foi conferido no Emusys",
+  "Cópia e data de referência": "Ex.: identificação da cópia e data",
+  "Responsável pela autorização": "Nome de quem autoriza a verificação",
+  "Ambiente isolado": "Ex.: ambiente de teste utilizado",
+  "Critérios de integridade": "Liste o que será conferido para dar a cópia por íntegra",
+  "Resultado observado": "Descreva o resultado, se já houver",
+};
 export const field = (
   name: string,
   type = "textarea",
   required = true,
-): FormField => ({ name, label: name, type, required });
+): FormField => ({
+  name,
+  label: name,
+  type,
+  required,
+  ...(HINTS[name]
+    ? { placeholder: HINTS[name] }
+    : type === "textarea"
+      ? { placeholder: "Escreva aqui" }
+      : type === "text"
+        ? { placeholder: "Preencha este campo" }
+        : {}),
+});
 export const choice = (name: string, options: string[]): FormField => ({
   name,
   label: name,

@@ -1,0 +1,381 @@
+/*
+ * C-04 · Professores no padrão leve (09/12/2026), irmã da C-01 a C-03:
+ * painel com a logo, números da equipe, roscas de Jornadas por núcleo e
+ * modalidade, lista com busca num cartão e detalhe do professor em cartões
+ * com faixa de cor. Reaproveita `.dv` e `.ch`; aqui ficam os ajustes das
+ * `lr-*` dentro de `.ct-page` (também usados pela C-05 · Alunos). Somente tokens.
+ */
+.ct-page.dv {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+  color: var(--on-surface);
+}
+.ct-page > .tv-welcome {
+  margin: 0;
+}
+.ct-page .ct-panels {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ct-page .lr-layout {
+  grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* ---------- Lista num cartão, com busca e filtros no topo ---------- */
+/* Sem corte nas bordas: a lista dos filtros abre por cima do cartão. */
+.ct-board {
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.ct-board > :first-child {
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+}
+.ct-board > :last-child {
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+}
+.ct-page .ct-filters .ds-dropdown-list {
+  z-index: 5;
+}
+.ct-page .ct-filters {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  border-radius: unset;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest)), var(--surface-lowest) 80%);
+  box-shadow: none;
+}
+.ct-page .ct-search {
+  flex: none;
+  min-height: 2.75rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ct-page .lr-search--sm {
+  min-height: 2.5rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+}
+.ct-page .ct-search:focus-within,
+.ct-page .lr-search--sm:focus-within {
+  border-color: var(--primary);
+}
+.ct-page .ct-filters .lr-pills {
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+.ct-page .ct-filters .lr-pills[hidden] {
+  display: none;
+}
+
+.ct-page .ct-filters .lr-pill {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+}
+.ct-page .lr-list-head {
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-surface-variant);
+  font-weight: 800;
+}
+.ct-page .lr-row {
+  align-items: center;
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+  border-radius: unset;
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ct-page .lr-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: transparent;
+}
+.ct-page .lr-row.is-selected {
+  background: color-mix(in srgb, var(--brand-logo-blue) 9%, var(--surface-lowest));
+  box-shadow: none;
+}
+.ct-page .lr-row.is-selected::before {
+  background: var(--primary);
+}
+.ct-page .lr-avatar {
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.ct-page .lr-row.is-selected .lr-avatar,
+.ct-page .lr-avatar--lg {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ct-page .lr-avatar--lg {
+  width: 4rem;
+  height: 4rem;
+  font: var(--type-h3);
+  font-weight: 800;
+  outline: 4px solid color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
+}
+.ct-page .lr-row h2 {
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.ct-page .lr-tag {
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 11%, var(--surface-lowest));
+  color: var(--primary);
+  font-weight: 700;
+}
+.ct-page .lr-tag.tone-secondary {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ct-page .lr-tag.tone-primary {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 24%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ct-page .lr-tag.tone-neutral {
+  background: var(--success-container);
+  color: var(--success);
+}
+.ct-page .lr-selected {
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ct-page .lr-open,
+.ct-page .lr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 10%, var(--surface-lowest));
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ct-page .lr-open:hover,
+.ct-page .lr-link:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
+}
+.ct-page .ct-board > .lr-empty,
+.ct-page .ct-board > nav,
+.ct-page .ct-board > .lr-pages {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Detalhe do professor ---------- */
+.ct-page .lr-detail {
+  gap: var(--space-5);
+}
+.ct-page .lr-card {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 13%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+  position: relative;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+  overflow: hidden;
+}
+.ct-page .lr-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.ct-page .lr-profile {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-logo-blue) 11%, var(--surface-lowest)), var(--surface-lowest) 75%);
+}
+.ct-page .lr-profile::before {
+  background: linear-gradient(90deg, var(--brand-logo-blue), var(--brand-logo-coral), var(--brand-logo-yellow));
+}
+.ct-page .lr-profile-name {
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.ct-page .lr-stats {
+  gap: var(--space-3);
+}
+.ct-page .lr-stats > div {
+  --tone: var(--brand-logo-blue);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface-lowest));
+}
+.ct-page .lr-stats > div.tone-secondary {
+  --tone: var(--brand-logo-coral);
+}
+.ct-page .lr-stats > div.tone-primary {
+  --tone: var(--brand-logo-yellow);
+}
+.ct-page .lr-stats dd {
+  font: var(--type-h2);
+  font-weight: 800;
+}
+
+/* Cartões recolhíveis: faixa e ícone na cor do assunto. */
+.ct-page .lr-fold:has(.lr-fold-icon.tone-secondary) {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ct-page .lr-fold:has(.lr-fold-icon.tone-tertiary) {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ct-page .lr-fold:has(.lr-fold-icon.tone-green) {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+}
+.ct-page .lr-fold-head h2 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ct-page .lr-fold-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.ct-page .lr-count {
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--surface-lowest);
+  font-weight: 800;
+}
+.ct-page .lr-fold:has(.lr-fold-icon.tone-tertiary) .lr-count {
+  color: var(--on-tertiary-fixed);
+}
+.ct-page .lr-items {
+  gap: var(--space-2);
+}
+/* Cada cartão com a sua cor: fundo leve, itens com faixa e link no tom. */
+.ct-page .lr-fold {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 8%, var(--surface-lowest)), var(--surface-lowest) 55%);
+}
+.ct-page .lr-fold .lr-items > li {
+  border-color: color-mix(in srgb, var(--tone) 28%, var(--line));
+  border-left: 4px solid var(--tone);
+  background: linear-gradient(90deg, var(--tone-soft), var(--surface-lowest) 80%);
+}
+.ct-page .lr-fold .lr-link {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.ct-page .lr-fold .lr-link:hover {
+  background: color-mix(in srgb, var(--tone) 26%, var(--surface-lowest));
+}
+.ct-page .lr-fold .lr-avatar--sm {
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ct-page .lr-fold:has(.lr-fold-icon.tone-tertiary) .lr-avatar--sm {
+  color: var(--on-tertiary-fixed);
+}
+.ct-page .lr-fold-icon {
+  outline: 3px solid color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.ct-page .lr-items > li {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.ct-page .lr-items > li:hover {
+  border-color: color-mix(in srgb, var(--tone) 40%, var(--line));
+}
+.ct-page .lr-items strong {
+  font-weight: 800;
+}
+.ct-page .lr-note {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+}
+.ct-page .lr-empty-inline {
+  padding: var(--space-4);
+  border: 1px dashed color-mix(in srgb, var(--tone) 45%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+}
+.ct-page .lr-dev {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest)), var(--surface-lowest) 75%);
+  box-shadow: none;
+}
+.ct-page .lr-dev .lr-fold-icon {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 26%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ct-page .lr-dev-link {
+  border-radius: var(--radius-full);
+}
+
+/* No computador os vínculos ficam em duas colunas. */
+@media (min-width: 1280px) {
+  .ct-page #lr-links-body .lr-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .ct-page .lr-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .ct-page .ct-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-page .ct-filters .lr-pills {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  .ct-page.dv {
+    gap: var(--space-5);
+    padding-top: var(--space-2);
+  }
+  .ct-page .ct-kpis .dv-kpi-note {
+    display: none;
+  }
+  .ct-page .lr-card {
+    padding: var(--space-4);
+  }
+  .ct-page .lr-stats dd {
+    font: var(--type-h3);
+    font-weight: 800;
+  }
+}

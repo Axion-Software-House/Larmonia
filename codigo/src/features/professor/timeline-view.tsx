@@ -6,30 +6,25 @@
  * leva ao seu fluxo de origem (P-04/P-10, P-05, P-06/P-12, P-07, P-08, P-09,
  * P-16). Fontes: as mesmas da lista anterior (useJourneyRecords). Não há nível
  * geral, notas privadas nem categorias além das já existentes.
+ *
+ * F2 (09/12/2026): eventos montados com as leituras do servidor da Jornada
+ * (jornada-servidor.tsx): aulas (versão vigente, só a participação desta
+ * Jornada), Momento Atual e histórico, pedidos de apoio sem entradas
+ * internas, mapa vigente, marcos, relatório, observações MISA e indicações.
  */
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { personById, occurrences, momentLabels } from "@/data/catalog";
+import { momentLabels } from "@/data/catalog";
 import pedagogy from "@/data/pedagogy.json";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { useJornadaServidor, type JornadaServidor } from "./jornada-servidor";
+import { EsperaServidor } from "./servidor";
 import { useDraft } from "@/infrastructure/use-draft";
-import {
-  approved,
-  author,
-  list,
-  obj,
-  str,
-  strings,
-  versions,
-} from "@/domain/records";
-import { supportVisibleTo } from "@/domain/responsibility";
-import { otherJourneys } from "@/domain/transitions";
-import { dateLabel, schedule } from "@/domain/selectors";
+import { list, obj, str, strings, versions } from "@/domain/records";
+import { dateLabel } from "@/domain/selectors";
 import { actor, closed, originName, publicLog } from "@/domain/support";
 import { hrefFor, type RouteParams } from "@/domain/navigation";
 import type { LogEntry, Person, Support } from "@/domain/models";
 import { NO_AUTHOR, actOf } from "@/domain/act-nature";
-import { teacherOf } from "@/features/coordenacao/directory";
 import {
   LessonVersionTopics,
   RecordTopics,
@@ -48,12 +43,14 @@ import {
   resumedLabel,
   WITHDRAWN_LABEL,
 } from "@/domain/orientation";
-import { RecordTop, SoftChip } from "@/components/molecules/record-layout";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
+import { Avatar } from "@/components/molecules/ds";
+import { RecordHero } from "./record-hero";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { mapStates } from "./map-view";
-import { consolidatedMilestones } from "@/domain/milestones";
 import { reportStateLabel } from "@/domain/report-rectification";
 
 /** Tipos: os mesmos filtros da lista anterior da P-13 (sem categorias novas). */
@@ -130,23 +127,19 @@ const roleOf = (who: string, titular: string, substitute = false) =>
         : "";
 
 /** Eventos reais da Jornada (mesmas fontes da lista anterior). */
-function useTimeline(p: Person): TimelineEvent[] {
-  const { state } = usePortal();
-  const titular = teacherOf(state, p);
-  const substitutions = obj(approved(state).substitution);
-  const rows = schedule(state, occurrences);
+function timelineEvents(p: Person, j: JornadaServidor): TimelineEvent[] {
+  const titular = j.detalhe.dados?.titular?.nome ?? "";
   const out: TimelineEvent[] = [];
 
-  state.lessons
-    .filter((l) => l.members.some((m) => m.id === p.id))
+  j.lessons
     .forEach((l) => {
       const m = l.members.find((m) => m.id === p.id);
-      const o = rows.find((o) => o.id === l.occurrence);
-      const sub =
-        !!substitutions[l.occurrence] || l.focus === "Aula de substituição";
+      // Formato, data e horário da própria aula (servidor).
+      const o = { kind: str(l.kind), date: l.date, time: str(l.time), name: str(l.name) };
+      const sub = l.substitution === true;
       const present = m?.presence === "Presente";
       const all = versions(l);
-      const group = l.members.length > 1;
+      const group = o.kind !== "" && o.kind !== "Individual";
       out.push({
         id: "lesson-" + l.id,
         type: "Aulas",
@@ -154,12 +147,12 @@ function useTimeline(p: Person): TimelineEvent[] {
           ? "Aula de substituição"
           : m?.nature === "Atendimento Singular"
             ? "Atendimento Singular"
-            : o?.kind === "Individual" || !group
+            : !group
               ? "Aula individual"
-              : "Aula em " + (o?.kind || "grupo").toLowerCase(),
+              : "Aula em " + (o.kind || "grupo").toLowerCase(),
         tone: sub ? "amber" : "blue",
         date: l.date,
-        when: o ? weekday(o.date) + " · " + o.time : undefined,
+        when: o.time ? weekday(o.date) + " · " + o.time : undefined,
         author: l.author,
         role: roleOf(l.author, titular, sub),
         icon: sub ? "swap_horiz" : "edit_note",
@@ -213,9 +206,7 @@ function useTimeline(p: Person): TimelineEvent[] {
               {group && (
                 <div>
                   <dt>Registro coletivo</dt>
-                  <dd>
-                    {o?.name || "Grupo"} · {l.members.length} participantes
-                  </dd>
+                  <dd>{o.name || "Grupo"}</dd>
                 </div>
               )}
             </dl>
@@ -271,10 +262,7 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  const moments = [
-    ...list(state.momentHistory).filter((m) => m.person === p.id),
-    ...(state.moments[p.id] ? [state.moments[p.id]] : []),
-  ]
+  const moments = [...j.momentHistory, ...(j.moment ? [j.moment] : [])]
     .map((m) => obj(m))
     .filter((m, i, a) => a.findIndex((x) => x.version === m.version) === i)
     .sort((a, b) => Number(a.version) - Number(b.version));
@@ -324,8 +312,7 @@ function useTimeline(p: Person): TimelineEvent[] {
     });
   });
 
-  state.supports
-    .filter((r) => r.person === p.id || r.members.includes(p.id))
+  j.supports
     .forEach((r) => {
       const log = publicLog(r);
       const orientation = log.filter((l) => l.kind === "orientation").at(-1);
@@ -428,7 +415,8 @@ function useTimeline(p: Person): TimelineEvent[] {
         links: [
           // A P-12 só lista as orientações das Jornadas do professor (AUD-01):
           // sem titularidade, o evento fica como histórico, sem levar à P-12.
-          ...(orientation && supportVisibleTo(state, r, author)
+          // Os pedidos lidos aqui já são só os das Jornadas vigentes (servidor).
+          ...(orientation
             ? [
                 {
                   screen: "P-12",
@@ -448,8 +436,10 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  versions(state.maps[p.id])
-    .filter((m) => m.contents)
+  (j.mapa && j.mapa.versao > 0
+    ? [{ version: j.mapa.versaoConteudo, date: j.mapa.data ?? "", author: j.mapa.autorNome ?? "", contents: j.mapa.conteudos }]
+    : []
+  )
     .forEach((m) => {
       const contents = obj(m.contents);
       const counts = (axis: number) => {
@@ -503,7 +493,7 @@ function useTimeline(p: Person): TimelineEvent[] {
 
   // CT-12 (VT-13): um marco por validação da C-08, só com os conteúdos cujo
   // nível mudou (anterior → novo, por dimensão). Sem nível geral do aluno.
-  consolidatedMilestones(state, p).forEach((m) =>
+  j.milestones.forEach((m) =>
     out.push({
       id: "milestone-" + m.id,
       type: "Nivelamento",
@@ -555,11 +545,27 @@ function useTimeline(p: Person): TimelineEvent[] {
     }),
   );
 
-  const report = obj(state.professor.reports[p.id]);
-  versions(report)
-    .filter((r) => Number(r.version) > 0)
+  // Versões do relatório (servidor): a mais recente leva a situação, o pedido
+  // de ajuste e as decisões da Coordenação dela.
+  const rel = j.relatorio;
+  const reportVersions = [...(rel?.versoes ?? [])]
+    .sort((a, b) => b.versaoConteudo - a.versaoConteudo)
+    .map((v, i) => ({
+      version: v.versaoConteudo,
+      date: v.data,
+      author: v.autorNome,
+      values: v.blocos,
+      state: i === 0 ? (rel?.situacao ?? "") : "",
+      request: i === 0 ? (rel?.ajuste?.pedido ?? "") : "",
+    }));
+  reportVersions
     .forEach((r, i) => {
-      const decisions = i === 0 ? list(report.decisions) : [];
+      const decisions =
+        i === 0
+          ? (rel?.decisoes ?? [])
+              .filter((d) => d.versaoConteudo === r.version)
+              .map((d) => ({ action: d.acao, author: d.autorNome, comment: d.comentario ?? "" }))
+          : [];
       out.push({
         id: "report-" + str(r.version),
         type: "Relatórios",
@@ -609,8 +615,8 @@ function useTimeline(p: Person): TimelineEvent[] {
       });
     });
 
-  list(approved(state).evolution)
-    .filter((r) => r.person === p.id)
+  j.observacoes
+    .map((o) => ({ id: o.id, date: o.data, at: "", author: o.autorNome, reference: o.referencia, text: o.descricao, support: o.mediacao ?? "" }))
     .forEach((r) =>
       out.push({
         id: "evolution-" + str(r.id),
@@ -637,9 +643,22 @@ function useTimeline(p: Person): TimelineEvent[] {
     );
 
   // CT-01: a linha do tempo (tela P) não recebe a justificativa interna (C1).
-  list(state.indications)
-    .filter((r) => r.person === p.id)
-    .map(withoutInternalNote)
+  // A justificativa interna nunca chega ao professor: o servidor não a envia.
+  j.indicacoes
+    .map((i) =>
+      withoutInternalNote({
+        id: i.id,
+        date: i.data,
+        author: i.autorNome,
+        type: i.tipo,
+        edition: i.edicaoNome ?? "",
+        state: i.situacao,
+        contribution: i.contribuicao,
+        evidence: i.evidencias,
+        care: i.cuidados ?? "",
+        participation: i.participacao,
+      }),
+    )
     .forEach((r) =>
       out.push({
         id: "experience-" + str(r.id),
@@ -690,84 +709,132 @@ function useTimeline(p: Person): TimelineEvent[] {
 
 const SCROLL_KEY = "larmonia-next-timeline-scroll:";
 
-function EventCard({ e }: { e: TimelineEvent }) {
+/**
+ * Linha do tempo visual (07/12/2026, pedido do responsável: "uma linha do
+ * tempo boa mesmo e bonita"). Só apresentação: mesmos eventos, textos,
+ * detalhes e links de antes. As cores seguem o tipo, como na P-03.
+ */
+const TYPE_LOOK: Record<string, { tone: string; label: string }> = {
+  Aulas: { tone: "blue", label: "Aulas e registros" },
+  "Momento Atual": { tone: "orange", label: "Momento Atual" },
+  Apoios: { tone: "coral", label: "Apoios e orientações" },
+  Nivelamento: { tone: "green", label: "Nivelamento" },
+  Experiências: { tone: "yellow", label: "Experiências" },
+  Relatórios: { tone: "soft", label: "Relatórios" },
+  "Evolução individual": { tone: "green", label: "Evolução individual" },
+};
+const toneFor = (type: string) => TYPE_LOOK[type]?.tone || "soft";
+const MONTH_SHORT = "jan fev mar abr mai jun jul ago set out nov dez".split(
+  " ",
+);
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function EventCard({ e, latest }: { e: TimelineEvent; latest: boolean }) {
+  const milestone = e.tag === "Marco consolidado";
+  const day = e.date.slice(8, 10);
+  const month = MONTH_SHORT[Number(e.date.slice(5, 7)) - 1];
   return (
-    <li className={`lp-tl-event tone-${e.tone}`} data-type={e.type}>
-      <span className="lp-tl-dot" aria-hidden />
-      <article className="lp-rec-card lp-tl-card">
-        <header className="lp-tl-card-head">
-          <span className={`lp-tl-tag tone-${e.tone}`}>{e.tag}</span>
-          <time dateTime={e.date.slice(0, 10)} className="lp-tl-date">
-            {e.date ? dateLabel(e.date) : "Data não informada"}
-          </time>
-          {e.author && (
-            <span className="lp-tl-author">
-              <Icon name="person" size={16} />
-              <span>
-                {e.author}
-                {e.role && !e.author.includes(e.role) && (
-                  <small> · {e.role}</small>
-                )}
-              </span>
+    <li
+      className={`tlh-event tone-${toneFor(e.type)} ${latest ? "is-latest" : ""} ${milestone ? "is-milestone" : ""}`}
+      data-type={e.type}
+    >
+      <time className="tlh-when" dateTime={e.date.slice(0, 10)}>
+        {e.date ? (
+          <>
+            <strong>{day}</strong>
+            <span>
+              {month} {e.date.slice(0, 4)}
+            </span>
+            <small>{capital(e.when || weekday(e.date))}</small>
+          </>
+        ) : (
+          <span>Data não informada</span>
+        )}
+      </time>
+      <span className="tlh-dot" aria-hidden>
+        <Icon name={e.icon} size={20} />
+      </span>
+      <article className="tlh-card">
+        <header className="tlh-card-head">
+          <span className="tlh-tag">
+            <Icon name={e.icon} size={16} />
+            {e.tag}
+          </span>
+          {latest && <span className="tlh-new">Mais recente</span>}
+          {e.state && (
+            <span className="tlh-state">
+              <Icon name="info" size={14} />
+              {e.state}
             </span>
           )}
-          {e.when && <span className="lp-tl-when d-only">{e.when}</span>}
         </header>
-        <h3 className="lp-tl-title">{e.title}</h3>
-        {e.state && (
-          <span className="lp-tl-state">
-            <Icon name="info" size={14} />
-            {e.state}
-          </span>
-        )}
-        {e.summary && <p className="lp-tl-summary">{e.summary}</p>}
-        {e.highlight && (
-          <div className="lp-tl-highlight">
-            <Icon name={e.highlight.icon} size={18} />
-            <p>
-              <strong>{e.highlight.label}</strong>
-              <span>{e.highlight.text}</span>
-            </p>
-          </div>
-        )}
-        <div className="lp-tl-foot-row">
-          {e.details && (
-            <details className="lp-tl-details">
-              <summary>
-                <span className="d-only">
-                  {e.detailsLabel || "Ver detalhes"}
-                </span>
-                <span className="m-only">Ver detalhes</span>
-                <Icon name="expand_more" size={18} />
-              </summary>
-              <div className="lp-tl-details-body">{e.details}</div>
-            </details>
+        <div className="tlh-card-body">
+          <h3 className="tlh-title">{e.title}</h3>
+          {e.summary && <p className="tlh-summary">{e.summary}</p>}
+          {e.highlight && (
+            <div className="tlh-highlight">
+              <span className="tlh-highlight-icon" aria-hidden>
+                <Icon name={e.highlight.icon} size={18} />
+              </span>
+              <p>
+                <strong>{e.highlight.label}</strong>
+                <span>{e.highlight.text}</span>
+              </p>
+            </div>
           )}
-          <div className="lp-tl-links">
-            {e.links.map((l) => (
-              <PortalLink
-                key={l.screen + l.label}
-                screen={l.screen}
-                params={l.params}
-                className="lp-link"
-              >
-                <span className="d-only">{l.label}</span>
-                <span className="m-only">{l.short}</span>
-                <Icon name="chevron_right" size={16} />
-              </PortalLink>
-            ))}
-          </div>
         </div>
+        {e.details && (
+          <details className="tlh-details" open={milestone || undefined}>
+            <summary>
+              <Icon name="unfold_more" size={18} />
+              <span className="d-only">{e.detailsLabel || "Ver detalhes"}</span>
+              <span className="m-only">Ver detalhes</span>
+              <Icon name="expand_more" size={18} className="tlh-details-chev" />
+            </summary>
+            <div className="tlh-details-body">{e.details}</div>
+          </details>
+        )}
+        {(e.author || e.links.length > 0) && (
+          <footer className="tlh-card-foot">
+            {e.author && (
+              <p className="tlh-author">
+                <Avatar name={e.author} size="sm" tone="blue" />
+                <span>
+                  <strong>{e.author}</strong>
+                  {e.role && !e.author.includes(e.role) && (
+                    <small>{e.role}</small>
+                  )}
+                </span>
+              </p>
+            )}
+            {e.links.length > 0 && (
+              <div className="tlh-links">
+                {e.links.map((l) => (
+                  <PortalLink
+                    key={l.screen + l.label}
+                    screen={l.screen}
+                    params={l.params}
+                    className="tlh-link"
+                  >
+                    <span className="d-only">{l.label}</span>
+                    <span className="m-only">{l.short}</span>
+                    <Icon name="arrow_forward" size={16} />
+                  </PortalLink>
+                ))}
+              </div>
+            )}
+          </footer>
+        )}
       </article>
     </li>
   );
 }
 
 export function TimelineView({ personId }: { personId: string }) {
-  const { state } = usePortal();
   const router = useRouter();
-  const p = personById(personId);
-  const events = useTimeline(p || ({ id: personId } as Person));
+  const j = useJornadaServidor(personId);
+  const p = j.person;
+  const events = p ? timelineEvents(p, j) : [];
   const view = useDraft("timeline:" + personId, {
     type: "Todos",
     period: "",
@@ -796,7 +863,7 @@ export function TimelineView({ personId }: { personId: string }) {
     } catch {}
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [personId]);
-  if (!p)
+  if (!personId || j.detalhe.codigo === "E-PERM")
     return (
       <div className="lp-rec ds-scope">
         <h1 id="page-title" tabIndex={-1}>
@@ -805,11 +872,18 @@ export function TimelineView({ personId }: { personId: string }) {
         <Empty>Escolha uma jornada em Meus alunos.</Empty>
       </div>
     );
-  const titular = teacherOf(state, p);
+  const espera = EsperaServidor({
+    leituras: j.essenciais,
+    title: "Linha do tempo",
+    label: "Abrindo a linha do tempo…",
+  });
+  if (espera || !p) return espera;
+  const titular = j.detalhe.dados?.titular?.nome ?? "";
   // Outras Jornadas da mesma pessoa pelo identificador explícito, nunca pelo
-  // nome (AUD-06). Jornadas de outra carteira (`other`) continuam fora, como
-  // antes.
-  const siblings = otherJourneys(p).filter((x) => !x.other);
+  // nome (AUD-06), só as da carteira do professor (servidor).
+  const siblings = j.jornadasDaPessoa
+    .filter((x) => x.id !== p.id)
+    .map((x) => ({ id: x.id, instrument: x.descricao, nucleus: x.nucleoNome + (x.etapa ? " · " + x.etapa : "") }));
   const substitutes = [
     ...new Set(
       events
@@ -842,50 +916,16 @@ export function TimelineView({ personId }: { personId: string }) {
       sessionStorage.setItem(SCROLL_KEY + personId, String(window.scrollY));
     } catch {}
   };
-  const journey = `${p.instrument} · ${p.nucleus}`;
   return (
-    <div className="lp-rec lp-rec-tl ds-scope">
-      <RecordTop
+    <div className="lp-rec lp-rec-tl tlh ds-scope">
+      <RecordHero
+        title="Linha do tempo"
+        lead="Memória pedagógica e trajetória contínua da Jornada."
         journey={{ j: p.id }}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-            {p.name}
-          </PortalLink>,
-          <span key="t" aria-current="page">
-            Linha do tempo
-          </span>,
-        ]}
-      />
-      <section className="lp-rec-card lp-tl-head" aria-labelledby="page-title">
-        <span className="lp-tl-head-icon d-only" aria-hidden>
-          <Icon name="history_edu" size={28} />
-        </span>
-        <span className="lp-tl-head-avatar m-only" aria-hidden>
-          <Icon name="person" size={28} />
-        </span>
-        <div className="lp-tl-head-main">
-          <div className="lp-tl-head-row">
-            <h1 id="page-title" tabIndex={-1}>
-              <span className="visually-hidden">Linha do tempo · </span>
-              {p.name}
-            </h1>
-            {p.age ? <SoftChip>{p.age} anos</SoftChip> : null}
-            <span className="d-only">
-              <SoftChip tone="blue">
-                <Icon name="library_music" size={14} />
-                {journey}
-              </SoftChip>
-            </span>
-          </div>
-          <p className="lp-tl-head-lead d-only">
-            <strong>Linha do tempo</strong> · Memória pedagógica e trajetória
-            contínua da Jornada
-          </p>
-          <p className="lp-tl-head-sub m-only">{journey}</p>
-          <p className="lp-tl-head-meta">
+        person={p}
+        tags={p.age ? <span className="tj-tag">{p.age} anos</span> : undefined}
+        meta={
+          <>
             <span>
               <Icon name="person" size={16} />
               Titular: {titular}
@@ -896,14 +936,41 @@ export function TimelineView({ personId }: { personId: string }) {
                 Substituição eventual: {substitutes.join(", ")}
               </span>
             )}
-          </p>
-          <div className="lp-tl-journey m-only">
+          </>
+        }
+      >
+        <ul className="trw-facts" aria-label="Sobre a linha do tempo">
+          <li>
+            <Icon name="history_edu" size={18} />
             <span>
-              <Icon name="music_note" size={16} />
-              Jornada: <strong>{journey}</strong>
+              <strong>
+                {events.length === 1 ? "1 evento" : `${events.length} eventos`}
+              </strong>
+              {since
+                ? ` desde ${months[Number(since.slice(5, 7)) - 1]?.toLowerCase()} de ${since.slice(0, 4)}`
+                : " · a jornada começa com o primeiro registro"}
             </span>
-          </div>
-          {siblings.length > 0 && (
+          </li>
+          <li>
+            <Icon name="category" size={18} />
+            <span>
+              {counts.length === 1
+                ? "1 tipo de registro"
+                : `${counts.length} tipos de registro`}
+            </span>
+          </li>
+          {substitutes.length > 0 && (
+            <li>
+              <Icon name="swap_horiz" size={18} />
+              <span>
+                {events.filter((e) => e.tag === "Aula de substituição").length}{" "}
+                em substituição
+              </span>
+            </li>
+          )}
+        </ul>
+        {siblings.length > 0 && (
+          <div className="tpx-switch">
             <label className="lp-tl-switch">
               <span>Outra jornada desta pessoa</span>
               <select
@@ -919,91 +986,117 @@ export function TimelineView({ personId }: { personId: string }) {
                 ))}
               </select>
             </label>
-          )}
-        </div>
-        <PortalLink
-          screen="P-03"
-          params={{ j: p.id }}
-          className="lp-rec-soft-button d-only lp-tl-head-back"
-        >
-          <Icon name="arrow_back" size={18} />
-          Voltar à Jornada
-        </PortalLink>
-      </section>
+          </div>
+        )}
+      </RecordHero>
 
-      <div className="lp-tl-bar">
-        <div
-          className="lp-pend-filters lp-tl-filters"
-          role="group"
-          aria-label="Filtrar por tipo de evento"
-        >
-          <button
-            type="button"
-            aria-pressed={type === "Todos"}
-            onClick={() => set({ type: "Todos" })}
-          >
-            <Icon name="filter_list" size={16} className="m-only" />
-            Todos ({inPeriod.length})
-          </button>
-          {counts.map(([t, n]) => (
-            <button
-              type="button"
-              key={t}
-              aria-pressed={type === t}
-              onClick={() => set({ type: t })}
-            >
-              {typeLabels[t] || t} ({n})
-            </button>
-          ))}
-        </div>
-        <div className="lp-tl-bar-side">
+      <div className="tlh-bar">
+        <div className="tlh-bar-filters ct-adjust-host">
+          <AdjustFilters id="tlh-adjust">
+          <Dropdown
+            label="Tipo de evento"
+            icon="filter_list"
+            options={[
+              { value: "Todos", label: "Todos", count: inPeriod.length },
+              ...counts.map(([t, n]) => ({
+                value: t as string,
+                label: typeLabels[t] || t,
+                count: n,
+              })),
+            ]}
+            value={type}
+            allValue="Todos"
+            onChange={(t) => set({ type: t })}
+          />
           {periods.length > 1 && (
-            <label className="lp-tl-period">
-              <Icon name="calendar_month" size={18} />
-              <span className="visually-hidden">Período</span>
-              <select
-                value={period}
-                onChange={(ev) => set({ period: ev.target.value })}
-              >
-                <option value="">Todos os períodos</option>
-                {periods.map((s) => (
-                  <option key={s} value={s}>
-                    {semesterLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Dropdown
+              label="Período"
+              icon="calendar_month"
+              options={[
+                { value: "", label: "Todos os períodos" },
+                ...periods.map((x) => ({ value: x, label: semesterLabel(x) })),
+              ]}
+              value={period}
+              allValue=""
+              onChange={(x) => set({ period: x })}
+            />
           )}
-          <span className="lp-tl-order d-only">
-            <Icon name="sort" size={16} />
-            Mais recentes primeiro
-          </span>
+          </AdjustFilters>
         </div>
+        {counts.length > 0 && (
+          <ul className="tlh-legend" aria-label="Cores por tipo de evento">
+            {counts.map(([t, n]) => (
+              <li key={t} className={`tone-${toneFor(t)}`}>
+                <span className="tlh-legend-dot" aria-hidden />
+                {TYPE_LOOK[t]?.label || t}
+                <strong>{n}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
-      {groups.map(([k, items]) => (
-        <section className="lp-tl-month" key={k} aria-labelledby={"tl-" + k}>
-          <h2 id={"tl-" + k} className="lp-tl-month-title">
-            <span className="lp-tl-month-badge" aria-hidden>
-              {months[Number(k.slice(5, 7)) - 1]?.slice(0, 3).toUpperCase()}
+      {filtered.length > 0 && (
+        <div
+          className="tlh-line"
+          onClickCapture={(ev) => {
+            if ((ev.target as Element).closest("a")) leave();
+          }}
+        >
+          <p className="tlh-cap is-now">
+            <span className="tlh-cap-dot" aria-hidden>
+              <Icon name="schedule" size={18} />
             </span>
-            {months[Number(k.slice(5, 7)) - 1]} de {k.slice(0, 4)}
-            <small>
-              {items.length === 1 ? "1 registro" : items.length + " registros"}
-            </small>
-          </h2>
-          <ol
-            className="lp-tl-list"
-            onClickCapture={(ev) => {
-              if ((ev.target as Element).closest("a")) leave();
-            }}
-          >
-            {items.map((e) => (
-              <EventCard key={e.id} e={e} />
-            ))}
-          </ol>
-        </section>
-      ))}
+            Agora · mais recentes primeiro
+          </p>
+          {groups.map(([k, items]) => (
+            <section className="tlh-month" key={k} aria-labelledby={"tl-" + k}>
+              <h2 id={"tl-" + k} className="tlh-month-title">
+                <span className="tlh-month-pill">
+                  <Icon name="calendar_month" size={16} />
+                  {months[Number(k.slice(5, 7)) - 1]} de {k.slice(0, 4)}
+                </span>
+                <small>
+                  {items.length === 1
+                    ? "1 registro"
+                    : items.length + " registros"}
+                </small>
+              </h2>
+              <ol className="tlh-list">
+                {items.map((e) => (
+                  <EventCard
+                    key={e.id}
+                    e={e}
+                    latest={e === visible[0] && type === "Todos" && !period}
+                  />
+                ))}
+              </ol>
+            </section>
+          ))}
+          {filtered.length > visible.length ? (
+            <button
+              type="button"
+              className="tlh-more"
+              onClick={() => view.save({ ...view.value, shown: shown + PAGE })}
+            >
+              <Icon name="history" size={18} />
+              Carregar eventos anteriores ({filtered.length - visible.length})
+            </button>
+          ) : (
+            since &&
+            type === "Todos" &&
+            !period && (
+              <p className="tlh-cap is-start">
+                <span className="tlh-cap-dot" aria-hidden>
+                  <Icon name="flag" size={18} />
+                </span>
+                Início da Jornada · {months[Number(since.slice(5, 7)) - 1]} de{" "}
+                {since.slice(0, 4)}
+              </p>
+            )
+          )}
+        </div>
+      )}
       {!filtered.length && (
         <div className="lp-rec-card lp-pend-empty">
           <Icon name="history" size={28} />
@@ -1022,16 +1115,6 @@ export function TimelineView({ personId }: { personId: string }) {
             </button>
           )}
         </div>
-      )}
-      {filtered.length > visible.length && (
-        <button
-          type="button"
-          className="lp-rec-soft-button lp-tl-more"
-          onClick={() => view.save({ ...view.value, shown: shown + PAGE })}
-        >
-          <Icon name="history" size={18} />
-          Carregar eventos anteriores ({filtered.length - visible.length})
-        </button>
       )}
       {since && (
         <p className="lp-tl-foot">

@@ -15,7 +15,16 @@
  * competências da conta (catálogo S-01). Direção e Coordenação ativam o
  * segundo fator na primeira entrada (D5).
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { limparCacheLeituras } from "@/infrastructure/api-portal";
+import { PageLoading } from "@/components/molecules/page-loading";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -30,10 +39,14 @@ import {
   Circle,
   ShieldCheck,
 } from "lucide-react";
-import { PortalLink } from "@/components/atoms/portal-link";
 import { Button } from "@/components/atoms/button";
 import { hrefFor } from "@/domain/navigation";
-import { chaveLegivel, regrasSenha, telaInicial } from "@/domain/acesso";
+import {
+  chaveLegivel,
+  destinoAposEntrada,
+  regrasSenha,
+  telaInicial,
+} from "@/domain/acesso";
 import {
   ErroAcesso,
   confirmarSegundoFator,
@@ -55,8 +68,8 @@ const mensagemDe = (e: unknown) =>
 const LINK_INVALIDO = "O link expirou ou já foi usado. Peça um novo.";
 
 /** Destinos dos links enviados por e-mail (convite e recuperação). */
-export const DESTINO_CONVITE = "/nova/login/?modo=primeiro-acesso";
-export const DESTINO_RECUPERACAO = "/nova/compartilhado/s-04/";
+export const DESTINO_CONVITE = "/login/?modo=primeiro-acesso";
+export const DESTINO_RECUPERACAO = "/compartilhado/s-04/";
 
 function AccessLayout({
   title,
@@ -75,13 +88,38 @@ function AccessLayout({
       <a className="skip-link" href="#main">
         Ir para o conteúdo
       </a>
-      <div className="access-staff" aria-hidden />
+      {/* Palco da marca: decorativo (o nome acessível está no cartão). O
+          símbolo da logo vem em camadas para o movimento sutil de cada parte. */}
+      <div className="access-stage" aria-hidden>
+        <div className="access-aurora">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="access-staff" />
+        <div className="access-stage-inner">
+          <div className="access-symbol">
+            <span className="access-halo" />
+            <img className="access-symbol-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+            <img className="access-symbol-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+            <img className="access-symbol-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+          </div>
+          <p className="access-stage-eyebrow">Portal Larmonia</p>
+          <p className="access-stage-title">Jornada Musical</p>
+          <p className="access-stage-lead">
+            Cada aluno, cada aula e cada conquista acompanhados em um só lugar.
+          </p>
+        </div>
+        <span className="access-spark access-spark-1" />
+        <span className="access-spark access-spark-2" />
+        <span className="access-spark access-spark-3" />
+      </div>
       <main id="main" className="access-main">
         <section className="access-card" aria-labelledby="page-title">
           <div className="access-brand">
             <span className="brand-mark">
               <img
-                src="/nova/logo-larmonia-recorte.png"
+                src="/logo-larmonia-recorte.png"
                 alt="Larmonia — música para a vida"
                 width="184"
                 height="44"
@@ -91,11 +129,10 @@ function AccessLayout({
           {children}
         </section>
         {below}
+        {/* O suporte técnico fica no "Perfil e suporte", depois da entrada
+            (09/12/2026). Antes de entrar, a ajuda é pela Coordenação. */}
         <p className="access-help">
-          Precisa de ajuda?{" "}
-          <PortalLink screen="S-11" params={{ requester: "compartilhado" }}>
-            Fale com o suporte
-          </PortalLink>
+          Precisa de ajuda para entrar? Fale com a Coordenação.
         </p>
       </main>
     </div>
@@ -110,6 +147,7 @@ function PasswordField({
   autoComplete,
   describedBy,
   aside,
+  placeholder,
 }: {
   id: string;
   label: string;
@@ -118,6 +156,8 @@ function PasswordField({
   autoComplete: string;
   describedBy?: string;
   aside?: ReactNode;
+  /** Instrução curta no padrão dos campos de acesso ("Digite…", "Crie…"). */
+  placeholder: string;
 }) {
   const [show, setShow] = useState(false);
   return (
@@ -131,6 +171,7 @@ function PasswordField({
         <input
           id={id}
           type={show ? "text" : "password"}
+          placeholder={placeholder}
           value={value}
           autoComplete={autoComplete}
           required
@@ -156,11 +197,13 @@ function EmailField({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
+  placeholder: string;
 }) {
   return (
     <div className="field access-field">
@@ -172,7 +215,7 @@ function EmailField({
           type="email"
           inputMode="email"
           autoComplete="username"
-          placeholder="nome@exemplo.com"
+          placeholder={placeholder}
           value={value}
           required
           onChange={(e) => onChange(e.target.value)}
@@ -196,6 +239,7 @@ function CodeField({
   onChange: (v: string) => void;
   reserva?: boolean;
 }) {
+  const placeholder = reserva ? "Digite um código de reserva" : "Digite os 6 números";
   return (
     <div className="field access-field">
       <label htmlFor={id}>{label}</label>
@@ -208,6 +252,7 @@ function CodeField({
           autoComplete="one-time-code"
           pattern={reserva ? undefined : "[0-9]*"}
           maxLength={reserva ? 32 : 6}
+          placeholder={placeholder}
           value={value}
           required
           onChange={(e) => onChange(e.target.value)}
@@ -261,15 +306,30 @@ function useFocoNoTitulo(chave: unknown) {
 }
 
 /* ---------------- S-01 · Acesso ao Portal ---------------- */
-export function LoginScreen() {
-  const q = useSearchParams();
-  if (q.get("modo") === "primeiro-acesso") return <FirstAccess />;
-  return <Login />;
+/**
+ * S-01. O `modo` vem da página (lido no servidor): sem `useSearchParams`
+ * aqui, o formulário de entrada já sai pronto do servidor, sem tela de
+ * carregamento. O primeiro acesso lê o endereço e fica no próprio Suspense.
+ */
+export function LoginScreen({
+  modo,
+  voltar,
+}: {
+  modo?: string;
+  voltar?: string;
+}) {
+  if (modo === "primeiro-acesso")
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <FirstAccess />
+      </Suspense>
+    );
+  return <Login voltar={voltar} />;
 }
 
 type EtapaEntrada = "senha" | "codigo" | "reserva" | "chave" | "codigos";
 
-function Login() {
+function Login({ voltar }: { voltar?: string }) {
   const router = useRouter();
   const [etapa, setEtapa] = useState<EtapaEntrada>("senha");
   const [email, setEmail] = useState("");
@@ -283,7 +343,9 @@ function Login() {
   const irParaArea = async () => {
     const s = await situacaoSessao();
     if (!s.autenticado) throw new ErroAcesso("Entre novamente para continuar.");
-    router.push(hrefFor(telaInicial(s.competencias ?? [])));
+    router.push(
+      destinoAposEntrada(voltar) ?? hrefFor(telaInicial(s.competencias ?? [])),
+    );
   };
   const executar = async (fn: () => Promise<void>) => {
     setError("");
@@ -302,24 +364,41 @@ function Login() {
     setEtapa(e);
   };
 
-  const submitSenha = (e: FormEvent) => {
+  const submitSenha = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!emailOk(email))
+    // Preenchimento automático do navegador: o valor está no campo, mas nem
+    // sempre chegou ao estado (sem evento de digitação). Lê o campo.
+    const campo = (id: string) =>
+      e.currentTarget.querySelector<HTMLInputElement>("#" + id)?.value ?? "";
+    const emailLido = campo("login-email") || email;
+    const senha = campo("login-password") || password;
+    if (emailLido !== email) setEmail(emailLido);
+    if (!emailOk(emailLido))
       return setError("Informe o e-mail institucional completo, por exemplo nome@exemplo.com.");
-    if (!password) return setError("Informe sua senha.");
-    const senha = password;
+    if (!senha) return setError("Informe sua senha.");
     void executar(async () => {
       try {
-        if ((await entrar(email.trim(), senha)) === "codigo") return mudar("codigo");
+        const resultadoEntrada = await entrar(emailLido.trim(), senha);
+        // BC-X-02: nada lido antes da entrada vale para a nova sessão.
+        limparCacheLeituras();
+        if (resultadoEntrada === "codigo") {
+          setPassword("");
+          return mudar("codigo");
+        }
         const s = await situacaoSessao();
         // D5: Direção e Coordenação ativam o segundo fator antes de operar.
         if (s.autenticado && s.segundoFatorExigido && !s.segundoFatorAtivo) {
           setNovo(await iniciarSegundoFator(senha));
+          setPassword("");
           return mudar("chave");
         }
+        // Senha certa: o campo fica como está até a área abrir. Limpar aqui
+        // deixava o campo obrigatório vazio e vermelho (:user-invalid)
+        // durante a navegação.
         await irParaArea();
-      } finally {
+      } catch (e) {
         setPassword("");
+        throw e;
       }
     });
   };
@@ -382,10 +461,10 @@ function Login() {
             {reserva ? "Usar o código do aplicativo" : "Estou sem o aplicativo"}
           </Button>
         </div>
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       </AccessLayout>
     );
   }
@@ -478,17 +557,24 @@ function Login() {
         Entre com o e-mail institucional para acompanhar as jornadas.
       </p>
       <form className="access-form" onSubmit={submitSenha} noValidate>
-        <EmailField id="login-email" label="E-mail institucional" value={email} onChange={setEmail} />
+        <EmailField
+          id="login-email"
+          label="E-mail institucional"
+          value={email}
+          onChange={setEmail}
+          placeholder="Digite seu e-mail institucional"
+        />
         <PasswordField
           id="login-password"
           label="Senha"
+          placeholder="Digite sua senha"
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
           aside={
-            <PortalLink screen="S-04" className="access-link">
+            <Link href={hrefFor("S-04")} className="access-link">
               Esqueceu a senha?
-            </PortalLink>
+            </Link>
           }
         />
         <ErrorText text={error} />
@@ -552,10 +638,10 @@ function FirstAccess() {
             O link expirou ou já foi usado. Peça um novo convite à escola.
           </p>
         )}
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       </AccessLayout>
     );
   return (
@@ -571,6 +657,7 @@ function FirstAccess() {
             <PasswordField
               id="new-password"
               label="Nova senha"
+              placeholder="Crie uma nova senha"
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
@@ -580,6 +667,7 @@ function FirstAccess() {
             <PasswordField
               id="confirm-password"
               label="Confirme a nova senha"
+              placeholder="Repita a nova senha"
               value={confirm}
               onChange={setConfirm}
               autoComplete="new-password"
@@ -609,17 +697,17 @@ function FirstAccess() {
             Agora entre com seu e-mail e a nova senha. Sua área abre conforme o
             seu vínculo com a escola.
           </p>
-          <PortalLink screen="S-01" className="button primary access-submit">
+          <Link href={hrefFor("S-01")} className="button primary access-submit">
             Ir para o acesso
             <ArrowRight size={20} aria-hidden />
-          </PortalLink>
+          </Link>
         </>
       )}
       {step === 1 && (
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       )}
     </AccessLayout>
   );
@@ -683,21 +771,13 @@ export function RecoveryScreen() {
             recebe as instruções para criar uma nova senha.
           </p>
           <form className="access-form" onSubmit={send} noValidate>
-            <div className="field access-field">
-              <label htmlFor="recovery-email">E-mail da conta</label>
-              <span className="access-input">
-                <Mail size={20} aria-hidden />
-                <input
-                  id="recovery-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </span>
-            </div>
+            <EmailField
+              id="recovery-email"
+              label="E-mail da conta"
+              value={email}
+              onChange={setEmail}
+              placeholder="Digite o e-mail da sua conta"
+            />
             <ErrorText text={error} />
             <Button
               type="submit"
@@ -738,6 +818,7 @@ export function RecoveryScreen() {
             <PasswordField
               id="reset-password"
               label="Nova senha"
+              placeholder="Crie uma nova senha"
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
@@ -747,6 +828,7 @@ export function RecoveryScreen() {
             <PasswordField
               id="reset-confirm"
               label="Confirme a nova senha"
+              placeholder="Repita a nova senha"
               value={confirm}
               onChange={setConfirm}
               autoComplete="new-password"
@@ -776,17 +858,17 @@ export function RecoveryScreen() {
             Já pode entrar com a nova senha. Por segurança, os acessos que
             estavam abertos foram encerrados.
           </p>
-          <PortalLink screen="S-01" className="button primary access-submit">
+          <Link href={hrefFor("S-01")} className="button primary access-submit">
             Ir para o acesso
             <ArrowRight size={20} aria-hidden />
-          </PortalLink>
+          </Link>
         </>
       )}
       {step !== "done" && (
-        <PortalLink screen="S-01" className="access-back">
+        <Link href={hrefFor("S-01")} className="access-back">
           <ArrowLeft size={18} aria-hidden />
           Voltar ao acesso
-        </PortalLink>
+        </Link>
       )}
     </AccessLayout>
   );

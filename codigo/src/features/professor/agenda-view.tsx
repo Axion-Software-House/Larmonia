@@ -1,33 +1,58 @@
 "use client";
 /**
- * P-18 · Agenda — composição Stitch final (as referências internas "p09_agenda"
- * pertencem à P-18). Organiza a rotina de segunda a sábado; não mede
- * produtividade. Ocorrências e estados vêm de schedule(); pendências de
- * lessonAttention() (a mesma fonte da P-01/P-11); substituição leva à P-10 da
- * ocorrência; planejamento opcional leva à P-19 da ocorrência futura.
- * O dia escolhido continua em state.professor.date (mesma regra de antes).
+ * P-18 · Agenda — no padrão visual do novo Início do Professor (06/12/2026,
+ * aprovado pela Direção): cartão de cabeçalho, semana como gráfico de aulas
+ * por dia, números do dia, linha do tempo com a situação padronizada da P-02
+ * e ações lado a lado. Composição anterior: Stitch ("p09_agenda" = P-18).
+ * Organiza a rotina de segunda a sábado; não mede produtividade.
+ *
+ * F2 (09/12/2026): aulas e pendências vêm do servidor
+ * (`GET /api/professor/agenda/` da semana e `GET /api/professor/pendencias/`),
+ * só as do professor da sessão, com a data de referência do servidor.
+ * Substituição leva à P-10 da ocorrência; planejamento opcional leva à P-19
+ * (aula de hoje em diante, sem registro, só do titular: regra do servidor).
+ * O dia escolhido fica no rascunho da tela (só navegação).
  */
 import { useEffect } from "react";
-import { people, occurrences, demoDate, personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
-import { dayLabel, moveDay, schedule, weekdays } from "@/domain/selectors";
-import { author, str } from "@/domain/records";
-import { teacherAgenda } from "@/domain/responsibility";
-import type { Occurrence } from "@/domain/models";
-import { lessonAttention } from "@/components/organisms/agenda-list";
-import { teacherOf } from "@/features/coordenacao/directory";
-import { plannable, planFor } from "./planning";
-import { RecordTitle, SoftChip } from "@/components/molecules/record-layout";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { dayLabel, moveDay, weekdays } from "@/domain/selectors";
+import type { Attention, Occurrence } from "@/domain/models";
+import {
+  atencaoDaAula,
+  pessoasDasJornadas,
+  semanaDe,
+  type DetalheJornadaServidor,
+  type PessoaDaJornada,
+} from "@/domain/professor-servidor";
 import { Empty } from "@/components/molecules/section";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { DatePicker } from "@/components/molecules/date-picker";
+import { SegmentedBar } from "@/components/organisms/charts";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { Icon } from "@/components/atoms/icon";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 
 const kinds = [
   ["Todas", "Todas"],
   ["Individual", "Individual"],
   ["Coletivas", "Turmas e duplas"],
 ] as const;
+type Situacao = "proxima" | "agendada" | "realizada" | "cancelada";
+/** Mesmas cores e textos da P-02 (classes .sit-*, ts-students.css). */
+const SITUACAO: Record<Situacao, { label: string; icon: string }> = {
+  proxima: { label: "Próxima aula", icon: "alarm" },
+  agendada: { label: "Agendada", icon: "event" },
+  realizada: { label: "Realizada", icon: "task_alt" },
+  cancelada: { label: "Cancelada", icon: "event_busy" },
+};
 const SCROLL_KEY = "larmonia-next-agenda-scroll";
 const short = (d: string) =>
   new Date(d + "T12:00:00")
@@ -39,24 +64,49 @@ const long = (d: string) =>
     .toLocaleDateString("pt-BR", { weekday: "long" })
     .replace("-feira", "")
     .toUpperCase();
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const monthName = (d: string) =>
   new Date(d + "T12:00:00").toLocaleDateString("pt-BR", { month: "long" });
 
-function Lesson({ o }: { o: Occurrence }) {
-  const { state } = usePortal();
-  const p = personById(o.members[0]);
+/** Titular da Jornada numa aula de substituição (leitura do servidor). */
+function useTitular(o: Occurrence) {
+  const d = useLeitura<DetalheJornadaServidor>(
+    o.substitute && o.state !== "Cancelada" ? `/api/professor/jornadas/${o.members[0]}/` : null,
+  );
+  return d.dados?.titular?.nome;
+}
+
+function Lesson({
+  o,
+  sit,
+  index,
+  itens,
+  pessoas,
+  dataReferencia,
+  onChanged,
+}: {
+  o: Occurrence;
+  sit: Situacao;
+  index: number;
+  itens: Attention[];
+  pessoas: Map<string, PessoaDaJornada>;
+  dataReferencia: string;
+  onChanged: () => void;
+}) {
+  const lessonModal = useLessonModal({ onChanged });
+  const planModal = usePlanModal({ onChanged });
+  const p = pessoas.get(o.members[0]);
+  const titular = useTitular(o);
   const individual = o.kind === "Individual";
   const title = individual ? p?.name : o.name;
   const cancelled = o.state === "Cancelada";
-  const relevant = cancelled ? [] : lessonAttention(state, o);
+  const relevant = cancelled ? [] : atencaoDaAula(itens, o);
   const pending = relevant.filter((a) => a.pending);
   const news = relevant.filter((a) => !a.pending);
-  const lesson = state.lessons.find((l) => l.occurrence === o.id);
-  const canPlan =
-    !cancelled &&
-    !o.substitute &&
-    plannable(state, o.members[0]).some((x) => x.id === o.id);
-  const plan = planFor(state, o.id);
+  const lesson = o.registered === true;
+  // Regra do servidor (ESC-09): de hoje em diante, sem registro, só o titular.
+  const canPlan = !cancelled && !o.substitute && !lesson && o.date >= dataReferencia;
+  const plan = o.planned === true;
   const journey = {
     j: o.members[0],
     o: o.id,
@@ -95,114 +145,100 @@ function Lesson({ o }: { o: Occurrence }) {
               }
             : null;
   const others = pending.filter((a) => a !== register);
+  const sitInfo = SITUACAO[sit];
   return (
-    <article
-      className={`lp-rec-card lp-ag-item ${cancelled ? "is-cancelled" : ""} ${o.substitute && !cancelled ? "is-sub" : ""}`}
-    >
-      <div
-        className="lp-ag-time"
-        aria-label={`Das ${o.time} às ${o.end || ""}`}
-      >
-        {cancelled ? <s>{o.time}</s> : <strong>{o.time}</strong>}
+    <li className={`ta-slot sit-${sit}`} style={{ ["--i" as string]: Math.min(index, 10) }}>
+      <time className="ta-slot-time" aria-label={`Das ${o.time} às ${o.end || ""}`}>
+        <strong>{o.time}</strong>
         {o.end && <span>{o.end}</span>}
-        <Icon
-          name={
-            cancelled
-              ? "block"
-              : o.substitute
-                ? "swap_horiz"
-                : lesson || o.state === "Realizada"
-                  ? "task_alt"
-                  : "schedule"
-          }
-          size={18}
-        />
-      </div>
-      <div className="lp-ag-body">
-        <div className="lp-ag-tags">
-          {cancelled && (
-            <span className="lp-ag-tag tone-neutral">
-              <Icon name="event_busy" size={14} />
-              Aula cancelada
-            </span>
-          )}
-          {o.substitute && !cancelled && (
-            <span className="lp-ag-tag tone-amber">
-              <Icon name="swap_horiz" size={14} />
-              Aula de substituição
-            </span>
-          )}
-          {pending.length > 0 && (
-            <span className="lp-ag-tag tone-amber">
-              <Icon name="assignment_late" size={14} />
-              {pending.length === 1
-                ? pending[0].title
-                : `${pending.length} pendências`}
-            </span>
-          )}
-          {news.length > 0 && (
-            <span className="lp-ag-tag tone-blue">
-              <Icon name="chat" size={14} />
-              Nova orientação
-            </span>
-          )}
-          {lesson && !cancelled && (
-            <span className="lp-ag-tag tone-neutral">
-              <Icon name="done_all" size={14} />
-              Registro concluído
-            </span>
-          )}
-          {plan && !cancelled && (
-            <span className="lp-ag-tag tone-neutral">
-              <Icon name="task_alt" size={14} />
-              Planejamento disponível
-            </span>
-          )}
-        </div>
-        <h3 className="lp-ag-title">{cancelled ? <s>{title}</s> : title}</h3>
-        <p className="lp-ag-sub">
-          {p?.instrument} · {o.kind}
-          {o.room ? " · " + o.room : ""}
-          {o.substitute && !cancelled ? (
-            <span className="lp-ag-titular">
-              {" "}
-              (aluno de {teacherOf(state, p || people[0])})
-            </span>
-          ) : null}
-        </p>
+      </time>
+      <span className="ta-slot-dot" aria-hidden />
+      <article className="ta-lesson">
+        <header className="ta-lesson-head">
+          <div className="ta-lesson-id">
+            <h3>{title}</h3>
+            <p>
+              {p?.instrument ? p.instrument + " · " : ""}
+              {o.kind}
+              {o.room ? " · " + o.room : ""}
+              {o.substitute && !cancelled && titular ? (
+                <span className="ta-titular"> (aluno de {titular})</span>
+              ) : null}
+            </p>
+          </div>
+          <span className={`ts-sit sit-${sit}`}>
+            {sit === "proxima" ? (
+              <span className="ts-sit-pulse" aria-hidden />
+            ) : (
+              <Icon name={sitInfo.icon} size={14} />
+            )}
+            {sitInfo.label}
+          </span>
+        </header>
+        {(o.substitute || pending.length > 0 || news.length > 0 || lesson || plan) && !cancelled && (
+          <div className="ta-tags">
+            {o.substitute && (
+              <span className="tv-chip is-muted">
+                <Icon name="swap_horiz" size={14} />
+                Aula de substituição
+              </span>
+            )}
+            {pending.length > 0 && (
+              <span className="tv-chip is-coral">
+                <Icon name="assignment_late" size={14} />
+                {pending.length === 1 ? pending[0].title : `${pending.length} pendências`}
+              </span>
+            )}
+            {news.length > 0 && (
+              <span className="tv-chip is-blue">
+                <Icon name="chat" size={14} />
+                Nova orientação
+              </span>
+            )}
+            {lesson && (
+              <span className="tv-chip is-muted">
+                <Icon name="done_all" size={14} />
+                Registro concluído
+              </span>
+            )}
+            {plan && (
+              <span className="tv-chip is-muted">
+                <Icon name="task_alt" size={14} />
+                Planejamento disponível
+              </span>
+            )}
+          </div>
+        )}
         {!individual && (
-          <details className="lp-ag-more">
+          <details className="ta-more">
             <summary>
+              <Icon name="group" size={16} />
               Participantes ({o.members.length})
-              <Icon name="expand_more" size={16} />
+              <Icon name="expand_more" size={16} className="ta-more-caret" />
             </summary>
-            <div className="lp-ag-members">
+            <div className="ta-more-list">
               {o.members.map((id) => (
-                <PortalLink
-                  key={id}
-                  screen="P-03"
-                  params={{ j: id }}
-                  className="lp-link"
-                >
-                  {personById(id)?.name}
+                <PortalLink key={id} screen="P-03" params={{ j: id }} className="tv-link">
+                  {pessoas.get(id)?.name}
                 </PortalLink>
               ))}
             </div>
           </details>
         )}
         {(others.length > 0 || news.length > 0) && (
-          <details className="lp-ag-more">
+          <details className="ta-more">
             <summary>
+              <Icon name="notification_important" size={16} />
               Precisa da sua atenção ({others.length + news.length})
-              <Icon name="expand_more" size={16} />
+              <Icon name="expand_more" size={16} className="ta-more-caret" />
             </summary>
-            <div className="lp-ag-members">
+            <div className="ta-more-list">
               {[...others, ...news].map((a) => (
                 <PortalLink
                   key={a.id}
                   screen={a.screen}
                   params={{ j: a.person, o: a.occurrence, s: a.support }}
-                  className="lp-link"
+                  className="tv-link"
                 >
                   {a.title}
                   {!individual ? " · " + a.note : ""}
@@ -212,41 +248,75 @@ function Lesson({ o }: { o: Occurrence }) {
             </div>
           </details>
         )}
-        <div className="lp-ag-actions">
-          <PortalLink screen="P-03" params={journey} className="lp-link">
-            {individual ? "Abrir jornada" : "Abrir jornada do grupo"}
-            <Icon name="arrow_forward" size={16} />
+        {/* Ações lado a lado e do mesmo tamanho (padrão da P-02). */}
+        <footer className={`ta-actions ${primary ? "" : "is-single"}`}>
+          <PortalLink screen="P-03" params={journey} className="tv-btn tv-btn-ghost">
+            <Icon name="auto_stories" size={18} />
+            {individual ? "Abrir jornada" : "Jornada do grupo"}
           </PortalLink>
-          {primary && (
-            <PortalLink
-              screen={primary.screen}
-              params={primary.params}
-              className="lp-rec-primary lp-ag-primary"
-            >
-              <Icon name={primary.icon} size={18} />
-              {primary.label}
-            </PortalLink>
-          )}
-        </div>
-      </div>
-    </article>
+          {primary &&
+            (primary.screen === "P-19" ? (
+              <button
+                type="button"
+                className="tv-btn tv-btn-primary"
+                aria-haspopup="dialog"
+                onClick={() => planModal.open(journey)}
+              >
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </button>
+            ) : primary.screen === "P-04" || primary.screen === "P-10" ? (
+              <button
+                type="button"
+                className="tv-btn tv-btn-primary"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  lessonModal.open({
+                    j: o.members[0],
+                    o: o.id,
+                    g: individual ? undefined : o.id,
+                    substitution: primary.screen === "P-10",
+                  })
+                }
+              >
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </button>
+            ) : (
+              <PortalLink screen={primary.screen} params={primary.params} className="tv-btn tv-btn-primary">
+                <Icon name={primary.icon} size={18} />
+                {primary.label}
+              </PortalLink>
+            ))}
+        </footer>
+      </article>
+      {lessonModal.modal}
+      {planModal.modal}
+    </li>
   );
 }
 
 export function AgendaView() {
-  const { state, update } = usePortal();
-  const date = state.professor.date || demoDate;
+  const hoje = useHojeServidor();
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  // Data de referência do servidor (nunca o relógio do navegador: AUD-04/05).
+  const referencia = hoje?.iso || pend.dados?.dataReferencia || "";
+  const escolhida = useDraft("agenda-data", { date: "" });
+  const date = escolhida.value.date || referencia;
   const view = useDraft("agenda-view", { kind: "Todas" });
+  const agenda = useAgendaProfessor(date ? semanaDe(date) : null);
+  // Depois de registrar ou planejar no modal: relê aulas e pendências.
+  const reler = () => {
+    agenda.recarregar();
+    pend.recarregar();
+  };
+  const lessonModal = useLessonModal({ onChanged: reler });
   const setDate = (next: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return;
     const normalized =
       new Date(next + "T12:00:00Z").getUTCDay() === 0 ? moveDay(next, 1) : next;
-    try {
-      update((s) => ({
-        ...s,
-        professor: { ...s.professor, date: normalized },
-      }));
-    } catch {}
+    escolhida.save({ date: normalized });
   };
   // Retorno de um fluxo contextual: mesma posição da lista.
   useEffect(() => {
@@ -261,9 +331,13 @@ export function AgendaView() {
     } catch {}
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, []);
-  // Aulas que o professor conduz (titular na data da aula ou substituto).
-  const rows = teacherAgenda(state, schedule(state, occurrences), author);
-  const week = weekdays(date);
+  // Aulas que o professor conduz (titular na data da aula ou substituto):
+  // filtro do servidor.
+  const dataReferencia = agenda.dados?.dataReferencia || referencia;
+  const rows = agenda.aulas;
+  const itens = pend.itens;
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
+  const week = weekdays(date || dataReferencia || "2026-01-05");
   const kind = view.value.kind;
   const matchKind = (o: Occurrence) =>
     kind === "Todas" ||
@@ -275,114 +349,158 @@ export function AgendaView() {
     rows.filter((o) => o.date === d && matchKind(o)).length;
   const subs = day.filter((o) => o.substitute && o.state !== "Cancelada");
   const pendingToday = day.flatMap((o) =>
-    o.state === "Cancelada"
-      ? []
-      : lessonAttention(state, o).filter((a) => a.pending),
+    o.state === "Cancelada" ? [] : atencaoDaAula(itens, o).filter((a) => a.pending),
   );
   const cancelledCount = day.filter((o) => o.state === "Cancelada").length;
+  // "Próxima aula": a primeira aula agendada a partir da data de referência
+  // do servidor, sem relógio do navegador (AUD-04/05).
+  const nextId = [...rows]
+    .filter((o) => o.date >= dataReferencia)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .find((o) => o.state === "Agendada")?.id;
+  const situacao = (o: Occurrence): Situacao =>
+    o.state === "Cancelada"
+      ? "cancelada"
+      : o.state === "Realizada"
+        ? "realizada"
+        : o.id === nextId
+          ? "proxima"
+          : "agendada";
+  const porSituacao = (["realizada", "proxima", "agendada", "cancelada"] as Situacao[]).map(
+    (k) => ({ key: k, label: SITUACAO[k].label, value: day.filter((o) => situacao(o) === k).length }),
+  );
+  const weekTotal = week.reduce((n, d) => n + count(d), 0);
+  const maxDay = Math.max(1, ...week.map(count));
   const range = `${Number(week[0].slice(8))}${week[0].slice(5, 7) !== week[5].slice(5, 7) ? " de " + monthName(week[0]) : ""} a ${Number(week[5].slice(8))} de ${monthName(week[5])}`;
+  const espera = EsperaServidor({ leituras: [agenda, pend, jornadas], title: "Agenda", label: "Abrindo a agenda…" });
+  if (espera) return espera;
   return (
-    <div className="lp-rec lp-rec-ag ds-scope">
-      <RecordTitle
-        title="Agenda"
-        chip={
-          <SoftChip tone="blue" dot>
-            Rotina pedagógica
-          </SoftChip>
-        }
-        lead="Organize o dia e acesse cada jornada no contexto da aula."
-        side={
-          <div className="lp-ag-head-actions">
-            <div
-              className="lp-ag-seg"
-              role="group"
-              aria-label="Filtrar por formato"
-            >
-              {kinds.map(([k, label]) => (
-                <button
-                  type="button"
-                  key={k}
-                  aria-pressed={kind === k}
-                  onClick={() => view.save({ kind: k })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="lp-rec-soft-button"
-              onClick={() => setDate(demoDate)}
-            >
-              <Icon name="today" size={18} />
-              <span className="lp-ag-today-label">Hoje</span>
-            </button>
+    <div className="ta-agenda ds-scope">
+      <header className="tv-welcome ta-head">
+        <div className="tv-welcome-text">
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? dayLabel(dataReferencia))}
+          </p>
+          <h1 id="page-title" tabIndex={-1}>
+            Agenda
+          </h1>
+          <p className="tv-lead">
+            Semana de {range}: <strong>{weekTotal === 1 ? "1 aula" : `${weekTotal} aulas`}</strong>. Organize o dia e
+            acesse cada jornada no contexto da aula.
+          </p>
+          <div className="tv-welcome-actions ta-head-actions">
+            <Dropdown
+              label="Formato"
+              icon="category"
+              options={kinds.map(([k, label]) => ({
+                value: k as string,
+                label,
+                count: rows.filter(
+                  (o) =>
+                    o.date === date &&
+                    (k === "Todas" || (k === "Individual" ? o.kind === "Individual" : o.kind !== "Individual")),
+                ).length,
+              }))}
+              value={kind}
+              allValue="Todas"
+              onChange={(k) => view.save({ kind: k })}
+            />
           </div>
-        }
-      />
-      <section
-        className="lp-rec-card lp-ag-week"
-        aria-labelledby="ag-week-title"
-      >
-        <div className="lp-ag-week-head">
-          <span className="lp-ag-week-icon d-only" aria-hidden>
-            <Icon name="calendar_month" size={22} />
-          </span>
+        </div>
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
+        </div>
+      </header>
+
+      {/* Semana: cada dia mostra a quantidade de aulas como uma barra. */}
+      <section className="tv-card ta-week" aria-labelledby="ag-week-title">
+        <div className="ta-week-head">
           <h2 id="ag-week-title">
-            <span className="d-only">Semana de {range}</span>
-            <span className="m-only">{dayLabel(date)}</span>
+            <Icon name="calendar_month" size={22} />
+            <span>Semana de {range}</span>
           </h2>
-          <div className="lp-ag-week-nav">
-            <button
-              type="button"
-              aria-label="Semana anterior"
-              onClick={() => setDate(moveDay(week[0], -7))}
-            >
+          <div className="ta-week-nav">
+            <button type="button" aria-label="Semana anterior" onClick={() => setDate(moveDay(week[0], -7))}>
               <Icon name="chevron_left" size={20} />
             </button>
-            <label className="lp-ag-date">
-              <span className="visually-hidden">Consultar data</span>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              aria-label="Próxima semana"
-              onClick={() => setDate(moveDay(week[5], 2))}
-            >
+            <DatePicker
+              label="Consultar data"
+              value={date}
+              onChange={setDate}
+              reference={dataReferencia}
+              marks={count}
+              isDisabled={(d) => new Date(d + "T12:00:00Z").getUTCDay() === 0}
+            />
+            <button type="button" aria-label="Próxima semana" onClick={() => setDate(moveDay(week[5], 2))}>
               <Icon name="chevron_right" size={20} />
             </button>
           </div>
         </div>
-        <div className="lp-ag-days" role="group" aria-label="Dias da semana">
-          {week.map((d) => (
+        <div className="ta-days" role="group" aria-label="Dias da semana">
+          {week.map((d, i) => (
             <button
               type="button"
               key={d}
               aria-pressed={d === date}
               onClick={() => setDate(d)}
+              style={{ ["--h" as string]: `${(count(d) / maxDay) * 100}%`, ["--i" as string]: i }}
+              title={`${dayLabel(d)}: ${count(d) === 1 ? "1 aula" : count(d) + " aulas"}`}
             >
-              {d === demoDate && <span className="lp-ag-today">Hoje</span>}
-              <span className="lp-ag-wd d-only">{long(d)}</span>
-              <span className="lp-ag-wd m-only">{short(d)}</span>
+              {d === dataReferencia && <span className="ta-day-badge">Dia da agenda</span>}
+              <span className="ta-day-wd d-only">{long(d)}</span>
+              <span className="ta-day-wd m-only">{short(d)}</span>
               <strong>{Number(d.slice(8))}</strong>
-              <small className="d-only">
-                {count(d) === 1 ? "1 aula" : count(d) + " aulas"}
-              </small>
-              {count(d) > 0 && (
-                <span className="lp-ag-dot m-only" aria-hidden />
-              )}
+              <span className="ta-day-bar" aria-hidden>
+                <span />
+              </span>
+              <small>{count(d) === 1 ? "1 aula" : count(d) + " aulas"}</small>
             </button>
           ))}
         </div>
       </section>
 
-      <div className="lp-rec-grid lp-ag-grid">
+      <section className="tv-kpis" aria-label="Resumo do dia">
+        <div className="tv-kpi tone-blue">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="music_note" size={22} />
+          </span>
+          <span className="tv-kpi-value">{day.length}</span>
+          <span className="tv-kpi-label">{day.length === 1 ? "Aula no dia" : "Aulas no dia"}</span>
+          <span className="tv-kpi-note">{capital(dayLabel(date))}</span>
+        </div>
+        <PortalLink screen="P-11" className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="assignment_late" size={22} />
+          </span>
+          <span className="tv-kpi-value">{pendingToday.length}</span>
+          <span className="tv-kpi-label">{pendingToday.length === 1 ? "Pendência" : "Pendências"}</span>
+          <span className="tv-kpi-note">Ligadas às aulas do dia</span>
+        </PortalLink>
+        <div className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="swap_horiz" size={22} />
+          </span>
+          <span className="tv-kpi-value">{subs.length}</span>
+          <span className="tv-kpi-label">{subs.length === 1 ? "Substituição" : "Substituições"}</span>
+          <span className="tv-kpi-note">Aulas de outro titular</span>
+        </div>
+        <div className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="event_busy" size={22} />
+          </span>
+          <span className="tv-kpi-value">{cancelledCount}</span>
+          <span className="tv-kpi-label">{cancelledCount === 1 ? "Cancelada" : "Canceladas"}</span>
+          <span className="tv-kpi-note">Sem registro pendente</span>
+        </div>
+      </section>
+
+      <div className="ta-grid">
         <section
-          className="lp-rec-main"
+          className="tv-card ta-day"
           aria-labelledby="ag-day-title"
           onClickCapture={(e) => {
             if ((e.target as Element).closest("a"))
@@ -391,90 +509,63 @@ export function AgendaView() {
               } catch {}
           }}
         >
-          <div className="lp-ag-day-head">
-            <h2 id="ag-day-title">
-              <span className="lp-dot tone-orange" aria-hidden />
-              <span className="lp-ag-cap d-only">{dayLabel(date)}</span>
-              <span className="m-only">Cronograma do dia</span>
-            </h2>
-            <span className="lp-rec-muted">
-              {day.length === 1 ? "1 aula" : day.length + " aulas"}
-            </span>
+          <div className="tv-card-head">
+            <div>
+              <h2 id="ag-day-title">Cronograma do dia</h2>
+              <p className="tv-card-sub">
+                {capital(dayLabel(date))} · {day.length === 1 ? "1 aula" : day.length + " aulas"}
+              </p>
+            </div>
+            <ul className="ts-legend" aria-label="Legenda das situações">
+              {(["proxima", "agendada", "realizada", "cancelada"] as Situacao[]).map((k) => (
+                <li key={k} className={`sit-${k}`}>
+                  <span className="ts-legend-dot" aria-hidden />
+                  {SITUACAO[k].label}
+                </li>
+              ))}
+            </ul>
           </div>
           {day.length ? (
-            <div className="lp-ag-list">
-              {day.map((o) => (
-                <Lesson key={o.id} o={o} />
+            <ol className="ta-timeline">
+              {day.map((o, i) => (
+                <Lesson
+                  key={o.id}
+                  o={o}
+                  sit={situacao(o)}
+                  index={i}
+                  itens={itens}
+                  pessoas={pessoas}
+                  dataReferencia={dataReferencia}
+                  onChanged={reler}
+                />
               ))}
-            </div>
+            </ol>
           ) : (
             <Empty>Nenhuma aula prevista para este dia.</Empty>
           )}
         </section>
-        <aside className="lp-rec-side" aria-label="Contexto do dia">
-          {subs.map((o) => {
-            const p = personById(o.members[0]);
-            return (
-              <section
-                className="lp-rec-card lp-ag-ctx is-sub"
-                key={o.id}
-                aria-label="Substituição do dia"
-              >
-                <div className="lp-ag-ctx-head">
-                  <span className="lp-ag-tag tone-amber">
-                    Substituição do dia
-                  </span>
-                  <span className="lp-rec-muted">
-                    {o.time}
-                    {o.end ? " — " + o.end : ""}
-                  </span>
-                </div>
-                <h2>Contexto da substituição</h2>
-                <div className="lp-ag-ctx-person">
-                  <strong>{p?.name}</strong>
-                  <span>
-                    {p?.instrument} · {p?.nucleus}
-                  </span>
-                  <small>Titular: {teacherOf(state, p || people[0])}</small>
-                </div>
-                {str(o.orientation) && (
-                  <div className="lp-ag-ctx-block">
-                    <p className="lp-ag-ctx-label">
-                      <Icon name="lightbulb" size={16} />
-                      Orientação da Coordenação
-                    </p>
-                    <p>{str(o.orientation)}</p>
-                  </div>
-                )}
-                <p className="lp-rec-muted">
-                  A continuidade autorizada fica na P-10; o planejamento do
-                  titular é privado.
-                </p>
-                <PortalLink
-                  screen="P-10"
-                  params={{ j: o.members[0], o: o.id }}
-                  className="lp-rec-primary lp-ag-ctx-go"
-                >
-                  <Icon name="swap_horiz" size={18} />
-                  Consultar substituição
-                </PortalLink>
-              </section>
-            );
-          })}
-          <section
-            className="lp-rec-card lp-ag-ctx is-day"
-            aria-labelledby="ag-ctx-day"
-          >
-            <h2 id="ag-ctx-day">Neste dia</h2>
-            <ul className="lp-ag-ctx-list">
+
+        <aside className="ta-side" aria-label="Contexto do dia">
+          <section className="tv-card ta-status" aria-labelledby="ag-ctx-day">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="ag-ctx-day">Situação do dia</h2>
+                <p className="tv-card-sub">{day.length === 1 ? "1 aula" : day.length + " aulas"} no cronograma</p>
+              </div>
+            </div>
+            {day.length > 0 ? (
+              <SegmentedBar caption="Situação das aulas do dia" data={porSituacao} />
+            ) : (
+              <Empty>Sem aulas neste dia.</Empty>
+            )}
+            <ul className="ta-ctx-list">
               <li>
                 <Icon name="assignment_late" size={18} />
                 {pendingToday.length === 0
                   ? "Nenhuma pendência ligada às aulas do dia"
                   : pendingToday.length === 1
                     ? "1 pendência ligada às aulas do dia"
-                    : pendingToday.length +
-                      " pendências ligadas às aulas do dia"}
+                    : pendingToday.length + " pendências ligadas às aulas do dia"}
               </li>
               <li>
                 <Icon name="event_busy" size={18} />
@@ -485,13 +576,64 @@ export function AgendaView() {
                     : cancelledCount + " aulas canceladas"}
               </li>
             </ul>
-            <PortalLink screen="P-11" className="lp-link">
+            <PortalLink screen="P-11" className="tv-link">
               Ver todas as pendências
               <Icon name="chevron_right" size={16} />
             </PortalLink>
           </section>
+          {subs.map((o) => (
+            <SubstitutionCard
+              key={o.id}
+              o={o}
+              p={pessoas.get(o.members[0])}
+              onOpen={() => lessonModal.open({ j: o.members[0], o: o.id, substitution: true })}
+            />
+          ))}
         </aside>
       </div>
+      {lessonModal.modal}
     </div>
+  );
+}
+
+/** Contexto da substituição do dia: aluno, titular (servidor) e acesso à P-10. */
+function SubstitutionCard({
+  o,
+  p,
+  onOpen,
+}: {
+  o: Occurrence;
+  p: PessoaDaJornada | undefined;
+  onOpen: () => void;
+}) {
+  const titular = useTitular(o);
+  return (
+    <section className="tv-card ta-sub" aria-label="Substituição do dia">
+      <div className="ta-sub-head">
+        <span className="tv-chip is-muted">
+          <Icon name="swap_horiz" size={14} />
+          Substituição do dia
+        </span>
+        <span className="tv-card-sub">
+          {o.time}
+          {o.end ? " — " + o.end : ""}
+        </span>
+      </div>
+      <h2>Contexto da substituição</h2>
+      <div className="ta-sub-person">
+        <strong>{p?.name}</strong>
+        {(p?.instrument || p?.nucleus) && (
+          <span>{[p?.instrument, p?.nucleus].filter(Boolean).join(" · ")}</span>
+        )}
+        {titular && <small>Titular: {titular}</small>}
+      </div>
+      <p className="tv-card-sub">
+        A continuidade autorizada fica na P-10; o planejamento do titular é privado.
+      </p>
+      <button type="button" className="tv-btn tv-btn-primary" aria-haspopup="dialog" onClick={onOpen}>
+        <Icon name="swap_horiz" size={18} />
+        Consultar substituição
+      </button>
+    </section>
   );
 }

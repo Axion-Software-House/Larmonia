@@ -1,7 +1,10 @@
 "use client";
 /**
- * C-13 · Encontros e Sessões Musicais (composição Stitch final, desktop e
- * mobile). Organiza e acompanha as ofertas de experiências coletivas e as
+ * C-13 · Encontros e Sessões Musicais no padrão leve (10/12/2026), irmã da
+ * C-07 à C-12: painel com a logo, quatro números, gráficos, ofertas em
+ * ingressos (canhoto da data, tipo, situação e ocupação), a oferta aberta em
+ * modo de leitura e os formulários de criar e gerir a oferta em modais
+ * sempre montados. Estilos em `ev-coordenacao-encontros.css`. Organiza e acompanha as ofertas de experiências coletivas e as
  * indicações correspondentes, sem transformá-las em turma, modalidade ou
  * Jornada coletiva.
  *
@@ -15,37 +18,31 @@
  * participação D6; disponibilidade dos professores por Encontro, com
  * confirmação e decisão sobre a sinalização (VC-03, VC-05).
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { personById, journeyLabel, calendarOffers } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
+import { personById, journeyLabel } from "@/data/catalog";
 import {
   AVAILABLE,
-  confirmParticipation,
-  decideSignal,
   isLegacyOffer,
   isProposal,
-  nucleusAnswer,
-  offerNuclei,
   offerPhase,
   participationLabel,
-  publishOffer,
-  publishedNuclei,
-  respondNucleus,
-  staffResponses,
-  staffStatus,
 } from "@/domain/encounter-flow";
+import type {
+  IndicacaoGestaoServidor,
+  OfertaDetalheServidor,
+  OfertaResumoServidor,
+} from "@/domain/coordenacao-servidor";
 import { RecordForm } from "@/components/organisms/record-form";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
 import { list, str, today, type RecordData } from "@/domain/records";
-import { isTestRecord, currentTeacher } from "@/domain/people";
-import { nucleusOf } from "@/domain/guidance";
+import { isTestRecord } from "@/domain/people";
 import { experienceStatus, vacancies } from "@/domain/experiences";
 import {
   ENCOUNTER,
+  SESSION,
   KINDS,
   KIND_INFO,
   type Kind,
@@ -54,15 +51,40 @@ import {
   confirmedIn,
   kindPlural,
   linkedTo,
-  offersOf,
   withoutOffer,
 } from "@/domain/encounters";
-import type { Person } from "@/domain/models";
+import type { Person, PortalState } from "@/domain/models";
 import { initials } from "@/components/atoms/initials";
 import { PortalLink } from "@/components/atoms/portal-link";
+import { Dropdown } from "@/components/molecules/dropdown";
 import { Icon } from "@/components/atoms/icon";
-import { Pages, Pill } from "./registry-ui";
-import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
+import { ScreenHero } from "@/features/institutional/screen-hero";
+import { Modal } from "@/components/organisms/modal";
+import {
+  DonutChart,
+  StageBars,
+  type StageStep,
+} from "@/components/organisms/charts";
+import {
+  ChartCard,
+  SectionHead,
+  type Tone,
+} from "@/features/institutional/direction-light";
+import { AdjustPills, Pages, Pill } from "./registry-ui";
+import {
+  AttendanceForm,
+  OfferCreateForm,
+  OfferManageForm,
+  OfferTypeCreateForm,
+} from "./offers";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import {
+  useAtuacao,
+  useIndicacoesCoordenacao,
+  useOfertaDetalheCoordenacao,
+  useOfertasCoordenacao,
+  useTiposOferta,
+} from "./servidor";
 
 const initial = { query: "", kind: "Todos", state: "Todas", page: 1 };
 const STATES = [
@@ -72,34 +94,132 @@ const STATES = [
   "Realizada",
   "Cancelada",
 ];
-const stateTone = (s: string) =>
-  s === "Proposta"
-    ? "secondary"
-    : s === "Aberta"
-      ? "info"
-      : s === "Realizada"
-        ? "primary"
-        : s === "Inscrições encerradas"
-          ? "secondary"
-          : "neutral";
+/** Cor e ícone de cada situação da oferta. */
+const STATE_LOOK: Record<string, { tone: Tone; icon: string; hint: string }> = {
+  Proposta: {
+    tone: "yellow",
+    icon: "edit_note",
+    hint: "Aguardam a resposta dos núcleos",
+  },
+  Aberta: { tone: "blue", icon: "campaign", hint: "Publicadas aos núcleos" },
+  "Inscrições encerradas": {
+    tone: "coral",
+    icon: "lock_clock",
+    hint: "Sem novas confirmações",
+  },
+  Realizada: { tone: "green", icon: "task_alt", hint: "Presença registrada" },
+  Cancelada: { tone: "neutral", icon: "cancel", hint: "Não acontecerão" },
+};
+const stateLook = (s: string) =>
+  STATE_LOOK[s] || { tone: "neutral" as Tone, icon: "help", hint: "" };
+const MONTHS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+];
 const kindTag = (k: string) =>
-  k === ENCOUNTER ? "is-encounter" : "is-session";
+  k === ENCOUNTER ? "is-encounter" : k === SESSION ? "is-session" : "is-custom";
+const isFixedKind = (k: string): k is Kind =>
+  (KINDS as readonly string[]).includes(k);
+const kindLabel = (k: string) => (isFixedKind(k) ? kindPlural(k) : k);
 const pl = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const when = (o: RecordData) =>
   [dateLabel(str(o.date)), str(o.time)].filter(Boolean).join(" · ") ||
   "Data não registrada";
 
+const mapOferta = (x: OfertaResumoServidor): RecordData => ({
+  id: x.id,
+  versao: x.versao,
+  type: x.tipo,
+  title: x.titulo,
+  objective: x.objetivo,
+  audience: x.publico,
+  access: x.condicao,
+  conditions: x.detalheCondicao,
+  capacity: x.vagas,
+  group: x.grupo,
+  state: x.situacao,
+  fase: x.fase,
+  author: x.criadaPorNome,
+  at: x.publicadaEm || "",
+  date: x.datas[0]?.data || "",
+  time: x.datas[0]?.hora || "",
+  nuclei: x.nucleos.map((n) => n.nucleoNome).join(", "),
+  nucleusResponses: Object.fromEntries(
+    x.nucleos.map((n) => [
+      n.nucleoNome,
+      {
+        answer: n.resposta,
+        author: n.respondidoPor || "",
+        at: n.respondidoEm || "",
+      },
+    ]),
+  ),
+  publishedNuclei: x.nucleos.filter((n) => n.publicado).map((n) => n.nucleoNome),
+  confirmadas: x.confirmados,
+});
+
+const mapIndicacao = (x: IndicacaoGestaoServidor): RecordData => ({
+  id: x.id,
+  versao: x.versao,
+  person: x.jornadaId,
+  pessoaNome: x.pessoaNome,
+  nucleoNome: x.nucleoNome,
+  descricaoJornada: x.descricaoJornada,
+  titularNome: x.titularNome || "",
+  type: x.tipo,
+  edition: x.edicao,
+  offerId: x.ofertaId || "",
+  contribution: x.contribuicao,
+  evidence: x.evidencias,
+  care: x.cuidados || "",
+  decision: x.decisao,
+  availability: x.disponibilidade || "",
+  availabilityReason: x.motivoEspera || "",
+  family: x.familia,
+  conditions: x.condicoes ? "Sim" : "Não",
+  participation: x.participacao,
+  attendance: x.presenca || "",
+  attendanceNote: x.presencaNota || "",
+  author: x.autorNome,
+  date: x.criadaEm.slice(0, 10),
+  at: x.criadaEm,
+  situacao: x.situacao,
+});
+
 export function EncountersView() {
-  const { state } = usePortal();
+  const ofertasLeitura = useOfertasCoordenacao();
+  const tiposLeitura = useTiposOferta();
+  const { competenciaDirecao: ehDirecao } = useAtuacao();
+  const indicacoesLeitura = useIndicacoesCoordenacao();
   const q = useSearchParams();
   const draft = useDraft("c13-encounters", initial);
   const v = { ...initial, ...draft.value };
   const set = (patch: Partial<typeof initial>) =>
     draft.save({ ...v, page: 1, ...patch });
-  const offers = offersOf(state);
+  const ofertasBrutas = ofertasLeitura.dados ?? [];
+  const offers = ofertasBrutas.map(mapOferta);
+  const indications = (indicacoesLeitura.dados ?? []).map(mapIndicacao);
+  const serverState = {
+    indications,
+    coordination: { offers },
+  } as unknown as PortalState;
+  const recarregarTudo = () => {
+    ofertasLeitura.recarregar();
+    indicacoesLeitura.recarregar();
+  };
   // Indicação encaminhada pela C-09: abre a oferta vinculada, se houver.
-  const fromIndication = list(state.indications).find(
+  const fromIndication = indications.find(
     (i) => str(i.id) === (q.get("item-experiences") || ""),
   );
   const picked =
@@ -125,248 +245,498 @@ export function EncountersView() {
         str(a.date).localeCompare(str(b.date)),
     );
   const slice = pageSlice(rows, v.page, 20);
-  const pickedId = str(picked?.id);
-  useEffect(() => {
-    const body = document.getElementById("le-queue-body");
-    const row = body?.querySelector<HTMLElement>(".le-offer.is-selected");
-    if (body && row && body.scrollWidth > body.clientWidth)
-      body.scrollLeft +=
-        row.getBoundingClientRect().left - body.getBoundingClientRect().left;
-  }, [pickedId]);
-  const pending = withoutOffer(state).filter((i) => {
+  const pending = withoutOffer(serverState).filter((i) => {
     const p = personById(str(i.person));
     return (
-      !!p &&
-      !isTestRecord(p) &&
+      (!p || !isTestRecord(p)) &&
       (v.kind === "Todos" || str(i.type) === v.kind) &&
       str(i.participation) !== "Cancelada"
     );
   });
+  const [creating, setCreating] = useState(false);
+  const [creatingType, setCreatingType] = useState(false);
+  const count = (st: string) =>
+    offers.filter((o) => str(o.state) === st).length;
+  const kpis: {
+    label: string;
+    value: number;
+    note: string;
+    icon: string;
+    tone: Tone;
+  }[] = [
+    {
+      label: "Propostas",
+      value: count("Proposta"),
+      note: "Aguardam a resposta dos núcleos",
+      icon: "edit_note",
+      tone: "yellow",
+    },
+    {
+      label: "Publicadas",
+      value: count("Aberta"),
+      note: "Abertas aos núcleos confirmados",
+      icon: "campaign",
+      tone: "blue",
+    },
+    {
+      label: "Realizadas",
+      value: count("Realizada"),
+      note: "Com presença registrada",
+      icon: "task_alt",
+      tone: "green",
+    },
+    {
+      label: "Indicações sem oferta",
+      value: pending.length,
+      note: "Aguardam vínculo com uma oferta",
+      icon: "inbox",
+      tone: "coral",
+    },
+  ];
+  const steps: StageStep[] = STATES.map((st) => ({
+    key: st,
+    label:
+      st === "Aberta"
+        ? "Publicadas"
+        : st === "Proposta"
+          ? "Propostas"
+          : st === "Realizada"
+            ? "Realizadas"
+            : st === "Cancelada"
+              ? "Canceladas"
+              : st,
+    hint: stateLook(st).hint,
+    value: count(st),
+    tone: stateLook(st).tone,
+    icon: stateLook(st).icon,
+  }));
+  const tiposAtivos = (tiposLeitura.dados ?? [])
+    .filter((t) => t.situacao === "ativa")
+    .map((t) => t.nome);
+  const finalidades = Object.fromEntries(
+    (tiposLeitura.dados ?? []).map((t) => [t.nome, t.finalidade]),
+  );
+  const kindList: string[] = [
+    ...new Set([
+      ...KINDS,
+      ...tiposAtivos,
+      ...offers.map((o) => str(o.type)).filter(Boolean),
+    ]),
+  ];
+  const kindData = kindList.map((k, n) => ({
+    key: k,
+    label: kindLabel(k),
+    value: offers.filter((o) => str(o.type) === k).length,
+    tone: (["blue", "green", "coral"][n % 3]) as Tone,
+  })).filter((d) => d.value > 0);
+  const idx = picked ? rows.findIndex((x) => x.id === picked.id) : -1;
   return (
-    <div className="lr-page lk-page le-page">
-      <header className="lr-hero">
-        <div>
-          <p className="lr-eyebrow">Expansão da Jornada</p>
-          <h1 id="page-title" tabIndex={-1}>
-            Encontros e Sessões
-          </h1>
-          <p className="lr-lead">
-            Organize experiências coletivas, participantes e realização com
-            sensibilidade formativa.
-          </p>
-        </div>
-        <p className="le-hero-actions">
+    <div className="lr-page lk-page ct-page ca-page cr-page ev-page dv ch">
+      <ScreenHero
+        className="dv-hero ch-hero"
+        title="Encontros e Sessões"
+        lead="Organize experiências coletivas, participantes e realização com sensibilidade formativa."
+      >
+        <p className="dv-hero-period">
+          <Icon name="diversity_3" size={16} />
+          <span>
+            {pl(offers.length, "oferta", "ofertas")} ·{" "}
+            {pl(
+              pending.length,
+              "indicação sem oferta",
+              "indicações sem oferta",
+            )}
+          </span>
+        </p>
+        <div className="tv-welcome-actions dv-hero-actions">
           <button
             type="button"
-            className="lr-btn le-new-link"
-            onClick={() => {
-              const d = document.getElementById(
-                "le-new",
-              ) as HTMLDetailsElement | null;
-              if (d) {
-                d.open = true;
-                d.scrollIntoView({ block: "start", behavior: "smooth" });
-              }
-            }}
+            className="tv-btn tv-btn-primary"
+            onClick={() => setCreating(true)}
           >
             <Icon name="add_circle" size={18} />
             <span>Nova oferta</span>
           </button>
-        </p>
-      </header>
-      <p className="lk-authorship le-principle">
-        <Icon name="diversity_3" size={18} />
-        <span>
-          <strong>Princípio formativo:</strong> Encontros e Sessões são
-          vivências coletivas integradas à Jornada Musical. Não são turmas
-          fixas, matrículas adicionais nem Jornadas coletivas: cada participante
-          continua na sua Jornada individual, com a própria leitura.
-        </span>
-      </p>
-
-      <section className="le-kinds" aria-label="Experiências institucionais">
-        {KINDS.map((k) => (
-          <KindCard key={k} kind={k} offers={offers} />
-        ))}
-      </section>
-
-      <section
-        className="lr-filters le-filters"
-        aria-label="Filtros das ofertas"
-      >
-        <div className="lk-tabs" role="group" aria-label="Tipo de experiência">
-          {["Todos", ...KINDS].map((k) => (
+          {ehDirecao && (
             <button
-              key={k}
               type="button"
-              aria-pressed={v.kind === k}
-              onClick={() => set({ kind: k })}
+              className="tv-btn tv-btn-ghost"
+              onClick={() => setCreatingType(true)}
             >
-              {k === "Todos" ? "Todos" : kindPlural(k)}
-              <span className="tab-count">
-                {
-                  filtered.filter((o) => k === "Todos" || str(o.type) === k)
-                    .length
-                }
-              </span>
+              <Icon name="category" size={18} />
+              <span>Novo tipo de oferta</span>
             </button>
-          ))}
+          )}
         </div>
-        <label className="lq-search lr-search">
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            aria-label="Buscar oferta, grupo ou objetivo"
-            placeholder="Buscar oferta, grupo ou objetivo..."
-            value={v.query}
-            onChange={(e) => set({ query: e.target.value })}
-          />
-        </label>
-        <div className="lr-pills">
-          <Pill
-            label="Situação"
-            value={v.state}
-            options={["Todas", ...STATES]}
-            onChange={(x) => set({ state: x })}
-          />
-        </div>
-      </section>
+      </ScreenHero>
 
-      <div className="le-review">
-        <section
-          className="lr-list lk-queue le-queue"
-          aria-labelledby="le-queue-title"
+      <Modal
+        open={creating}
+        onClose={() => setCreating(false)}
+        icon="add_circle"
+        eyebrow="Encontros e Sessões"
+        title="Nova oferta"
+        lead="Uma oferta abre vagas para um Encontro ou uma Sessão. Ela não inscreve ninguém: os alunos entram pela indicação do professor e pela confirmação em Experiências Musicais."
+        closeLabel="Fechar nova oferta"
+        className="ev-modal"
+      >
+        <OfferCreateForm
+          tipos={
+            tiposAtivos.length
+              ? kindList.filter((k) => tiposAtivos.includes(k))
+              : ["Encontro Musical", "Sessão Musical"]
+          }
+          onSaved={() => {
+            setCreating(false);
+            recarregarTudo();
+          }}
+        />
+      </Modal>
+
+      {ehDirecao && (
+        <Modal
+          open={creatingType}
+          onClose={() => setCreatingType(false)}
+          icon="category"
+          eyebrow="Encontros e Sessões"
+          title="Novo tipo de oferta"
+          lead="Só a Direção cadastra tipos. A Coordenação passa a escolher entre os tipos ativos ao criar uma oferta."
+          closeLabel="Fechar novo tipo de oferta"
+          className="ev-modal"
         >
-          <p className="lr-list-head">
-            <span id="le-queue-title">Ofertas de experiências</span>
+          <OfferTypeCreateForm
+            onSaved={() => {
+              setCreatingType(false);
+              tiposLeitura.recarregar();
+            }}
+          />
+        </Modal>
+      )}
+
+      {picked ? (
+        <OfferDetail
+          key={str(picked.id)}
+          o={picked}
+          from={fromIndication}
+          serverState={serverState}
+          onSaved={recarregarTudo}
+          nav={
+            <ReaderNav
+              prev={idx > 0 ? rows[idx - 1] : undefined}
+              next={idx >= 0 ? rows[idx + 1] : undefined}
+            />
+          }
+        />
+      ) : (
+        <>
+          <section
+            className="dv-kpis ch-kpis ct-kpis ev-kpis"
+            aria-label="Situação das ofertas"
+          >
+            {kpis.map((k) => (
+              <div key={k.label} className={`dv-kpi tone-${k.tone}`}>
+                <span className="dv-kpi-icon" aria-hidden>
+                  <Icon name={k.icon} size={22} />
+                </span>
+                <span className="dv-kpi-value">{k.value}</span>
+                <span className="dv-kpi-label">{k.label}</span>
+                <span className="dv-kpi-note">{k.note}</span>
+              </div>
+            ))}
+          </section>
+
+          <p className="cr-note ev-principle">
+            <span className="cr-note-icon" aria-hidden>
+              <Icon name="diversity_3" size={18} />
+            </span>
             <span>
-              {slice.rows.length} de {slice.total}
+              <strong>Princípio formativo:</strong> Encontros e Sessões são
+              vivências coletivas integradas à Jornada Musical. Não são turmas
+              fixas, matrículas adicionais nem Jornadas coletivas: cada
+              participante continua na sua Jornada individual, com a própria
+              leitura.
             </span>
           </p>
-          <div className="lk-queue-body le-queue-body" id="le-queue-body">
-            {slice.rows.map((o) => {
-              const vac = vacancies(state, o);
-              const isSel = picked?.id === o.id;
-              return (
-                <article
-                  key={str(o.id)}
-                  className={`lr-row le-offer ${isSel ? "is-selected" : ""}`}
-                  data-offer={str(o.id)}
-                  data-kind={str(o.type)}
+
+          <section
+            className="le-kinds ev-kinds"
+            aria-label="Experiências institucionais"
+          >
+            {kindList.map((k) => (
+              <KindCard
+                key={k}
+                kind={k}
+                offers={offers}
+                purpose={finalidades[k]}
+              />
+            ))}
+          </section>
+
+          {offers.length > 0 && (
+            <section className="dv-section" aria-labelledby="ev-charts">
+              <SectionHead
+                id="ev-charts"
+                icon="insights"
+                tone="blue"
+                title="Como estão as ofertas"
+              />
+              <div className="ch-panels ev-panels">
+                <ChartCard
+                  id="ev-ch-states"
+                  tone="blue"
+                  title="Ofertas por situação"
+                  sub={pl(offers.length, "oferta", "ofertas")}
                 >
-                  <p className="le-offer-top">
-                    <span className={`le-kind ${kindTag(str(o.type))}`}>
-                      {str(o.type)}
-                    </span>
-                    <span
-                      className={`le-state tone-${stateTone(str(o.state))}`}
+                  <StageBars
+                    caption="Ofertas por situação"
+                    steps={steps}
+                    renderIcon={(name) => <Icon name={name} size={18} />}
+                  />
+                </ChartCard>
+                <ChartCard
+                  id="ev-ch-kinds"
+                  tone="green"
+                  title="Ofertas por tipo"
+                  sub="Encontros e Sessões Musicais"
+                >
+                  <DonutChart
+                    caption="Ofertas por tipo de experiência"
+                    data={kindData}
+                    centerLabel={offers.length === 1 ? "oferta" : "ofertas"}
+                  />
+                </ChartCard>
+              </div>
+            </section>
+          )}
+
+          <section
+            className="dv-section ev-queue"
+            aria-labelledby="le-queue-title"
+          >
+            <SectionHead
+              id="le-queue-title"
+              icon="confirmation_number"
+              tone="coral"
+              title="Ofertas de experiências"
+              count={slice.total}
+            />
+            <div
+              className="lr-filters ct-adjust-host cr-toolbar"
+              role="search"
+              aria-label="Filtros das ofertas"
+            >
+              <label className="lq-search lr-search">
+                <Icon name="search" size={20} />
+                <input
+                  type="search"
+                  aria-label="Buscar oferta, grupo ou objetivo"
+                  placeholder="Buscar oferta, grupo ou objetivo..."
+                  value={v.query}
+                  onChange={(e) => set({ query: e.target.value })}
+                />
+              </label>
+              <AdjustPills id="le-adjust">
+                <Dropdown
+                  label="Tipo de experiência"
+                  icon="category"
+                  value={v.kind}
+                  options={["Todos", ...kindList].map((k) => ({
+                    value: k,
+                    label: k === "Todos" ? "Todos" : kindLabel(k),
+                    count: filtered.filter(
+                      (o) => k === "Todos" || str(o.type) === k,
+                    ).length,
+                  }))}
+                  onChange={(x) => set({ kind: x })}
+                />
+                <Pill
+                  label="Situação"
+                  value={v.state}
+                  options={["Todas", ...STATES]}
+                  onChange={(x) => set({ state: x })}
+                />
+              </AdjustPills>
+            </div>
+
+            {slice.total ? (
+              <div className="ev-tickets">
+                {slice.rows.map((o) => {
+                  const vac = vacancies(serverState, o);
+                  const lk = stateLook(str(o.state));
+                  const d = str(o.date);
+                  const pct = vac.capacity
+                    ? Math.min(1, vac.confirmed / vac.capacity)
+                    : 0;
+                  return (
+                    <article
+                      key={str(o.id)}
+                      className={`lr-row le-offer ev-ticket tone-${lk.tone} ${kindTag(str(o.type))}`}
+                      data-offer={str(o.id)}
+                      data-kind={str(o.type)}
                     >
-                      {offerPhase(o) || "Situação não registrada"}
-                    </span>
-                  </p>
-                  <h2>{str(o.title)}</h2>
-                  <p className="le-line">
-                    <Icon name="calendar_today" size={14} /> {when(o)}
-                  </p>
-                  <p className="le-offer-foot">
-                    <span>
-                      Vagas:{" "}
-                      <strong>
-                        {vac.confirmed}/{vac.capacity} confirmados
-                      </strong>
-                    </span>
-                    {!isSel && (
+                      <span className="ev-stub" aria-hidden>
+                        {d ? (
+                          <>
+                            <strong>{d.slice(8, 10)}</strong>
+                            <small>{MONTHS[Number(d.slice(5, 7)) - 1]}</small>
+                            <small>{str(o.time)}</small>
+                          </>
+                        ) : (
+                          <Icon name="event_busy" size={24} />
+                        )}
+                      </span>
+                      <div className="ev-ticket-main">
+                        <p className="ev-ticket-top">
+                          <span className={`ev-kind ${kindTag(str(o.type))}`}>
+                            {str(o.type)}
+                          </span>
+                          <span className={`ev-pill tone-${lk.tone}`}>
+                            <Icon name={lk.icon} size={14} />
+                            <span>
+                              {offerPhase(o) || "Situação não registrada"}
+                            </span>
+                          </span>
+                        </p>
+                        <h3>{str(o.title)}</h3>
+                        <p className="ev-ticket-sub">
+                          {when(o)}
+                          {str(o.group) ? " · " + str(o.group) : ""}
+                        </p>
+                        <div className="ev-cap">
+                          <p>
+                            <span>Vagas</span>
+                            <strong>
+                              {vac.confirmed}/{vac.capacity} confirmados
+                            </strong>
+                          </p>
+                          <span
+                            className="ev-bar"
+                            aria-hidden
+                            style={{ ["--f" as string]: pct }}
+                          >
+                            <span />
+                          </span>
+                        </div>
+                      </div>
                       <PortalLink
                         screen="C-13"
                         params={{ "item-offers-coord": str(o.id) }}
-                        className="lr-open"
+                        className="ev-open"
                       >
-                        <span className="visually-hidden">Abrir oferta </span>
-                        <span className="lk-open-label">Ver experiência</span>
+                        <span className="visually-hidden">
+                          Abrir oferta {str(o.title)}
+                        </span>
+                        <Icon name="chevron_right" size={22} />
                       </PortalLink>
-                    )}
-                  </p>
-                </article>
-              );
-            })}
-            {!slice.total && (
-              <p className="lr-empty">
-                Nenhuma oferta registrada nesta seleção. Sem oferta, não há
-                vaga, data ou grupo a mostrar.
-              </p>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="lr-card cr-empty">
+                <span className="cr-placeholder-icon" aria-hidden>
+                  <Icon name="confirmation_number" size={26} />
+                </span>
+                <h3>Nenhuma oferta nesta seleção</h3>
+                <p>
+                  Sem oferta, não há vaga, data ou grupo a mostrar. Crie uma
+                  oferta pelo botão “Nova oferta”.
+                </p>
+              </div>
             )}
             <Pages
               {...slice}
               label="ofertas"
               onPage={(n) => draft.save({ ...v, page: n })}
             />
-          </div>
-        </section>
-        {picked ? (
-          <OfferDetail key={str(picked.id)} o={picked} from={fromIndication} />
-        ) : (
-          <div className="lk-placeholder lr-card">
-            <Icon name="diversity_3" size={28} />
-            <p>
-              Selecione uma oferta para consultar objetivo, condições de acesso,
-              participantes, presença e histórico.
+          </section>
+
+          <section
+            className="dv-section ev-pending"
+            aria-labelledby="le-pending-title"
+          >
+            <SectionHead
+              id="le-pending-title"
+              icon="inbox"
+              tone="yellow"
+              title="Indicações sem oferta vinculada"
+              count={pending.length}
+            />
+            <p className="ev-lead">
+              Indicações dos professores preservadas como foram registradas. Sem
+              oferta, não há vaga nem inscrição: a decisão e o vínculo com uma
+              oferta são feitos em Experiências Musicais.
             </p>
-          </div>
-        )}
-      </div>
+            {pending.length ? (
+              <ul className="le-indications ev-indications">
+                {pending.map((i) => (
+                  <IndicationRow
+                    key={str(i.id)}
+                    i={i}
+                    status={experienceStatus(serverState, i)}
+                    highlight={str(i.id) === str(fromIndication?.id)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="lr-empty-inline">
+                Nenhuma indicação aguardando oferta nesta seleção.
+              </p>
+            )}
+          </section>
 
-      <StaffAvailability />
-
-      <section
-        className="lr-card le-pending"
-        aria-labelledby="le-pending-title"
-      >
-        <div className="le-section-head">
-          <Icon name="inbox" size={20} />
-          <h2 id="le-pending-title">Indicações sem oferta vinculada</h2>
-          <span className="tab-count">{pending.length}</span>
-        </div>
-        <p className="lx-meta">
-          Indicações da P-07 preservadas como foram registradas. Sem oferta, não
-          há vaga nem inscrição: a decisão e o vínculo com uma oferta são feitos
-          na C-09.
-        </p>
-        {pending.length ? (
-          <ul className="le-indications">
-            {pending.map((i) => (
-              <IndicationRow
-                key={str(i.id)}
-                i={i}
-                highlight={str(i.id) === str(fromIndication?.id)}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p className="lr-empty-inline">
-            Nenhuma indicação aguardando oferta nesta seleção.
-          </p>
-        )}
-      </section>
-
-      <details className="lr-card le-new" id="le-new">
-        <summary>
-          <Icon name="add_circle" size={20} />
-          <strong>Nova oferta</strong>
-          <Icon name="expand_more" size={20} className="ln-chev" />
-        </summary>
-        <p className="lx-meta">
-          Uma oferta abre vagas para um Encontro ou uma Sessão. Ela não inscreve
-          ninguém: os alunos entram pela indicação do professor e pela
-          confirmação na C-09.
-        </p>
-        <OfferCreateForm />
-      </details>
+          <StaffAvailability ofertas={ofertasBrutas} onSaved={recarregarTudo} />
+        </>
+      )}
     </div>
   );
 }
 
-function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
-  const info = KIND_INFO[kind];
+function ReaderNav({ prev, next }: { prev?: RecordData; next?: RecordData }) {
+  return (
+    <nav className="cr-reader-nav" aria-label="Navegação entre ofertas">
+      <PortalLink screen="C-13" className="cr-nav-back">
+        <Icon name="arrow_back" size={18} />
+        Voltar às ofertas
+      </PortalLink>
+      <span className="cr-nav-steps">
+        {prev && (
+          <PortalLink
+            screen="C-13"
+            params={{ "item-offers-coord": str(prev.id) }}
+            className="cr-nav-step"
+            title={"Oferta anterior: " + str(prev.title)}
+          >
+            <Icon name="chevron_left" size={20} />
+            <span className="cr-nav-text">Anterior</span>
+          </PortalLink>
+        )}
+        {next && (
+          <PortalLink
+            screen="C-13"
+            params={{ "item-offers-coord": str(next.id) }}
+            className="cr-nav-step"
+            title={"Próxima oferta: " + str(next.title)}
+          >
+            <span className="cr-nav-text">Próxima</span>
+            <Icon name="chevron_right" size={20} />
+          </PortalLink>
+        )}
+      </span>
+    </nav>
+  );
+}
+
+function KindCard({
+  kind,
+  offers,
+  purpose,
+}: {
+  kind: string;
+  offers: RecordData[];
+  purpose?: string;
+}) {
+  const info = isFixedKind(kind) ? KIND_INFO[kind] : null;
   const mine = offers.filter((o) => str(o.type) === kind);
   const [closed, setClosed] = useState(true);
   return (
@@ -375,13 +745,14 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
       data-kind-card={kind}
     >
       <p className="le-kind-head">
-        <span className={`le-kind ${kindTag(kind)}`}>{kindPlural(kind)}</span>
+        <span className={`le-kind ${kindTag(kind)}`}>{kindLabel(kind)}</span>
         <span className="lx-meta">
           {mine.length}{" "}
           {mine.length === 1 ? "oferta registrada" : "ofertas registradas"}
         </span>
       </p>
-      <p className="le-purpose">{info.purpose}</p>
+      <p className="le-purpose">{info ? info.purpose : purpose}</p>
+      {info && (
       <button
         type="button"
         className="le-kind-toggle m-only"
@@ -392,6 +763,8 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
         {closed ? "Ver regras da experiência" : "Recolher regras"}
         <Icon name={closed ? "expand_more" : "expand_less"} size={18} />
       </button>
+      )}
+      {info && (
       <div className="le-kind-body" id={"le-kind-" + kindTag(kind)}>
         <dl className="le-dl">
           <div>
@@ -422,6 +795,7 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
           </ul>
         </details>
       </div>
+      )}
     </article>
   );
 }
@@ -444,12 +818,14 @@ function Fold({
   const [closed, setClosed] = useState(collapsed);
   return (
     <section
-      className={`lr-card le-fold ${closed ? "is-collapsed" : ""}`}
+      className={`lr-card le-fold ev-fold ${closed ? "is-collapsed" : ""}`}
       data-section={id}
       aria-labelledby={"le-" + id}
     >
-      <div className="le-section-head">
-        <Icon name={icon} size={20} />
+      <div className="le-section-head cr-card-head ev-fold-head">
+        <span className="cr-card-icon" aria-hidden>
+          <Icon name={icon} size={20} />
+        </span>
         <h3 id={"le-" + id}>{title}</h3>
         {meta}
         <button
@@ -470,20 +846,44 @@ function Fold({
   );
 }
 
-function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
-  const { state } = usePortal();
-  const vac = vacancies(state, o);
-  const linked = linkedTo(state, o);
-  const confirmed = confirmedIn(state, o);
+function OfferDetail({
+  o,
+  from,
+  serverState,
+  onSaved,
+  nav,
+}: {
+  o: RecordData;
+  from?: RecordData;
+  serverState: PortalState;
+  onSaved: () => void;
+  nav: ReactNode;
+}) {
+  const detalhe = useOfertaDetalheCoordenacao(str(o.id));
+  const vac = vacancies(serverState, o);
+  const linked = linkedTo(serverState, o);
+  const confirmed = confirmedIn(serverState, o);
   const awaiting = linked.filter(
     (i) => str(i.participation) === "Não confirmada",
   );
   const cancelled = linked.filter((i) => str(i.participation) === "Cancelada");
   const access = accessOf(o);
-  const att = attendanceCount(state, o);
+  const att = attendanceCount(serverState, o);
   const people = confirmed
     .map((i) => personById(str(i.person)))
     .filter((p): p is Person => !!p);
+  const confirmedInstruments = people.length
+    ? people.map((p) => p.instrument)
+    : confirmed
+        .map((i) => str(i.descricaoJornada).split("·")[0]?.trim() || "")
+        .filter(Boolean);
+  const confirmedNuclei = confirmed
+    .map((i) => str(i.nucleoNome) || personById(str(i.person))?.nucleus || "")
+    .filter(Boolean);
+  const recarregarTudo = () => {
+    detalhe.recarregar();
+    onSaved();
+  };
   const count = (xs: string[]) =>
     Object.entries(
       xs.reduce<Record<string, number>>(
@@ -497,275 +897,374 @@ function OfferDetail({ o, from }: { o: RecordData; from?: RecordData }) {
     ? Math.min(100, (vac.confirmed / vac.capacity) * 100)
     : 0;
   const isEncounter = str(o.type) === ENCOUNTER;
+  const lk = stateLook(str(o.state));
+  const [managing, setManaging] = useState(false);
   return (
-    <div className="le-main">
-      <section className="lr-card le-head" aria-labelledby="le-title">
-        <p className="le-offer-top">
-          <span className={`le-kind ${kindTag(str(o.type))}`}>
-            {str(o.type)}
-          </span>
-          <span className={`le-state tone-${stateTone(str(o.state))}`}>
-            {offerPhase(o) || "Situação não registrada"}
-          </span>
-        </p>
-        <h2 id="le-title" className="le-title">
-          {str(o.title)}
-        </h2>
-        <p className="le-line">
-          <Icon name="schedule" size={16} /> {when(o)}
-        </p>
-        <p className="le-line">
-          <Icon name="groups" size={16} /> Grupo / turma registrado:{" "}
-          {str(o.group) || "não registrado"}
-        </p>
-        <p className="lx-meta">
-          Oferta criada em{" "}
-          {dateLabel(str(o.at).slice(0, 10)) || "data não registrada"}
-          {str(o.author) ? " por " + str(o.author) : ""}.
-        </p>
-        {from && (
-          <p className="le-from">
-            <Icon name="link" size={16} />
-            <span>
-              Aberta a partir da indicação de{" "}
-              {personById(str(from.person))?.name} ({str(from.type)}).{" "}
-              <PortalLink
-                screen="C-09"
-                params={{ "item-experiences": str(from.id) }}
-                className="lr-link"
-              >
-                Voltar à indicação na C-09
-              </PortalLink>
-            </span>
-          </p>
-        )}
-      </section>
-
-      {!isLegacyOffer(o) && <NucleiFold o={o} />}
-
-      <Fold
-        id="objetivo"
-        title="Objetivo da experiência e condições de acesso"
-        icon="flag"
+    <div className="cr-reader ev-reader" aria-label={"Oferta " + str(o.title)}>
+      {nav}
+      <section
+        className={`lr-card ca-sheet cr-sheet ev-sheet tone-${lk.tone}`}
+        aria-labelledby="le-title"
       >
-        <div className="le-grid">
-          <div className="le-box">
-            <p className="ln-box-label">Objetivo</p>
-            <p>{str(o.objective) || "Objetivo não registrado na oferta."}</p>
-          </div>
-          <div className="le-box">
-            <p className="ln-box-label">Público e critérios</p>
-            <p>{str(o.audience) || "Público e critérios não registrados."}</p>
-            <p className="lx-meta">
-              Critérios registrados pela Coordenação. O Portal não calcula
-              elegibilidade nem seleciona alunos; elegível não é confirmado.
-            </p>
-          </div>
-          <div className="le-box">
-            <p className="ln-box-label">Condição de participação</p>
-            {(isEncounter || access.mode) && (
-              <p>
-                <span
-                  className={`le-access ${access.mode ? "" : "is-missing"}`}
-                >
-                  {participationLabel(o) || "Condição não classificada"}
-                </span>
-              </p>
-            )}
-            <p>{access.detail || "Não registrada."}</p>
-            {access.legacy && (
-              <p className="lx-meta">
-                Oferta registrada antes da classificação da condição de
-                participação; o texto original é preservado e nada é presumido.
-              </p>
-            )}
-            <p className="lx-meta">
-              A condição de acesso não inscreve, não matricula e não confirma
-              participação.
-            </p>
-          </div>
-          <div className="le-box">
-            <p className="ln-box-label">Vagas e ocupação</p>
-            <p className="le-cap">
-              <span>
-                Capacidade: <strong>{vac.capacity} vagas</strong>
-              </span>
-              <span>
-                <strong>
-                  {pl(vac.confirmed, "confirmado", "confirmados")}
-                </strong>
-              </span>
-            </p>
-            <span className="le-bar" aria-hidden>
-              <span style={{ width: pct + "%" }} />
-            </span>
-            <p className="le-cap lx-meta">
-              <span>
-                {pl(
-                  awaiting.length,
-                  "vinculado aguardando",
-                  "vinculados aguardando",
-                )}{" "}
-                confirmação
-              </span>
-              <span>
-                {vac.free}{" "}
-                {vac.free === 1 ? "vaga disponível" : "vagas disponíveis"}
-              </span>
-            </p>
-          </div>
-        </div>
-      </Fold>
-
-      <Fold
-        id="participantes"
-        title="Participantes e confirmações"
-        icon="group"
-        meta={
-          <span className="le-chip">
-            {pl(confirmed.length, "confirmado", "confirmados")} ·{" "}
-            {pl(vac.free, "vaga", "vagas")}
+        <div className="ca-sheet-head">
+          <span className="ev-sheet-icon" aria-hidden>
+            <Icon name={isEncounter ? "groups" : "queue_music"} size={28} />
           </span>
-        }
-      >
-        <p className="lr-note le-note">
-          <Icon name="info" size={16} />
-          <span>
-            Indicação não é inscrição, elegibilidade não é vaga e vaga não é
-            participação confirmada. A confirmação é feita na C-09, com decisão
-            favorável, condições conferidas e resposta da família.
-          </span>
-        </p>
-        <ul className="le-people">
-          {[...confirmed, ...awaiting, ...cancelled].map((i) => (
-            <ParticipantRow key={str(i.id)} i={i} o={o} />
-          ))}
-        </ul>
-        {!linked.length && (
-          <p className="lr-empty-inline">
-            Nenhuma indicação vinculada a esta oferta. A vinculação é feita na
-            decisão da C-09.
-          </p>
-        )}
-      </Fold>
-
-      <Fold id="composicao" title="Composição do grupo" icon="tune" collapsed>
-        <div className="le-grid">
-          <div className="le-box">
-            <p className="ln-box-label">Modalidades dos confirmados</p>
-            <p>
-              {people.length
-                ? count(people.map((p) => p.instrument))
-                : "Sem participantes confirmados."}
+          <div className="ca-sheet-id">
+            <p className="cr-kicker">{str(o.type)}</p>
+            <h2 id="le-title" className="lr-profile-name">
+              {str(o.title)}
+            </h2>
+            <p className="ca-sheet-sub">
+              Oferta criada em{" "}
+              {dateLabel(str(o.at).slice(0, 10)) || "data não registrada"}
+              {str(o.author) ? " por " + str(o.author) : ""}.
+            </p>
+            <p className="ca-row-chips">
+              <span className={`ev-pill tone-${lk.tone}`}>
+                <Icon name={lk.icon} size={14} />
+                <span>{offerPhase(o) || "Situação não registrada"}</span>
+              </span>
             </p>
           </div>
-          <div className="le-box">
-            <p className="ln-box-label">Núcleos dos confirmados</p>
-            <p>
-              {people.length
-                ? count(people.map(nucleusOf))
-                : "Sem participantes confirmados."}
-            </p>
-          </div>
-        </div>
-        <p className="lx-meta">
-          O grupo não recebe nível musical próprio: cada participante mantém a
-          leitura individual da sua Jornada (C-08). Formação prevista, sala e
-          cuidados do grupo não têm registro estruturado no Portal.
-        </p>
-      </Fold>
-
-      <Fold id="presenca" title="Presença e realização" icon="how_to_reg">
-        <div className="le-grid is-3">
-          <div className="le-box">
-            <p className="ln-box-label">Presentes</p>
-            <p className="le-num">{att.present}</p>
-          </div>
-          <div className="le-box">
-            <p className="ln-box-label">Ausentes</p>
-            <p className="le-num">{att.absent}</p>
-          </div>
-          <div className="le-box">
-            <p className="ln-box-label">Sem presença registrada</p>
-            <p className="le-num">{att.pending}</p>
-          </div>
-        </div>
-        <p className="lx-meta">
-          {str(o.state) === "Realizada"
-            ? "Experiência realizada: registrada pela Coordenação após a presença de todos os confirmados."
-            : "Experiência ainda não realizada. A presença é registrada por participante após a data; a realização é registrada na situação da oferta, depois da presença de todos. Ausência não cancela a participação."}
-        </p>
-        <details className="le-manage" id="le-manage">
-          <summary>
+          <button
+            type="button"
+            className="tv-btn tv-btn-primary ev-manage-btn"
+            onClick={() => setManaging(true)}
+          >
             <Icon name="edit_calendar" size={18} />
-            <strong>Situação da oferta, vagas e realização</strong>
-            <Icon name="expand_more" size={20} className="ln-chev" />
-          </summary>
-          {isProposal(o) ? (
-            <p className="lx-meta">
-              A situação, as vagas e a realização são geridas depois da
-              publicação para os núcleos confirmados.
-            </p>
-          ) : (
-            <OfferManageForm offer={o} />
-          )}
-        </details>
-      </Fold>
+            Gerir oferta
+          </button>
+        </div>
+        <dl className="ca-quick cr-quick">
+          <div className="tone-blue">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="schedule" size={18} />
+            </span>
+            <dt>Data e horário</dt>
+            <dd>{when(o)}</dd>
+          </div>
+          <div className="tone-yellow">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="groups" size={18} />
+            </span>
+            <dt>Grupo registrado</dt>
+            <dd>{str(o.group) || "Não registrado"}</dd>
+          </div>
+          <div className="tone-green">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="how_to_reg" size={18} />
+            </span>
+            <dt>Confirmados</dt>
+            <dd>
+              {vac.confirmed} de {vac.capacity}
+            </dd>
+          </div>
+          <div className="tone-coral">
+            <span className="ca-quick-icon" aria-hidden>
+              <Icon name="event_seat" size={18} />
+            </span>
+            <dt>Vagas disponíveis</dt>
+            <dd>{vac.free}</dd>
+          </div>
+        </dl>
+      </section>
+      {from && (
+        <p className="cr-note">
+          <span className="cr-note-icon" aria-hidden>
+            <Icon name="link" size={18} />
+          </span>
+          <span>
+            Aberta a partir da indicação de{" "}
+            {str(from.pessoaNome) || personById(str(from.person))?.name}{" "}
+            ({str(from.type)}).{" "}
+            <PortalLink
+              screen="C-09"
+              params={{ "item-experiences": str(from.id) }}
+              className="lr-link"
+            >
+              Voltar à indicação
+            </PortalLink>
+          </span>
+        </p>
+      )}
+      <Modal
+        open={managing}
+        onClose={() => setManaging(false)}
+        icon="edit_calendar"
+        eyebrow={str(o.title)}
+        title="Situação da oferta, vagas e realização"
+        lead="A realização é registrada depois da presença de todos os confirmados."
+        closeLabel="Fechar gestão da oferta"
+        className="ev-modal"
+      >
+        {isProposal(o) ? (
+          <p className="ev-lead">
+            A situação, as vagas e a realização são geridas depois da publicação
+            para os núcleos confirmados.
+          </p>
+        ) : (
+          <OfferManageForm
+            offer={{
+              ...o,
+              confirmadas: confirmed.length,
+              pendenciasPresenca: confirmed.some(
+                (i) => !["Presente", "Ausente"].includes(str(i.attendance)),
+              ),
+            }}
+            onSaved={() => {
+              setManaging(false);
+              recarregarTudo();
+            }}
+          />
+        )}
+      </Modal>
+      <div className="ev-detail">
+        {!isLegacyOffer(o) && (
+          <NucleiFold
+            o={o}
+            detalhe={detalhe.dados ?? null}
+            onSaved={recarregarTudo}
+          />
+        )}
 
-      <Fold id="historico" title="Histórico da oferta" icon="history" collapsed>
-        <ol className="ls-history lk-history le-history">
-          {[...list(o.history)].reverse().map((h, n) => (
-            <li key={n} className={n === 0 ? "is-current" : ""}>
-              <p className="ls-history-meta">
-                <time>{dateLabel(str(h.at).slice(0, 10))}</time>
-                <span>
-                  {str(h.action) || str(h.state) || "Atualização"}
-                  {str(h.nucleus)
-                    ? " · " + str(h.nucleus) + ": " + str(h.answer)
-                    : str(h.nuclei)
-                      ? " · " + str(h.nuclei)
-                      : ""}
-                </span>
+        <Fold
+          id="objetivo"
+          title="Objetivo da experiência e condições de acesso"
+          icon="flag"
+        >
+          <div className="le-grid">
+            <div className="le-box">
+              <p className="ln-box-label">Objetivo</p>
+              <p>{str(o.objective) || "Objetivo não registrado na oferta."}</p>
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Público e critérios</p>
+              <p>{str(o.audience) || "Público e critérios não registrados."}</p>
+              <p className="lx-meta">
+                Critérios registrados pela Coordenação. O Portal não calcula
+                elegibilidade nem seleciona alunos; elegível não é confirmado.
               </p>
-              {str(h.author) && (
-                <p className="ls-history-author">{str(h.author)}</p>
-              )}
-              {str(h.capacity) && (
-                <p className="lk-decision-line">
-                  Vagas: {str(h.capacity)} ·{" "}
-                  {[dateLabel(str(h.date)), str(h.time)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  {str(h.group) ? " · " + str(h.group) : ""}
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Condição de participação</p>
+              {(isEncounter || access.mode) && (
+                <p>
+                  <span
+                    className={`le-access ${access.mode ? "" : "is-missing"}`}
+                  >
+                    {participationLabel(o) || "Condição não classificada"}
+                  </span>
                 </p>
               )}
-              {str(h.note) && (
-                <p className="lk-decision-line">Síntese: {str(h.note)}</p>
+              <p>{access.detail || "Não registrada."}</p>
+              {access.legacy && (
+                <p className="lx-meta">
+                  Oferta registrada antes da classificação da condição de
+                  participação; o texto original é preservado e nada é
+                  presumido.
+                </p>
               )}
+              <p className="lx-meta">
+                A condição de acesso não inscreve, não matricula e não confirma
+                participação.
+              </p>
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Vagas e ocupação</p>
+              <p className="le-cap">
+                <span>
+                  Capacidade: <strong>{vac.capacity} vagas</strong>
+                </span>
+                <span>
+                  <strong>
+                    {pl(vac.confirmed, "confirmado", "confirmados")}
+                  </strong>
+                </span>
+              </p>
+              <span className="le-bar" aria-hidden>
+                <span style={{ width: pct + "%" }} />
+              </span>
+              <p className="le-cap lx-meta">
+                <span>
+                  {pl(
+                    awaiting.length,
+                    "vinculado aguardando",
+                    "vinculados aguardando",
+                  )}{" "}
+                  confirmação
+                </span>
+                <span>
+                  {vac.free}{" "}
+                  {vac.free === 1 ? "vaga disponível" : "vagas disponíveis"}
+                </span>
+              </p>
+            </div>
+          </div>
+        </Fold>
+
+        <Fold
+          id="participantes"
+          title="Participantes e confirmações"
+          icon="group"
+          meta={
+            <span className="le-chip">
+              {pl(confirmed.length, "confirmado", "confirmados")} ·{" "}
+              {pl(vac.free, "vaga", "vagas")}
+            </span>
+          }
+        >
+          <p className="lr-note le-note">
+            <Icon name="info" size={16} />
+            <span>
+              Indicação não é inscrição, elegibilidade não é vaga e vaga não é
+              participação confirmada. A confirmação é feita em Experiências
+              Musicais, com decisão favorável, condições conferidas e resposta
+              da família.
+            </span>
+          </p>
+          <ul className="le-people">
+            {[...confirmed, ...awaiting, ...cancelled].map((i) => (
+              <ParticipantRow
+                key={str(i.id)}
+                i={i}
+                o={o}
+                onSaved={recarregarTudo}
+              />
+            ))}
+          </ul>
+          {!linked.length && (
+            <p className="lr-empty-inline">
+              Nenhuma indicação vinculada a esta oferta. A vinculação é feita na
+              decisão em Experiências Musicais.
+            </p>
+          )}
+        </Fold>
+
+        <Fold id="composicao" title="Composição do grupo" icon="tune" collapsed>
+          <div className="le-grid">
+            <div className="le-box">
+              <p className="ln-box-label">Modalidades dos confirmados</p>
+              <p>
+                {confirmedInstruments.length
+                  ? count(confirmedInstruments)
+                  : "Sem participantes confirmados."}
+              </p>
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Núcleos dos confirmados</p>
+              <p>
+                {confirmedNuclei.length
+                  ? count(confirmedNuclei)
+                  : "Sem participantes confirmados."}
+              </p>
+            </div>
+          </div>
+          <p className="lx-meta">
+            O grupo não recebe nível musical próprio: cada participante mantém a
+            leitura individual da sua Jornada. Formação prevista, sala e
+            cuidados do grupo não têm registro estruturado no Portal.
+          </p>
+        </Fold>
+
+        <Fold id="presenca" title="Presença e realização" icon="how_to_reg">
+          <div className="le-grid is-3">
+            <div className="le-box">
+              <p className="ln-box-label">Presentes</p>
+              <p className="le-num">{att.present}</p>
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Ausentes</p>
+              <p className="le-num">{att.absent}</p>
+            </div>
+            <div className="le-box">
+              <p className="ln-box-label">Sem presença registrada</p>
+              <p className="le-num">{att.pending}</p>
+            </div>
+          </div>
+          <p className="lx-meta">
+            {str(o.state) === "Realizada"
+              ? "Experiência realizada: registrada pela Coordenação após a presença de todos os confirmados."
+              : "Experiência ainda não realizada. A presença é registrada por participante após a data; a realização é registrada na situação da oferta, depois da presença de todos. Ausência não cancela a participação."}
+          </p>
+          <button
+            type="button"
+            className="tv-btn tv-btn-ghost ev-inline-btn"
+            onClick={() => setManaging(true)}
+          >
+            <Icon name="edit_calendar" size={18} />
+            Situação da oferta, vagas e realização
+          </button>
+        </Fold>
+
+        <Fold
+          id="historico"
+          title="Histórico da oferta"
+          icon="history"
+          collapsed
+        >
+          <ol className="ls-history lk-history le-history">
+            {[...list(o.history)].reverse().map((h, n) => (
+              <li key={n} className={n === 0 ? "is-current" : ""}>
+                <p className="ls-history-meta">
+                  <time>{dateLabel(str(h.at).slice(0, 10))}</time>
+                  <span>
+                    {str(h.action) || str(h.state) || "Atualização"}
+                    {str(h.nucleus)
+                      ? " · " + str(h.nucleus) + ": " + str(h.answer)
+                      : str(h.nuclei)
+                        ? " · " + str(h.nuclei)
+                        : ""}
+                  </span>
+                </p>
+                {str(h.author) && (
+                  <p className="ls-history-author">{str(h.author)}</p>
+                )}
+                {str(h.capacity) && (
+                  <p className="lk-decision-line">
+                    Vagas: {str(h.capacity)} ·{" "}
+                    {[dateLabel(str(h.date)), str(h.time)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    {str(h.group) ? " · " + str(h.group) : ""}
+                  </p>
+                )}
+                {str(h.note) && (
+                  <p className="lk-decision-line">Síntese: {str(h.note)}</p>
+                )}
+              </li>
+            ))}
+            <li className={list(o.history).length ? "" : "is-current"}>
+              <p className="ls-history-meta">
+                <time>{dateLabel(str(o.at).slice(0, 10)) || "Sem data"}</time>
+                <span>Oferta criada</span>
+              </p>
+              {str(o.author) && (
+                <p className="ls-history-author">{str(o.author)}</p>
+              )}
+              <p className="lk-decision-line">
+                {str(o.type)} · histórico próprio desta oferta
+              </p>
             </li>
-          ))}
-          <li className={list(o.history).length ? "" : "is-current"}>
-            <p className="ls-history-meta">
-              <time>{dateLabel(str(o.at).slice(0, 10)) || "Sem data"}</time>
-              <span>Oferta criada</span>
-            </p>
-            {str(o.author) && (
-              <p className="ls-history-author">{str(o.author)}</p>
-            )}
-            <p className="lk-decision-line">
-              {str(o.type)} · histórico próprio desta oferta
-            </p>
-          </li>
-        </ol>
-      </Fold>
+          </ol>
+        </Fold>
+      </div>
     </div>
   );
 }
 
-function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
-  const { state } = usePortal();
+function ParticipantRow({
+  i,
+  o,
+  onSaved,
+}: {
+  i: RecordData;
+  o: RecordData;
+  onSaved: () => void;
+}) {
   const p = personById(str(i.person));
-  if (!p) return null;
+  const nome = str(i.pessoaNome) || p?.name;
+  if (!nome) return null;
   const part = str(i.participation) || "Não confirmada";
   const confirmed = part === "Confirmada";
   const status = confirmed
@@ -773,25 +1272,28 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
     : part === "Cancelada"
       ? "Cancelada"
       : "Aguardando confirmação";
+  const subtitulo =
+    str(i.descricaoJornada) ||
+    (p
+      ? `${journeyLabel(p).replace(p.name + " · ", "")} · ${p.nucleus}`
+      : str(i.nucleoNome));
+  const titular = str(i.titularNome) || "Não atribuído";
   return (
     <li
       className={`le-person ${confirmed ? "" : "is-waiting"}`}
       data-indication={str(i.id)}
-      data-journey={p.id}
+      data-journey={str(i.person)}
     >
       <span className="lr-avatar" aria-hidden>
-        {initials(p.name)}
+        {initials(nome)}
       </span>
       <div className="le-person-main">
         <p className="le-person-name">
-          <strong>{p.name}</strong>
-          <span className="le-chip">
-            {journeyLabel(p).replace(p.name + " · ", "")} · {p.nucleus}
-          </span>
+          <strong>{nome}</strong>
+          <span className="le-chip">{subtitulo}</span>
         </p>
         <p className="lx-meta">
-          {p.age ? p.age + " anos · " : ""}Professor titular:{" "}
-          {currentTeacher(state, p)}
+          {p?.age ? p.age + " anos · " : ""}Professor titular: {titular}
         </p>
         {confirmed && (
           <p className="lx-meta">
@@ -807,7 +1309,7 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
         {confirmed && str(o.state) !== "Cancelada" && str(o.date) <= today && (
           <details className="le-attendance">
             <summary>Registrar presença</summary>
-            <AttendanceForm offer={o} i={i} />
+            <AttendanceForm offer={o} i={i} onSaved={onSaved} />
           </details>
         )}
       </div>
@@ -822,7 +1324,7 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
           params={{ "item-experiences": str(i.id) }}
           className="lr-link"
         >
-          Indicação na C-09
+          Ver indicação
         </PortalLink>
       </p>
     </li>
@@ -831,41 +1333,44 @@ function ParticipantRow({ i, o }: { i: RecordData; o: RecordData }) {
 
 function IndicationRow({
   i,
+  status,
   highlight,
 }: {
   i: RecordData;
+  status: string;
   highlight: boolean;
 }) {
-  const { state } = usePortal();
-  const p = personById(str(i.person))!;
+  const p = personById(str(i.person));
+  const nome = str(i.pessoaNome) || p?.name || "Pessoa não identificada";
+  const subtitulo =
+    str(i.descricaoJornada) ||
+    (p
+      ? `${journeyLabel(p).replace(p.name + " · ", "")} · ${p.nucleus}`
+      : str(i.nucleoNome));
   return (
     <li
       className={`le-indication ${highlight ? "is-selected" : ""}`}
       data-indication={str(i.id)}
-      data-journey={p.id}
+      data-journey={str(i.person)}
       data-kind={str(i.type)}
     >
       <p className="le-offer-top">
         <span className={`le-kind ${kindTag(str(i.type))}`}>{str(i.type)}</span>
-        <span className="le-state tone-neutral">
-          {experienceStatus(state, i)}
-        </span>
+        <span className="le-state tone-neutral">{status}</span>
       </p>
       <p className="le-person-name">
-        <strong>{p.name}</strong>
-        <span className="le-chip">
-          {journeyLabel(p).replace(p.name + " · ", "")} · {p.nucleus}
-        </span>
+        <strong>{nome}</strong>
+        <span className="le-chip">{subtitulo}</span>
       </p>
       <p className="lx-meta">
-        {p.age ? p.age + " anos · " : ""}Indicada por{" "}
+        {p?.age ? p.age + " anos · " : ""}Indicada por{" "}
         {str(i.author) || "autoria não registrada"} em{" "}
         {dateLabel(str(i.date || i.at))}
       </p>
       {str(i.edition) && (
         <p className="lx-meta">
           Oferta sugerida pelo professor: {str(i.edition)} (sem vínculo nem vaga
-          até a decisão na C-09)
+          até a decisão)
         </p>
       )}
       <p>
@@ -889,7 +1394,7 @@ function IndicationRow({
         params={{ "item-experiences": str(i.id) }}
         className="lr-link"
       >
-        Analisar na C-09 <Icon name="north_east" size={16} />
+        Analisar a indicação <Icon name="north_east" size={16} />
       </PortalLink>
     </li>
   );
@@ -899,17 +1404,23 @@ function IndicationRow({
  * VC-04 · Núcleos participantes da oferta (CT-02, CT-16): resposta por núcleo
  * (basta um coordenador do núcleo) e publicação só para os confirmados.
  */
-function NucleiFold({ o }: { o: RecordData }) {
-  const { update } = usePortal();
-  const { author } = useActingAuthor();
+function NucleiFold({
+  o,
+  detalhe,
+  onSaved,
+}: {
+  o: RecordData;
+  detalhe: OfertaDetalheServidor | null;
+  onSaved: () => void;
+}) {
+  const { atuacao } = useAtuacao();
   const [error, setError] = useState("");
-  const nuclei = offerNuclei(o);
-  const pending = nuclei.filter((n) => nucleusAnswer(o, n) === "Pendente");
-  const confirmed = nuclei.filter((n) => nucleusAnswer(o, n) === "Confirmado");
-  const published = publishedNuclei(o);
+  const nuclei = detalhe?.nucleos ?? [];
+  const pending = nuclei.filter((n) => n.resposta === "Pendente");
+  const confirmed = nuclei.filter((n) => n.resposta === "Confirmado");
   const canPublish =
     confirmed.length > 0 &&
-    (isProposal(o) || confirmed.some((n) => !published.includes(n)));
+    (isProposal(o) || confirmed.some((n) => !n.publicado));
   return (
     <Fold
       id="nucleos"
@@ -923,15 +1434,15 @@ function NucleiFold({ o }: { o: RecordData }) {
     >
       <ul className="le-nuclei">
         {nuclei.map((n) => {
-          const a = nucleusAnswer(o, n);
+          const a = n.resposta;
           return (
-            <li key={n}>
-              <strong>{n}</strong>
+            <li key={n.nucleoId}>
+              <strong>{n.nucleoNome}</strong>
               <span
                 className={`le-state tone-${a === "Confirmado" ? "primary" : a === "Recusou" ? "neutral" : "secondary"}`}
               >
                 {a}
-                {published.includes(n) ? " · publicada" : ""}
+                {n.publicado ? " · publicada" : ""}
               </span>
             </li>
           );
@@ -944,15 +1455,16 @@ function NucleiFold({ o }: { o: RecordData }) {
       </p>
       {pending.length > 0 && (
         <RecordForm
-          key={JSON.stringify(o.nucleusResponses)}
+          key={JSON.stringify(nuclei)}
           id={"offer-nucleus:" + str(o.id)}
           submit="Conferir resposta do núcleo"
           reviewTitle="Conferir resposta pelo núcleo"
+          onSaved={onSaved}
           fields={[
             {
               name: "nucleus",
               label: "Núcleo",
-              options: pending,
+              options: pending.map((n) => n.nucleoNome),
               required: true,
             },
             {
@@ -963,15 +1475,21 @@ function NucleiFold({ o }: { o: RecordData }) {
             },
             { name: "note", label: "Observação · opcional" },
           ]}
-          initial={{ nucleus: pending[0], answer: "Confirmado" }}
-          onSave={(s, v) =>
-            respondNucleus(
-              s,
-              o,
-              { nucleus: v.nucleus, answer: v.answer, note: v.note },
-              author,
-            )
-          }
+          initial={{ nucleus: pending[0].nucleoNome, answer: "Confirmado" }}
+          onSubmit={async (v) => {
+            const target = pending.find((n) => n.nucleoNome === v.nucleus);
+            if (!target) throw Error("Escolha um núcleo pendente.");
+            await enviarApi(
+              `/api/coordenacao/ofertas/${str(o.id)}/resposta-nucleo/`,
+              {
+                chaveOperacao: novaChave(),
+                versaoEsperada: Number(detalhe?.versao ?? o.versao ?? 0),
+                nucleoId: target.nucleoId,
+                resposta: v.answer,
+                observacao: v.note || undefined,
+              },
+            );
+          }}
         />
       )}
       {canPublish && (
@@ -979,10 +1497,18 @@ function NucleiFold({ o }: { o: RecordData }) {
           <button
             type="button"
             className="lr-btn"
-            onClick={() => {
+            onClick={async () => {
               try {
-                update((s) => publishOffer(s, o, author));
+                await enviarApi(
+                  `/api/coordenacao/ofertas/${str(o.id)}/publicacao/`,
+                  {
+                    chaveOperacao: novaChave(),
+                    versaoEsperada: Number(detalhe?.versao ?? o.versao ?? 0),
+                    atuacao: atuacao || undefined,
+                  },
+                );
                 setError("");
+                onSaved();
               } catch (e) {
                 setError((e as Error).message);
               }
@@ -1009,14 +1535,23 @@ function NucleiFold({ o }: { o: RecordData }) {
  * (CT-03, CT-04, CT-05, CT-17): respostas por data com o professor
  * identificado, confirmação pela Coordenação e decisão sobre a sinalização.
  */
-function StaffAvailability() {
-  const { state, update } = usePortal();
-  const { author } = useActingAuthor();
-  const [error, setError] = useState("");
+function StaffAvailability({
+  ofertas,
+  onSaved,
+}: {
+  ofertas: OfertaResumoServidor[];
+  onSaved: () => void;
+}) {
+  const encontros = ofertas.filter((o) => o.tipo === ENCOUNTER);
   return (
-    <section className="lr-card le-staff" aria-labelledby="le-staff-title">
-      <div className="le-section-head">
-        <Icon name="event_available" size={20} />
+    <section
+      className="lr-card le-staff ev-staff"
+      aria-labelledby="le-staff-title"
+    >
+      <div className="cr-card-head ev-fold-head">
+        <span className="cr-card-icon" aria-hidden>
+          <Icon name="event_available" size={20} />
+        </span>
         <h2 id="le-staff-title">Disponibilidade dos professores</h2>
       </div>
       <p className="lx-meta">
@@ -1024,106 +1559,134 @@ function StaffAvailability() {
         participação; depois disso, uma mudança do professor chega como
         sinalização e a participação continua até a decisão daqui.
       </p>
+      <ul className="le-staff-list">
+        {encontros.map((e) => (
+          <StaffOfferAvailability key={e.id} offer={e} onSaved={onSaved} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function StaffOfferAvailability({
+  offer: e,
+  onSaved,
+}: {
+  offer: OfertaResumoServidor;
+  onSaved: () => void;
+}) {
+  const detalhe = useOfertaDetalheCoordenacao(e.id);
+  const { atuacao } = useAtuacao();
+  const [error, setError] = useState("");
+  const rows = detalhe.dados?.participacoes ?? [];
+  const can = rows.filter((r) => r.resposta === AVAILABLE).length;
+  const recarregar = () => {
+    detalhe.recarregar();
+    onSaved();
+  };
+  return (
+    <li className="le-staff-item">
+      <p className="le-staff-head">
+        <strong>{e.titulo}</strong>
+        <span className="lx-meta">
+          {e.datas[0]?.data || ""} · {e.datas[0]?.hora || ""} ·{" "}
+          {pl(can, "pode", "podem")} participar
+        </span>
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <ul className="le-staff-list">
-        {calendarOffers.map((e) => {
-          const rows = staffResponses(state, String(e.id));
-          const can = rows.filter((r) => r.answer === AVAILABLE).length;
-          return (
-            <li key={e.id} className="le-staff-item">
-              <p className="le-staff-head">
-                <strong>{e.title}</strong>
-                <span className="lx-meta">
-                  {e.date} · {e.time} · {pl(can, "pode", "podem")} participar
-                </span>
-              </p>
-              {rows.length ? (
-                <ul className="le-staff-rows">
-                  {rows.map((r) => (
-                    <li key={r.teacher}>
-                      <span className="le-staff-who">
-                        <strong>{r.teacher}</strong>
-                        <small>{staffStatus(r)}</small>
-                      </span>
-                      {r.answer === AVAILABLE && !r.confirmation && (
-                        <button
-                          type="button"
-                          className="lr-btn"
-                          onClick={() => {
-                            try {
-                              update((s) =>
-                                confirmParticipation(
-                                  s,
-                                  String(e.id),
-                                  r.teacher,
-                                  author,
-                                ),
-                              );
-                              setError("");
-                            } catch (x) {
-                              setError((x as Error).message);
-                            }
-                          }}
-                        >
-                          <Icon name="how_to_reg" size={18} />
-                          Confirmar participação
-                        </button>
-                      )}
-                      {r.signal && (
-                        <div className="le-staff-signal">
-                          <p className="lx-meta">
-                            Sinalizou: {r.signal.answer}. A participação
-                            continua {r.confirmation.toLowerCase()} até a
-                            decisão.
-                          </p>
-                          <RecordForm
-                            key={r.signal.at}
-                            id={"staff-signal:" + e.id + ":" + r.teacher}
-                            submit="Conferir decisão"
-                            reviewTitle="Conferir decisão sobre a sinalização"
-                            fields={[
-                              {
-                                name: "decision",
-                                label: "Decisão",
-                                options: ["Manter", "Alterar", "Cancelar"],
-                                required: true,
-                              },
-                              {
-                                name: "note",
-                                label: "Justificativa",
-                                required: true,
-                              },
-                            ]}
-                            initial={{ decision: "Manter" }}
-                            onSave={(s, v) =>
-                              decideSignal(
-                                s,
-                                String(e.id),
-                                r.teacher,
-                                { decision: v.decision, note: v.note },
-                                author,
-                              )
-                            }
-                          />
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="lr-empty-inline">
-                  Nenhum professor respondeu ainda. As respostas chegam pela
-                  P-07.
-                </p>
+      {rows.length ? (
+        <ul className="le-staff-rows">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <span className="le-staff-who">
+                <strong>{r.professorNome}</strong>
+                <small>
+                  {r.confirmacao === "Confirmada"
+                    ? r.sinal
+                      ? "Confirmada · sinalização pendente"
+                      : "Confirmada"
+                    : r.resposta}
+                </small>
+              </span>
+              {r.resposta === AVAILABLE && !r.confirmacao && (
+                <button
+                  type="button"
+                  className="lr-btn"
+                  onClick={async () => {
+                    try {
+                      await enviarApi(
+                        `/api/coordenacao/participacoes/${r.id}/confirmacao/`,
+                        {
+                          chaveOperacao: novaChave(),
+                          versaoEsperada: r.versao,
+                          atuacao: atuacao || undefined,
+                        },
+                      );
+                      setError("");
+                      recarregar();
+                    } catch (x) {
+                      setError((x as Error).message);
+                    }
+                  }}
+                >
+                  <Icon name="how_to_reg" size={18} />
+                  Confirmar participação
+                </button>
+              )}
+              {r.sinal && (
+                <div className="le-staff-signal">
+                  <p className="lx-meta">
+                    Sinalizou: {r.sinal}. A participação continua{" "}
+                    {(r.confirmacao || "").toLowerCase()} até a decisão.
+                  </p>
+                  <RecordForm
+                    key={r.sinalEm || r.id}
+                    id={"staff-signal:" + e.id + ":" + r.professorNome}
+                    submit="Conferir decisão"
+                    reviewTitle="Conferir decisão sobre a sinalização"
+                    onSaved={recarregar}
+                    fields={[
+                      {
+                        name: "decision",
+                        label: "Decisão",
+                        options: ["Manter", "Alterar", "Cancelar"],
+                        required: true,
+                      },
+                      {
+                        name: "note",
+                        label: "Justificativa",
+                        required: true,
+                      },
+                    ]}
+                    initial={{ decision: "Manter" }}
+                    onSubmit={async (v) => {
+                      await enviarApi(
+                        `/api/coordenacao/participacoes/${r.id}/decisao/`,
+                        {
+                          chaveOperacao: novaChave(),
+                          versaoEsperada: r.versao,
+                          decisao: v.decision,
+                          justificativa: v.note,
+                          atuacao: atuacao || undefined,
+                        },
+                      );
+                    }}
+                  />
+                </div>
               )}
             </li>
-          );
-        })}
-      </ul>
-    </section>
+          ))}
+        </ul>
+      ) : (
+        <p className="lr-empty-inline">
+          Nenhum professor respondeu ainda. As respostas chegam pela agenda do
+          professor.
+        </p>
+      )}
+    </li>
   );
 }

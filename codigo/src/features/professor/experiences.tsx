@@ -1,9 +1,8 @@
 "use client";
-import { isEditionClosed } from "@/domain/recital-editions";
-import { isProposal, reachesNucleus } from "@/domain/encounter-flow";
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { people, personById } from "@/data/catalog";
+import { personById } from "@/data/catalog";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { useAtuacao } from "@/features/coordenacao/servidor";
+import type { OfertaResumoServidor } from "@/domain/coordenacao-servidor";
 import {
   RecordForm,
   type FormField,
@@ -22,18 +21,11 @@ import {
   stamp,
   uid,
   event,
-  assertVersion,
   type RecordData,
 } from "@/domain/records";
 import pedagogy from "@/data/pedagogy.json";
-import { confirmedEditions, confirmedIn } from "@/domain/recital";
-import {
-  appendInternalNote,
-  currentInternalNote,
-  withoutInternalNote,
-} from "@/domain/experience-internal-note";
+import { currentInternalNote } from "@/domain/experience-internal-note";
 
-const CHOOSE = "Selecione a edição";
 
 /** Campos da indicação do professor (P-07). */
 /** Leitura ainda não registrada pelo professor (grava vazio). */
@@ -162,53 +154,80 @@ export function ExperienceDecisionForm({
   i,
   recital = false,
   c09 = false,
+  ofertas: ofertasProp,
+  onSaved,
 }: {
   i: RecordData;
   recital?: boolean;
   c09?: boolean;
+  ofertas?: OfertaResumoServidor[];
+  onSaved?: () => void;
 }) {
-  const { state } = usePortal();
-  const { author: actingAuthor } = useActingAuthor();
+  const { atuacao } = useAtuacao();
+  const precisaOfertas =
+    ofertasProp === undefined &&
+    ["Encontro Musical", "Sessão Musical"].includes(str(i.tipo ?? i.type));
+  const ofertasLeitura = useLeitura<OfertaResumoServidor[]>(
+    precisaOfertas ? "/api/coordenacao/ofertas/" : null,
+  );
+  const ofertas = ofertasProp ?? ofertasLeitura.dados ?? [];
+  const tipo = str(i.tipo ?? i.type);
+  const offerIdAtual = str(i.ofertaId ?? i.offerId);
+  const versaoEsperada = Number(i.versao ?? i.version ?? 1);
+  const ofertasDoTipo = ofertas
+    .filter((o) => o.tipo === tipo && o.fase !== "Proposta")
+    .map((o) => ({
+      id: o.id,
+      label: o.titulo + " · " + (o.datas[0]?.data || ""),
+    }));
+  const noteAtual = Array.isArray(i.justificativaInterna)
+    ? str((i.justificativaInterna[0] as Record<string, unknown> | undefined)?.texto)
+    : currentInternalNote(i);
+  const decAtual = str(i.decisao ?? i.state);
+  const dispAtual = str(i.disponibilidade ?? i.availability);
+  const motivoAtual = str(i.motivoEspera ?? i.availabilityReason);
+  const famAtual = str(i.familia ?? i.family);
+  const condAtual =
+    typeof i.condicoes === "boolean"
+      ? i.condicoes
+        ? "Sim"
+        : "Não"
+      : str(i.conditions) || "Não";
+  const partAtual = str(i.participacao ?? i.participation);
+  const respAtual = str(i.devolutiva ?? i.response);
   return (
     <RecordForm
       key={JSON.stringify(i)}
-      id={"experience-decision:" + i.id}
+      id={"experience-decision:" + str(i.id)}
       submit={c09 ? "Conferir decisão" : undefined}
       reviewTitle={c09 ? "Conferir decisão sobre a indicação" : undefined}
       initial={{
         offer:
-          list(obj(state.coordination).offers)
-            .map((o) => ({
-              id: o.id,
-              label: str(o.title) + " · " + str(o.date),
-            }))
-            .find((o) => o.id === i.offerId)?.label || "Não vinculada",
-        decision: c09 ? c09Label(str(i.state)) : str(i.state) || "Em análise",
+          ofertasDoTipo.find((o) => o.id === offerIdAtual)?.label ||
+          "Não vinculada",
+        decision: c09 ? c09Label(decAtual) : decAtual || "Em análise",
         ...(c09
           ? {
-              availability: str(i.availability) || "Não registrada",
-              availabilityReason: str(i.availabilityReason),
-              internalNote: currentInternalNote(i),
+              availability: dispAtual || "Não registrada",
+              availabilityReason: motivoAtual,
+              internalNote: noteAtual,
             }
           : {}),
-        participation: str(i.participation) || "Não confirmada",
-        family: str(i.family) || "Aguardando",
-        conditions: str(i.conditions) || "Não",
-        text: str(i.response),
+        participation: partAtual || "Não confirmada",
+        family: famAtual || "Aguardando",
+        conditions: condAtual,
+        text: respAtual,
         ...(recital ? { accompanimentPlan: str(i.accompanimentPlan) } : {}),
       }}
       fields={[
-        ...(["Encontro Musical", "Sessão Musical"].includes(str(i.type))
+        ...(["Encontro Musical", "Sessão Musical"].includes(tipo)
           ? [
               {
                 name: "offer",
                 label: "Oferta vinculada",
                 options: [
                   "Não vinculada",
-                  ...list(obj(state.coordination).offers)
-                    // Proposta não recebe vínculo: só oferta publicada (CT-02).
-                    .filter((o) => o.type === i.type && !isProposal(o))
-                    .map((o) => str(o.title) + " · " + str(o.date)),
+                  ...ofertasDoTipo.map((o) => o.label),
                 ],
                 help: "Confira as ofertas na C-13 antes de confirmar.",
               },
@@ -292,7 +311,7 @@ export function ExperienceDecisionForm({
             ]
           : []),
       ]}
-      onSave={(s, raw) => {
+      onSubmit={async (raw) => {
         const v = c09
           ? {
               ...raw,
@@ -321,175 +340,34 @@ export function ExperienceDecisionForm({
           )
             throw Error("Informe o motivo da espera.");
         }
-        const current = list(s.indications).find((r) => r.id === i.id);
-        assertVersion(current, i);
-        if (
-          v.participation === "Confirmada" &&
-          (v.decision !== "Favorável" ||
-            v.conditions !== "Sim" ||
-            !["Confirmou interesse", "Não se aplica"].includes(v.family))
-        )
-          throw Error(
-            "Confirmação requer decisão favorável, condições conferidas e resposta aplicável da família.",
-          );
-        const offerId = str(
-          list(obj(s.coordination).offers).find(
-            (o) => str(o.title) + " · " + str(o.date) === v.offer,
-          )?.id,
-        );
-        if (
-          v.participation === "Confirmada" &&
-          ["Encontro Musical", "Sessão Musical"].includes(str(i.type))
-        ) {
-          const offer = list(obj(s.coordination).offers).find(
-            (o) => o.id === offerId,
-          );
-          if (
-            !offer ||
-            offer.type !== i.type ||
-            (offer.state !== "Aberta" &&
-              !(
-                i.participation === "Confirmada" &&
-                i.offerId === offerId &&
-                offer.state === "Inscrições encerradas"
-              ))
-          )
-            throw Error("Selecione uma oferta aberta do mesmo tipo.");
-          // CT-02: a publicação não amplia o acesso a Jornadas de outros núcleos.
-          const journey = personById(str(i.person));
-          if (journey && !reachesNucleus(offer, journey.nucleus))
-            throw Error(
-              "A oferta não foi publicada para o núcleo desta Jornada.",
-            );
-          if (
-            list(s.indications).filter(
-              (x) =>
-                x.id !== i.id &&
-                x.offerId === offerId &&
-                x.participation === "Confirmada",
-            ).length >= Number(offer.capacity)
-          )
-            throw Error("Esta oferta não possui vagas disponíveis.");
-          if (
-            list(s.indications).some(
-              (x) =>
-                x.id !== i.id &&
-                x.person === i.person &&
-                x.offerId === offerId &&
-                x.participation === "Confirmada",
-            )
-          )
-            throw Error("Este aluno já está confirmado nesta oferta.");
-        }
-        // Histórico: cada decisão guarda o estado anterior (snapshot)
-        // e a transição — autoria, data, anterior → posterior por
-        // camada e justificativa. Nada é sobrescrito em silêncio.
-        const at = stamp();
-        // CT-01: justificativa interna (C1) só na C-09; nova versão quando muda.
-        const internalNotes = c09
-          ? appendInternalNote(current || i, v.internalNote, at, actingAuthor)
-          : undefined;
-        const internalNoteChanged =
-          !!internalNotes &&
-          internalNotes.length !== list(current?.internalNotes).length;
-        const transition = {
-          at,
-          author: actingAuthor,
-          changes: (
-            [
-              ["Decisão", "state", v.decision, "Em análise"],
-              ["Condições", "conditions", v.conditions, "Não"],
-              ["Família", "family", v.family, "Aguardando"],
-              [
-                "Participação",
-                "participation",
-                v.participation,
-                "Não confirmada",
-              ],
-            ] as const
-          )
-            .filter(
-              ([, k, next, empty]) => (str(current?.[k]) || empty) !== next,
-            )
-            .map(
-              ([label, k, next, empty]) =>
-                `${label}: ${str(current?.[k]) || empty} → ${next}`,
-            )
-            .concat(
-              recital &&
-                v.accompanimentPlan !== undefined &&
-                str(current?.accompanimentPlan) !== v.accompanimentPlan
-                ? ["Acompanhamento necessário atualizado"]
-                : [],
-            )
-            .concat(
-              c09 &&
-                (str(current?.availability) || "Não registrada") !==
-                  v.availability
-                ? [
-                    `Disponibilidade: ${str(current?.availability) || "Não registrada"} → ${v.availability}`,
-                  ]
-                : [],
-            )
-            .concat(
-              internalNoteChanged ? ["Justificativa interna atualizada"] : [],
-            ),
-          justification: v.text,
-        };
-        return event(
-          {
-            ...s,
-            indications: list(s.indications).map((r) =>
-              r.id === i.id
-                ? {
-                    ...r,
-                    offerId,
-                    attendance:
-                      offerId === i.offerId ? i.attendance : undefined,
-                    attendanceNote:
-                      offerId === i.offerId ? i.attendanceNote : undefined,
-                    state: v.decision,
-                    participation: v.participation,
-                    family: v.family,
-                    conditions: v.conditions,
-                    response: v.text,
-                    ...(recital && v.accompanimentPlan !== undefined
-                      ? { accompanimentPlan: v.accompanimentPlan }
-                      : {}),
-                    ...(internalNoteChanged ? { internalNotes } : {}),
-                    ...(c09
-                      ? {
-                          availability:
-                            v.availability === "Aguardando vaga"
-                              ? "Aguardando vaga"
-                              : "",
-                          availabilityReason:
-                            v.availability === "Aguardando vaga"
-                              ? v.availabilityReason
-                              : "",
-                        }
-                      : {}),
-                    history: [
-                      // O snapshot do histórico não leva a justificativa
-                      // interna (C1): ela tem versões próprias.
-                      {
-                        ...withoutInternalNote(r),
-                        history: undefined,
-                        transition,
-                      },
-                      ...list(r.history),
-                    ],
-                  }
-                : r,
-            ),
-          },
-          "Decisão da experiência",
-          str(i.type) + " · " + v.participation,
-          [str(i.person)],
-          // AUD-22: o evento leva a autoria de quem decide (Coordenação ou
-          // Direção demonstrativa), não a da professora de demonstração.
-          actingAuthor,
-        );
+        const offerId =
+          ofertasDoTipo.find((o) => o.label === v.offer)?.id || undefined;
+        await enviarApi(`/api/coordenacao/indicacoes/${str(i.id)}/decisao/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada,
+          decisao: v.decision,
+          ...(c09
+            ? {
+                disponibilidade:
+                  v.availability === "Aguardando vaga" ? "Aguardando vaga" : null,
+                motivoEspera:
+                  v.availability === "Aguardando vaga"
+                    ? v.availabilityReason
+                    : null,
+                justificativaInterna: v.internalNote || undefined,
+              }
+            : {}),
+          familia: v.family,
+          condicoes: v.conditions === "Sim",
+          participacao: v.participation,
+          devolutiva: v.text,
+          ...(offerId ? { ofertaId: offerId } : { ofertaId: null }),
+          ...(recital && v.accompanimentPlan !== undefined
+            ? { planoAcompanhamento: v.accompanimentPlan }
+            : {}),
+          ...(atuacao ? { atuacao } : {}),
+        });
+        onSaved?.();
       }}
     />
   );
@@ -499,222 +377,145 @@ export function ExperienceDecisionForm({
  * única realização por apresentação, com presença por participante e
  * registro no histórico da Jornada).
  */
-export function PerformanceForm({ p }: { p: RecordData }) {
-  const { author: actingAuthor } = useActingAuthor();
+export function PerformanceForm({
+  p,
+  onSaved,
+}: {
+  p: RecordData;
+  onSaved?: () => void;
+}) {
+  const parts = Array.isArray(p.participantes)
+    ? (p.participantes as { jornadaId: string; pessoaNome: string }[])
+    : strings(p.members).map((id) => ({
+        jornadaId: id,
+        pessoaNome: personById(id)?.name || id,
+      }));
+  const versaoEsperada = Number(p.versao ?? p.version ?? 1);
   return (
     <RecordForm
-      id={"performance:" + p.id}
+      id={"performance:" + str(p.id)}
       fields={[
         {
           name: "text",
           label: "Registro geral da experiência",
           required: true,
         },
-        ...strings(p.members).flatMap((id) => [
+        ...parts.flatMap((pt) => [
           {
-            name: "presence-" + id,
-            label: "Participação de " + personById(id)?.name,
+            name: "presence-" + pt.jornadaId,
+            label: "Participação de " + pt.pessoaNome,
             options: ["Presente", "Ausente"],
           },
           {
-            name: "note-" + id,
-            label: "Observação individual de " + personById(id)?.name,
+            name: "note-" + pt.jornadaId,
+            label: "Observação individual de " + pt.pessoaNome,
           },
         ]),
       ]}
       initial={Object.fromEntries(
-        strings(p.members).map((id) => ["presence-" + id, "Presente"]),
+        parts.map((pt) => ["presence-" + pt.jornadaId, "Presente"]),
       )}
-      onSave={(s, v) => {
-        if (
-          list(s.presentations).find((r) => r.id === p.id)?.preparation ===
-          "Realizada"
-        )
-          throw Error("A realização já está registrada.");
-        // CT-11: edição encerrada não aceita alteração comum.
-        if (isEditionClosed(s, str(p.edition)))
-          throw Error("Edição encerrada: alterações só por retificação na C-12.");
-        return event(
-          {
-            ...s,
-            presentations: list(s.presentations).map((r) =>
-              r.id === p.id ? { ...r, preparation: "Realizada" } : r,
-            ),
-            lessons: [
-              ...s.lessons,
-              {
-                id: uid(),
-                occurrence: "experience-" + p.id,
-                date: today,
-                author: actingAuthor,
-                version: 1,
-                focus: "Experiência realizada · " + str(p.song),
-                work: v.text,
-                evidence: "",
-                next: "",
-                members: strings(p.members).map((id) => ({
-                  id,
-                  presence: v["presence-" + id],
-                  note: v["note-" + id] || "",
-                })),
-              },
-            ],
-          },
-          "Experiência realizada",
-          v.text,
-          strings(p.members),
-          actingAuthor,
-        );
+      onSubmit={async (v) => {
+        await enviarApi(`/api/recital/apresentacoes/${str(p.id)}/realizacao/`, {
+          chaveOperacao: novaChave(),
+          versaoEsperada,
+          texto: v.text,
+          participantes: parts.map((pt) => ({
+            jornadaId: pt.jornadaId,
+            presenca: v["presence-" + pt.jornadaId] || "Presente",
+            ...(v["note-" + pt.jornadaId]
+              ? { observacao: v["note-" + pt.jornadaId] }
+              : {}),
+          })),
+        });
+        onSaved?.();
       }}
     >
       <p>
-        Registro demonstrativo de realização. No sistema real, ocorre após o
-        evento.
+        Registro único de realização da apresentação após o evento.
       </p>
     </RecordForm>
   );
 }
+/** Corpo da preparação para POST /api/recital/apresentacoes/ (sem a chave). */
+export interface CorpoApresentacao {
+  apresentacaoId?: string;
+  versaoEsperada: number;
+  edicaoId: string;
+  musica: string;
+  autoria: string;
+  arranjo?: string;
+  duracao: number;
+  formacao: string;
+  dataApresentacao: string | null;
+  preparacao: string;
+  acompanhamento?: string;
+  cuidados?: string;
+  participantes: { jornadaId: string; funcao?: string }[];
+  motivo?: string;
+  atuacao: "professor";
+}
+
+/**
+ * Preparar apresentação do Recital (P-07 · ESC-16) ligada ao servidor (F2):
+ * participantes só entre as Jornadas confirmadas na mesma edição (lista do
+ * servidor); duração, formação, edição encerrada, versão e confirmação são
+ * conferidas no servidor (src/server/servicos/coordenacao/recital-apresentacoes.ts).
+ */
 export function PresentationForm({
   personId,
   old,
   onDone,
+  confirmados,
+  onSubmit,
 }: {
   personId: string;
   old: RecordData;
   onDone: () => void;
+  /** Jornadas confirmadas na edição (servidor). */
+  confirmados: { id: string; name: string }[];
+  onSubmit: (corpo: CorpoApresentacao) => Promise<void>;
 }) {
-  const { state } = usePortal();
-  // Edição da apresentação: a da indicação confirmada que abriu o formulário
-  // (`old.edition`). Apresentação antiga sem edição exige escolha explícita.
-  const fixedEdition = str(old.edition);
-  const editions = confirmedEditions(state, personId);
-  const editionOf = (v: Values) =>
-    fixedEdition ||
-    (v.edition && v.edition !== CHOOSE
-      ? v.edition
-      : v.edition === undefined && editions.length === 1
-        ? editions[0]
-        : "");
-  const candidates = fixedEdition ? [fixedEdition] : editions;
-  // Participantes: só quem tem confirmação na mesma edição.
-  const confirmed = people.filter((p) =>
-    candidates.some((e) => confirmedIn(state, p.id, e)),
-  );
+  const edicaoId = str(old.edicaoId);
   const fields: FormField[] = [
-    ...(fixedEdition
-      ? []
-      : [
-          {
-            name: "edition",
-            label: "Edição do Recital",
-            options: editions.length === 1 ? editions : [CHOOSE, ...editions],
-            group: "Repertório",
-          },
-        ]),
-    {
-      name: "song",
-      label: "Música",
-      type: "text",
-      required: true,
-      group: "Repertório",
-    },
-    {
-      name: "composer",
-      label: "Autoria / compositor",
-      type: "text",
-      required: true,
-      group: "Repertório",
-    },
-    {
-      name: "arrangement",
-      label: "Versão / arranjo",
-      type: "text",
-      group: "Repertório",
-    },
-    {
-      name: "duration",
-      label: "Duração · de 1 a 180 segundos",
-      type: "number",
-      required: true,
-      group: "Repertório",
-    },
+    { name: "song", label: "Música", type: "text", required: true, group: "Repertório" },
+    { name: "composer", label: "Autoria / compositor", type: "text", required: true, group: "Repertório" },
+    { name: "arrangement", label: "Versão / arranjo", type: "text", group: "Repertório" },
+    { name: "duration", label: "Duração · de 1 a 180 segundos", type: "number", required: true, group: "Repertório" },
     {
       name: "eventDate",
-      label: "Data da apresentação",
-      options: ["A definir", "09/10/2026", "10/10/2026", "11/10/2026"],
+      label: "Data da apresentação · deixe em branco para “A definir”",
+      type: "date",
       group: "Repertório",
     },
-    {
-      name: "formation",
-      label: "Formação",
-      options: ["Solo", "Dupla", "Trio", "Grupo", "Banda"],
-      group: "Participantes",
-    },
-    ...confirmed.flatMap((p) => [
-      {
-        name: "member-" + p.id,
-        label: p.name,
-        options: ["Não participa", "Participa"],
-        group: "Participantes",
-        when: (v: Values) => confirmedIn(state, p.id, editionOf(v)),
-      },
-      {
-        name: "role-" + p.id,
-        label: "Função / instrumento de " + p.name,
-        type: "text",
-        group: "Participantes",
-        when: (v: Values) => confirmedIn(state, p.id, editionOf(v)),
-      },
+    { name: "formation", label: "Formação", options: ["Solo", "Dupla", "Trio", "Grupo", "Banda"], group: "Participantes" },
+    ...confirmados.flatMap((p) => [
+      { name: "member-" + p.id, label: p.name, options: ["Não participa", "Participa"], group: "Participantes" },
+      { name: "role-" + p.id, label: "Função / instrumento de " + p.name, type: "text", group: "Participantes" },
     ]),
     {
       name: "preparation",
       label: "Estágio de preparação",
-      options: [
-        "Em preparação",
-        "Repertório definido",
-        "Em ensaio",
-        "Pronto para apresentação",
-      ],
+      options: ["Em preparação", "Repertório definido", "Em ensaio", "Pronto para apresentação"],
       group: "Preparação",
     },
-    {
-      name: "accompaniment",
-      label: "Acompanhamento e necessidades técnicas",
-      group: "Preparação",
-    },
+    { name: "accompaniment", label: "Acompanhamento e necessidades técnicas", group: "Preparação" },
     { name: "care", label: "Cuidados relevantes", group: "Preparação" },
-    ...(old.id
-      ? [
-          {
-            name: "reason",
-            label: "Motivo da alteração",
-            required: true,
-            group: "Preparação",
-          },
-        ]
-      : []),
+    ...(old.id ? [{ name: "reason", label: "Motivo da alteração", required: true, group: "Preparação" }] : []),
   ];
   return (
     <Section title="Preparar apresentação">
       <RecordForm
         onSaved={onDone}
-        id={
-          "presentation:" +
-          personId +
-          ":" +
-          (str(old.id) || "new" + (fixedEdition ? ":" + fixedEdition : ""))
-        }
+        id={"presentation:" + personId + ":" + (str(old.id) || "new:" + edicaoId)}
         fields={fields}
         initial={{
           ...Object.fromEntries(fields.map((f) => [f.name, str(old[f.name])])),
-          ...(fixedEdition
-            ? {}
-            : { edition: editions.length === 1 ? editions[0] : CHOOSE }),
           formation: str(old.formation) || "Solo",
-          eventDate: str(old.eventDate) || "A definir",
+          eventDate: /^\d{4}-\d{2}-\d{2}$/.test(str(old.eventDate)) ? str(old.eventDate) : "",
           preparation: str(old.preparation) || "Em preparação",
           ...Object.fromEntries(
-            confirmed.flatMap((p) => [
+            confirmados.flatMap((p) => [
               [
                 "member-" + p.id,
                 old.id
@@ -725,83 +526,30 @@ export function PresentationForm({
                     ? "Participa"
                     : "Não participa",
               ],
-              ["role-" + p.id, str(obj(old.roles)[p.id]) || p.instrument],
+              ["role-" + p.id, str(obj(old.roles)[p.id])],
             ]),
           ),
         }}
-        onSave={(s, v) => {
-          if (old.id)
-            assertVersion(
-              list(s.presentations).find((p) => p.id === old.id),
-              old,
-            );
-          const edition = editionOf(v);
-          if (!edition) throw Error("Informe a edição do Recital.");
-          // CT-11: edição encerrada não aceita alteração comum.
-          if (isEditionClosed(s, edition))
-            throw Error(
-              "Edição encerrada: alterações só por retificação na C-12.",
-            );
-          const members = confirmed
-            .filter(
-              (p) =>
-                v["member-" + p.id] === "Participa" &&
-                confirmedIn(s, p.id, edition),
-            )
-            .map((p) => p.id);
-          const duration = Number(v.duration);
-          if (
-            !Number.isFinite(duration) ||
-            duration <= 0 ||
-            duration > 180 ||
-            !members.length
-          )
-            throw Error("Informe participantes e duração de 1 a 180 segundos.");
-          const expected = (
-            { Solo: 1, Dupla: 2, Trio: 3 } as Record<string, number>
-          )[v.formation];
-          if (expected && members.length !== expected)
-            throw Error(
-              "A quantidade de participantes deve corresponder à formação.",
-            );
-          if (members.some((id) => !confirmedIn(s, id, edition)))
-            throw Error(
-              "Todos os participantes precisam estar confirmados nesta edição.",
-            );
-          const record = {
-            ...old,
-            id: old.id || uid(),
-            edition,
-            song: v.song,
-            composer: v.composer,
-            arrangement: v.arrangement,
-            duration,
-            members,
-            roles: Object.fromEntries(
-              members.map((id) => [id, v["role-" + id]]),
-            ),
-            formation: v.formation,
-            eventDate: v.eventDate,
-            preparation: v.preparation,
-            accompaniment: v.accompaniment,
-            care: v.care,
-            reason: v.reason,
-            author,
-            version: Number(old.version || 0) + 1,
-            previous: old.id ? old : null,
-          };
-          return event(
-            {
-              ...s,
-              presentations: [
-                record,
-                ...list(s.presentations).filter((p) => p.id !== record.id),
-              ],
-            },
-            "Apresentação preparada",
-            v.song,
-            members,
-          );
+        onSubmit={async (v) => {
+          if (!edicaoId) throw Error("Informe a edição do Recital.");
+          const membros = confirmados.filter((p) => v["member-" + p.id] === "Participa");
+          await onSubmit({
+            ...(old.id ? { apresentacaoId: str(old.id) } : {}),
+            versaoEsperada: Number(old.version || 0),
+            edicaoId,
+            musica: v.song,
+            autoria: v.composer,
+            arranjo: v.arrangement || undefined,
+            duracao: Number(v.duration),
+            formacao: v.formation,
+            dataApresentacao: v.eventDate || null,
+            preparacao: v.preparation,
+            acompanhamento: v.accompaniment || undefined,
+            cuidados: v.care || undefined,
+            participantes: membros.map((p) => ({ jornadaId: p.id, funcao: v["role-" + p.id] || undefined })),
+            motivo: v.reason || undefined,
+            atuacao: "professor",
+          });
         }}
       />
       <Button onClick={onDone}>Voltar às experiências</Button>

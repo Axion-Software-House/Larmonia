@@ -26,6 +26,7 @@ import {
   reconciliar,
   type LeituraPortal,
 } from "../src/server/servicos/emusys/reconciliacao.ts";
+import { minimizarMatricula } from "../src/server/servicos/emusys/minimizacao.ts";
 import { ErroServico } from "../src/server/erros.ts";
 import {
   criarSimulador,
@@ -136,6 +137,11 @@ const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
   "src/app/api/integracao/divergencias/route.ts": [
     "@/server/servicos/emusys/divergencias",
   ],
+  // 20/12/2026, a pedido do responsável pelo projeto (BC-D-01): sincronização
+  // sob demanda pela Direção e pela Coordenação, mesma reconciliação do cron.
+  "src/app/api/integracao/emusys/sincronizar/route.ts": [
+    "@/server/servicos/emusys/sincronizar-manual",
+  ],
 };
 
 test("INT-01 · fora da pasta, só as rotas permitidas importam o conector, e só pelas fachadas", () => {
@@ -231,11 +237,37 @@ test("INT-01 · matrícula minimizada: id da pessoa, disciplinas com professor c
       papel: "responsavel_financeiro_contratante",
       nome: "Contratante Sintético A",
     },
+    nascimento: null,
   });
   // o id da matrícula (9001) é guardado à parte: nunca como id da pessoa
   assert.notEqual(a.idPessoa, a.idMatricula);
   assert.equal(b.motivoInativa, "concluida");
   assert.ok(!("responsavelLegal" in (b.responsavel ?? {})));
+});
+
+test("D-PD-25 · nascimento do aluno: campos candidatos, AAAA-MM-DD ou DD/MM/AAAA; inválido vira nulo", () => {
+  const base = { id: 1, aluno: { id: 2 } };
+  const m = (aluno: Record<string, unknown>) =>
+    minimizarMatricula({ ...base, aluno: { id: 2, ...aluno } })?.nascimento;
+  assert.equal(m({ data_nascimento: "2019-05-10" }), "2019-05-10");
+  assert.equal(m({ dt_nascimento: "10/05/2019" }), "2019-05-10");
+  assert.equal(m({ nascimento: "2019-05-10 00:00:00" }), "2019-05-10");
+  assert.equal(m({ data_nascimento: "31/02/2019" }), null);
+  assert.equal(m({ idade: 7 }), null, "idade solta não serve");
+});
+
+test("G-03 · disciplina da matrícula: nome (1.8.3) só quando informado; demais campos descartados", () => {
+  const disc = (d: Record<string, unknown>) =>
+    minimizarMatricula({ id: 1, aluno: { id: 2 }, contrato_atual: { disciplinas: [d] } })
+      ?.disciplinas[0];
+  assert.deepEqual(
+    disc({ disciplina_id: 11, tipo: "individual", id_professor: 301, nome: " Piano ",
+      nome_professor: "X", email_professor: "x@exemplo.invalid", agendamentos: [{ sala_id: 1 }] }),
+    { disciplinaId: "11", tipo: "individual", idProfessorIndicio: "301", nome: "Piano" },
+  );
+  assert.deepEqual(disc({ disciplina_id: 12, nome: "  " }), {
+    disciplinaId: "12", tipo: null, idProfessorIndicio: null,
+  });
 });
 
 test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionais", async () => {
@@ -244,6 +276,7 @@ test("INT-01 · aulas: professores[0] é o da aula e os seguintes são adicionai
   assert.equal(aula.idProfessorDaAula, "302");
   assert.deepEqual(aula.idsProfessoresAdicionais, ["303"]);
   assert.equal(aula.disciplinaId, "12");
+  assert.equal(aula.idAula, "5", "id da aula para a agenda (EN-10)");
 });
 
 test("INT-01 · instrumentos: lista da escola (envelope { instrumentos })", async () => {
@@ -561,9 +594,7 @@ function portal(over: Partial<LeituraPortal> = {}): LeituraPortal {
           ? "309"
           : undefined,
     mapeamentoDisciplina: async (d) =>
-      d === "11" || d === "12"
-        ? { nucleoId: "nucleo-ficticio", etapa: "etapa-ficticia" }
-        : null,
+      d === "11" || d === "12" ? "regular" : null,
     ...over,
   };
 }

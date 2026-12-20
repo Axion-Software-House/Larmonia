@@ -1,16 +1,29 @@
 "use client";
-import { people, occurrences, demoDate } from "@/data/catalog";
-import { dayLabel, schedule } from "@/domain/selectors";
-import { author } from "@/domain/records";
-import { teacherAgenda, teacherAttention } from "@/domain/responsibility";
-import { usePortal } from "@/infrastructure/portal-provider";
+/**
+ * P-01 · Início do Professor.
+ *
+ * F2 (09/12/2026): aulas da semana, pendências e mural vêm do servidor
+ * (`/api/professor/agenda/`, `/api/professor/pendencias/` e
+ * `/api/professor/mural/`), só do professor da sessão e com a data de
+ * referência do servidor.
+ */
+import { dayLabel } from "@/domain/selectors";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { atencaoDaAula, pessoasDasJornadas, semanaDe } from "@/domain/professor-servidor";
+import {
+  EsperaServidor,
+  useAgendaProfessor,
+  useJornadasProfessor,
+  useMuralProfessor,
+  usePendenciasProfessor,
+} from "./servidor";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Mural } from "@/components/organisms/mural";
-import { TodayLessons } from "@/components/organisms/today-lessons";
+import { DayTimeline } from "@/components/organisms/day-timeline";
+import { ColumnChart, RankedBars } from "@/components/organisms/charts";
 import { Icon } from "@/components/atoms/icon";
 import type { Attention } from "@/domain/models";
-import catalog from "@/data/screen-catalog.json";
 /** Rótulos de apresentação por tipo de item (derivados da tela de destino). */
 function attentionKind(a: Attention) {
   if (!a.pending)
@@ -69,278 +82,300 @@ function attentionKind(a: Attention) {
 }
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
+/** Rótulo do tipo de pendência no gráfico (derivado da tela de destino). */
+function pendingType(a: Attention) {
+  const tag = attentionKind(a).tag;
+  if (tag === "Aula") return "Registro de aula";
+  if (tag === "Retorno esperado" || tag === "Complemento") return "Retornos de apoio";
+  return tag || "Outras";
+}
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+/** Segunda a sábado da semana da data de referência (AAAA-MM-DD). */
+function weekOf(date: string) {
+  const d = new Date(date + "T12:00:00Z");
+  const monday = new Date(d);
+  monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return Array.from({ length: 6 }, (_, i) => {
+    const x = new Date(monday);
+    x.setUTCDate(monday.getUTCDate() + i);
+    return { date: x.toISOString().slice(0, 10), label: WEEKDAYS[x.getUTCDay()] };
+  });
+}
 export function ProfessorHome({ title }: { title: string }) {
-  const { state } = usePortal();
-  // Só o que é do professor: aulas que ele conduz e Jornadas sob a
-  // titularidade dele (AUD-01; regra única em domain/responsibility.ts).
-  const scheduled = schedule(state, occurrences);
-  const rows = teacherAgenda(state, scheduled, author);
-  const items = teacherAttention(state, people, scheduled, author);
-  const shown = [
-    ...items.filter((a) => a.pending).slice(0, 3),
-    ...items.filter((a) => !a.pending).slice(0, 1),
-  ];
-  const today = rows.filter((o) => o.date === demoDate);
-  const lessonsToday = today.filter((o) => o.state !== "Cancelada").length;
-  const pendingCount = items.filter((a) => a.pending).length;
-  const guidanceCount = items.filter((a) => !a.pending).length;
-  const purpose = catalog.find((s) => s.id === "P-01")?.purpose;
-  // O primeiro item vira o cartão "Próxima ação"; a lista mostra os demais,
-  // assim os mesmos itens continuam acessíveis sem aparecer duas vezes.
+  const hojeReal = useHojeServidor();
+  const pend = usePendenciasProfessor();
+  const jornadas = useJornadasProfessor();
+  const mural = useMuralProfessor();
+  const referencia = hojeReal?.iso || pend.dados?.dataReferencia || "";
+  const agenda = useAgendaProfessor(referencia ? semanaDe(referencia) : null);
+  // Só o que é do professor (AUD-01): o servidor filtra as aulas que ele
+  // conduz e as pendências das Jornadas sob a titularidade dele.
+  const dataReferencia = agenda.dados?.dataReferencia || referencia;
+  const rows = agenda.aulas;
+  const items = pend.itens;
+  const pessoas = pessoasDasJornadas(jornadas.dados?.jornadas ?? [], agenda.dados?.aulas ?? []);
+  const pendingItems = items.filter((a) => a.pending);
+  const shown = [...pendingItems.slice(0, 4), ...items.filter((a) => !a.pending).slice(0, 1)];
+  const today = rows.filter((o) => o.date === dataReferencia);
+  const active = today.filter((o) => o.state !== "Cancelada");
+  const lessonsToday = active.length;
+  const pendingCount = pendingItems.length;
+  const guidanceCount = items.length - pendingCount;
+  const studentsToday = new Set(active.flatMap((o) => o.members)).size;
+  const firstLesson = active[0]?.time;
+  const day = dataReferencia ? dayLabel(dataReferencia) : "";
+  // O primeiro item é a próxima ação; a lista mostra os demais.
   const next = shown[0];
   const rest = shown.slice(1);
   const [nextName, ...nextMeta] = (next?.note || "").split(" · ");
-  const day = dayLabel(demoDate);
-  const attentionLinks = (
-    <>
-      <PortalLink screen="P-11" className="lp-link">
-        Ver todas as pendências
-        <Icon name="chevron_right" size={16} className="m-only" />
-      </PortalLink>
-      <span className="lp-sep d-only" aria-hidden>
-        ·
-      </span>
-      <PortalLink screen="P-12" className="lp-link lp-link-muted">
-        Orientações
-        <Icon name="open_in_new" size={16} className="m-only" />
-      </PortalLink>
-    </>
-  );
+  const week = weekOf(dataReferencia || "2026-01-05").map((d) => {
+    const all = rows.filter((o) => o.date === d.date);
+    const value = all.filter((o) => o.state !== "Cancelada").length;
+    const cancelled = all.length - value;
+    return {
+      label: d.label,
+      value,
+      emphasis: d.date === dataReferencia,
+      hint: `${d.label} ${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${plural(value, "aula", "aulas")}${
+        cancelled ? `, ${plural(cancelled, "cancelada", "canceladas")}` : ""
+      }`,
+    };
+  });
+  const weekTotal = week.reduce((n, d) => n + d.value, 0);
+  const byType = Object.entries(
+    pendingItems.reduce<Record<string, number>>((acc, a) => {
+      const k = pendingType(a);
+      acc[k] = (acc[k] || 0) + 1;
+      return acc;
+    }, {}),
+  ).map(([label, value]) => ({ label, value }));
+  const summary = [
+    plural(lessonsToday, "aula", "aulas"),
+    plural(pendingCount, "pendência", "pendências"),
+  ].join(" e ");
+  const espera = EsperaServidor({
+    leituras: [agenda, pend, jornadas, mural],
+    title,
+    label: "Abrindo o seu início…",
+  });
+  if (espera) return espera;
   return (
-    <div className="lp-home">
-      <header className="lp-home-head">
-        <div className="lp-home-hello">
-          <nav className="lp-breadcrumb d-only" aria-label="Caminho">
-            <span>Professor</span>
-            <Icon name="chevron_right" size={14} />
-            <span aria-current="page">Início</span>
-          </nav>
-          <p className="lp-eyebrow m-only">{day}</p>
-          <div className="lp-title-row">
-            <h1 id="page-title" tabIndex={-1}>
-              {title}
-            </h1>
-            {purpose && <p>{purpose}</p>}
-          </div>
-          <span className="lp-home-ornament m-only" aria-hidden>
-            <Icon name="music_note" size={24} />
-            <span />
-          </span>
-        </div>
-        <div className="lp-home-status">
-          <p className="lp-date d-only">
-            <Icon name="calendar_month" size={18} />
-            <span>{day}</span>
+    <div className="tv-home">
+      <header className="tv-welcome">
+        <div className="tv-welcome-text">
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hojeReal === undefined ? "\u00a0" : (hojeReal?.rotulo ?? day)}
           </p>
-          <div className="lp-summary-chips" aria-label="Resumo do dia">
-            <PortalLink screen="P-18" className="lp-summary-chip is-lessons">
-              <span className="lp-dot d-only" aria-hidden />
-              <Icon name="schedule" size={16} className="m-only" />
-              {plural(lessonsToday, "aula hoje", "aulas hoje")}
+          <h1 id="page-title" tabIndex={-1}>
+            {title}
+          </h1>
+          <p className="tv-lead">
+            Na sua agenda: <strong>{summary}</strong>. Comece pelo que está em destaque.
+          </p>
+          <div className="tv-welcome-actions">
+            <PortalLink screen="P-18" className="tv-btn tv-btn-primary">
+              <Icon name="calendar_month" size={18} />
+              Abrir agenda
             </PortalLink>
-            <PortalLink screen="P-11" className="lp-summary-chip is-pending">
-              <Icon name="pending_actions" size={15} />
-              {plural(pendingCount, "pendência", "pendências")}
-            </PortalLink>
-            <PortalLink screen="P-12" className="lp-summary-chip is-guidance">
-              <Icon name="tips_and_updates" size={15} className="d-only" />
-              <Icon name="lightbulb" size={16} className="m-only" />
-              {plural(guidanceCount, "nova orientação", "novas orientações")}
+            <PortalLink screen="P-11" className="tv-btn tv-btn-ghost">
+              Ver pendências
             </PortalLink>
           </div>
+        </div>
+        {/* Símbolo da logo em camadas, com o mesmo movimento das telas de acesso. */}
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img className="tv-art-s" src="/marca/marca-s.png" alt="" width="640" height="640" />
+          <img className="tv-art-dots" src="/marca/marca-pontos.png" alt="" width="640" height="640" />
+          <img className="tv-art-star" src="/marca/marca-estrela.png" alt="" width="640" height="640" />
         </div>
       </header>
-      <div className="lp-home-grid">
-        <div className="lp-home-main">
+
+      <section className="tv-kpis" aria-label="Resumo do dia">
+        <PortalLink screen="P-18" className="tv-kpi tone-blue">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="music_note" size={22} />
+          </span>
+          <span className="tv-kpi-value">{lessonsToday}</span>
+          <span className="tv-kpi-label">{lessonsToday === 1 ? "Aula no dia" : "Aulas no dia"}</span>
+          <span className="tv-kpi-note">{firstLesson ? `Primeira às ${firstLesson}` : "Sem aulas no dia"}</span>
+        </PortalLink>
+        <PortalLink screen="P-11" className="tv-kpi tone-coral">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="assignment_late" size={22} />
+          </span>
+          <span className="tv-kpi-value">{pendingCount}</span>
+          <span className="tv-kpi-label">{pendingCount === 1 ? "Pendência" : "Pendências"}</span>
+          <span className="tv-kpi-note">Registros, retornos e relatórios</span>
+        </PortalLink>
+        <PortalLink screen="P-12" className="tv-kpi tone-yellow">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="lightbulb" size={22} />
+          </span>
+          <span className="tv-kpi-value">{guidanceCount}</span>
+          <span className="tv-kpi-label">{guidanceCount === 1 ? "Orientação nova" : "Orientações novas"}</span>
+          <span className="tv-kpi-note">Da coordenação para você</span>
+        </PortalLink>
+        <PortalLink screen="P-02" className="tv-kpi tone-soft">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="group" size={22} />
+          </span>
+          <span className="tv-kpi-value">{studentsToday}</span>
+          <span className="tv-kpi-label">{studentsToday === 1 ? "Aluno no dia" : "Alunos no dia"}</span>
+          <span className="tv-kpi-note">Nas aulas previstas</span>
+        </PortalLink>
+      </section>
+
+      <div className="tv-grid">
+        <section className="tv-card tv-today" aria-labelledby="today-title">
+          <div className="tv-card-head">
+            <div>
+              <h2 id="today-title">Sua agenda do dia</h2>
+              <p className="tv-card-sub">{day}</p>
+            </div>
+            <PortalLink screen="P-18" className="tv-link">
+              Ver agenda
+              <Icon name="chevron_right" size={16} />
+            </PortalLink>
+          </div>
+          <DayTimeline
+            rows={today}
+            attention={(o) => atencaoDaAula(items, o)}
+            personOf={(id) => pessoas.get(id)}
+          />
+        </section>
+
+        <div className="tv-stack">
           {next ? (
-            <section className="lp-hero" aria-labelledby="next-action-title">
-              <svg
-                className="lp-hero-art d-only"
-                viewBox="0 0 200 200"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <path d="M70,140 C55,140 45,150 45,165 C45,180 55,190 70,190 C85,190 95,180 95,165 L95,60 L155,40 L155,120 C140,120 130,130 130,145 C130,160 140,170 155,170 C170,170 180,160 180,145 L180,10 L80,35 L80,140 Z" />
-              </svg>
-              <span className="lp-hero-glow m-only" aria-hidden />
-              <Icon name="timer" size={72} className="lp-hero-timer m-only" />
-              <div className="lp-hero-body">
-                <div className="lp-hero-tags">
-                  <span className="lp-hero-tag">
-                    <span className="lp-dot m-only" aria-hidden />
-                    Próxima ação
-                  </span>
-                  <span className="lp-hero-type">
-                    {next.pending ? "Pendência" : "Orientação"}
-                  </span>
-                </div>
-                <div className="lp-hero-text">
-                  <h2 id="next-action-title">{next.title}</h2>
-                  {next.note && (
-                    <p className="lp-hero-person">
-                      <Icon name="person" size={18} />
-                      <strong>{nextName}</strong>
-                      {nextMeta.length > 0 && (
-                        <span> · {nextMeta.join(" · ")}</span>
-                      )}
-                    </p>
-                  )}
-                </div>
-                <div className="lp-hero-actions">
-                  <PortalLink
-                    screen={next.screen}
-                    params={{
-                      j: next.person,
-                      o: next.occurrence,
-                      s: next.support,
-                    }}
-                    className="lp-btn lp-btn-on-primary"
-                  >
-                    {next.pending ? "Resolver agora" : "Abrir orientação"}
-                    <Icon name="arrow_forward" size={18} />
+            <section className="tv-card tv-next" aria-labelledby="next-action-title">
+              <span className="tv-next-icon" aria-hidden>
+                <Icon name={attentionKind(next).icon} size={26} />
+              </span>
+              <div className="tv-next-body">
+                <p className="tv-next-tag">Comece por aqui · {next.pending ? "Pendência" : "Orientação"}</p>
+                <h2 id="next-action-title">{next.title}</h2>
+                {next.note && (
+                  <p className="tv-next-person">
+                    <strong>{nextName}</strong>
+                    {nextMeta.length > 0 && <span> · {nextMeta.join(" · ")}</span>}
+                  </p>
+                )}
+              </div>
+              <div className="tv-next-actions">
+                <PortalLink
+                  screen={next.screen}
+                  params={{ j: next.person, o: next.occurrence, s: next.support }}
+                  className="tv-btn tv-btn-primary"
+                >
+                  {next.pending ? "Resolver agora" : "Abrir orientação"}
+                  <Icon name="arrow_forward" size={18} />
+                </PortalLink>
+                {next.person && (
+                  <PortalLink screen="P-03" params={{ j: next.person }} className="tv-btn tv-btn-ghost">
+                    Ver jornada
                   </PortalLink>
-                  {next.person && (
-                    <PortalLink
-                      screen="P-03"
-                      params={{ j: next.person }}
-                      className="lp-btn lp-btn-on-primary-soft"
-                    >
-                      <Icon name="auto_stories" size={18} className="d-only" />
-                      Ver jornada do aluno
-                    </PortalLink>
-                  )}
-                </div>
+                )}
               </div>
             </section>
           ) : (
-            <section className="lp-hero is-calm" aria-label="Próxima ação">
-              <div className="lp-hero-body">
-                <div className="lp-hero-tags">
-                  <span className="lp-hero-tag">Próxima ação</span>
-                </div>
-                <div className="lp-hero-text">
-                  <h2>Tudo em dia por aqui.</h2>
-                  <p className="lp-hero-person">
-                    Nenhum registro ou retorno aguardando você.
-                  </p>
-                </div>
+            <section className="tv-card tv-next is-calm" aria-label="Próxima ação">
+              <span className="tv-next-icon" aria-hidden>
+                <Icon name="task_alt" size={26} />
+              </span>
+              <div className="tv-next-body">
+                <p className="tv-next-tag">Próxima ação</p>
+                <h2>Tudo em dia por aqui.</h2>
+                <p className="tv-next-person">Nenhum registro ou retorno aguardando você.</p>
               </div>
             </section>
           )}
-          <section
-            className="lp-block lp-attention"
-            aria-labelledby="attention-title"
-          >
-            <div className="lp-block-head">
-              <div className="lp-block-title">
-                <span className="lp-round-icon is-orange d-only" aria-hidden>
-                  <Icon name="assignment_late" size={18} />
-                </span>
-                <Icon
-                  name="notification_important"
-                  size={22}
-                  className="lp-block-icon is-orange m-only"
-                />
-                <h2 id="attention-title">Precisa da sua atenção</h2>
-                <span
-                  className="lp-count"
-                  aria-label={plural(items.length, "item", "itens")}
-                >
-                  {items.length}
-                </span>
+
+          <section className="tv-card" aria-labelledby="types-title">
+            <div className="tv-card-head">
+              <div>
+                <h2 id="types-title">Pendências por tipo</h2>
+                <p className="tv-card-sub">{plural(pendingCount, "item aguardando", "itens aguardando")} você</p>
               </div>
-              <div className="lp-block-links d-only">{attentionLinks}</div>
+              <PortalLink screen="P-11" className="tv-link">
+                Ver todas
+                <Icon name="chevron_right" size={16} />
+              </PortalLink>
             </div>
-            <div className="lp-attention-list">
-              {rest.map((a) => {
-                const k = attentionKind(a);
-                return (
-                  <PortalLink
-                    key={a.id}
-                    screen={a.screen}
-                    params={{ j: a.person, o: a.occurrence, s: a.support }}
-                    className={`lp-attention-item tone-${k.tone}`}
-                  >
-                    <span className="lp-attention-icon" aria-hidden>
-                      <Icon
-                        name={k.icon}
-                        size={20}
-                        className={k.mobileIcon ? "d-only" : ""}
-                      />
-                      {k.mobileIcon && (
-                        <Icon
-                          name={k.mobileIcon}
-                          size={20}
-                          className="m-only"
-                        />
-                      )}
-                    </span>
-                    <span className="lp-attention-text">
-                      <span className="lp-attention-title">
-                        <strong>{a.title}</strong>
-                        {k.tag && (
-                          <span className={`lp-tag d-only tag-${k.tone}`}>
-                            {k.tag}
-                          </span>
-                        )}
-                      </span>
-                      <span className="lp-attention-note">{a.note}</span>
-                    </span>
-                    <span className="lp-attention-action d-only">
-                      {k.action || "Resolver pendência"}
-                      <Icon name="arrow_forward" size={16} />
-                    </span>
-                    <span className="lp-attention-button m-only">
-                      {k.short}
-                    </span>
-                  </PortalLink>
-                );
-              })}
-              {!items.length && <Empty>Tudo em dia por aqui.</Empty>}
-              {items.length > 0 && !rest.length && (
-                <Empty>
-                  O item que precisa de você está em destaque acima.
-                </Empty>
-              )}
-            </div>
-            <div className="lp-block-links lp-block-foot m-only">
-              {attentionLinks}
-            </div>
+            {byType.length ? (
+              <RankedBars caption="Pendências por tipo" data={byType} tone="coral" />
+            ) : (
+              <Empty>Nenhuma pendência no momento.</Empty>
+            )}
           </section>
-          <aside className="lp-note d-only">
-            <Icon name="spa" size={28} />
-            <span>
-              <strong>Tempo pedagógico respeitado</strong>
-              <span>
-                O foco principal das pendências é salvaguardar a memória afetiva
-                e técnica de cada estudante, sem pressa.
-              </span>
-            </span>
-          </aside>
         </div>
-        <section className="lp-block lp-today" aria-labelledby="today-title">
-          <div className="lp-block-head">
-            <div className="lp-block-title">
-              <span className="lp-round-icon is-blue d-only" aria-hidden>
-                <Icon name="calendar_today" size={18} />
-              </span>
-              <Icon
-                name="calendar_month"
-                size={22}
-                className="lp-block-icon is-blue m-only"
-              />
-              <h2 id="today-title">Aulas de hoje</h2>
+
+        <section className="tv-card tv-week" aria-labelledby="week-title">
+          <div className="tv-card-head">
+            <div>
+              <h2 id="week-title">Aulas da semana</h2>
+              <p className="tv-card-sub">{plural(weekTotal, "aula prevista", "aulas previstas")} de segunda a sábado</p>
             </div>
-            <PortalLink screen="P-18" className="lp-link">
-              Ver agenda
-              <Icon name="open_in_new" size={14} className="d-only" />
-              <Icon name="chevron_right" size={16} className="m-only" />
+          </div>
+          <ColumnChart caption="Aulas previstas por dia da semana" data={week} tone="blue" />
+        </section>
+
+        <section className="tv-card tv-attention" aria-labelledby="attention-title">
+          <div className="tv-card-head">
+            <h2 id="attention-title">Precisa da sua atenção</h2>
+            <span className="tv-count" aria-label={plural(items.length, "item", "itens")}>
+              {items.length}
+            </span>
+          </div>
+          <div className="tv-attention-list">
+            {rest.map((a) => {
+              const k = attentionKind(a);
+              return (
+                <PortalLink
+                  key={a.id}
+                  screen={a.screen}
+                  params={{ j: a.person, o: a.occurrence, s: a.support }}
+                  className={`tv-attention-item tone-${k.tone}`}
+                >
+                  <span className="tv-attention-icon" aria-hidden>
+                    <Icon name={k.icon} size={18} />
+                  </span>
+                  <span className="tv-attention-text">
+                    <strong>{a.title}</strong>
+                    <span>{a.note}</span>
+                  </span>
+                  {k.tag && <span className="tv-chip is-muted">{k.tag}</span>}
+                </PortalLink>
+              );
+            })}
+            {!items.length && <Empty>Tudo em dia por aqui.</Empty>}
+            {items.length > 0 && !rest.length && (
+              <Empty>O item que precisa de você está em destaque acima.</Empty>
+            )}
+          </div>
+          <div className="tv-card-foot">
+            <PortalLink screen="P-11" className="tv-link">
+              Ver todas as pendências
+              <Icon name="chevron_right" size={16} />
+            </PortalLink>
+            <PortalLink screen="P-12" className="tv-link tv-link-muted">
+              Orientações
             </PortalLink>
           </div>
-          <TodayLessons rows={today} />
         </section>
       </div>
-      <Mural />
+
+      <Mural
+        rows={(mural.dados ?? []).map((p) => ({
+          key: p.id,
+          category: p.categoria,
+          title: p.titulo,
+          description: p.descricao,
+          priority: p.prioridade,
+          cta: p.acaoTexto,
+          destination: p.acaoDestino,
+        }))}
+      />
     </div>
   );
 }

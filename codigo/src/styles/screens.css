@@ -954,10 +954,6 @@ html:has(.record-form > .form-actions) {
   .main-content {
     padding-top: 0.5rem;
   }
-  .preview-note summary {
-    min-height: 32px;
-    font-size: 0.75rem;
-  }
   .page-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

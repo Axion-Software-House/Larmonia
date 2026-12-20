@@ -46,8 +46,13 @@ export const TIPOS_WEBHOOK: readonly TipoWebhook[] = Object.freeze([
   "matricula_aviso_previo_removido",
 ]);
 
+/** BC-D-04: evento de aula (não traz matrícula nem pessoa; só o id da aula). */
+export const TIPOS_WEBHOOK_AULA: readonly TipoWebhook[] = Object.freeze(["aula_cancelada"]);
+
 export const ehTipoWebhook = (t: unknown): t is TipoWebhook =>
-  typeof t === "string" && (TIPOS_WEBHOOK as readonly string[]).includes(t);
+  typeof t === "string" &&
+  ((TIPOS_WEBHOOK as readonly string[]).includes(t) ||
+    (TIPOS_WEBHOOK_AULA as readonly string[]).includes(t));
 
 /** O que o Portal faz com o evento. Nenhum efeito carrega titularidade. */
 export type EfeitoWebhook =
@@ -64,7 +69,9 @@ export type EfeitoWebhook =
       dataEfetivaUltimaAula: string | null;
       motivo: MotivoInativa | null;
     }
-  | { tipo: "atualizar_contagem_contratos"; idMatricula: string };
+  | { tipo: "atualizar_contagem_contratos"; idMatricula: string }
+  /** `aula_cancelada`: o Portal só relê a agenda da pessoa dessa aula. */
+  | { tipo: "conferir_aula"; idAula: string };
 
 export interface RegistroEvento {
   chave: string;
@@ -177,6 +184,11 @@ export function efeitoDe(tipo: TipoWebhook, corpo: unknown): EfeitoWebhook {
   // A URL é por evento; se o corpo disser outro, o evento é recusado.
   if (evento && evento !== tipo)
     throw erro("E-VAL", "Evento do corpo diferente do da URL.");
+  if (tipo === "aula_cancelada") {
+    const idAula = id(obj(b.aula).id);
+    if (!idAula) throw erro("E-VAL", "Evento sem identificador da aula.");
+    return { tipo: "conferir_aula", idAula };
+  }
   const idMatricula = id(obj(b.matricula).matricula_id);
   if (!idMatricula)
     throw erro("E-VAL", "Evento sem identificador da matrícula.");

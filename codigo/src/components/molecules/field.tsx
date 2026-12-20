@@ -1,5 +1,6 @@
 "use client";
 import {
+  useEffect,
   useId,
   useState,
   useRef,
@@ -11,6 +12,16 @@ import {
 import { searchText } from "@/domain/collections";
 import { Button } from "@/components/atoms/button";
 type Common = { label: string; help?: string };
+/**
+ * Textos de apoio padrão (placeholder) quando a tela não informa um próprio:
+ * todo campo de registro mostra o que se espera nele. Só orientam a escrita;
+ * não criam regra nem valor (o campo continua vazio até ser preenchido).
+ */
+export const PLACEHOLDER = {
+  text: "Digite aqui",
+  textarea: "Escreva aqui com suas palavras…",
+  select: "Selecione uma opção",
+} as const;
 export function Field({
   label,
   help,
@@ -23,6 +34,11 @@ export function Field({
       <input
         id={id}
         aria-describedby={help ? id + "-help" : undefined}
+        placeholder={
+          !props.type || props.type === "text" || props.type === "search"
+            ? PLACEHOLDER.text
+            : undefined
+        }
         {...props}
       />
       {help && <small id={id + "-help"}>{help}</small>}
@@ -42,6 +58,7 @@ export function TextArea({
         id={id}
         rows={4}
         aria-describedby={help ? id + "-help" : undefined}
+        placeholder={PLACEHOLDER.textarea}
         {...props}
       />
       {help && <small id={id + "-help"}>{help}</small>}
@@ -52,10 +69,26 @@ export function Select({
   label,
   options,
   help,
+  placeholder,
   ...props
 }: Common &
-  SelectHTMLAttributes<HTMLSelectElement> & { options: readonly string[] }) {
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    options: readonly string[];
+    /** Texto da opção vazia (sem ele, PLACEHOLDER.select). */
+    placeholder?: string;
+  }) {
   const id = useId();
+  const ref = useRef<HTMLSelectElement>(null);
+  // Listas com a opção literal "Selecione": em campo obrigatório ela conta
+  // como "ainda não escolhido", para o aviso de preenchimento (toast) sair
+  // já na etapa, e não só ao salvar. A regra do domínio não muda.
+  useEffect(() => {
+    ref.current?.setCustomValidity(
+      props.required && props.value === "Selecione"
+        ? "Selecione uma opção."
+        : "",
+    );
+  }, [props.required, props.value]);
   if (options.length > 15)
     return (
       <SearchSelect label={label} help={help} options={options} {...props} />
@@ -63,9 +96,17 @@ export function Select({
   return (
     <label className="field" htmlFor={id}>
       <span>{label}</span>
-      <select id={id} {...props}>
+      <select id={id} ref={ref} {...props}>
+        {/* Vazio = ainda não escolhido: mostra o texto de apoio. */}
+        {!options.includes("") && (
+          <option value="" disabled hidden>
+            {placeholder || PLACEHOLDER.select}
+          </option>
+        )}
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o} value={o}>
+            {o || placeholder || PLACEHOLDER.select}
+          </option>
         ))}
       </select>
       {help && <small>{help}</small>}

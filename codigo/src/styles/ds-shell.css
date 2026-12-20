@@ -5,9 +5,17 @@
  * o menu lateral vira gaveta aberta pelo item "Menu".
  * Compartilhado por todas as áreas; o conteúdo das demais telas não foi alterado.
  */
+/* Fundo do portal com o brilho suave das cores da logo (fixo, sem emenda
+   entre o menu lateral e o conteúdo). */
 .ds-shell {
   min-height: 100vh;
-  background: var(--surface-page);
+  background:
+    radial-gradient(45% 55% at 100% 0%, color-mix(in srgb, var(--brand-logo-yellow) 20%, transparent) 0%, transparent 70%),
+    radial-gradient(40% 50% at 70% 0%, color-mix(in srgb, var(--brand-logo-coral) 10%, transparent) 0%, transparent 70%),
+    radial-gradient(50% 60% at 0% 0%, color-mix(in srgb, var(--brand-logo-blue) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, var(--brand-logo-blue) 8%, transparent) 0%, transparent 70%),
+    var(--surface-page);
+  background-attachment: fixed;
 }
 
 /* ---------- Menu lateral ---------- */
@@ -22,6 +30,20 @@
   background: var(--surface-low);
   box-shadow: var(--ds-shadow-bar);
   color: var(--on-surface-variant);
+}
+/* Fio com as três cores da logo no topo do menu (mesmo das telas de acesso). */
+.ds-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
 }
 .ds-sidebar-scroll {
   flex: 1;
@@ -44,16 +66,26 @@
   text-decoration: none;
   border-radius: var(--ds-radius);
 }
+/* Símbolo da logo numa placa clara (no lugar da antiga letra "L"). */
 .ds-brand-mark {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: var(--space-1);
   border-radius: var(--ds-radius);
-  background: var(--primary);
-  color: var(--on-primary);
-  font: var(--type-h3);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-1);
   flex-shrink: 0;
+  transition: transform var(--duration-normal) var(--ease-cinema);
+}
+.ds-brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ds-brand-link:hover .ds-brand-mark {
+  transform: rotate(-6deg) scale(1.05);
 }
 .ds-brand-text {
   display: flex;
@@ -116,10 +148,10 @@
   color: var(--on-surface);
 }
 .ds-nav-item[aria-current="page"] {
-  background: var(--primary-container);
+  background: linear-gradient(135deg, var(--brand-logo-blue) 0%, var(--primary) 100%);
   color: var(--on-primary-container);
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgba(31, 41, 55, 0.05);
+  font-weight: 700;
+  box-shadow: var(--depth-2);
 }
 .ds-nav-counter {
   margin-left: auto;
@@ -132,7 +164,7 @@
 }
 .ds-sidebar-foot {
   margin: 0 1rem 1rem;
-  padding: 1.5rem;
+  padding: var(--space-2);
   border-radius: var(--ds-radius);
   background: var(--surface-lowest);
   box-shadow: var(--ds-shadow-bar);
@@ -150,23 +182,122 @@
 .ds-support-link[aria-current="page"] {
   color: var(--primary);
 }
-.ds-signature {
+/* Perfil no rodapé do menu: o botão abre "Perfil e suporte" e "Sair".
+   Seletores com .ds-shell para valer também na Coordenação e na gaveta. */
+.ds-profile {
+  position: relative;
+}
+.ds-sidebar-foot > .ds-profile:not(:first-child) {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ds-shell .ds-sidebar-foot .ds-person {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding-top: 0.25rem;
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: transparent;
   color: var(--on-surface-variant);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast);
 }
-.ds-signature-mark {
+.ds-shell .ds-sidebar-foot .ds-person:hover,
+.ds-shell .ds-sidebar-foot .ds-person[aria-expanded="true"] {
+  background: var(--surface-high);
+}
+.ds-shell .ds-sidebar-foot .ds-avatar {
   display: grid;
   place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.375rem;
-  background: var(--surface-variant);
-  color: var(--primary);
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--brand-logo-blue) 0%, var(--primary) 100%);
+  color: var(--on-primary);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  box-shadow: var(--ring-focus);
+}
+.ds-shell .ds-sidebar-foot .ds-person-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.ds-shell .ds-sidebar-foot .ds-person-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--on-surface);
+}
+.ds-shell .ds-sidebar-foot .ds-person-text small {
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ds-profile-menu {
+  position: absolute;
+  inset: auto 0 calc(100% + var(--space-2)) 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-profile-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--ds-radius);
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ds-profile-item:hover,
+.ds-profile-item:focus-visible {
+  background: var(--surface-low);
+  outline: none;
+}
+.ds-profile-item:focus-visible {
+  box-shadow: var(--ring-focus);
+}
+.ds-profile-item .ds-icon {
+  color: var(--brand-logo-blue);
+}
+.ds-profile-item.is-signout {
+  color: var(--on-error-container);
+}
+.ds-profile-item.is-signout .ds-icon {
+  color: var(--brand-logo-coral);
+}
+.ds-profile-item.is-signout:hover {
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+}
+.ds-profile-item:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+@keyframes ds-menu-in {
+  from { opacity: 0; transform: translateY(6px); }
 }
 
 /* ---------- Área de trabalho e barra superior ---------- */
@@ -191,6 +322,53 @@
   -webkit-backdrop-filter: blur(24px);
   box-shadow: var(--ds-shadow-bar);
 }
+/* Onde a pessoa está: área › tela (desktop). */
+.ds-topbar-crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-topbar-crumb-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 15%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ds-topbar-crumb-icon.orange {
+  background: color-mix(in srgb, var(--brand-logo-coral) 15%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ds-topbar-crumb-icon.yellow {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ds-topbar-crumb-icon.green {
+  background: var(--success-container);
+  color: var(--success);
+}
+.ds-topbar-crumb-area {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ds-topbar-crumb-sep {
+  color: var(--outline);
+}
+.ds-topbar-crumb strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-md);
+  font-weight: 800;
+  color: var(--on-surface);
+}
 .ds-topbar-title {
   display: flex;
   align-items: center;
@@ -204,15 +382,6 @@
 }
 .ds-topbar-mark {
   display: none;
-}
-.ds-topbar-sep {
-  color: var(--outline-variant);
-}
-.ds-topbar-area {
-  font: var(--type-body-md);
-  font-weight: 500;
-  color: var(--on-surface-variant);
-  white-space: nowrap;
 }
 .ds-topbar-actions {
   display: flex;
@@ -232,49 +401,6 @@
   background: var(--surface-high);
   color: var(--on-surface);
 }
-.ds-person {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-left: 0.5rem;
-}
-.ds-avatar {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font: var(--type-body-sm);
-  font-weight: 700;
-  box-shadow: 0 0 0 2px var(--surface-page);
-}
-.ds-person-text {
-  display: flex;
-  flex-direction: column;
-}
-.ds-person-text strong {
-  font: var(--type-body-sm);
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--on-surface);
-}
-.ds-person-text small {
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
-  color: var(--on-surface-variant);
-}
-.ds-person-icon {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
 /* Conteúdo: telas no padrão Stitch usam a margem de 24 px do Stitch. */
 .ds-workspace > .main-content {
   flex: 1;
@@ -286,16 +412,8 @@
   padding: 0.25rem 1.5rem 1.5rem;
 }
 
-/* Faixa de demonstração: ferramenta do protótipo, no rodapé da área de trabalho. */
-.ds-preview-note {
-  margin: 0 1.5rem 1.5rem !important;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--outline-variant);
-  border-bottom: 0 !important;
-}
 
-/* ---------- Navegação inferior (celular) ---------- */
-.ds-bottomnav,
+/* ---------- Fundo da gaveta e botão de menu (celular) ---------- */
 .ds-backdrop {
   display: none;
 }
@@ -348,32 +466,20 @@
   .ds-topbar-mark {
     display: grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: var(--space-1);
     border-radius: var(--ds-radius);
-    background: var(--primary-fixed);
-    color: var(--primary);
+    background: var(--surface-lowest);
+    box-shadow: var(--elevation-card);
+  }
+  .ds-topbar-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .ds-topbar-title strong {
     letter-spacing: -0.025em;
-  }
-  .ds-topbar-sep,
-  .ds-topbar-area,
-  .ds-topbar-bell,
-  .ds-person-text,
-  .ds-person-icon {
-    display: none;
-  }
-  .ds-person {
-    padding: 0;
-  }
-  .ds-avatar {
-    width: 2rem;
-    height: 2rem;
-    background: var(--primary);
-    color: var(--on-primary);
-    font: var(--type-label-md);
-    box-shadow: none;
   }
   .ds-workspace > .main-content {
     padding-bottom: calc(
@@ -384,79 +490,23 @@
     padding: 0 1rem
       calc(var(--ds-bottomnav) + 2rem + env(safe-area-inset-bottom));
   }
-  .ds-preview-note {
-    margin: 0 1rem
-      calc(var(--ds-bottomnav) + 1rem + env(safe-area-inset-bottom)) !important;
-  }
-  .ds-workspace > .main-content + .ds-preview-note,
-  .ds-workspace > .ds-preview-note {
-    order: 3;
-  }
-  .ds-bottomnav {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 70;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    min-height: calc(var(--ds-bottomnav) + env(safe-area-inset-bottom));
-    padding: 0 0.25rem env(safe-area-inset-bottom);
-    background: color-mix(in srgb, var(--surface-page) 90%, transparent);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
-    transition: transform var(--duration-normal) var(--ease);
-  }
-  .ds-bottomnav-item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 5.5rem;
-    min-height: 2.75rem;
-    padding: 0.25rem 0;
+  /* Botão de menu ao lado da marca, no topo. */
+  .ds-menu-toggle {
     border: 0;
     background: transparent;
-    color: var(--on-surface-variant);
-    font: var(--type-label-md);
-    letter-spacing: var(--tracking-label);
-    text-decoration: none;
     cursor: pointer;
-    border-radius: var(--ds-radius);
-  }
-  .ds-bottomnav-item > span:last-child {
-    margin-top: 0.125rem;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ds-bottomnav-item svg {
-    width: 22px;
-    height: 22px;
-  }
-  .ds-bottomnav-item:hover {
-    color: var(--on-surface);
-  }
-  /* Ativo: cor + peso + marcador (estado não depende só da cor). */
-  .ds-bottomnav-item[aria-current="page"],
-  .ds-bottomnav-item[aria-expanded="true"] {
+    flex-shrink: 0;
+    margin-right: var(--space-1);
     color: var(--primary);
-    font-weight: 800;
   }
-  .ds-bottomnav-item[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    top: -0.3rem;
-    left: 50%;
-    width: 1.25rem;
-    height: 0.1875rem;
-    border-radius: var(--radius-full);
-    background: var(--primary);
-    transform: translateX(-50%);
+  .ds-menu-toggle[aria-expanded="true"] {
+    background: var(--surface-high);
+  }
+  .ds-topbar {
+    justify-content: flex-start;
+  }
+  .ds-topbar-actions {
+    margin-left: auto;
   }
   .ds-backdrop {
     display: block;
@@ -466,18 +516,669 @@
     border: 0;
     background: rgba(26, 27, 31, 0.4);
   }
-  /* Enquanto a pessoa digita num registro, a navegação inferior sai de cena. */
-  .portal-shell:has(.record-form :is(input, textarea, select):focus)
-    .ds-bottomnav {
-    transform: translateY(110%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ds-sidebar,
-  .ds-bottomnav,
   .ds-nav-item,
   .lp-btn {
     transition: none;
+  }
+  .ds-profile-menu {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   Menu lateral com destaque da marca (06/12/2026), no padrão do palco das
+   telas de acesso: azul profundo, brilho suave nas cores da logo e o fio de
+   três cores no topo. Vale para todas as áreas (seletores com
+   .portal-shell.ds-shell para prevalecer sobre os ajustes da Coordenação).
+   Pode ser recolhido para mostrar só os ícones (.is-compact, desktop).
+   ===================================================================== */
+.portal-shell.ds-shell .ds-sidebar {
+  background:
+    radial-gradient(70% 40% at 0% 100%, color-mix(in srgb, var(--brand-logo-coral) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 30% at 100% 0%, color-mix(in srgb, var(--brand-logo-blue) 70%, transparent) 0%, transparent 70%),
+    linear-gradient(170deg, var(--primary) 0%, var(--on-primary-fixed-variant) 100%);
+  color: color-mix(in srgb, var(--on-primary) 88%, transparent);
+  box-shadow: var(--depth-brand);
+}
+.portal-shell.ds-shell .ds-brand-text strong {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-brand-text small {
+  color: color-mix(in srgb, var(--on-primary) 78%, transparent);
+}
+.portal-shell.ds-shell .ds-brand-pill {
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-group > p {
+  color: color-mix(in srgb, var(--on-primary) 74%, transparent);
+}
+.portal-shell.ds-shell .ds-nav-item {
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+.portal-shell.ds-shell .ds-nav-item:hover {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] {
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font-weight: 800;
+  box-shadow: var(--elevation-raised);
+}
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] .ds-icon,
+.portal-shell.ds-shell .ds-nav-item[aria-current="page"] svg {
+  color: var(--brand-logo-coral);
+}
+.portal-shell.ds-shell .ds-nav-hint {
+  color: color-mix(in srgb, var(--on-primary) 74%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot {
+  border: 1px solid color-mix(in srgb, var(--on-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--on-primary) 8%, transparent);
+  box-shadow: none;
+}
+.portal-shell.ds-shell .ds-period {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-period .ds-icon {
+  color: var(--brand-logo-yellow);
+}
+.portal-shell.ds-shell .ds-support-link {
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+}
+.portal-shell.ds-shell .ds-support-link:hover,
+.portal-shell.ds-shell .ds-support-link[aria-current="page"] {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-sidebar-foot > .ds-profile:not(:first-child) {
+  border-top-color: color-mix(in srgb, var(--on-primary) 16%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person {
+  color: color-mix(in srgb, var(--on-primary) 80%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person:hover,
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person-text strong {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-person-text small {
+  color: color-mix(in srgb, var(--on-primary) 78%, transparent);
+}
+.portal-shell.ds-shell .ds-sidebar-foot .ds-avatar {
+  background: var(--brand-logo-yellow);
+  color: var(--on-tertiary-fixed-variant);
+  box-shadow: none;
+  outline: 2px solid color-mix(in srgb, var(--on-primary) 40%, transparent);
+  outline-offset: 2px;
+}
+.portal-shell.ds-shell .ds-drawer-close {
+  color: var(--on-primary);
+}
+.portal-shell.ds-shell .ds-nav-item:focus-visible,
+.portal-shell.ds-shell .ds-person:focus-visible,
+.portal-shell.ds-shell .ds-collapse:focus-visible,
+.portal-shell.ds-shell .ds-brand-link:focus-visible {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 2px;
+}
+
+/* Botão de recolher/expandir (só desktop): círculo na borda direita do
+   menu, centrado na altura do símbolo da logo (1,5rem de respiro + metade
+   dos 2,75rem do símbolo). */
+.ds-collapse {
+  position: absolute;
+  top: calc(1.5rem + 1.375rem);
+  right: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  box-shadow: var(--elevation-raised);
+  cursor: pointer;
+  transform: translate(50%, -50%);
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast),
+    transform var(--duration-normal) var(--ease-cinema);
+}
+.ds-collapse:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+  transform: translate(50%, -50%) scale(1.08);
+}
+
+/* Recolhido: só os ícones (desktop). Nada muda de lugar: os ícones ficam na
+   mesma posição nos dois modos, os textos não quebram linha e só esmaecem,
+   e os títulos dos grupos guardam o espaço. A largura só anima quando a
+   pessoa clica no botão (.is-animating); ao trocar de página, o menu já
+   nasce no estado escolhido. Os nomes continuam no DOM (leitores de tela)
+   e aparecem como dica ao passar o mouse. */
+.ds-sidebar-scroll {
+  overflow-x: hidden;
+}
+.ds-brand-text,
+.ds-nav-group > p,
+.ds-nav-item > span,
+.ds-support-link > span,
+.ds-period > span,
+.ds-sidebar-foot .ds-person-text {
+  white-space: nowrap;
+  transition: opacity 180ms var(--ease);
+}
+.ds-nav-item,
+.ds-support-link,
+.ds-period,
+.ds-sidebar-foot .ds-person {
+  overflow: hidden;
+}
+@media (min-width: 851px) {
+  .portal-shell.is-compact {
+    --ds-sidebar: 5.5rem;
+  }
+  .portal-shell.is-animating .ds-sidebar {
+    transition: width 320ms var(--ease-cinema);
+  }
+  .portal-shell.is-animating .ds-workspace {
+    transition: margin-left 320ms var(--ease-cinema);
+  }
+  /* Ao expandir, os textos voltam depois que a largura abre. */
+  .portal-shell.is-animating:not(.is-compact) .ds-brand-text,
+  .portal-shell.is-animating:not(.is-compact) .ds-nav-group > p,
+  .portal-shell.is-animating:not(.is-compact) .ds-nav-item > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-support-link > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-period > span,
+  .portal-shell.is-animating:not(.is-compact) .ds-sidebar-foot .ds-person-text {
+    transition-delay: 160ms;
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-scroll {
+    padding-inline: 1rem;
+  }
+  .portal-shell.ds-shell.is-compact .ds-brand {
+    padding-inline: 0.375rem 0;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav {
+    padding-inline: 0;
+  }
+  .portal-shell.ds-shell.is-compact .ds-brand-text,
+  .portal-shell.ds-shell.is-compact .ds-nav-group > p,
+  .portal-shell.ds-shell.is-compact .ds-nav-item > span:not(.ds-icon),
+  .portal-shell.ds-shell.is-compact .ds-support-link > span:not(.ds-icon),
+  .portal-shell.ds-shell.is-compact .ds-period > span,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person-text,
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person > .ds-icon:last-child,
+  .portal-shell.ds-shell.is-compact .ds-nav-hint,
+  .portal-shell.ds-shell.is-compact .ds-nav-counter {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Ícone centrado no menu recolhido sem mudar de lugar ao expandir. */
+  .portal-shell.ds-shell.is-compact .ds-nav-item,
+  .portal-shell.ds-shell.is-compact .ds-support-link {
+    padding-left: calc(1.75rem - 10px);
+  }
+  .portal-shell.ds-shell.is-compact .ds-period {
+    padding-left: calc(1.75rem - 9px);
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot {
+    margin-inline: 0.5rem;
+    padding: var(--space-1);
+  }
+  .portal-shell.ds-shell.is-compact .ds-sidebar-foot .ds-person {
+    padding-left: 0.75rem;
+  }
+  /* O menu do perfil abre ao lado do menu lateral. */
+  .portal-shell.ds-shell.is-compact .ds-profile-menu {
+    inset: auto auto 0 calc(100% + var(--space-3));
+    width: 15rem;
+  }
+}
+@media (max-width: 850px) {
+  .ds-collapse {
+    display: none;
+  }
+  .portal-shell.ds-shell .ds-sidebar {
+    transition:
+      transform 320ms var(--ease-cinema),
+      visibility 320ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-shell.ds-shell .ds-sidebar,
+  .portal-shell.is-animating .ds-sidebar,
+  .portal-shell.is-animating .ds-workspace,
+  .ds-collapse {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   S-02 no shell: sino com cartão de avisos não lidos (06/12/2026).
+   ===================================================================== */
+.ds-bell {
+  position: relative;
+}
+.ds-bell-button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.ds-bell-button[aria-expanded="true"] {
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+/* Contador: branco sobre coral escurecido (contraste 5:1). */
+.ds-bell-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+  outline: 2px solid var(--surface-page);
+  animation: ds-badge-pop 500ms var(--ease-cinema) both;
+}
+.ds-bell-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 60;
+  width: min(25rem, calc(100vw - var(--space-6)));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  animation: ds-menu-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-bell-panel::before {
+  content: "";
+  display: block;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.ds-bell-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.ds-bell-head h2 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-bell-head p {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ds-bell-markall {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds-bell-markall:hover {
+  background: color-mix(in srgb, var(--brand-logo-blue) 22%, var(--surface-lowest));
+}
+/* Todos os avisos no cartão: rola para ver mais (não lidos, depois lidos). */
+.ds-bell-scroll {
+  max-height: min(30rem, 68vh);
+  padding-bottom: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+.ds-bell-list {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--space-2);
+  list-style: none;
+}
+.ds-bell-section {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface-low);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.ds-bell-list.is-read .ds-bell-item {
+  opacity: 0.78;
+}
+.ds-bell-list.is-read .ds-bell-icon {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+.ds-bell-item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--ds-radius);
+  animation: ds-menu-in 400ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+.ds-bell-item + .ds-bell-item {
+  border-top: 1px solid var(--line);
+}
+.ds-bell-item:hover {
+  background: var(--surface-low);
+}
+.ds-bell-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ds-bell-icon.tone-orange {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ds-bell-icon.tone-yellow {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ds-bell-text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.ds-bell-kicker {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--on-surface-variant);
+}
+.ds-bell-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-bell-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ds-bell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.ds-bell-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-label-md);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.ds-bell-go:hover {
+  text-decoration: underline;
+}
+.ds-bell-read {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  cursor: pointer;
+}
+.ds-bell-read:hover {
+  color: var(--on-surface);
+  text-decoration: underline;
+}
+.ds-bell-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4) var(--space-6);
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+.ds-bell-foot {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface-low);
+}
+.ds-bell-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.ds-bell-all:hover {
+  text-decoration: underline;
+}
+@keyframes ds-badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-bell-panel,
+  .ds-bell-item,
+  .ds-bell-badge {
+    animation: none;
+  }
+}
+
+
+/* =====================================================================
+   Barras de rolagem no estilo da marca (todo o portal): finas, trilho
+   transparente e polegar no azul da logo; claras sobre o menu lateral.
+   ===================================================================== */
+html,
+.ds-bell-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--brand-logo-blue) 55%, transparent) transparent;
+}
+.portal-shell.ds-shell .ds-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--on-primary) 35%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 55%, transparent) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-logo-blue) padding-box;
+}
+.portal-shell.ds-shell .ds-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--on-primary) 35%, transparent) padding-box;
+}
+.portal-shell.ds-shell .ds-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--on-primary) 60%, transparent) padding-box;
+}
+.ds-bell-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.ds-bell-scroll::-webkit-scrollbar-thumb {
+  border-width: 2px;
+}
+
+/* Sub-links da Formação MIL no menu do Professor (07/12/2026). */
+.ds-nav-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0.125rem 0 0.25rem 1.125rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid color-mix(in srgb, var(--on-primary) 24%, transparent);
+}
+.portal-shell.ds-shell .ds-nav-subitem {
+  padding-block: 0.375rem;
+  font-weight: 500;
+}
+.portal-shell.ds-shell .ds-nav-item.is-ancestor {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+.ds-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ds-nav-row > .ds-nav-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ds-nav-toggle {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: color-mix(in srgb, var(--on-primary) 90%, transparent);
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.ds-nav-toggle:hover {
+  background: color-mix(in srgb, var(--on-primary) 12%, transparent);
+  color: var(--on-primary);
+}
+.ds-nav-toggle:focus-visible {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 2px;
+}
+.ds-nav-toggle .ds-icon {
+  transition: transform var(--duration-normal) var(--ease);
+}
+.ds-nav-toggle[aria-expanded="true"] .ds-icon {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-nav-toggle .ds-icon {
+    transition: none;
+  }
+}
+/* Sub-links fechados continuam no HTML, ocultos (o display:flex acima
+   venceria o atributo hidden). */
+.ds-nav-sub[hidden] {
+  display: none;
+}
+/* Nomes longos das telas (ex.: Recuperação e funcionamento) quebram a
+   linha em vez de ser cortados. */
+.portal-shell.ds-shell .ds-nav-subitem > span:not(.ds-icon) {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.25;
+}
+/* Item que só abre e fecha a lista das telas (Direção: Área Técnica e
+   Conferência administrativa, 09/12/2026). */
+.ds-nav-group-toggle {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+}
+.ds-nav-group-toggle > span:not(.ds-icon) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ds-nav-group-toggle .ds-nav-group-chev {
+  margin-inline-start: auto;
+  transition: transform var(--duration-normal) var(--ease);
+}
+.ds-nav-group-toggle[aria-expanded="true"] .ds-nav-group-chev {
+  transform: rotate(180deg);
+}
+.ds-nav-group-toggle:focus-visible {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-nav-group-toggle .ds-nav-group-chev {
+    transition: none;
+  }
+}
+@media (min-width: 851px) {
+  .portal-shell.ds-shell.is-compact .ds-nav-toggle,
+  .portal-shell.ds-shell.is-compact .ds-nav-group-chev {
+    display: none;
+  }
+  /* Menu recolhido: sem os títulos dos grupos e sem a dica, os ícones ficam
+     próximos; um traço fino separa os grupos (09/12/2026). */
+  .portal-shell.ds-shell.is-compact .ds-nav {
+    gap: var(--space-2);
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group > p,
+  .portal-shell.ds-shell.is-compact .ds-nav-hint {
+    display: none;
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-group + .ds-nav-group {
+    padding-top: var(--space-2);
+    border-top: 1px solid color-mix(in srgb, var(--on-primary) 16%, transparent);
+  }
+  .portal-shell.ds-shell.is-compact .ds-nav-sub {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
   }
 }

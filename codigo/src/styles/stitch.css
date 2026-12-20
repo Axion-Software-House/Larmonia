@@ -74,8 +74,8 @@ select:focus-visible {
   width: 184px;
   height: 44px;
   background: var(--primary);
-  -webkit-mask: url("/nova/logo-larmonia-recorte.png") left center / contain no-repeat;
-  mask: url("/nova/logo-larmonia-recorte.png") left center / contain no-repeat;
+  -webkit-mask: url("/logo-larmonia-recorte.png") left center / contain no-repeat;
+  mask: url("/logo-larmonia-recorte.png") left center / contain no-repeat;
 }
 .brand-mark img {
   width: 100%;
@@ -197,15 +197,6 @@ select:focus-visible {
   background: var(--primary);
   color: var(--on-primary);
   font-weight: 800;
-}
-
-/* Faixa "Versão de teste" */
-.preview-note {
-  margin: 0 clamp(1.25rem, 3vw, 2.5rem);
-  border-bottom: 1px dashed var(--outline-variant);
-}
-.preview-note summary {
-  color: var(--on-surface-variant);
 }
 
 /* Área de conteúdo */
@@ -457,11 +448,6 @@ legend {
 form [role="status"]:not(:empty) {
   color: var(--success);
   font-weight: 700;
-}
-.toast {
-  background: var(--on-surface);
-  border-radius: var(--radius-sm);
-  font-weight: 600;
 }
 
 /* ---------- Blocos recolhíveis ---------- */
@@ -871,9 +857,6 @@ form [role="status"]:not(:empty) {
   }
   .main-content {
     padding: 1rem 1rem 7rem;
-  }
-  .preview-note {
-    margin: 0 1rem;
   }
 }
 @media (max-width: 620px) {

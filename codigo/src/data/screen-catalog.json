@@ -651,12 +651,12 @@
   },
   {
     "id": "S-11",
-    "title": "Suporte técnico",
-    "role": "Equipe interna",
+    "title": "Perfil e suporte",
+    "role": "Compartilhado",
     "module": "Suporte",
     "flow": "F10",
-    "purpose": "Informar falha e acompanhar retorno técnico.",
-    "features": "Abrir chamado, consultar situação, complementar, confirmar solução ou reabrir.",
-    "rules": "Demonstração por sessão. Autorização e entrega de notificações exigem servidor."
+    "purpose": "Consultar a própria conta e acompanhar chamados técnicos do Portal.",
+    "features": "Identidade definida pela instituição, telas da área; abrir chamado técnico, consultar situação, complementar, confirmar solução ou reabrir.",
+    "rules": "Perfil da área de quem abre (Direção, Coordenação, Atendimento e Técnico); o professor usa a P-15. Demonstração por sessão. Autorização e entrega de notificações exigem servidor."
   }
 ]

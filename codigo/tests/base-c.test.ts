@@ -74,7 +74,7 @@ test("C-08 consome o mesmo registro da P-16 (sem estrutura paralela)", () => {
     "src/features/coordenacao/misa-reading.tsx",
     "utf8",
   );
-  assert.match(reading, /approved\(state\)\.evolution/);
+  assert.match(reading, /useNivelamentoCoordenacao|observacoesMisa/);
   assert.doesNotMatch(reading, /patchApproved|update\(|RecordForm/);
 });
 
@@ -182,5 +182,24 @@ test("C-01: exceptionStatus aceita a data de referência sem mudar o padrão", a
 test("C-01: uma única referência temporal (sem data do navegador)", () => {
   const src = readFileSync("src/features/coordenacao/home-view.tsx", "utf8");
   assert.doesNotMatch(src, /new Date\(\)|Date\.now\(\)/);
-  assert.match(src, /exceptionStatus\(obj\(c\), today\)/);
+  assert.match(src, /useVisaoCoordenacao|exceptionStatus\(obj\(c\), today\)/);
+});
+
+import { test as testeRef } from "node:test";
+import assertRef from "node:assert/strict";
+import * as recordsRef from "../src/domain/records.ts";
+
+testeRef("BC-X-04: data e semestre seguem a data do servidor; sem ela, a demonstração", () => {
+  assertRef.equal(recordsRef.semesterLabel(recordsRef.today), "2º semestre · 2026");
+  assertRef.equal(recordsRef.serverReferenceDate("2027-02-10"), "2027-02-10");
+  assertRef.match(recordsRef.serverReferenceDate(""), /^\d{4}-\d{2}-\d{2}$/);
+  assertRef.equal(recordsRef.semesterLabel("2027-02-10"), "1º semestre · 2027");
+  recordsRef.setReferenceDate("2027-02-10");
+  try {
+    assertRef.equal(recordsRef.referenceDate(), "2027-02-10");
+    assertRef.equal(recordsRef.today, "2027-02-10");
+    assertRef.equal(recordsRef.semesterLabel(recordsRef.today), "1º semestre · 2027");
+  } finally {
+    recordsRef.setReferenceDate(recordsRef.DEMO_REFERENCE_DATE);
+  }
 });

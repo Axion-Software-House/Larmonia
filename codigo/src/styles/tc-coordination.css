@@ -1,0 +1,119 @@
+/*
+ * C-01 a C-14 (Coordenação) no novo padrão visual (07/12/2026, pedido do responsável pelo
+ * projeto). Cabeçalho `ScreenHero`, números `Kpis`, cartões `Tile`
+ * (ds-tiles.css) e botões `tv-btn`; aqui só o que é destas telas, escopado
+ * pela classe da tela. Somente tokens.
+ */
+
+/* ---------- Cabeçalho e blocos comuns ---------- */
+.lr-page > .tv-welcome,
+.lq-page > .tv-welcome,
+.ls-page > .tv-welcome,
+.lc-home > .tv-welcome {
+  margin: 0;
+}
+.cx-head .tv-lead {
+  text-align: justify;
+}
+.cx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+.cx-actions .tv-btn {
+  min-width: 12rem;
+}
+.cx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+.cx-select {
+  display: flex;
+  max-width: 100%;
+}
+.cx-head .ds-dropdown-button {
+  max-width: 100%;
+}
+/* Três números ocupam a largura toda; quatro seguem a grade padrão. */
+.lr-page .tv-kpis:has(> :nth-child(3):last-child),
+.lc-home .tv-kpis:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cx-head .ls-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.cx-head .ls-facts {
+  margin: 0;
+}
+
+/* Filtros em Dropdown: lado a lado, quebrando linha quando faltar espaço. */
+.lr-pills,
+.lq-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .cx-actions {
+    flex-direction: column;
+  }
+  .cx-actions .tv-btn {
+    width: 100%;
+  }
+  .lr-page .tv-kpis:has(> :nth-child(3):last-child),
+  .lc-home .tv-kpis:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cx-head .ds-dropdown,
+  .cx-select .ds-dropdown {
+    width: 100%;
+  }
+}
+
+/* ---------- Cartões tingidos (nada de "branco demais") ----------
+ * Os cartões `lr-card`/`lc-card` das telas C-xx ganham fundo e borda no tom
+ * da seção e um fio lateral, como os Tiles. Filtros e fichas internas
+ * (`collection-row`, `ds-box`) continuam brancos para dar contraste.
+ * Tom pelo significado: azul (padrão: perfis, jornadas, documentos),
+ * coral (decisão, apoio, encaminhamento), amarelo (orientação, marcos,
+ * edições), verde (concluído, validação), suave (vazio, aguardando). */
+.lr-card:not(.lk-filters),
+.lc-card {
+  --tp: var(--brand-logo-blue);
+  --tp-tint: 12%;
+  border: 1px solid color-mix(in srgb, var(--tp) 30%, var(--line));
+  border-left: var(--space-1) solid var(--tp);
+  background: color-mix(in srgb, var(--tp) var(--tp-tint), var(--surface-lowest));
+}
+.lr-card.ln-support,
+.lr-card.lk-decision,
+.lr-card.li-route,
+.lr-card.lw-pick {
+  --tp: var(--brand-logo-coral);
+}
+.lc-card.lc-marks,
+.lr-card.ln-orient,
+.lr-card.lt-edition,
+.lr-card.lt-editions,
+.lr-card.lw-composer,
+.lr-card.lx-family {
+  --tp: var(--brand-logo-yellow);
+  --tp-tint: 18%;
+}
+.lr-card.lx-done,
+.lr-card.ln-validation {
+  --tp: var(--success);
+}
+.lr-card.ln-empty,
+.lr-card.lk-placeholder {
+  --tp: var(--outline);
+  --tp-tint: 6%;
+}

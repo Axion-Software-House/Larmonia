@@ -10,6 +10,7 @@ export interface Route {
   search: string;
 }
 
+/** Prefixo antigo do Portal (até 06/12/2026): links com /nova continuam aceitos. */
 const BASE = "/nova";
 let current: Route = { path: "/professor/inicio/", search: "" };
 const stack: Route[] = [current];

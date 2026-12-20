@@ -6,6 +6,13 @@
  */
 import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import {
+  AdjustButton,
+  AdjustFilters,
+  AdjustPanel,
+} from "@/components/molecules/adjust-filters";
+export { AdjustButton, AdjustPanel };
 
 export function Pill({
   label,
@@ -20,21 +27,21 @@ export function Pill({
   onChange: (v: string) => void;
   shown?: string;
 }) {
+  const todos = /^Tod[oa]s?$/.test(options[0] ?? "") ? options[0] : undefined;
   return (
-    <label className="lq-pill lr-pill">
-      <span>{shown}:</span>
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      <Icon name="arrow_drop_down" size={16} />
-    </label>
+    <Dropdown
+      label={shown}
+      options={options.map((o) => ({ value: o, label: o }))}
+      value={value}
+      onChange={onChange}
+      allValue={todos}
+    />
   );
+}
+
+/** Filtros atrás do botão "Ajustes" (molécula compartilhada). */
+export function AdjustPills(props: { id: string; children: ReactNode }) {
+  return <AdjustFilters {...props} />;
 }
 
 /** Seção do painel de detalhe. No mobile pode iniciar recolhida. */
@@ -88,6 +95,18 @@ export function Fold({
   );
 }
 
+/** Páginas visíveis: a primeira, a última e as vizinhas da atual (0 = reticências). */
+function pageList(page: number, pages: number): number[] {
+  const want = new Set([1, pages, page - 1, page, page + 1]);
+  const out: number[] = [];
+  for (let n = 1; n <= pages; n++) {
+    if (!want.has(n)) continue;
+    if (out.length && n - out[out.length - 1] > 1) out.push(0);
+    out.push(n);
+  }
+  return out;
+}
+
 export function Pages({
   page,
   pages,
@@ -120,6 +139,24 @@ export function Pages({
             <Icon name="chevron_left" size={18} />
             Anterior
           </button>
+          {pageList(page, pages).map((n, i) =>
+            n === 0 ? (
+              <span key={"gap" + i} className="lr-pages-gap" aria-hidden>
+                …
+              </span>
+            ) : (
+              <button
+                key={n}
+                type="button"
+                className="lr-pages-num"
+                aria-current={n === page ? "page" : undefined}
+                aria-label={"Página " + n}
+                onClick={() => onPage(n)}
+              >
+                {n}
+              </button>
+            ),
+          )}
           <button
             type="button"
             disabled={page === pages}

@@ -488,3 +488,350 @@
     font-size: 14px !important;
   }
 }
+
+/* ---------- Menu suspenso (Dropdown) ---------- */
+.ds-dropdown {
+  position: relative;
+}
+.ds-dropdown-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast),
+    background var(--duration-fast);
+}
+.ds-dropdown-button:hover {
+  border-color: var(--brand-logo-blue);
+}
+.ds-dropdown-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.ds-dropdown-button[aria-expanded="true"] {
+  border-color: var(--primary);
+  box-shadow: var(--ring-focus);
+}
+.ds-dropdown-label {
+  font-weight: 600;
+}
+.ds-dropdown-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-dropdown-caret {
+  transition: transform var(--duration-normal) var(--ease);
+}
+.ds-dropdown-button[aria-expanded="true"] .ds-dropdown-caret {
+  transform: rotate(180deg);
+}
+/* Com filtro aplicado: o botão ganha a cor da marca. */
+.ds-dropdown.is-active .ds-dropdown-button {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--primary);
+}
+.ds-dropdown.is-active .ds-dropdown-value {
+  color: var(--primary);
+}
+.ds-dropdown-list[hidden] {
+  display: none;
+}
+.ds-dropdown-list {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-1);
+  min-width: max(100%, 15rem);
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  list-style: none;
+  animation: ds-dropdown-in var(--duration-normal) var(--ease-cinema) both;
+}
+.ds-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--ds-radius);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  cursor: pointer;
+}
+.ds-dropdown-option:hover,
+.ds-dropdown-option:focus-visible {
+  outline: none;
+  background: var(--surface-low);
+}
+.ds-dropdown-check {
+  color: var(--primary);
+  opacity: 0;
+}
+.ds-dropdown-option[aria-selected="true"] {
+  font-weight: 800;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--brand-logo-blue) 10%, var(--surface-lowest));
+}
+.ds-dropdown-option[aria-selected="true"] .ds-dropdown-check {
+  opacity: 1;
+}
+.ds-dropdown-count {
+  margin-left: auto;
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+}
+@keyframes ds-dropdown-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-dropdown-list {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ds-dropdown,
+  .ds-dropdown-button {
+    width: 100%;
+  }
+  .ds-dropdown-list {
+    right: 0;
+    min-width: 0;
+  }
+}
+
+/* ---------- Calendário (DatePicker) ---------- */
+.ds-date {
+  position: relative;
+}
+.ds-date-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+.ds-date-button > .ds-icon:first-child {
+  color: var(--brand-logo-blue);
+}
+.ds-date-button:hover {
+  border-color: var(--brand-logo-blue);
+}
+.ds-date-button:focus-visible,
+.ds-date-button[aria-expanded="true"] {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring-focus);
+}
+.ds-date-value {
+  white-space: nowrap;
+}
+.ds-date-caret {
+  color: var(--on-surface-variant);
+  transition: transform var(--duration-normal) var(--ease);
+}
+.ds-date-button[aria-expanded="true"] .ds-date-caret {
+  transform: rotate(180deg);
+}
+.ds-date-panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: var(--space-3);
+  width: 20rem;
+  padding: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  animation: ds-dropdown-in var(--duration-normal) var(--ease-cinema) both;
+}
+/* Fio com as três cores da logo no topo. */
+.ds-date-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.ds-date-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ds-date-head strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ds-date-head button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-low);
+  color: var(--primary);
+  cursor: pointer;
+}
+.ds-date-head button:hover {
+  background: var(--surface-high);
+}
+.ds-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.ds-date-wd {
+  padding-bottom: var(--space-1);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+.ds-date-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast);
+}
+.ds-date-day:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+}
+.ds-date-day:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.ds-date-day.is-outside {
+  color: var(--outline);
+}
+.ds-date-day:disabled {
+  color: var(--outline-variant);
+  cursor: not-allowed;
+}
+/* Dia de referência: anel amarelo da logo. */
+.ds-date-day.is-reference {
+  outline: 2px solid var(--brand-logo-yellow);
+  outline-offset: -2px;
+}
+.ds-date-day.is-selected {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ds-date-mark {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-coral);
+}
+.ds-date-day .ds-date-mark {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ds-date-day.is-selected .ds-date-mark {
+  background: var(--brand-logo-yellow);
+}
+.ds-date-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ds-date-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  cursor: pointer;
+}
+.ds-date-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-date-panel {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ds-date,
+  .ds-date-button {
+    width: 100%;
+  }
+  .ds-date-panel {
+    right: auto;
+    left: 50%;
+    width: min(20rem, calc(100vw - var(--space-6)));
+    transform: translateX(-50%);
+  }
+}

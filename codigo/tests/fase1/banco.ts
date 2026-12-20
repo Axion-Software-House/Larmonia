@@ -5,6 +5,7 @@
 // (ver .env.example). Os papéis são criados se ainda não existirem.
 import pg from "pg";
 import { randomBytes } from "node:crypto";
+import { opcoesPool } from "../../src/server/db/conexao.ts";
 // @ts-expect-error módulo .mjs sem tipos
 import { aplicarMigracoes } from "../../tools/migracoes.mjs";
 // @ts-expect-error módulo .mjs sem tipos
@@ -87,7 +88,7 @@ export async function criarBancoTeste(): Promise<BancoTeste> {
     await r.end();
     throw e;
   }
-  const app = new pg.Pool({ connectionString: urlApp, max: 6 });
+  const app = new pg.Pool({ ...opcoesPool(urlApp), max: 6 });
   return {
     nome,
     app,
@@ -118,3 +119,19 @@ export const jornadaPorRef = async (db: BancoTeste, ref: string) =>
       [ref],
     )
   ).rows[0];
+
+/**
+ * Agenda fictícia: uma aula por dia, no período, para cada Jornada (ESC-36
+ * exige vigência com aulas previstas).
+ */
+export const aulasDiarias = async (db: BancoTeste, jornadas: string[], de: string, ate: string) =>
+  db.admin.query(
+    `WITH o AS (
+       INSERT INTO ocorrencia_aula (origem, data, hora_inicio, tipo, descricao)
+       SELECT 'portal', d::date, '10:00', 'individual', 'Aula fictícia · ' || j
+         FROM unnest($1::uuid[]) j, generate_series($2::date, $3::date, interval '1 day') d
+       RETURNING id, descricao)
+     INSERT INTO ocorrencia_participante (ocorrencia_id, jornada_id)
+     SELECT id, split_part(descricao, ' · ', 2)::uuid FROM o`,
+    [jornadas, de, ate],
+  );

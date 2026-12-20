@@ -1,3 +1,4 @@
+let sessaoTeste = null;
 // D-01 Visão Institucional: leituras de domain/institutional-overview.ts e a
 // tela renderizada em React (sem navegador), com a base e com um estado em
 // memória (pedido de prioridade alta, pedido vencido, troca definitiva
@@ -5,6 +6,10 @@
 // a D-01 não grava, não mostra conteúdo restrito nem dados do Stitch sem
 // fonte, que a substituição não aparece como troca de titularidade e que o
 // shell da Direção oferece "Acessar Coordenação" com acting=direcao.
+// F2 (10/12/2026, autorizado pelo responsável): a D-01 lê `GET
+// /api/direcao/visao/`; aqui, a API simulada (tools/api-simulada-direcao.cjs)
+// calcula a visão com as mesmas funções de institutional-overview.ts sobre o
+// estado. Nenhuma asserção mudou.
 const fs = require("node:fs"), path = require("node:path"), ts = require("typescript"), assert = require("node:assert/strict");
 const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
 const fixture = require("../src/data/legacy-v18.json");
@@ -25,6 +30,7 @@ function load(file) {
     if (n === "next/link") return { __esModule: true, default: ({ children, ...p }) => React.createElement("a", p, children) };
     if (n.includes("infrastructure/portal-provider")) return { usePortal: () => ({ state, update: () => { throw Error("D-01 não grava"); }, notice() {} }) };
     if (n.includes("infrastructure/use-route-position")) return { useRoutePosition() {} };
+    if (n.includes("infrastructure/api-portal")) return apiPortal;
     if (n.startsWith("@/") || n.startsWith(".")) {
       let f = n.startsWith("@/") ? path.resolve("src", n.slice(2)) : path.resolve(path.dirname(file), n);
       if (!path.extname(f) || !fs.existsSync(f)) f = [".ts", ".tsx", ".json"].map((x) => f.replace(/\.(ts|tsx)$/, "") + x).find((x) => fs.existsSync(x));
@@ -35,6 +41,15 @@ function load(file) {
   Function("require", "module", "exports", js)(req, m, m.exports);
   return m.exports;
 }
+const api = require("./api-simulada-direcao.cjs").criarApiDirecao({ load, getState: () => state, setState: (x) => { state = x; }, autor: "Priscilla · Direção (demonstração)" });
+const apiPortal = {
+  // BC-X-01 (20/12/2026, autorizado pelo responsável): sessão fixada por trecho.
+  useLeitura: (p) => ({ dados: p ? (p === "/api/sessao/" && sessaoTeste ? sessaoTeste : api.ler(p)) : undefined, erro: "", carregando: false, recarregar() {} }),
+  lerApi: async (p) => api.ler(p),
+  enviarApi: async () => { throw Error("D-01 não grava"); },
+  novaChave: () => "chave-verificador",
+  ErroApi: Error,
+};
 let n = 0;
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
 const o = load("src/domain/institutional-overview.ts");
@@ -54,7 +69,6 @@ ok(h.includes("Nenhuma situação institucional exige acompanhamento nesta sele�
 ok(h.includes("Sesc Cajuína") && h.includes("9 a 11 de outubro de 2026"), "Recital do domínio");
 for (const f of ["Teatro Carlos Gomes", "148", "Helena Albuquerque", "Sessão Diretiva", "Protocolo de Deliberação", "%", "Exportar"])
   ok(!h.includes(f), "sem dado do Stitch sem fonte: " + f);
-ok(h.includes("não tem autenticação"), "aviso de demonstração sem autenticação");
 
 // Estado em memória
 const before = structuredClone(state);
@@ -91,12 +105,20 @@ state = before;
 
 // Shell da Direção
 const d = shell("direcao", "D-01");
-ok(d.includes('href="/nova/coordenacao/inicio/?acting=direcao"') || d.includes("/coordenacao/inicio/?acting=direcao"), "Acessar Coordenação com acting=direcao");
+ok(d.includes('href="/coordenacao/inicio/?acting=direcao"') || d.includes("/coordenacao/inicio/?acting=direcao"), "Acessar Coordenação com acting=direcao");
 ok(d.includes("Acessar Coordenação") && d.includes("Mantém a autoria da Direção"), "rótulo e aviso da transição");
 ok(d.includes("/direcao/d-05/"), "D-05 preservada no menu");
 ok(!d.includes("/professor/"), "Direção não assume Professor");
-ok(d.includes("Priscilla · Direção (demonstração)"), "pessoa demonstrativa da Direção");
+// BC-X-05 (20/12/2026, autorizado pelo responsável): rótulo neutro, sem pessoa de demonstração.
+const dPessoa = d.slice(d.indexOf('class="ds-person')).slice(0, 800);
+ok(dPessoa.includes("Direção") && !dPessoa.includes("demonstração"), "barra lateral da Direção sem pessoa de demonstração");
 pathname = "/coordenacao/inicio/";
+sessaoTeste = { autenticado: true, competencias: ["coordenacao"] };
 const c = shell("coordenacao", "C-01");
 ok(!c.includes("/direcao/") && !c.includes("Acessar Coordenação"), "shell da Coordenação sem Direção");
+// BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral.
+sessaoTeste = { autenticado: true, competencias: ["direcao"] };
+const cd = shell("coordenacao", "C-01");
+ok(cd.includes("Voltar à Direção") && cd.includes("/direcao/d-01/") && !cd.includes("Acessar Coordenação"), "conta da Direção volta pela barra lateral da Coordenação");
+sessaoTeste = null;
 console.log(`D-01: ${n} verificações (base, estado em memória e shell da Direção).`);

@@ -17,6 +17,8 @@ export interface FormField {
   type?: string;
   options?: readonly string[];
   help?: string;
+  /** Texto de apoio do campo (sem ele, o padrão de molecules/field). */
+  placeholder?: string;
   required?: boolean;
   group?: string;
   /** Variante Stitch: subdivisão dentro da seção (ex.: um participante). */
@@ -49,6 +51,7 @@ export function RecordForm({
   initial = {},
   submit = "Conferir registro",
   onSave,
+  onSubmit,
   onSaved,
   children,
   variant,
@@ -66,7 +69,14 @@ export function RecordForm({
   fields: FormField[];
   initial?: Values;
   submit?: string;
-  onSave: (s: PortalState, v: Values) => PortalState;
+  /** Gravação no estado de demonstração (telas ainda não ligadas ao servidor). */
+  onSave?: (s: PortalState, v: Values) => PortalState;
+  /**
+   * F2 · Gravação no servidor. Com ela, `onSave` não é usado: o rascunho só é
+   * apagado depois da confirmação do servidor; em erro, a conferência mostra
+   * a mensagem e o rascunho continua.
+   */
+  onSubmit?: (v: Values) => Promise<void>;
   onSaved?: () => void;
   children?: ReactNode;
   /** "stitch": seções numeradas e barra de ações das telas finais (opt-in). */
@@ -127,6 +137,7 @@ export function RecordForm({
       label: f.label,
       help: f.help,
       required: f.required,
+      ...(f.placeholder ? { placeholder: f.placeholder } : {}),
       value: d.value[f.name] ?? "",
       onChange: (
         e: React.ChangeEvent<
@@ -407,7 +418,15 @@ export function RecordForm({
         <ConfirmDialog
           title={reviewTitle}
           onClose={() => setReview(false)}
-          onConfirm={() => {
+          onConfirm={async () => {
+            if (onSubmit) {
+              await onSubmit(payload());
+              d.clear(false);
+              setDone(true);
+              onSaved?.();
+              return;
+            }
+            if (!onSave) throw new Error("Gravação indisponível nesta tela.");
             update((s) => {
               const next = onSave(s, payload());
               return {
@@ -429,7 +448,12 @@ export function RecordForm({
           {visible.map((f) => (
             <div className="topic" key={f.name}>
               <h3>{f.label}</h3>
-              <p>{d.value[f.name] || "Não informado"}</p>
+              <p>
+                {f.type === "date" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(d.value[f.name] || "")
+                  ? d.value[f.name].split("-").reverse().join("/")
+                  : d.value[f.name] || "Não informado"}
+              </p>
             </div>
           ))}
           {reviewExtra?.(d.value)}

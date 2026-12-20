@@ -1,0 +1,998 @@
+/*
+ * P-01 · Início do Professor, versão visual (06/12/2026), no padrão das
+ * telas de acesso: página clara com o brilho suave das cores da logo, cartões
+ * brancos, cores da marca só como acento (ícones, pontos, barras) e entrada
+ * encadeada sutil. Sem cartões azuis e sem degradês nos cartões.
+ * Somente tokens. Registro: docs/INCORPORACAO-STITCH-P01.md.
+ */
+.tv-home {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+  position: relative;
+  isolation: isolate;
+}
+/* ---------- Cartão de boas-vindas (destaque do nome) ---------- */
+.tv-welcome {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-logo-blue) 13%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+}
+/* Fio com as três cores da logo no topo do cartão. */
+.tv-welcome::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-1);
+  background: linear-gradient(
+    90deg,
+    var(--brand-logo-blue) 0 55%,
+    var(--brand-logo-coral) 55% 78%,
+    var(--brand-logo-yellow) 78% 100%
+  );
+}
+.tv-welcome-text {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+}
+.tv-welcome h1 {
+  font: var(--type-display);
+  letter-spacing: -0.02em;
+  color: var(--primary);
+}
+.tv-welcome h1:focus {
+  outline: none;
+}
+.tv-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.tv-welcome-art {
+  position: relative;
+  flex-shrink: 0;
+  width: 10rem;
+  aspect-ratio: 1;
+  margin-right: var(--space-4);
+}
+.tv-welcome-art img {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+}
+.tv-welcome-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  box-shadow: var(--depth-brand);
+  outline: var(--space-3) solid color-mix(in srgb, var(--brand-logo-yellow) 30%, transparent);
+  animation: tv-breathe 7s ease-in-out infinite alternate;
+}
+.tv-art-s {
+  animation:
+    tv-pop 1.1s var(--ease-cinema) 0.2s both,
+    tv-float 9s ease-in-out 1.3s infinite alternate;
+}
+.tv-art-dots {
+  animation:
+    tv-fade-in 900ms var(--ease-cinema) 0.6s both,
+    tv-sway 12s ease-in-out 1.5s infinite alternate;
+}
+.tv-art-star {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--brand-logo-yellow) 60%, transparent));
+  animation:
+    tv-star-in 1s var(--ease-cinema) 0.45s both,
+    tv-twinkle 6s ease-in-out 1.45s infinite;
+}
+.tv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.tv-eyebrow-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-coral);
+  box-shadow: var(--ring-focus);
+  animation: tv-pulse 2.4s ease-in-out infinite;
+}
+.tv-lead {
+  font: var(--type-body-md);
+  color: var(--on-surface-variant);
+}
+.tv-lead strong {
+  color: var(--on-surface);
+}
+
+/* ---------- Botões e links ---------- */
+.tv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--ds-radius);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease),
+    background var(--duration-normal) var(--ease);
+}
+.tv-btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.tv-btn-primary:hover {
+  transform: translateY(-1px);
+  background: var(--on-primary-fixed-variant);
+  box-shadow: var(--elevation-raised);
+}
+.tv-btn-primary .ds-icon {
+  transition: transform var(--duration-normal) var(--ease);
+}
+.tv-btn-primary:hover .ds-icon {
+  transform: translateX(3px);
+}
+.tv-btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface-lowest);
+  color: var(--primary);
+}
+.tv-btn-ghost:hover {
+  background: var(--surface-low);
+}
+.tv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tv-link:hover {
+  text-decoration: underline;
+}
+.tv-link-muted {
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Números do dia ---------- */
+.tv-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tv-kpi {
+  --tile: color-mix(in srgb, var(--brand-logo-blue) 50%, var(--primary));
+  --tile-ink: var(--on-primary);
+  --tile-chip: color-mix(in srgb, var(--on-primary) 18%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "icon value"
+    "icon label"
+    "note note";
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--tile);
+  box-shadow: var(--elevation-card);
+  color: var(--tile-ink);
+  text-decoration: none;
+  overflow: hidden;
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.tv-kpi:nth-child(1) { animation-delay: 80ms; }
+.tv-kpi:nth-child(2) { animation-delay: 140ms; }
+.tv-kpi:nth-child(3) { animation-delay: 200ms; }
+.tv-kpi:nth-child(4) { animation-delay: 260ms; }
+/* Estrela da logo, bem suave, no canto do bloco. */
+.tv-kpi::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--space-4) * -1);
+  bottom: calc(var(--space-4) * -1);
+  width: 5rem;
+  aspect-ratio: 1;
+  background: var(--tile-ink);
+  opacity: 0.12;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  transition: transform 600ms var(--ease-cinema);
+}
+.tv-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--depth-brand);
+}
+.tv-kpi:hover::after {
+  transform: rotate(45deg) scale(1.15);
+}
+/* Contraste conferido: branco sobre azul ~5:1 e sobre coral 5,5:1;
+   marrom sobre amarelo 6:1. */
+.tv-kpi.tone-coral {
+  --tile: color-mix(in srgb, var(--brand-logo-coral) 80%, var(--on-error-container));
+}
+.tv-kpi.tone-yellow {
+  --tile: var(--brand-logo-yellow);
+  --tile-ink: var(--on-tertiary-fixed-variant);
+  --tile-chip: color-mix(in srgb, var(--surface-lowest) 45%, transparent);
+}
+.tv-kpi.tone-soft {
+  --tile: color-mix(in srgb, var(--brand-logo-blue) 18%, var(--surface-lowest));
+  --tile-ink: var(--on-primary-fixed-variant);
+  --tile-chip: var(--surface-lowest);
+}
+.tv-kpi-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: var(--tile-chip);
+  color: var(--tile-ink);
+}
+.tv-kpi-value {
+  grid-area: value;
+  font: var(--type-display-mobile);
+  line-height: 1;
+}
+.tv-kpi-label {
+  grid-area: label;
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.tv-kpi-note {
+  grid-area: note;
+  margin-top: var(--space-3);
+  font: var(--type-label-md);
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+/* ---------- Grade ---------- */
+.tv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-areas:
+    "today stack"
+    "week attention";
+  align-items: start;
+  gap: var(--space-5);
+}
+.tv-today { grid-area: today; }
+.tv-stack { grid-area: stack; display: grid; gap: var(--space-5); }
+.tv-week {
+  grid-area: week;
+  align-self: stretch;
+  grid-template-rows: auto 1fr;
+}
+/* O gráfico da semana acompanha a altura da linha. */
+.tv-week .ds-columns {
+  display: flex;
+  flex-direction: column;
+}
+.tv-week .ds-columns-plot {
+  flex: 1;
+  height: auto;
+  min-height: 9.5rem;
+}
+.tv-attention { grid-area: attention; }
+.tv-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-card);
+  min-width: 0;
+  animation: tv-rise 800ms var(--ease-cinema) both;
+  animation-delay: 300ms;
+}
+.tv-stack > .tv-card:nth-child(2) { animation-delay: 380ms; }
+/* Tons suaves da marca por cartão (sem degradê). */
+.tv-card.tv-next {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 28%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+}
+.tv-card.tv-next.is-calm {
+  border-color: color-mix(in srgb, var(--success) 28%, var(--line));
+  background: var(--success-container);
+}
+.tv-card.tv-week {
+  border-color: color-mix(in srgb, var(--brand-logo-yellow) 45%, var(--line));
+  background: color-mix(in srgb, var(--brand-logo-yellow) 16%, var(--surface-lowest));
+}
+.tv-card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tv-card-head h2::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--card-accent, var(--brand-logo-blue));
+}
+.tv-today { --card-accent: var(--brand-logo-blue); }
+.tv-next { --card-accent: var(--brand-logo-coral); }
+.tv-week { --card-accent: var(--brand-logo-yellow); }
+.tv-attention { --card-accent: var(--brand-logo-coral); }
+.tv-stack > .tv-card:nth-child(2) { --card-accent: var(--brand-logo-coral); }
+.tv-next .tv-card-head h2::before,
+.tv-next h2::before {
+  display: none;
+}
+.tv-week { animation-delay: 440ms; }
+.tv-attention { animation-delay: 500ms; }
+.tv-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.tv-card-head h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-card-sub {
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.tv-count {
+  min-width: 2rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-align: center;
+}
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  font: var(--type-label-md);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tv-chip.is-coral {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-chip.is-blue {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--on-primary-fixed-variant);
+}
+.tv-chip.is-muted {
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Linha do tempo de hoje ---------- */
+.tv-timeline {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Linha vertical que liga os horários. */
+.tv-timeline::before {
+  content: "";
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: calc(4.25rem + var(--space-3) + 5px);
+  width: 2px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+}
+.tv-slot {
+  display: grid;
+  grid-template-columns: 4.25rem 12px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 380ms);
+}
+.tv-slot-time {
+  display: grid;
+  justify-items: end;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.tv-slot-time strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-slot-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  outline: 3px solid var(--surface-lowest);
+}
+.tv-slot.is-pending .tv-slot-dot {
+  background: var(--brand-logo-coral);
+}
+.tv-slot.is-cancelled .tv-slot-dot {
+  background: var(--outline-variant);
+}
+.tv-slot-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 22%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest));
+  color: var(--on-surface);
+  text-decoration: none;
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease),
+    border-color var(--duration-normal) var(--ease);
+}
+.tv-slot-card:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  box-shadow: var(--elevation-card);
+}
+.tv-slot.is-pending .tv-slot-card {
+  border-color: color-mix(in srgb, var(--brand-logo-coral) 30%, var(--line));
+  border-left: var(--space-1) solid var(--brand-logo-coral);
+  background: color-mix(in srgb, var(--brand-logo-coral) 9%, var(--surface-lowest));
+}
+.tv-slot.is-cancelled .tv-slot-card {
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+}
+.tv-slot.is-cancelled .tv-slot-main strong,
+.tv-slot.is-cancelled .tv-slot-time strong {
+  text-decoration: line-through;
+  color: var(--on-surface-variant);
+}
+.tv-slot-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tv-slot-main strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.tv-slot-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-slot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.tv-slot-go {
+  color: var(--outline);
+}
+
+/* ---------- Próxima ação ---------- */
+.tv-next {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-4);
+}
+.tv-next-icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-next.is-calm .tv-next-icon {
+  background: var(--success-container);
+  color: var(--success);
+}
+.tv-next-body {
+  display: grid;
+  gap: var(--space-1);
+}
+.tv-next-tag {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-error-container);
+}
+.tv-next.is-calm .tv-next-tag {
+  color: var(--success);
+}
+.tv-next h2 {
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-next-person {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-next-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Precisa da sua atenção ---------- */
+.tv-attention-list {
+  display: grid;
+  gap: var(--space-1);
+}
+.tv-attention-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--ds-radius);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition: background var(--duration-fast);
+}
+.tv-attention-item:hover {
+  background: var(--surface-low);
+}
+.tv-attention-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.tv-attention-item.tone-blue .tv-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  color: var(--primary);
+}
+.tv-attention-item.tone-yellow .tv-attention-icon {
+  background: color-mix(in srgb, var(--brand-logo-yellow) 28%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.tv-attention-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.tv-attention-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.tv-attention-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+
+/* ---------- Mural Larmonia ---------- */
+.tv-mural {
+  display: grid;
+  gap: var(--space-4);
+}
+.tv-mural > .tv-card-head h2 {
+  font: var(--type-h2);
+}
+.tv-mural-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.tv-mural-card {
+  --kind: var(--primary);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  --kind-ink: var(--on-primary-fixed-variant);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--kind) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--kind) 9%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  overflow: hidden;
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 550ms);
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+/* Faixa fina na cor da categoria (sem degradê). */
+.tv-mural-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--kind);
+}
+.tv-mural-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--elevation-raised);
+}
+.tv-mural-card.is-featured {
+  grid-column: span 2;
+  grid-row: span 2;
+  align-content: end;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-7);
+}
+/* Símbolo da logo bem suave ao fundo do destaque. */
+.tv-mural-card.is-featured::after {
+  content: "";
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  width: 11rem;
+  aspect-ratio: 1;
+  background: url("/marca/marca-simbolo.png") center / contain no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+  animation: tv-float 10s ease-in-out infinite alternate;
+}
+.tv-mural-card.is-featured > * {
+  position: relative;
+  z-index: 1;
+}
+.tv-mural-card.is-featured h3 {
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.tv-mural-card.is-featured p {
+  -webkit-line-clamp: 4;
+  font: var(--type-body-md);
+}
+.tv-mural-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tv-mural-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  color: var(--kind-ink);
+  box-shadow: var(--elevation-card);
+}
+.tv-mural-card.is-featured .tv-mural-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+.tv-mural-tag {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--kind-soft);
+  color: var(--kind-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tv-mural-star {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 30%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.tv-mural-card h3 {
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-mural-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.tv-mural-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  color: var(--primary);
+  text-decoration: none;
+}
+.tv-mural-cta:hover {
+  text-decoration: underline;
+}
+/* Mural sem publicações: cartão tingido no padrão novo (07/12/2026). */
+.tv-mural-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 30%, var(--line));
+  border-left: var(--space-1) solid var(--brand-logo-blue);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  color: var(--on-surface-variant);
+}
+.tv-mural-empty-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-logo-blue);
+  color: var(--on-primary);
+}
+.tv-mural-empty strong {
+  display: block;
+  font: var(--type-h3);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.tv-mural-empty p {
+  margin: var(--space-1) 0 0;
+  font: var(--type-body-sm);
+}
+/* Três pontos nas cores da logo, como no símbolo. */
+.tv-mural-empty-dots {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.tv-mural-empty-dots i {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-blue);
+}
+.tv-mural-empty-dots i:nth-child(2) {
+  background: var(--brand-logo-coral);
+}
+.tv-mural-empty-dots i:nth-child(3) {
+  background: var(--brand-logo-yellow);
+}
+@media (max-width: 640px) {
+  .tv-mural-empty {
+    align-items: flex-start;
+    padding: var(--space-4);
+  }
+  .tv-mural-empty p {
+    text-align: justify;
+    hyphens: auto;
+  }
+  .tv-mural-empty-dots {
+    display: none;
+  }
+}
+/* Cores por categoria (só aparência; o conteúdo vem da publicação). */
+.tv-mural-card.kind-recital {
+  --kind: var(--brand-logo-coral);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --kind-ink: var(--on-error-container);
+}
+.tv-mural-card.kind-evento {
+  --kind: var(--brand-logo-yellow);
+  --kind-soft: color-mix(in srgb, var(--brand-logo-yellow) 28%, var(--surface-lowest));
+  --kind-ink: var(--on-tertiary-fixed-variant);
+}
+.tv-mural-card.kind-comunicado,
+.tv-mural-card.kind-outro {
+  --kind: var(--outline);
+  --kind-soft: var(--surface-container);
+  --kind-ink: var(--on-surface-variant);
+}
+
+/* ---------- Movimento ---------- */
+@keyframes tv-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes tv-pop {
+  from { opacity: 0; transform: scale(0.88); }
+}
+@keyframes tv-fade-in {
+  from { opacity: 0; }
+}
+@keyframes tv-star-in {
+  from { opacity: 0; transform: scale(0.3) rotate(-60deg); }
+}
+@keyframes tv-sway {
+  to { transform: rotate(5deg) scale(1.02); }
+}
+@keyframes tv-twinkle {
+  0%, 100% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.08) rotate(10deg); }
+}
+@keyframes tv-breathe {
+  to { transform: scale(1.03); }
+}
+@keyframes tv-float {
+  to { transform: translateY(-10px) rotate(-6deg); }
+}
+@keyframes tv-pulse {
+  50% { transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-home *,
+  .tv-home *::before,
+  .tv-home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1280px) {
+  .tv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-mural-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tv-mural-card.is-featured {
+    grid-row: auto;
+  }
+}
+@media (max-width: 1100px) {
+  .tv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "stack"
+      "today"
+      "week"
+      "attention";
+  }
+}
+@media (max-width: 640px) {
+  /* Botões ocupam toda a largura do cartão. */
+  .tv-welcome-actions,
+  .tv-next-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-welcome-actions .tv-btn,
+  .tv-next-actions .tv-btn {
+    width: 100%;
+  }
+  /* Textos descritivos justificados, com hifenização (pt-BR). */
+  .tv-lead,
+  .tv-mural-card p,
+  .tv-next-person {
+    text-align: justify;
+    hyphens: auto;
+  }
+  /* Cabeçalho dos cartões: título em cima, link embaixo quando não cabe. */
+  .tv-card-head {
+    flex-wrap: wrap;
+  }
+  .tv-welcome {
+    padding: var(--space-5);
+  }
+  .tv-welcome h1 {
+    font: var(--type-display-mobile);
+  }
+  .tv-welcome-art {
+    position: absolute;
+    top: var(--space-4);
+    right: var(--space-2);
+    width: 4.5rem;
+    margin: 0;
+    opacity: 0.9;
+  }
+  /* Espaço do símbolo só ao lado da data e do nome; o resto usa a largura toda. */
+  .tv-welcome-text {
+    width: 100%;
+    max-width: none;
+  }
+  .tv-welcome .tv-eyebrow,
+  .tv-welcome h1 {
+    padding-right: 5.25rem;
+  }
+  .tv-kpis {
+    gap: var(--space-3);
+  }
+  .tv-kpi {
+    padding: var(--space-3) var(--space-4);
+  }
+  .tv-kpi-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .tv-kpi-note {
+    display: none;
+  }
+  .tv-mural-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-mural-card.is-featured {
+    grid-column: auto;
+    padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  }
+  .tv-slot {
+    grid-template-columns: 3.25rem 12px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .tv-timeline::before {
+    left: calc(3.25rem + var(--space-2) + 5px);
+  }
+  .tv-slot-tags {
+    display: none;
+  }
+}

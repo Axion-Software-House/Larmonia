@@ -14,6 +14,11 @@
 import { createHash } from "node:crypto";
 import type pg from "pg";
 import { transacao, type Executor } from "../../db/conexao.ts";
+import type {
+  AlertaClassificacao,
+  Modalidade,
+  MotivoPendencia,
+} from "../../../domain/classificacao-curricular.ts";
 import type { Divergencia, LeituraPortal } from "./reconciliacao.ts";
 import type { IdPessoaEmusys } from "./tipos.ts";
 import type {
@@ -78,6 +83,21 @@ export type DivergenciaRegistro =
       tipo: "evento_sem_vinculo";
       idPessoa: IdPessoaEmusys;
       idMatricula: string;
+    }
+  | {
+      /** D-PD-25: matrícula não classificada na carga; análise da Coordenação. */
+      tipo: "classificacao_curricular_pendente";
+      idPessoa: IdPessoaEmusys;
+      disciplinaId: string;
+      motivo: MotivoPendencia;
+    }
+  | {
+      /** D-PD-25: classificada pela etapa IM explícita, com idade a conferir. */
+      tipo: "classificacao_curricular_alerta";
+      idPessoa: IdPessoaEmusys;
+      disciplinaId: string;
+      jornadaId: string;
+      alerta: AlertaClassificacao;
     };
 
 /** Referências só por identificador; o rótulo da C-10 não é guardado. */
@@ -118,6 +138,8 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 export function aplicarEfeitoWebhook(db: pg.Pool) {
   return (efeito: EfeitoWebhook) =>
     transacao(db, async (tx) => {
+      // `aula_cancelada` não marca matrícula: a releitura da agenda é feita depois da resposta.
+      if (efeito.tipo === "conferir_aula") return;
       const dataEfetiva =
         efeito.tipo === "encerramento_administrativo" &&
         efeito.dataEfetivaUltimaAula &&
@@ -169,23 +191,45 @@ export function leituraPortalPostgres(db: Executor): LeituraPortal {
       const t = await db.query<{ id_externo: string | null }>(
         `SELECT vp.id_externo FROM periodo_titularidade p
            LEFT JOIN vinculo_integracao vp ON vp.profissional_id = p.profissional_id
-          WHERE p.jornada_id = $1 AND p.tipo = 'titular' AND p.inicio <= current_date
-            AND (p.fim IS NULL OR p.fim >= current_date)
+          WHERE p.jornada_id = $1 AND p.tipo = 'titular' AND p.inicio <= larmonia_hoje()
+            AND (p.fim IS NULL OR p.fim >= larmonia_hoje())
           LIMIT 1`,
         [j.rows[0].id],
       );
       return t.rows[0]?.id_externo ?? null;
     },
     async mapeamentoDisciplina(disciplinaId, tipo) {
-      const r = await db.query<{ nucleo_id: string; etapa: string | null }>(
-        `SELECT nucleo_id, etapa FROM mapeamento_disciplina
-          WHERE disciplina_id = $1 AND (tipo = $2 OR tipo IS NULL)
-            AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)
+      const r = await db.query<{ modalidade: Modalidade }>(
+        `SELECT modalidade FROM mapeamento_disciplina
+          WHERE disciplina_id = $1 AND (tipo = $2 OR tipo IS NULL) AND modalidade IS NOT NULL
+            AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje())
           ORDER BY tipo NULLS LAST LIMIT 1`,
         [disciplinaId, tipo],
       );
-      const m = r.rows[0];
-      return m ? { nucleoId: m.nucleo_id, etapa: m.etapa ?? "" } : null;
+      return r.rows[0]?.modalidade ?? null;
+    },
+    async jornadaCurricular(idPessoa, disciplinaId) {
+      const r = await db.query<{
+        id: string;
+        nucleo_id: string;
+        etapa: string | null;
+        decidida: boolean;
+      }>(
+        `SELECT j.id, j.nucleo_id, j.etapa,
+                EXISTS (SELECT 1 FROM vigencia_curricular c
+                         WHERE c.jornada_id = j.id AND c.tipo IN ('permanencia', 'transicao')
+                           AND c.nucleo_origem = j.nucleo_id
+                           AND c.etapa_origem IS NOT DISTINCT FROM j.etapa) AS decidida
+           FROM jornada j
+           JOIN vinculo_integracao v ON v.pessoa_id = j.pessoa_id AND v.tipo = 'pessoa'
+          WHERE v.id_externo = $1 AND j.disciplina_emusys_id = $2
+          LIMIT 1`,
+        [idPessoa, disciplinaId],
+      );
+      const j = r.rows[0];
+      return j
+        ? { jornadaId: j.id, nucleoId: j.nucleo_id, etapa: j.etapa, decisaoRegistrada: j.decidida }
+        : undefined;
     },
   };
 }

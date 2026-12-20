@@ -23,6 +23,7 @@ function load(file) {
   const req = (n) => {
     if (n === "next/navigation") return { useSearchParams: () => params, usePathname: () => pathname, useRouter: () => ({ push() {}, back() {} }) };
     if (n === "next/link") return { __esModule: true, default: ({ children, ...p }) => React.createElement("a", p, children) };
+    if (n.includes("infrastructure/api-portal")) return apiPortal;
     if (n.includes("infrastructure/portal-provider")) return { usePortal: () => ({ state, update: (fn) => { state = fn(state); }, notice() {} }) };
     if (n.includes("organisms/record-form")) return { RecordForm: (p) => { forms.push(p); return React.createElement("form", null, p.fields.map((f) => React.createElement("label", { key: f.name }, f.label))); } };
     if (n.includes("infrastructure/use-route-position")) return { useRoutePosition() {} };
@@ -36,6 +37,18 @@ function load(file) {
   Function("require", "module", "exports", js)(req, m, m.exports);
   return m.exports;
 }
+// F2 (10/12/2026, autorizado pelo responsável): a D-03 lê e grava no
+// servidor; aqui, a API simulada (tools/api-simulada-direcao.cjs) projeta as
+// concessões do estado e grava com o mesmo `saveRecord`. A validação das
+// datas e do destinatário passou do `onSave` para o `validate` do formulário.
+const api = require("./api-simulada-direcao.cjs").criarApiDirecao({ load, getState: () => state, setState: (x) => { state = x; }, autor: "Priscilla · Direção (demonstração)" });
+const apiPortal = {
+  useLeitura: (p) => ({ dados: p ? api.ler(p) : undefined, erro: "", carregando: false, recarregar() {} }),
+  lerApi: async (p) => api.ler(p),
+  enviarApi: async (p, corpo) => api.enviar(p, corpo),
+  novaChave: () => "chave-verificador",
+  ErroApi: Error,
+};
 let n = 0;
 const ok = (c, msg) => { assert.ok(c, msg); n++; };
 const { DirectionAccess } = load("src/features/institutional/direction-access.tsx");
@@ -53,8 +66,8 @@ for (const f of ["#CON", "Acesso ativado", "Permissão aplicada", "Usuário libe
 ok(forms.length === 1 && forms[0].id.startsWith("institutional:access:") && forms[0].submit === "Registrar concessão", "um formulário, ação Registrar concessão");
 ok(forms[0].fields.map((f) => f.name).join("|") === "Papel|Escopo|Início|Expiração|Situação|Justificativa", "campos do domínio preservados");
 ok(!forms[0].fields.some((f) => /módulo|permiss/i.test(f.name)), "sem matriz de permissões");
-assert.throws(() => forms[0].onSave(state, { Início: "2026-09-30", Expiração: "2026-09-01" }), /expiração/); n++;
-assert.throws(() => forms[0].onSave(state, { Início: "2026-09-01", Expiração: "2026-09-30" }), /destinatário/); n++;
+assert.match(forms[0].validate({ Início: "2026-09-30", Expiração: "2026-09-01" }), /expiração/); n++;
+assert.match(forms[0].validate({ Início: "2026-09-01", Expiração: "2026-09-30" }), /destinatário/); n++;
 
 // Situação temporal pela data de referência (14/09/2026).
 const ph = (x) => o.concessionPhase(x);

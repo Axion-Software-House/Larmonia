@@ -1,6 +1,6 @@
 /**
- * INT-01 · GET /nova/api/integracao/divergencias/: divergências abertas para
- * a C-10. Exige sessão (conta ativa e segundo fator, D5); Direção vê todas,
+ * INT-01 · GET /api/integracao/divergencias/: divergências abertas para
+ * a C-10. Exige sessão (conta ativa); Direção vê todas,
  * Coordenação só as dos seus núcleos. Sem dado pessoal: só identificadores.
  */
 import { poolAplicacao } from "@/server/db/conexao";

@@ -7,18 +7,13 @@
  * Rascunho, revisão obrigatória, exceções "Não aplicável" e versões seguem
  * as regras de learning.tsx (esta tela só organiza a apresentação).
  */
+import { SideCard, TeacherHead } from "./teacher-head";
 import { useId, useState, type ReactNode } from "react";
 import { exceptionStatus } from "@/domain/closure";
 import type { Person } from "@/domain/models";
-import { author, obj, str, versions } from "@/domain/records";
+import { obj, str, versions } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
 import { Icon } from "@/components/atoms/icon";
-import {
-  RecordIdentity,
-  RecordTitle,
-  RecordTop,
-  SoftChip,
-} from "@/components/molecules/record-layout";
 
 export type MatrixLevel = { title: string; columns: string[][] };
 export interface MapContent {
@@ -99,196 +94,145 @@ export function MapView({
   const exceptions = Object.values(savedContents).filter(
     (c) => obj(c).state === "Não aplicável",
   ).length;
+  const totalReviewed = reviewedCount(1) + reviewedCount(2);
+  const axis = openAxis === 2 ? 2 : 1;
+  const level = levels[axis] ?? 0;
+  const l = data[level];
+  const levelKey = level + "-" + axis;
+  const history = saved ? versions(saved) : [];
   return (
-    <div className="lp-rec lp-rec-map ds-scope">
-      <RecordTop
-        crumbs={["Professor", "Meus alunos", p.name, "Mapa de nivelamento"]}
-        journey={{ j: p.id }}
-        reverse
-      />
-      <RecordTitle
+    <div className="pz pz-map lp-rec-map ds-scope">
+      <TeacherHead
+        kicker="Nivelamento MIL"
+        icon="bar_chart"
+        tone="blue"
         title="Mapa de Nivelamento"
-        icon="hub"
-        chip={<SoftChip tone="blue">Leitura por dimensão</SoftChip>}
         lead="Matriz formativa oficial do instrumento. Cada conteúdo tem sua própria leitura; não existe nível geral do aluno."
+        journey={{ j: p.id }}
+        person={p}
+        facts={[
+          {
+            icon: "history_edu",
+            label: "Leitura vigente",
+            value: saved
+              ? "Versão " + str(saved.version) + " · " + dateLabel(str(saved.date))
+              : "Ainda não salva",
+          },
+          {
+            icon: "task_alt",
+            label: "Revisados agora",
+            value: totalReviewed + " de " + data.length * 2 + " níveis",
+          },
+          {
+            icon: draftError ? "cloud_off" : "cloud_done",
+            label: "Rascunho",
+            value: draftError ? "Não salvo" : "Salvo neste aparelho",
+          },
+        ]}
+        actions={
+          <button type="button" className="pz-btn is-primary d-only" onClick={onReview}>
+            <Icon name="task_alt" size={20} />
+            Revisar mapa completo
+          </button>
+        }
       />
-      <RecordIdentity person={p} note={author} />
-
-      <section
-        className="lp-rec-card lp-map-summary"
-        aria-labelledby="map-summary-title"
-      >
-        <h2 id="map-summary-title">
-          <Icon name="hub" size={22} />
-          Leitura curricular atual
-        </h2>
-        <div className="lp-map-summary-grid">
-          {[1, 2].map((axis) => {
-            const counts = stateCounts(savedContents, axis);
-            return (
-              <button
-                type="button"
-                key={axis}
-                className={`lp-map-dim-card ${openAxis === axis ? "is-active" : ""}`}
-                // A4: só aponta para o painel quando ele existe no DOM.
-                aria-controls={
-                  openAxis === axis ? uidBase + "-axis-" + axis : undefined
-                }
-                onClick={() => setOpenAxis(axis)}
-              >
-                <span className="lp-map-dim-kicker">
-                  <Icon name={axisIcon(axis)} size={16} />
-                  {axis}. {axisName(axis)}
-                </span>
-                <span className="lp-map-dim-states">
-                  {counts.length ? (
-                    counts.map(([s, n]) => (
-                      <span key={s} className="lp-map-count">
-                        <StateTag state={s} />
-                        <strong>{n}</strong>
-                      </span>
-                    ))
-                  ) : (
-                    <span className="lp-rec-muted">
-                      Nenhum conteúdo observado na leitura salva
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-          <div className="lp-map-dim-card is-static">
-            <span className="lp-map-dim-kicker">
-              <Icon name="history_edu" size={16} />
-              Registro da leitura
-            </span>
-            <strong className="lp-map-dim-value">
-              {saved ? "Versão " + str(saved.version) : "Sem leitura salva"}
-            </strong>
-            <span className="lp-rec-muted">
-              {saved
-                ? dateLabel(str(saved.date)) + " · " + str(saved.author)
-                : "A primeira revisão completa cria a versão 1."}
-            </span>
-            {exceptions > 0 && (
-              <span className="lp-rec-muted">
-                {exceptions === 1
-                  ? "1 conteúdo não aplicável"
-                  : exceptions + " conteúdos não aplicáveis"}
-              </span>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <div className="lp-rec-card lp-map-toolbar">
-        <span className={`lp-map-draft ${draftError ? "is-error" : ""}`}>
-          <Icon name={draftError ? "cloud_off" : "cloud_done"} size={18} />
-          {draftError ? "Rascunho não salvo" : "Rascunho salvo"}
-        </span>
-        <a className="lp-rec-soft-button" href="#map-history">
-          <Icon name="history" size={18} />
-          Histórico de leituras
-        </a>
-        <button
-          type="button"
-          className="lp-rec-primary d-only"
-          onClick={onReview}
-        >
-          <Icon name="task_alt" size={20} />
-          Revisar mapa completo
-        </button>
-      </div>
       {draftError && (
         <p role="alert" className="error">
           {draftError}
         </p>
       )}
 
-      {[1, 2].map((axis) => {
-        const open = openAxis === axis;
-        const level = levels[axis] ?? 0;
-        const l = data[level];
-        const panelId = uidBase + "-axis-" + axis;
-        return (
+      <div className="pz-grid">
+        <div className="pz-main">
           <section
-            key={axis}
-            className={`lp-rec-card lp-map-dim ${open ? "is-open" : ""}`}
-            aria-labelledby={panelId + "-title"}
+            className={`pz-panel pz-matrix axis-${axis}`}
+            aria-labelledby={uidBase + "-matrix"}
           >
-            <button
-              type="button"
-              className="lp-map-dim-head"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={() => setOpenAxis(open ? 0 : axis)}
-            >
-              <span className="lp-map-dim-num" aria-hidden>
-                {axis}
-              </span>
-              <span className="lp-map-dim-title">
-                <strong id={panelId + "-title"}>{axisName(axis)}</strong>
-                <small>
-                  {reviewedCount(axis)} de {data.length} níveis revisados nesta
-                  leitura
-                </small>
-              </span>
-              <Icon name={open ? "expand_less" : "expand_more"} size={22} />
-            </button>
-            {open && (
-              <div className="lp-map-dim-body" id={panelId}>
-                <p className="ds-label">
-                  Níveis da matriz · escolha o nível para consultar e registrar
-                </p>
-                <div
-                  className="lp-map-ruler"
-                  role="group"
-                  aria-label={"Níveis da matriz · " + axisName(axis)}
+            <h2 id={uidBase + "-matrix"} className="visually-hidden">
+              Matriz do instrumento
+            </h2>
+            <div className="pz-switch" role="group" aria-label="Dimensão">
+              {[1, 2].map((a) => (
+                <button
+                  type="button"
+                  key={a}
+                  className={`pz-switch-item axis-${a}`}
+                  aria-pressed={axis === a}
+                  onClick={() => setOpenAxis(a)}
                 >
-                  {data.map((lv, n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      aria-pressed={level === n}
-                      onClick={() => setLevels({ ...levels, [axis]: n })}
-                    >
-                      <span className="lp-map-ruler-n">
-                        Nível {n + 1}
-                        {draft.reviewed[n + "-" + axis] && (
-                          <Icon
-                            name="check_circle"
-                            size={16}
-                            className="lp-map-ruler-check"
-                          />
-                        )}
-                        <span className="visually-hidden">
-                          {" · " + lv.title}
-                          {draft.reviewed[n + "-" + axis] ? " (revisado)" : ""}
+                  <span className="pz-switch-icon" aria-hidden>
+                    <Icon name={axisIcon(a)} size={20} />
+                  </span>
+                  <span className="pz-switch-text">
+                    <small>Dimensão {a}</small>
+                    <strong>{axisName(a)}</strong>
+                  </span>
+                  <span className="pz-switch-count">
+                    {reviewedCount(a)}/{data.length}
+                    <span className="visually-hidden"> níveis revisados</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="pz-matrix-body">
+              <ol
+                className="pz-ladder"
+                role="group"
+                aria-label={"Níveis da matriz · " + axisName(axis)}
+              >
+                {data.map((lv, n) => {
+                  const reviewed = !!draft.reviewed[n + "-" + axis];
+                  return (
+                    <li key={n}>
+                      <button
+                        type="button"
+                        className={`${level === n ? "is-current" : ""} ${reviewed ? "is-done" : ""}`}
+                        aria-pressed={level === n}
+                        onClick={() => setLevels({ ...levels, [axis]: n })}
+                      >
+                        <span className="pz-ladder-num" aria-hidden>
+                          {reviewed ? <Icon name="check" size={18} /> : n + 1}
                         </span>
-                      </span>
-                      <span className="lp-map-ruler-t" aria-hidden>
-                        {lv.title}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <details className="lp-map-focus" key={"focus-" + level}>
+                        <span className="pz-ladder-text">
+                          <strong>
+                            Nível {n + 1}
+                            <span className="visually-hidden">
+                              {" · " + lv.title}
+                              {reviewed ? " (revisado)" : ""}
+                            </span>
+                          </strong>
+                          <small aria-hidden>{lv.title}</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="pz-level" key={levelKey}>
+                <header className="pz-level-head">
+                  <p className="pz-kicker">
+                    Nível {level + 1} de {data.length} · {axisName(axis)}
+                  </p>
+                  <h3>{l.title}</h3>
+                  <span className={`pz-level-state ${draft.reviewed[levelKey] ? "is-done" : ""}`}>
+                    <Icon name={draft.reviewed[levelKey] ? "check_circle" : "pending"} size={16} />
+                    {draft.reviewed[levelKey] ? "Revisado nesta leitura" : "A revisar nesta leitura"}
+                  </span>
+                </header>
+
+                <details className="pz-focus">
                   <summary>
-                    <Icon name="menu_book" size={20} />
-                    <span className="lp-map-focus-text">
-                      <strong>
-                        Foco pedagógico · Nível {level + 1} · {l.title}
-                      </strong>
-                      <span className="lp-map-focus-preview">
+                    <Icon name="menu_book" size={18} />
+                    <span>
+                      <strong>Foco pedagógico</strong>
+                      <span className="pz-focus-sum">
                         {l.columns[0][0]}
-                        {l.columns[0].length > 1 &&
-                          ` e mais ${l.columns[0].length - 1}`}
+                        {l.columns[0].length > 1 && ` e mais ${l.columns[0].length - 1}`}
                       </span>
                     </span>
-                    <span className="lp-map-focus-more">
-                      <span className="visually-hidden">Ver foco completo</span>
-                      <Icon name="expand_more" size={18} />
-                    </span>
+                    <Icon name="expand_more" size={18} className="pz-chev" />
                   </summary>
                   <ul>
                     {l.columns[0].map((text, i) => (
@@ -296,84 +240,89 @@ export function MapView({
                     ))}
                   </ul>
                 </details>
-                <div className="lp-map-criteria-head">
-                  <h3>
-                    Conteúdos de {axisName(axis)} · Nível {level + 1}
-                  </h3>
-                  <span className="lp-rec-muted">
-                    Leitura por conteúdo, sustentada pelo que foi observado.
-                  </span>
-                </div>
-                <ul className="lp-map-criteria">
+
+                <ol className="pz-criteria">
                   {l.columns[axis].map((text, i) => {
                     const k = level + "-" + axis + "-" + i;
                     const c = draft.contents[k] || { state: "Não observado" };
                     const save = (patch: Partial<MapContent>) =>
                       onDraft({
                         ...draft,
-                        contents: {
-                          ...draft.contents,
-                          [k]: { ...c, ...patch },
-                        },
+                        contents: { ...draft.contents, [k]: { ...c, ...patch } },
                       });
                     const fid = uidBase + "-" + k;
                     return (
-                      <li className="lp-map-criterion" key={k}>
-                        <div className="lp-map-criterion-row">
-                          <label
-                            htmlFor={fid}
-                            className="lp-map-criterion-text"
-                          >
+                      <li
+                        key={k}
+                        className={`pz-criterion tone-${stateTone[c.state] || "neutral"}`}
+                      >
+                        <fieldset>
+                          <legend className="pz-criterion-text">
+                            <span className="pz-criterion-n" aria-hidden>
+                              {i + 1}
+                            </span>
                             {text}
-                          </label>
-                          <span
-                            className={`lp-map-select tone-${stateTone[c.state] || "neutral"}`}
-                          >
-                            <select
-                              id={fid}
-                              value={c.state}
-                              onChange={(e) => save({ state: e.target.value })}
-                            >
-                              {mapStates.map((s) => (
-                                <option key={s}>{s}</option>
-                              ))}
-                            </select>
-                            <Icon name="expand_more" size={18} />
-                          </span>
-                        </div>
+                          </legend>
+                          <div className="pz-states">
+                            {mapStates.map((s) => (
+                              <label
+                                key={s}
+                                className={`pz-state tone-${stateTone[s]} ${c.state === s ? "is-on" : ""}`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={fid}
+                                  value={s}
+                                  checked={c.state === s}
+                                  onChange={() => save({ state: s })}
+                                />
+                                <span className="pz-state-dot" aria-hidden />
+                                {s}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
                         {c.state === "Não aplicável" && (
                           <MapException
                             content={c}
-                            savedNote={str(
-                              obj(obj(savedContents[k]).validation).note,
-                            )}
+                            savedNote={str(obj(obj(savedContents[k]).validation).note)}
                             onChange={save}
                           />
                         )}
                       </li>
                     );
                   })}
-                </ul>
-                <label className="lp-map-check">
+                </ol>
+
+                <label className={`pz-confirm ${draft.reviewed[levelKey] ? "is-checked" : ""}`}>
                   <input
                     type="checkbox"
-                    checked={!!draft.reviewed[level + "-" + axis]}
+                    checked={!!draft.reviewed[levelKey]}
                     onChange={(e) =>
                       onDraft({
                         ...draft,
-                        reviewed: {
-                          ...draft.reviewed,
-                          [level + "-" + axis]: e.target.checked,
-                        },
+                        reviewed: { ...draft.reviewed, [levelKey]: e.target.checked },
                       })
                     }
                   />
-                  <span>Revisei os conteúdos deste nível nesta dimensão</span>
+                  <span className="pz-confirm-box" aria-hidden>
+                    <Icon name="check" size={18} />
+                  </span>
+                  <span>
+                    <strong>Revisei os conteúdos deste nível nesta dimensão</strong>
+                    <small>
+                      Nível {level + 1} · {axisName(axis)}
+                    </small>
+                  </span>
                 </label>
-                <details className="lp-rec-more lp-map-indicators">
+
+                <details className="pz-focus is-plain">
                   <summary>
-                    Indicadores de progressão do Nível {level + 1}
-                    <Icon name="expand_more" size={18} />
+                    <Icon name="trending_up" size={18} />
+                    <span>
+                      <strong>Indicadores de progressão do Nível {level + 1}</strong>
+                    </span>
+                    <Icon name="expand_more" size={18} className="pz-chev" />
                   </summary>
                   <ul>
                     {l.columns[3].map((text, i) => (
@@ -381,82 +330,122 @@ export function MapView({
                     ))}
                   </ul>
                 </details>
-                <label className="field lp-map-notes">
-                  <span>Evidências e próximos passos desta dimensão</span>
-                  <textarea
-                    rows={3}
-                    value={draft.notes[axis] || ""}
-                    onChange={(e) =>
-                      onDraft({
-                        ...draft,
-                        notes: { ...draft.notes, [axis]: e.target.value },
-                      })
-                    }
-                  />
-                </label>
               </div>
-            )}
+            </div>
+
+            <label className="field pz-notes">
+              <span>Evidências e próximos passos · {axisName(axis)}</span>
+              <textarea
+                rows={3}
+                placeholder="O que foi observado e o que vem a seguir nesta dimensão."
+                value={draft.notes[axis] || ""}
+                onChange={(e) =>
+                  onDraft({ ...draft, notes: { ...draft.notes, [axis]: e.target.value } })
+                }
+              />
+            </label>
           </section>
-        );
-      })}
 
-      <button
-        type="button"
-        className="lp-rec-primary m-only lp-map-mobile-save"
-        onClick={onReview}
-      >
-        <Icon name="task_alt" size={20} />
-        Revisar mapa completo
-      </button>
-      <p className="lp-rec-footnote">
-        <Icon name="info" size={16} />
-        Para salvar, revise os cinco níveis nas duas dimensões. Itens sem
-        evidência podem permanecer Não observado. Cada revisão gera nova versão;
-        a anterior fica no histórico.
-      </p>
+          <button type="button" className="pz-btn is-primary m-only pz-wide" onClick={onReview}>
+            <Icon name="task_alt" size={20} />
+            Revisar mapa completo
+          </button>
+        </div>
 
-      <details className="lp-rec-card lp-map-history" id="map-history">
-        <summary>
-          <h2>
-            <Icon name="timeline" size={22} />
-            Histórico de leituras
-          </h2>
-          <span className="lp-rec-muted">
-            {saved
-              ? versions(saved).length === 1
+        <aside className="pz-aside" aria-label="Leitura salva e histórico">
+          <SideCard icon="hub" title="Leitura salva" tone="blue">
+            {[1, 2].map((a) => {
+              const counts = stateCounts(savedContents, a);
+              return (
+                <div key={a} className={`pz-saved axis-${a}`}>
+                  <p className="pz-saved-name">
+                    <Icon name={axisIcon(a)} size={16} />
+                    {axisName(a)}
+                  </p>
+                  {counts.length ? (
+                    <ul className="pz-saved-counts">
+                      {counts.map(([s, n]) => (
+                        <li key={s}>
+                          <StateTag state={s} />
+                          <strong>{n}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="pz-muted">Nenhum conteúdo observado.</p>
+                  )}
+                </div>
+              );
+            })}
+            {exceptions > 0 && (
+              <p className="pz-muted">
+                {exceptions === 1
+                  ? "1 conteúdo não aplicável"
+                  : exceptions + " conteúdos não aplicáveis"}
+              </p>
+            )}
+          </SideCard>
+
+          <SideCard icon="palette" title="Estados de cada conteúdo">
+            <ul className="pz-legend">
+              {mapStates.map((s) => (
+                <li key={s} className={`tone-${stateTone[s]}`}>
+                  <span className="pz-state-dot" aria-hidden />
+                  {s}
+                </li>
+              ))}
+            </ul>
+            <p className="pz-note">
+              <Icon name="info" size={16} />
+              Para salvar, revise os cinco níveis nas duas dimensões. Itens sem
+              evidência podem ficar Não observado. Cada revisão gera nova
+              versão; a anterior fica no histórico.
+            </p>
+          </SideCard>
+
+          <SideCard
+            icon="timeline"
+            title="Histórico de leituras"
+            id="map-history"
+            meta={
+              history.length === 1
                 ? "1 versão"
-                : versions(saved).length + " versões"
-              : "Nenhuma versão"}
-          </span>
-          <Icon name="expand_more" size={20} className="lp-ctx-caret" />
-        </summary>
-        {saved ? (
-          <ol className="lp-map-timeline">
-            {versions(saved).map((m, i) => (
-              <li key={i}>
-                <details>
-                  <summary>
-                    <span className="lp-dot" aria-hidden />
-                    <span className="lp-map-timeline-text">
-                      <strong>
-                        Versão {str(m.version)}
-                        {i === 0 ? " · vigente" : ""}
-                      </strong>
-                      <small>
-                        {dateLabel(str(m.date))} · {str(m.author)}
-                      </small>
-                    </span>
-                    <Icon name="expand_more" size={18} />
-                  </summary>
-                  <div className="lp-rec-topics">{archive(m)}</div>
-                </details>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="lp-rec-muted">Nenhuma leitura salva ainda.</p>
-        )}
-      </details>
+                : history.length
+                  ? history.length + " versões"
+                  : "Nenhuma"
+            }
+          >
+            {history.length ? (
+              <ol className="pz-versions">
+                {history.map((m, i) => (
+                  <li key={i} className={i === 0 ? "is-current" : ""}>
+                    <details>
+                      <summary>
+                        <span className="pz-version-dot" aria-hidden />
+                        <span className="pz-version-text">
+                          <strong>
+                            Versão {str(m.version)}
+                            {i === 0 ? " · vigente" : ""}
+                          </strong>
+                          <small>
+                            {dateLabel(str(m.date))} · {str(m.author)}
+                          </small>
+                        </span>
+                        <Icon name="expand_more" size={18} className="pz-chev" />
+                      </summary>
+                      <div className="lp-rec-topics pz-version-body">{archive(m)}</div>
+                    </details>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="pz-muted">
+                A primeira revisão completa cria a versão 1.
+              </p>
+            )}
+          </SideCard>
+        </aside>
+      </div>
     </div>
   );
 }

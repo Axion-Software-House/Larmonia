@@ -1,5 +1,5 @@
 /**
- * INT-01 · GET /nova/api/integracao/emusys/reconciliar/: execução agendada
+ * INT-01 · GET /api/integracao/emusys/reconciliar/: execução agendada
  * (Vercel Cron, ver vercel.json) ou chamada técnica com
  * `Authorization: Bearer <CRON_SECRET>`. 404 sem ativação ou sem o segredo.
  * Regras em src/server/servicos/emusys/execucao-http.ts.

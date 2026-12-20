@@ -1,6 +1,6 @@
 "use client";
-import { uid } from "@/domain/records";
 import { Evidence } from "./evidence";
+import { FormationSynthesis } from "./formation-synthesis";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/infrastructure/portal-provider";
@@ -33,8 +33,6 @@ export function Formation({ screen }: { screen: string }) {
   const { state } = usePortal();
   const q = useSearchParams();
   const [filter, setFilter] = useState("Todas");
-  const [creating, setCreating] = useState(false);
-  const [offerId, setOfferId] = useState("nova");
   const records = data(state);
   const offers = [
     ...baseOffers,
@@ -54,7 +52,6 @@ export function Formation({ screen }: { screen: string }) {
   const version = (key: string) => obj(records[key]);
   const activity = version("reflection:" + id);
   const application = version("application:" + id);
-  const presence = version("presence:" + id);
   const link = (screen: string, label: string) => (
     <PortalLink screen={screen} params={{ f: id }}>
       {label}
@@ -348,199 +345,9 @@ export function Formation({ screen }: { screen: string }) {
         <PortalLink screen="P-02">Consultar minhas jornadas</PortalLink>
       </>
     );
-  if (screen === "F-10")
-    return (
-      <>
-        <Section title="Síntese qualitativa · Marina Alves">
-          <p>
-            Participação, aprendizagem, aplicação, apropriação da MIL,
-            cooperação e responsabilidade devem ser lidas com contexto, sem
-            ranking docente.
-          </p>
-          <Links
-            items={[
-              ["F-03", "Histórico formativo"],
-              ["F-07", "Reflexão e devolutiva"],
-              ["F-09", "Aplicação na prática"],
-            ]}
-          />
-        </Section>
-        <SavedForm
-          recordKey="development:marina"
-          title="Leitura da Coordenação"
-          fields={[
-            field("Síntese a partir das evidências"),
-            field("Próximos focos e apoio previsto"),
-            field("Quando revisar", "date"),
-          ]}
-        />
-      </>
-    );
-  if (screen === "F-11")
-    return (
-      <>
-        <Section title="Formações externas para validar">
-          <Evidence recordKey="external:marina" readOnly />
-          {records["external:marina"] ? (
-            <History record={records["external:marina"]} />
-          ) : (
-            <p>Nenhuma formação externa enviada.</p>
-          )}
-        </Section>
-        {records["external:marina"] ? (
-          <SavedForm
-            recordKey="external-review:marina"
-            title="Validação da formação externa"
-            fields={[
-              choice("Situação", [
-                "Solicitar complemento",
-                "Reconhecida",
-                "Não reconhecida",
-              ]),
-              field("Justificativa"),
-            ]}
-            initial={{ Situação: "Solicitar complemento" }}
-          />
-        ) : null}
-        <Section title="Ofertas e acompanhamento">
-          <button
-            className="button secondary"
-            onClick={() => {
-              if (!creating) setOfferId(uid());
-              setCreating(!creating);
-            }}
-            aria-expanded={creating}
-          >
-            Preparar oferta
-          </button>
-          {offers.map((o) => (
-            <div className="list-row" key={o.id}>
-              <div>
-                <strong>{o.name}</strong>
-                <small>{o.type}</small>
-              </div>
-              <PortalLink screen="F-12" params={{ f: o.id }}>
-                Acompanhar oferta
-              </PortalLink>
-            </div>
-          ))}
-        </Section>
-        {creating && (
-          <SavedForm
-            recordKey={"offer:" + offerId}
-            title="Nova oferta"
-            fields={[
-              field("Título", "text"),
-              choice("Tipo", ["Formação", "LPM", "Protocolo"]),
-              field("Objetivo"),
-              field("Público", "text"),
-              field("Datas e carga horária", "text"),
-              field("Ministrante", "text"),
-              field("Critérios de conclusão"),
-              field("Aplicação esperada"),
-            ]}
-            initial={{ Tipo: "Formação" }}
-          />
-        )}
-        <SavedForm
-          recordKey={"referral:" + id}
-          title={"Encaminhamento · " + offer.name}
-          fields={[
-            field("Necessidade"),
-            choice("Caráter", ["Recomendado", "Combinado no acompanhamento"]),
-            field("Aplicação esperada"),
-            field("Responsável", "text"),
-            field("Prazo", "date"),
-          ]}
-          initial={{ Caráter: "Recomendado" }}
-        />
-        <Links
-          items={[
-            ["F-10", "Síntese do desenvolvimento"],
-            ["F-02", "Formação externa para conferir"],
-            ["D-01", "Necessidades institucionais"],
-          ]}
-        />
-      </>
-    );
-  return (
-    <>
-      <Section title={offer.name}>
-        <p>
-          Área demonstrativa do ministrante da oferta. Presença e devolutivas
-          são registradas separadamente.
-        </p>
-        <Select
-          label="Seção da oferta"
-          value={filter === "Todas" ? "Participantes" : filter}
-          onChange={(e) => setFilter(e.target.value)}
-          options={["Participantes", "Materiais", "Devolutivas"]}
-        />
-      </Section>
-      {filter === "Materiais" ? (
-        <SavedForm
-          recordKey={"material:" + id}
-          title="Orientação e materiais da oferta"
-          author="Ministrante"
-          fields={[
-            field("Título do material", "text"),
-            field("Orientação"),
-            field("Referência no Classroom", "text"),
-          ]}
-        />
-      ) : filter === "Devolutivas" ? (
-        <>
-          <Evidence recordKey={"reflection:" + id} readOnly />
-          <Section title="Reflexão recebida">
-            <p>
-              {str(activity["Minha reflexão"]) || "Nenhuma reflexão recebida."}
-            </p>
-            <p>
-              {str(application["O que aconteceu"]) ||
-                "Aplicação ainda sem observação registrada."}
-            </p>
-          </Section>
-          <SavedForm
-            recordKey={"feedback:" + id}
-            title="Devolutiva para Marina"
-            author="Ministrante"
-            fields={[
-              field("Devolutiva"),
-              choice("Próximo passo", [
-                "Complementar reflexão",
-                "Planejar aplicação",
-                "Acompanhar continuidade",
-              ]),
-            ]}
-            initial={{ "Próximo passo": "Complementar reflexão" }}
-          />
-        </>
-      ) : (
-        <SavedForm
-          recordKey={"presence:" + id}
-          title="Presença nesta oferta"
-          author="Ministrante"
-          fields={[
-            choice("Marina", [
-              "Não registrada",
-              "Presente",
-              "Ausente",
-              "Dispensada",
-            ]),
-            choice("Eduardo", [
-              "Não registrada",
-              "Presente",
-              "Ausente",
-              "Dispensado",
-            ]),
-            field("Justificativas", "textarea", false),
-          ]}
-          initial={{
-            Marina: str(presence.Marina) || "Não registrada",
-            Eduardo: "Não registrada",
-          }}
-        />
-      )}
-    </>
-  );
+  // F-10 · síntese por professor, no servidor desde 11/12/2026.
+  if (screen === "F-10") return <FormationSynthesis />;
+  // F-11 (Gestão da formação) tem tela própria: `formation-management.tsx`.
+  // A Área do ministrante (F-12) foi retirada por decisão da Direção (09/12/2026).
+  return null;
 }

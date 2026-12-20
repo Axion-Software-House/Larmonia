@@ -5,7 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
+import { criarBancoTeste, jornadaPorRef, type BancoTeste, aulasDiarias } from "./banco.ts";
 import { ErroServico } from "../../src/server/erros.ts";
 import {
   autorizarDecisaoMerito,
@@ -158,21 +158,21 @@ before(async () => {
      VALUES ($1, $2, 'titular', current_date - 10, $3)`,
     [jornadaBaseId, profOutroId, diretora1Id],
   );
+  // A vigência da ESC-36 precisa de aulas previstas na agenda.
+  await aulasDiarias(db, [jornadaKidsId, jornadaBaseId], "2026-11-25", "2026-12-15");
 });
 
 after(async () => {
   await db?.encerrar();
 });
 
-test("RQ-29 MFA · Direção e Coordenação sem segundo fator recebem E-AUT", async () => {
+test("RQ-29 MFA · D5 revogada: Direção e Coordenação operam sem segundo fator; sessão ausente segue E-AUT", async () => {
   const sSemMfa = sessao(diretora1Id, ["direcao"], false);
-  await assert.rejects(
-    autorizarLeituraCategoria(db.app, sSemMfa, { categoria: "A" }),
-    err("E-AUT"),
-  );
+  await autorizarLeituraCategoria(db.app, sSemMfa, { categoria: "A" });
   const sCoordSemMfa = sessao(coordBaseId, ["coordenacao"], false);
+  await autorizarEscritaJornada(db.app, sCoordSemMfa, jornadaBaseId, "gestao");
   await assert.rejects(
-    autorizarEscritaJornada(db.app, sCoordSemMfa, jornadaBaseId, "gestao"),
+    autorizarLeituraCategoria(db.app, null as unknown as SessaoPortal, { categoria: "A" }),
     err("E-AUT"),
   );
 });

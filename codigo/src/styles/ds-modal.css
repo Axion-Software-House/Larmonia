@@ -1,0 +1,458 @@
+/*
+ * Modal do novo padrão visual (organisms/modal.tsx), 07/12/2026.
+ * Cartão branco com o fio de três cores da logo, cabeçalho fixo e corpo com
+ * rolagem própria. No celular ocupa a tela, com o cabeçalho no topo.
+ * Somente tokens.
+ */
+.ds-modal {
+  width: min(56rem, calc(100vw - 2 * var(--space-5)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-6));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand-logo-blue) 24%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: var(--elevation-raised);
+  color: var(--on-surface);
+}
+.ds-modal[open] {
+  animation: ds-modal-in 320ms var(--ease-cinema) both;
+}
+.ds-modal::backdrop {
+  background: color-mix(in srgb, var(--on-surface) 45%, transparent);
+  backdrop-filter: blur(3px);
+}
+.ds-modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-height: 0;
+}
+/* Layout novo (08/12/2026): topo na cor do modal, sem o fio de três cores. */
+.ds-modal {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 12%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+  --tone-on: var(--on-primary);
+}
+.ds-modal.tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 12%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ds-modal.tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 20%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+  --tone-on: var(--on-tertiary-fixed);
+}
+.ds-modal.tone-orange {
+  --tone: var(--brand-orange);
+  --tone-soft: color-mix(in srgb, var(--brand-orange) 18%, var(--surface-lowest));
+  --tone-ink: var(--on-secondary-fixed-variant);
+  --tone-on: var(--on-secondary-fixed);
+}
+.ds-modal.tone-green {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+}
+.ds-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--line);
+  background: var(--tone-soft);
+}
+.ds-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal-head .ds-modal-close {
+  margin-left: auto;
+}
+.ds-modal-lead {
+  max-width: 60ch;
+  margin: var(--space-1) 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ds-modal-titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ds-modal-eyebrow {
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--tone-ink);
+}
+.ds-modal-head h2 {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 800;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+.ds-modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.ds-modal-close:hover {
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+.ds-modal-close:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.ds-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface-low);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Os cartões não encolhem dentro da área com rolagem (senão são cortados). */
+.ds-modal-body > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+html.has-modal {
+  overflow: hidden;
+}
+@keyframes ds-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-modal[open] {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ds-modal {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: initial;
+  }
+  .ds-modal-panel {
+    height: 100%;
+  }
+  .ds-modal-head {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .ds-modal-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .ds-modal-head h2 {
+    font: var(--type-h3);
+    font-weight: 800;
+  }
+  .ds-modal-body {
+    flex: 1;
+    padding: var(--space-4);
+  }
+}
+
+/* P-06 · pedido novo em modal (07/12/2026): texto de abertura. */
+.lp-sup-modal-lead {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
+}
+
+/* Conferência dos registros (07/12/2026): cada campo vira um bloco com
+   rótulo pequeno e valor abaixo, a mesma linguagem dos detalhes da linha do
+   tempo. Vale para toda conferência do RecordForm. */
+.dialog-body:has(> .topic) {
+  display: grid;
+  gap: var(--space-2);
+}
+.dialog-body > .topic {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand-logo-blue);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.dialog-body > .topic h3 {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dialog-body > .topic p {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Formulários no modal (layout novo, 08/12/2026): seções em cartões
+   brancos, campos brancos com borda e barra de ações presa ao rodapé do
+   modal, sem flutuar sobre os campos. */
+.ds-modal .record-form.lp-form {
+  gap: var(--space-4);
+}
+.ds-modal .lp-form .record-fieldset.lp-form-section {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ds-modal .lp-form .record-fieldset legend.lp-form-legend {
+  margin-bottom: var(--space-2);
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ds-modal .lp-form-num {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal .lp-form .record-fieldset :is(input, textarea, select) {
+  border-color: var(--line);
+  background-color: var(--surface-lowest);
+}
+.ds-modal .lp-form .record-fieldset textarea {
+  min-height: 5.5rem;
+}
+/* Barra de ações: cartão solto, com espaço em volta (não encosta nas bordas
+   do modal), preso perto do rodapé enquanto o conteúdo rola. */
+.ds-modal .ds-modal-body .record-form.lp-form > .form-actions.lp-form-actions {
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  backdrop-filter: none;
+  box-shadow: var(--elevation-raised);
+}
+/* Momento Atual: os dois campos de cada tópico lado a lado. */
+.pz-moment-modal .lp-form .record-fieldset.lp-form-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.pz-moment-modal .lp-form .record-fieldset.lp-form-section > :is(legend, .lp-form-note) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .ds-modal .lp-form .record-fieldset.lp-form-section {
+    padding: var(--space-4);
+  }
+  .pz-moment-modal .lp-form .record-fieldset.lp-form-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-modal .ds-modal-body .record-form.lp-form > .form-actions.lp-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3);
+  }
+}
+/* Botão principal na cor do modal (azul continua o padrão). */
+.ds-modal:is(.tone-coral, .tone-yellow, .tone-orange, .tone-green)
+  .record-form.lp-form > .form-actions .button.primary:not(:disabled) {
+  border-color: transparent;
+  background: var(--tone);
+  color: var(--tone-on);
+}
+.ds-modal:is(.tone-coral, .tone-yellow, .tone-orange, .tone-green)
+  .record-form.lp-form > .form-actions .button.primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tone) 85%, var(--on-surface));
+}
+
+/* Registrar aula e Aula de substituição em modal (08/12/2026). */
+.ds-modal.pz-lesson-modal {
+  width: min(60rem, calc(100vw - 2 * var(--space-5)));
+}
+.pz-lm {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pz-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-strip .trw-pills {
+  margin: 0;
+}
+.pz-strip-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pz-strip-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--on-surface);
+  font: var(--type-label-md);
+  font-weight: 700;
+}
+.pz-strip-facts .ds-icon {
+  color: var(--tone-ink);
+}
+.ds-modal .pz-chev {
+  margin-left: auto;
+  flex: none;
+  transition: transform var(--duration-fast) var(--ease);
+}
+.ds-modal details[open] > summary .pz-chev {
+  transform: rotate(180deg);
+}
+.pz-lm-context {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+}
+.pz-lm-context > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+.pz-lm-context > summary::-webkit-details-marker {
+  display: none;
+}
+.pz-lm-context > summary small {
+  color: var(--outline-text);
+  font: var(--type-label-md);
+  font-weight: 500;
+}
+.pz-lm-context-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.pz-lm .trw-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pz-lm .pz-note {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-lowest);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+@media (max-width: 640px) {
+  .pz-strip {
+    display: grid;
+  }
+  .pz-lm-context-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* No modal, o título da etapa já está no cartão: o contador "Etapa 1 de 3"
+   fica só para leitores de tela (continua anunciado ao trocar de etapa). */
+.pz-lm .trw-steps-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pz-lm .trw-steps {
+  position: relative;
+  padding: var(--space-3) var(--space-4);
+}
+@media (max-width: 640px) {
+  .ds-modal.pz-lesson-modal {
+    width: 100vw;
+  }
+  .pz-lm .tsw-handoff p {
+    text-align: left;
+  }
+}
+/* Celular: Cancelar/Etapa anterior e Próxima lado a lado, rascunho em cima,
+   para a barra ocupar menos da tela. */
+@media (max-width: 640px) {
+  .ds-modal .ds-modal-body .pz-lm .record-form.lp-form > .form-actions.lp-form-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions .draft-status {
+    grid-column: 1 / -1;
+    order: -1;
+    justify-content: center;
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions > :is(button, a) {
+    order: 0;
+    width: 100%;
+    min-height: 2.75rem;
+  }
+  .ds-modal .pz-lm .record-form.lp-form > .form-actions > :only-of-type {
+    grid-column: 1 / -1;
+  }
+}

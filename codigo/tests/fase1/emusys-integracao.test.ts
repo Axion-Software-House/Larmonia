@@ -188,10 +188,10 @@ test("Configuração · vínculos e mapeamento só por decisão da Direção, co
   await vincular(db.app, pedido(), { tipo: "pessoa", alvoId: c.id, idExterno: 503 });
   await vincular(db.app, pedido(), { tipo: "profissional", alvoId: P.titular, idExterno: 301 });
   await vincular(db.app, pedido(), { tipo: "profissional", alvoId: P.outro, idExterno: 302 });
-  const m1 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, nucleoId: "kids", etapa: "IM1" });
-  const m2 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, nucleoId: "kids", etapa: "IM2" });
+  const m1 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, modalidade: "im1" });
+  const m2 = await mapearDisciplina(db.app, pedido(), { disciplinaId: 11, modalidade: "im2" });
   const versoes = await db.app.query(
-    `SELECT id, etapa, fim IS NULL AS aberto FROM mapeamento_disciplina WHERE disciplina_id = '11' ORDER BY registrado_em, id`,
+    `SELECT id, modalidade, fim IS NULL AS aberto FROM mapeamento_disciplina WHERE disciplina_id = '11' ORDER BY registrado_em, id`,
   );
   assert.equal(versoes.rowCount, 2, "versão anterior preservada");
   assert.deepEqual(
@@ -207,7 +207,15 @@ test("Configuração · vínculos e mapeamento só por decisão da Direção, co
 });
 
 test("Conciliação · minimiza antes de gravar, registra divergências para a C-10 e não muda titularidade", async () => {
-  const titularAntes = await contar(`SELECT * FROM periodo_titularidade`);
+  // A carga fictícia sorteia o titular: fixa o professor 301 (P.titular) como titular desta Jornada,
+  // para a substituição da aula do 302 ser determinística.
+  await db.admin.query(`ALTER TABLE periodo_titularidade DISABLE TRIGGER USER`);
+  await db.admin.query(
+    `UPDATE periodo_titularidade SET profissional_id = $2, inicio = '2026-02-01' WHERE jornada_id = $1 AND tipo = 'titular'`,
+    [pessoas[0].jornada, P.titular],
+  );
+  await db.admin.query(`ALTER TABLE periodo_titularidade ENABLE TRIGGER USER`);
+  const titularAntes = await contar(`SELECT * FROM periodo_titularidade WHERE tipo = 'titular'`);
   const r = await executarReconciliacao(db.app, conectorSimulado(), { incluirAulas: true });
   assert.equal(r.situacao, "em_dia");
   assert.equal(r.matriculasLidas, 2);
@@ -245,7 +253,13 @@ test("Conciliação · minimiza antes de gravar, registra divergências para a C
   ]);
   // aula cancelada (professor 304) não vira indício
   assert.ok(!tem("professor_da_aula_diverge_da_disciplina", (x) => x.idProfessorDaAula === "304"));
-  assert.equal(await contar(`SELECT * FROM periodo_titularidade`), titularAntes);
+  // Titularidade não muda. Desde 20/12/2026 (BC-C-05) as aulas 2 e 3 (professor 302 para o
+  // aluno do 301) viram substituição pontual de origem Emusys; o titular segue o mesmo.
+  assert.equal(await contar(`SELECT * FROM periodo_titularidade WHERE tipo = 'titular'`), titularAntes);
+  assert.equal(
+    await contar(`SELECT * FROM periodo_titularidade WHERE tipo = 'substituicao' AND origem = 'emusys'`),
+    2,
+  );
   // Repetir não duplica divergências.
   const antes = await contar(`SELECT * FROM divergencia_integracao`);
   await executarReconciliacao(db.app, conectorSimulado(), { incluirAulas: true });
@@ -292,7 +306,7 @@ test("Webhooks · finalização grava só a data efetiva; repetição não tem e
     },
   });
   const r1 = await processarWebhook(db.app, ATIVO, "matricula_finalizacao", fim);
-  assert.deepEqual(r1, { status: 200, corpo: { situacao: "processado" } });
+  assert.deepEqual({ ...r1, gatilho: { idMatricula: (r1.gatilho as { idMatricula: string }).idMatricula } }, { status: 200, corpo: { situacao: "processado" }, gatilho: { idMatricula: "9001" } });
   const r2 = await processarWebhook(db.app, ATIVO, "matricula_finalizacao", fim);
   assert.deepEqual(r2, { status: 200, corpo: { situacao: "duplicado" } });
   assert.equal(await contar(`SELECT * FROM evento_integracao`), 1);

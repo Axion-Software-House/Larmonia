@@ -1,0 +1,672 @@
+/*
+ * P-02 · Meus alunos no padrão visual do novo Início do Professor
+ * (06/12/2026, aprovado pela Direção). Reaproveita o cartão de cabeçalho,
+ * os números e os cartões (`tv-*`, em tv-home.css) e acrescenta:
+ * - situação da aula com cor e texto padronizados (próxima, agendada,
+ *   realizada, cancelada) em cartões, lista, legenda e gráfico;
+ * - visualização em cartões ou em lista, à escolha do professor;
+ * - filtros em grupos de botões e celular compacto.
+ * Somente tokens. Registro: docs/INCORPORACAO-STITCH-P01.md (P-02).
+ */
+.ts-students {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+@media (min-width: 641px) {
+  .ts-head .tv-welcome-art {
+    width: 8.5rem;
+  }
+}
+
+/* ---------- Situação da aula (cores padronizadas) ---------- */
+.sit-proxima {
+  --sit: var(--brand-logo-yellow);
+  --sit-soft: color-mix(in srgb, var(--brand-logo-yellow) 34%, var(--surface-lowest));
+  --sit-ink: var(--on-tertiary-fixed-variant);
+}
+.sit-agendada {
+  --sit: var(--primary);
+  --sit-soft: color-mix(in srgb, var(--brand-logo-blue) 15%, var(--surface-lowest));
+  --sit-ink: var(--on-primary-fixed-variant);
+}
+.sit-realizada {
+  --sit: var(--success);
+  --sit-soft: var(--success-container);
+  --sit-ink: var(--success);
+}
+.sit-cancelada {
+  --sit: var(--outline);
+  --sit-soft: var(--surface-container);
+  --sit-ink: var(--on-surface-variant);
+}
+/* Partes do gráfico (texto dentro da cor: branco ou escuro pelo contraste). */
+.ds-seg-proxima {
+  --seg: var(--brand-logo-yellow);
+  --seg-ink: var(--on-tertiary-fixed-variant);
+}
+.ds-seg-agendada {
+  --seg: var(--primary);
+}
+.ds-seg-realizada {
+  --seg: var(--success);
+}
+.ds-seg-cancelada {
+  --seg: var(--outline);
+}
+.ts-sit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--sit-soft);
+  color: var(--sit-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ts-sit-pulse {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--on-tertiary-fixed-variant);
+  animation: ts-pulse 1.6s ease-in-out infinite;
+}
+
+/* ---------- Grade ---------- */
+.ts-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+.ts-main {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ts-side {
+  position: sticky;
+  top: calc(var(--ds-topbar) + var(--space-4));
+  display: grid;
+  gap: var(--space-5);
+}
+.ts-status-card {
+  --card-accent: var(--success);
+}
+
+/* ---------- Busca, visualização e filtros ---------- */
+/* Acima dos cartões que vêm depois (a lista dos menus abre por cima deles). */
+.ts-controls {
+  position: relative;
+  z-index: 5;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  background: color-mix(in srgb, var(--brand-logo-blue) 7%, var(--surface-lowest));
+}
+.ts-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  min-width: 0;
+}
+.ts-search .ds-icon {
+  position: absolute;
+  left: var(--space-4);
+  color: var(--on-surface-variant);
+  pointer-events: none;
+}
+.ts-search input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-7);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  transition:
+    border-color var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.ts-search input:focus-visible {
+  outline: none;
+  border-color: var(--brand-logo-blue);
+  box-shadow: var(--ring-focus);
+}
+.ts-search:focus-within .ds-icon {
+  color: var(--brand-logo-blue);
+}
+/* Cartões ou lista. */
+.ts-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ts-clear,
+.ts-filter-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  font: var(--type-body-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ts-clear:hover,
+.ts-filter-toggle:hover {
+  background: var(--surface-low);
+}
+.ts-filter-count {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  right: calc(var(--space-1) * -1);
+  display: grid;
+  place-items: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+
+/* ---------- Contagem e legenda ---------- */
+.ts-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.ts-count {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ts-count strong {
+  color: var(--on-surface);
+}
+.ts-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ts-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ts-legend-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--sit);
+}
+
+/* ---------- Dias ---------- */
+.ts-day {
+  display: grid;
+  gap: var(--space-3);
+}
+.ts-day-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ts-day-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--brand-logo-blue);
+}
+
+/* ---------- Cartões (padronizados: mesma estrutura e altura por linha) ---------- */
+.ts-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: var(--space-4);
+}
+.ts-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sit) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--sit) 6%, var(--surface-lowest));
+  box-shadow: var(--elevation-card);
+  animation: tv-rise 700ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 200ms);
+  transition:
+    transform var(--duration-normal) var(--ease),
+    box-shadow var(--duration-normal) var(--ease);
+}
+.ts-card > * {
+  min-width: 0;
+}
+/* Faixa na cor da situação. */
+.ts-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) 0;
+  width: var(--space-1);
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+  background: var(--sit);
+}
+.ts-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--elevation-raised);
+}
+.ts-card.sit-proxima {
+  border-width: 2px;
+  box-shadow: var(--elevation-raised);
+}
+.ts-card.sit-cancelada {
+  opacity: 0.85;
+}
+.ts-card.sit-cancelada h3,
+.ts-row.sit-cancelada .ts-row-title,
+.ts-row.sit-cancelada .ts-row-time strong {
+  text-decoration: line-through;
+}
+.ts-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts-card-id {
+  flex: 1;
+  min-width: 0;
+}
+.ts-card-id h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-lg);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ts-card-id p {
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ts-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.ts-when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ts-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ts-members {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  list-style: none;
+}
+.ts-members li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ts-member-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ts-member-text strong {
+  font: var(--type-body-sm);
+  font-weight: 800;
+}
+.ts-member-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ts-member-text small.is-pending {
+  color: var(--on-error-container);
+  font-weight: 700;
+}
+.ts-class {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+  font: var(--type-body-sm);
+}
+.ts-class-label {
+  color: var(--on-surface-variant);
+}
+.ts-class-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.ts-class-names a {
+  font-weight: 700;
+  color: var(--primary);
+}
+/* Ações sempre no rodapé do cartão: duas colunas iguais, largura total. */
+.ts-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--sit) 20%, var(--line));
+}
+.ts-actions .tv-btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* ---------- Lista ---------- */
+.ts-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sit) 28%, var(--line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--sit) 6%, var(--surface-lowest));
+  animation: tv-rise 600ms var(--ease-cinema) both;
+  animation-delay: calc(var(--i, 0) * 40ms + 150ms);
+  transition: box-shadow var(--duration-normal) var(--ease);
+}
+.ts-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--space-1);
+  background: var(--sit);
+}
+.ts-row:hover {
+  box-shadow: var(--elevation-card);
+}
+.ts-row.sit-proxima {
+  border-width: 2px;
+}
+.ts-row-time {
+  display: grid;
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+.ts-row-time strong {
+  font: var(--type-body-md);
+  font-weight: 800;
+  color: var(--on-surface);
+}
+.ts-row-main {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.ts-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-md);
+  font-weight: 800;
+  color: var(--on-surface);
+  text-decoration: none;
+}
+.ts-row-title:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.ts-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
+}
+.ts-row-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  font: var(--type-label-md);
+}
+.ts-row-members a {
+  font-weight: 700;
+  color: var(--primary);
+}
+.ts-row-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.ts-row-status .ts-tags {
+  flex-wrap: nowrap;
+}
+.ts-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ts-row-open,
+.ts-row-issue {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+}
+.ts-row-open {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ts-row-open:hover {
+  background: var(--on-primary-fixed-variant);
+}
+.ts-row-issue {
+  color: var(--on-surface-variant);
+}
+.ts-row-issue:hover {
+  background: var(--surface-low);
+  color: var(--on-surface);
+}
+
+/* ---------- Coluna lateral ---------- */
+.ts-chart {
+  --card-accent: var(--brand-logo-blue);
+}
+.ts-closed {
+  --card-accent: var(--outline);
+}
+.ts-closed ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-closed li {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ts-closed li span {
+  display: grid;
+  font: var(--type-body-sm);
+}
+.ts-closed small {
+  color: var(--on-surface-variant);
+}
+
+@keyframes ts-pulse {
+  50% { transform: scale(1.5); opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-card,
+  .ts-row,
+  .ts-sit-pulse {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .ts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-side {
+    position: static;
+  }
+}
+@media (max-width: 960px) {
+  .ts-row {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time main actions"
+      "time status actions";
+    row-gap: var(--space-2);
+  }
+  .ts-row-time { grid-area: time; }
+  .ts-row-main { grid-area: main; }
+  .ts-row-status { grid-area: status; justify-content: flex-start; }
+  .ts-row-actions { grid-area: actions; flex-direction: column; }
+  .ts-row-status .ts-tags {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 850px) {
+  .ts-filters {
+    display: none;
+  }
+  .ts-filters.is-open {
+    display: flex;
+  }
+}
+/* Celular: mais compacto e direto. */
+@media (max-width: 640px) {
+  .ts-students {
+    gap: var(--space-4);
+    padding-top: var(--space-3);
+  }
+  .ts-head .tv-welcome-art {
+    display: none;
+  }
+  .ts-head.tv-welcome {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+  .ts-head .tv-eyebrow,
+  .ts-head h1 {
+    padding-right: 0;
+  }
+  .ts-head .tv-welcome-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ts-head .tv-welcome-actions .tv-btn {
+    padding-inline: var(--space-2);
+  }
+  .ts-students .tv-kpi {
+    padding: var(--space-3);
+    column-gap: var(--space-2);
+  }
+  .ts-students .tv-kpi-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .ts-students .tv-kpi-value {
+    font: var(--type-h2);
+    font-weight: 800;
+  }
+  .ts-controls,
+  .ts-status-card {
+    padding: var(--space-4);
+  }
+  /* Busca e botão Ajustes na mesma linha. */
+  .ts-search {
+    flex: 1 1 0;
+  }
+  .ts-filter-toggle {
+    width: 2.75rem;
+    padding: 0;
+  }
+  .ts-legend {
+    width: 100%;
+  }
+  .ts-card {
+    padding: var(--space-4) var(--space-4) var(--space-3) var(--space-5);
+    gap: var(--space-2);
+  }
+  .ts-actions .tv-btn {
+    font: var(--type-label-md);
+    font-weight: 800;
+  }
+  .ts-row {
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  }
+  .ts-row-time strong {
+    font: var(--type-body-sm);
+    font-weight: 800;
+  }
+}

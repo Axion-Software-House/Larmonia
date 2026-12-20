@@ -3,9 +3,10 @@
  *
  * - vínculo de integração (EN-34): liga o id do Emusys a uma Pessoa ou a um
  *   Profissional do Portal. Nunca é id de matrícula, contrato ou Jornada;
- * - mapeamento disciplina → núcleo e etapa (EN-37, PDV-06, D-PD-25):
- *   versionado; a Direção autoriza e a gestão técnica executa. Nunca por
- *   idade ou nome informal da disciplina;
+ * - mapeamento disciplina → modalidade (EN-37, PDV-06; D-PD-25, adendo de
+ *   03/12/2026): IM1, IM2, IM3, regular ou não contemplada. Versionado; a
+ *   Direção autoriza e a gestão técnica executa. O núcleo é classificado por
+ *   matrícula na carga inicial (`domain/classificacao-curricular.ts`);
  * - ligação da Jornada à disciplina do Emusys, para a conferência do indício
  *   de professor (C-10).
  *
@@ -15,6 +16,11 @@
  */
 import type pg from "pg";
 import { transacao, type Executor } from "../../db/conexao.ts";
+import {
+  ehModalidade,
+  MODALIDADES,
+  type Modalidade,
+} from "../../../domain/classificacao-curricular.ts";
 import { erro } from "../../erros.ts";
 import { conferirDecisor, type PedidoLF01B } from "../contas.ts";
 
@@ -135,8 +141,12 @@ export interface NovoMapeamento {
   disciplinaId: string | number;
   /** Modalidade do Emusys (individual, turma); nulo vale para qualquer tipo. */
   tipo?: string | null;
-  nucleoId: string;
-  etapa?: string | null;
+  /**
+   * D-PD-25 (adendo de 03/12/2026): IM1, IM2, IM3, regular compatível com a
+   * MIL ou não contemplada. O núcleo é classificado por matrícula (etapa IM
+   * explícita ou idade), nunca fixado para a disciplina inteira.
+   */
+  modalidade: Modalidade;
 }
 
 /**
@@ -146,20 +156,19 @@ export interface NovoMapeamento {
 export async function mapearDisciplina(db: pg.Pool, p: PedidoLF01B, m: NovoMapeamento) {
   const disciplinaId = textoObrigatorio(m?.disciplinaId, "Informe a disciplina do Emusys.");
   const tipo = m.tipo?.trim() || null;
-  if (!m.nucleoId) throw erro("E-VAL", "Informe o núcleo.");
+  if (!ehModalidade(m.modalidade))
+    throw erro("E-VAL", `Modalidade inválida. Use: ${MODALIDADES.join(", ")}.`);
   return executar(db, "emusys.mapeamento", p, async (tx) => {
-    const nucleo = await tx.query(`SELECT 1 FROM nucleo_formacao WHERE id = $1`, [m.nucleoId]);
-    if (!nucleo.rowCount) throw erro("E-VAL", "Núcleo não encontrado.");
     const anterior = await tx.query<{ id: string }>(
-      `UPDATE mapeamento_disciplina SET fim = current_date - 1
+      `UPDATE mapeamento_disciplina SET fim = larmonia_hoje() - 1
         WHERE disciplina_id = $1 AND COALESCE(tipo, '') = COALESCE($2, '') AND fim IS NULL
         RETURNING id`,
       [disciplinaId, tipo],
     );
     const r = await tx.query<{ id: string }>(
-      `INSERT INTO mapeamento_disciplina (disciplina_id, tipo, nucleo_id, etapa, decidido_por, inicio)
-       VALUES ($1, $2, $3, $4, $5, current_date) RETURNING id`,
-      [disciplinaId, tipo, m.nucleoId, m.etapa?.trim() || null, p.decididoPor],
+      `INSERT INTO mapeamento_disciplina (disciplina_id, tipo, modalidade, decidido_por, inicio)
+       VALUES ($1, $2, $3, $4, larmonia_hoje()) RETURNING id`,
+      [disciplinaId, tipo, m.modalidade, p.decididoPor],
     );
     return {
       id: r.rows[0].id,
@@ -167,7 +176,7 @@ export async function mapearDisciplina(db: pg.Pool, p: PedidoLF01B, m: NovoMapea
       referencias: {
         disciplinaId,
         tipo,
-        nucleo: m.nucleoId,
+        modalidade: m.modalidade,
         ...(anterior.rowCount ? { substitui: anterior.rows[0].id } : {}),
       },
     };

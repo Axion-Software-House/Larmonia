@@ -1,6 +1,5 @@
 "use client";
-import { currentTeacher, registeredMoment } from "@/domain/people";
-import { ownsJourney } from "@/domain/responsibility";
+import { useLessonModal, usePlanModal } from "./lesson-modal";
 import { ROLE_CONDUCTOR, singularTeacherRole } from "@/domain/journey-view";
 import {
   applicableGuidance,
@@ -10,30 +9,31 @@ import {
 import { Button } from "@/components/atoms/button";
 import { Icon } from "@/components/atoms/icon";
 import { useEffect, useState } from "react";
+import { lerApi } from "@/infrastructure/api-portal";
+import {
+  aulaDaJornadaComoLesson,
+  pessoasDasJornadas,
+  type AulaDaJornadaServidor,
+} from "@/domain/professor-servidor";
+import { EsperaServidor } from "./servidor";
+import { GuidanceCardServidor, registrosDaJornada, useJornadaServidor } from "./jornada-servidor";
 import { BookOpenText } from "lucide-react";
-import { planFor, plannable } from "@/features/professor/planning";
-import { occurrences, personById } from "@/data/catalog";
-import { dateLabel, schedule } from "@/domain/selectors";
+import { occurrences } from "@/data/catalog";
+import { dateLabel, dayLabel } from "@/domain/selectors";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { Disclosure, Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
-import type { Person } from "@/domain/models";
+import type { Lesson, Person } from "@/domain/models";
 import {
   versions,
   str,
-  strings,
-  today,
-  list,
-  approved,
-  author,
 } from "@/domain/records";
-import { actor } from "@/domain/support";
 import { useBack } from "@/infrastructure/use-back";
-import { Avatar, Crumbs } from "@/components/molecules/ds";
-import {
-  JourneyHistoryTabs,
-  longDate,
-} from "@/components/organisms/journey-history-tabs";
+import { Avatar } from "@/components/molecules/ds";
+import { JourneyTimeline } from "./journey-timeline";
+import { MomentReview } from "./records";
+import { GroupFacts, GroupMembers, GroupTimeline, GrupoServidor } from "./group-journey";
 /** Referência institucional da orientação pedagógica (P-03 e C-05). */
 export function institutionalReference(person: Person) {
   const im = /IM[123]/.test(person.nucleus);
@@ -99,8 +99,7 @@ export function Guidance({
             <header>
               <strong>
                 {latest[1].origin ? guidanceLabel(latest[1]) + " · " : ""}
-                {latest[1].author ||
-                  "Autoria não informada"}
+                {latest[1].author || "Autoria não informada"}
               </strong>
               <span>{latest[1].date}</span>
             </header>
@@ -145,14 +144,12 @@ export function Guidance({
                   <header>
                     <strong>
                       {g.origin ? guidanceLabel(g) + " · " : ""}
-                      {g.author ||
-                        "Autoria não informada"}
+                      {g.author || "Autoria não informada"}
                     </strong>
                     <span>{g.date}</span>
                   </header>
                   <span className="lp-guidance-title">
-                    {g.title || guidanceLabel(g)} · versão{" "}
-                    {g.version}
+                    {g.title || guidanceLabel(g)} · versão {g.version}
                   </span>
                   <p>{g.text}</p>
                   <div className="lp-guidance-actions">
@@ -285,13 +282,7 @@ export function Guidance({
    Hub da Jornada selecionada: mesmos dados, ações e destinos da versão
    anterior; Registrar aula é a ação principal, as demais são secundárias.
    ========================================================= */
-const weekdayOf = (date: string) => {
-  const w = new Date(date + "T12:00:00").toLocaleDateString("pt-BR", {
-    weekday: "long",
-  });
-  return w.charAt(0).toUpperCase() + w.slice(1);
-};
-
+/** Voltar e Informar inconsistência no topo do cartão de cabeçalho. */
 function JourneyTop({
   personId,
   name,
@@ -304,26 +295,20 @@ function JourneyTop({
   const { back, previousScreen } = useBack("P-02");
   const toRoster = previousScreen === "P-02";
   return (
-    <div className="lp-journey-top">
-      <div className="lp-journey-top-left">
-        <button type="button" className="ds-back" onClick={back}>
-          <Icon name="arrow_back" size={18} />
-          <span className="d-only">
-            {toRoster ? "Voltar para Meus alunos" : "Voltar"}
-          </span>
-          <span className="m-only">{toRoster ? "Meus alunos" : "Voltar"}</span>
-        </button>
-        <span className="d-only">
-          <Crumbs
-            separator="slash"
-            items={["Professor", "Meus alunos", name, "Jornada"]}
-          />
-        </span>
-      </div>
+    <div className="tj-head-tools">
+      <button
+        type="button"
+        className="tv-btn tv-btn-ghost tj-tool"
+        onClick={back}
+      >
+        <Icon name="arrow_back" size={18} />
+        {toRoster ? "Meus alunos" : "Voltar"}
+      </button>
       <PortalLink
         screen="P-14"
         params={{ j: personId, o: occurrenceId }}
-        className="lp-journey-issue d-only"
+        className="tv-btn tv-btn-ghost tj-tool tj-tool-issue"
+        title={`Informar inconsistência na jornada de ${name}`}
       >
         <Icon name="flag" size={18} />
         Informar inconsistência
@@ -332,6 +317,39 @@ function JourneyTop({
   );
 }
 
+/** Aulas registradas de várias Jornadas (participantes de uma dupla/turma). */
+function useAulasDasJornadas(ids: string[]) {
+  const [dados, setDados] = useState<Record<string, AulaDaJornadaServidor[]>>({});
+  const chave = ids.join("|");
+  useEffect(() => {
+    if (!chave) return;
+    let ativo = true;
+    Promise.all(
+      chave.split("|").map(async (id) => [id, await lerApi<AulaDaJornadaServidor[]>(`/api/professor/jornadas/${id}/aulas/`).catch(() => [])] as const),
+    ).then((r) => ativo && setDados(Object.fromEntries(r)));
+    return () => {
+      ativo = false;
+    };
+  }, [chave]);
+  // Um registro por ocorrência, com a presença de cada participante.
+  const records = new Map<string, Lesson>();
+  for (const [id, aulas] of Object.entries(dados))
+    for (const a of aulas) {
+      const l = aulaDaJornadaComoLesson(a, id);
+      const cur = records.get(a.ocorrenciaId);
+      if (cur) cur.members.push(...l.members);
+      else records.set(a.ocorrenciaId, l);
+    }
+  return records;
+}
+
+/**
+ * P-03 ligada ao servidor (F2, 09/12/2026): todas as leituras vêm de
+ * jornada-servidor.tsx (detalhe, aulas, Momento Atual, Singular, apoios,
+ * indicações, mapa ou MISA, relatório, marcos, orientações e agenda). Os ids
+ * são os do servidor (Jornada e ocorrência); o grupo (`g`) é a ocorrência
+ * aberta pela Agenda.
+ */
 export function Journey({
   personId,
   occurrenceId,
@@ -341,157 +359,137 @@ export function Journey({
   occurrenceId?: string;
   groupId?: string;
 }) {
-  const { state } = usePortal();
+  const j = useJornadaServidor(personId);
+  const lessonModal = useLessonModal({ onChanged: j.reler });
+  const planModal = usePlanModal({ onChanged: j.reler });
   const [choosing, setChoosing] = useState(false);
-  const p = personById(personId);
-  if (!p)
-    return <Empty>Jornada não encontrada. Volte à lista de alunos.</Empty>;
-  const rows = schedule(state, occurrences);
+  // Data do cabeçalho lida do servidor (mesma regra das telas renovadas).
+  const hoje = useHojeServidor();
+  const hojeRotulo =
+    hoje === undefined ? "\u00a0" : (hoje?.rotulo ?? (j.ref ? dayLabel(j.ref) : ""));
+  const rows = j.rows;
   const group = groupId
-    ? rows.find((o) => o.id === groupId && o.members.includes(p.id))
+    ? rows.find((o) => o.id === groupId && o.members.includes(personId))
     : undefined;
+  const groupRecords = useAulasDasJornadas(group ? group.members : []);
+  if (j.detalhe.codigo === "E-PERM")
+    return <Empty>Jornada não encontrada. Volte à lista de alunos.</Empty>;
+  const espera = EsperaServidor({
+    leituras: j.essenciais,
+    title: "Jornada do aluno",
+    label: "Abrindo a jornada…",
+  });
+  if (espera || !j.person) return espera;
+  const p = j.person;
+  const pessoas = pessoasDasJornadas([], j.agenda.dados?.aulas ?? []);
+  const titularNome = j.detalhe.dados?.titular?.nome ?? "";
+  const ref = institutionalReference(p);
   if (group)
     return (
-      <div className="lp-journey ds-scope is-group">
-        <JourneyTop personId={p.id} name={group.name} occurrenceId={group.id} />
-        <section className="lp-journey-card lp-journey-id">
-          <div className="lp-journey-id-main">
-            <Avatar
-              icon={group.kind === "Turma" ? "groups" : "group"}
-              tone="strong"
-              size="lg"
+      <GrupoServidor.Provider value={{ records: groupRecords, pessoas, ref: j.ref, onChanged: j.reler }}>
+      <div className="lp-journey tj-journey ds-scope is-group">
+        <header className="tv-welcome tj-head" aria-label="Grupo">
+          <div className="tv-welcome-text">
+            <JourneyTop
+              personId={p.id}
+              name={group.name}
+              occurrenceId={group.id}
             />
-            <div className="lp-journey-id-text">
-              <div className="lp-journey-name">
+            <p className="tv-eyebrow">
+              <span className="tv-eyebrow-dot" aria-hidden />
+              {hojeRotulo}
+            </p>
+            <div className="tj-name">
+              <Avatar
+                icon={group.kind === "Turma" ? "groups" : "group"}
+                tone="strong"
+                size="lg"
+              />
+              <div className="tj-name-text">
                 <h1 id="page-title" tabIndex={-1}>
                   {group.name}
                 </h1>
-                <span className="lp-journey-tag">
-                  {group.kind} · {p.nucleus}
-                </span>
+                <ul className="trw-pills" aria-label="Grupo e núcleo">
+                  <li className="trw-pill is-instrument">
+                    <Icon
+                      name={group.kind === "Turma" ? "groups" : "group"}
+                      size={16}
+                    />
+                    {group.kind}
+                  </li>
+                  <li className="trw-pill is-nucleus">
+                    <Icon name="school" size={16} />
+                    <span className="trw-pill-label">Núcleo</span>
+                    {p.nucleus.split(" · ")[0]}
+                  </li>
+                  {p.nucleus.split(" · ")[1] && (
+                    <li className="trw-pill is-stage">
+                      <span className="trw-pill-label">Etapa</span>
+                      {p.nucleus.split(" · ")[1]}
+                    </li>
+                  )}
+                </ul>
               </div>
-              <p className="lp-journey-meta">
-                <span>
-                  <Icon name="groups" size={16} />
-                  {group.members.length} participantes · jornadas individuais
-                </span>
-              </p>
             </div>
+            <GroupFacts group={group} rows={rows} />
           </div>
-        </section>
+          <div className="tv-welcome-art" aria-hidden>
+            <span className="tv-welcome-halo" />
+            <img
+              className="tv-art-s"
+              src="/marca/marca-s.png"
+              alt=""
+              width="640"
+              height="640"
+            />
+            <img
+              className="tv-art-dots"
+              src="/marca/marca-pontos.png"
+              alt=""
+              width="640"
+              height="640"
+            />
+            <img
+              className="tv-art-star"
+              src="/marca/marca-estrela.png"
+              alt=""
+              width="640"
+              height="640"
+            />
+          </div>
+        </header>
         <div className="lp-journey-grid">
           <div className="lp-journey-main">
-            <section
-              className="lp-journey-card lp-journey-block"
-              aria-labelledby="group-lessons"
-            >
-              <h2 id="group-lessons" className="lp-block-heading">
-                <Icon name="calendar_month" size={20} />
-                Aulas do grupo
-              </h2>
-              <ul className="lp-journey-list">
-                {rows
-                  .filter((o) => o.group === group.group)
-                  .map((o) => (
-                    <li key={o.id}>
-                      <span className="lp-journey-list-text">
-                        <strong>
-                          {dateLabel(o.date)} · {o.time}
-                        </strong>
-                        <small>{o.state}</small>
-                      </span>
-                      {o.state !== "Cancelada" && (
-                        <span className="lp-journey-list-actions">
-                          {o.state !== "Realizada" && o.date >= today && (
-                            <PortalLink
-                              screen="P-19"
-                              params={{ j: p.id, o: o.id, g: group.id }}
-                              className="lp-link"
-                            >
-                              Planejar
-                            </PortalLink>
-                          )}
-                          <PortalLink
-                            screen={o.substitute ? "P-10" : "P-04"}
-                            params={{ j: p.id, o: o.id, g: group.id }}
-                            className="lp-btn lp-btn-tonal"
-                          >
-                            Consultar / registrar aula
-                          </PortalLink>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-              </ul>
-            </section>
-            <section
-              className="lp-journey-card lp-journey-block"
-              aria-labelledby="group-members"
-            >
-              <h2 id="group-members" className="lp-block-heading">
-                <Icon name="group" size={20} />
-                Participantes
-              </h2>
-              <ul className="lp-journey-list">
-                {group.members.map((id) => (
-                  <li key={id}>
-                    <span className="lp-journey-list-person">
-                      <Avatar
-                        name={personById(id)?.name}
-                        size="sm"
-                        tone="blue"
-                      />
-                      <strong>{personById(id)?.name}</strong>
-                    </span>
-                    <PortalLink
-                      screen="P-03"
-                      params={{ j: id }}
-                      className="lp-link"
-                    >
-                      Abrir jornada individual
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <GroupTimeline group={group} rows={rows} personId={p.id} />
           </div>
           <aside className="lp-journey-side" aria-label="Contexto do grupo">
-            <Guidance person={p} variant="card" />
+            <GroupMembers group={group} rows={rows} />
+            <GuidanceCardServidor jornadaId={p.id} orientacoes={j.orientacoes} referencia={{ im: ref.im, nucleus: ref.nucleus, text: ref.text }} />
           </aside>
         </div>
-        <PortalLink
-          screen="P-14"
-          params={{ j: p.id, o: group.id }}
-          className="lp-journey-issue m-only"
-        >
-          Informar inconsistência
-        </PortalLink>
       </div>
+      </GrupoServidor.Provider>
     );
-  const latest = [...state.lessons]
-    .filter((l) => l.members.some((m) => m.id === p.id))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.version - a.version)[0];
-  const singular = state.professor.singular[p.id];
-  const teacherRole = singularTeacherRole(singular, currentTeacher(state, p));
-  const moment = registeredMoment(state, p.id);
+  const latest = j.lessons[0];
+  const singular = j.singular;
+  const teacherRole = singularTeacherRole(
+    singular ? { level: singular.nivel, specialist: singular.especialista } : undefined,
+    titularNome,
+  );
+  const moment = j.moment;
   const choices = rows
     .filter((o) => o.members.includes(p.id) && o.state !== "Cancelada")
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const im = /IM[123]/.test(p.nucleus);
-  const supports = state.supports.filter(
-    (r) =>
-      (r.person === p.id || r.members.includes(p.id)) &&
-      actor(r) !== "Encerrados",
-  );
+    .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+  const im = ref.im;
+  const supports = j.apoios;
   // O retorno pedido pela Coordenação é do titular atual (AUD-01).
-  const mine = ownsJourney(state, p.id, author);
-  const indications = list(state.indications).filter((r) => r.person === p.id);
-  const map = state.maps[p.id];
-  const evolutions = list(approved(state).evolution)
-    .filter((r) => r.person === p.id)
-    .sort((a, b) => str(b.date).localeCompare(str(a.date)));
+  const mine = j.detalhe.dados?.meuPapel === "titular";
+  const indications = j.indicacoes;
+  const map = j.mapa;
+  const evolutions = j.observacoes;
   const firstName = p.name.split(" ")[0];
+  const lessonCount = j.lessons.length;
+  const next = j.next;
   const momentBlocks = moment
     ? ["Direção da jornada", "Trabalho em desenvolvimento", "Continuidade"].map(
         (label, i) => ({
@@ -509,268 +507,281 @@ export function Journey({
       )
     : [];
   return (
-    <div className="lp-journey ds-scope">
-      <JourneyTop personId={p.id} name={p.name} occurrenceId={occurrenceId} />
-      <section
-        className="lp-journey-card lp-journey-id"
-        aria-label="Aluno e jornada"
-      >
-        <div className="lp-journey-id-main">
-          <Avatar name={p.name} tone="strong" size="lg" />
-          <div className="lp-journey-id-text">
-            <div className="lp-journey-name">
+    <div className="lp-journey tj-journey ds-scope">
+      <header className="tv-welcome tj-head" aria-label="Aluno e jornada">
+        <div className="tv-welcome-text">
+          <JourneyTop
+            personId={p.id}
+            name={p.name}
+            occurrenceId={occurrenceId}
+          />
+          <p className="tv-eyebrow">
+            <span className="tv-eyebrow-dot" aria-hidden />
+            {hojeRotulo}
+          </p>
+          <div className="tj-name">
+            <Avatar name={p.name} tone="strong" size="lg" />
+            <div className="tj-name-text">
               <h1 id="page-title" tabIndex={-1}>
                 {p.name}
               </h1>
-              <span className="lp-journey-tag d-only">
-                {p.instrument} · {p.nucleus}
+              <span className="tj-tag">
+                <Icon name="music_note" size={16} />
+                Jornada aberta · {p.instrument} · {p.nucleus}
               </span>
             </div>
-            <p className="lp-journey-sub m-only">
-              {p.instrument} · {p.nucleus}
-            </p>
-            <p className="lp-journey-meta">
-              <span>
-                <Icon name="person" size={16} />
-                {currentTeacher(state, p) ||
-                  "Professor não informado nesta base"}
-              </span>
-              <span className="lp-sep d-only" aria-hidden>
-                •
-              </span>
-              <span>
-                <Icon name="cake" size={16} />
-                {p.age} anos
-              </span>
-            </p>
           </div>
-        </div>
-        <div className="lp-journey-active">
-          <span className="ds-label">Jornada aberta</span>
-          <strong>
-            <Icon name="music_note" size={18} />
-            {p.instrument} · {p.nucleus}
-          </strong>
-          <PortalLink
-            screen="P-14"
-            params={{ j: p.id, o: occurrenceId }}
-            className="lp-journey-issue-inline m-only"
+          <p className="tj-meta">
+            <span>
+              <Icon name="person" size={16} />
+              {titularNome || "Professor não informado nesta base"}
+            </span>
+          </p>
+          <div
+            className="tv-welcome-actions tj-actions"
+            aria-label="Ações da jornada"
           >
-            Informar inconsistência
-          </PortalLink>
-        </div>
-      </section>
-
-      <section
-        className="lp-journey-card lp-journey-actions"
-        aria-label="Ações da jornada"
-      >
-        <div className="lp-journey-actions-row">
-          <div className="lp-journey-buttons">
             <button
               type="button"
-              className="lp-action-primary"
+              className="tj-act is-main"
               aria-expanded={choosing}
               aria-controls="journey-lesson-picker"
               onClick={() => setChoosing(!choosing)}
             >
-              <Icon name="edit_note" size={20} />
-              <span className="d-only">Registrar aula de {firstName}</span>
-              <span className="m-only">Registrar aula</span>
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="edit_note" size={22} />
+              </span>
+              <span className="tj-act-text">
+                <span className="d-only">Registrar aula de {firstName}</span>
+                <span className="m-only">Registrar aula</span>
+              </span>
+              <Icon
+                name={choosing ? "expand_less" : "expand_more"}
+                size={20}
+                className="tj-act-go"
+              />
             </button>
-            <div className="lp-journey-secondary">
-              <PortalLink
-                screen="P-19"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                <Icon name="event_note" size={18} className="is-green" />
-                Planejar aula
-              </PortalLink>
-              <PortalLink
-                screen="P-06"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                {supports.length > 0 && (
-                  <span className="lp-dot is-orange m-only" aria-hidden />
-                )}
-                <Icon name="support_agent" size={18} className="is-blue" />
+            <button
+              type="button"
+              className="tj-act tone-green"
+              aria-haspopup="dialog"
+              onClick={() => planModal.open({ j: p.id })}
+            >
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="event_note" size={22} />
+              </span>
+              <span className="tj-act-text">Planejar aula</span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
+            </button>
+            <PortalLink
+              screen="P-06"
+              params={{ j: p.id }}
+              className="tj-act tone-coral"
+            >
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="support_agent" size={22} />
+              </span>
+              <span className="tj-act-text">
                 <span className="d-only">Pedir apoio à coordenação</span>
                 <span className="m-only">Pedir apoio</span>
-              </PortalLink>
-              <PortalLink
-                screen="P-07"
-                params={{ j: p.id }}
-                className="lp-action-secondary"
-              >
-                <Icon name="stars" size={18} className="is-yellow" />
+              </span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
+            </PortalLink>
+            <PortalLink
+              screen="P-07"
+              params={{ j: p.id }}
+              className="tj-act tone-yellow"
+            >
+              <span className="tj-act-icon" aria-hidden>
+                <Icon name="stars" size={22} />
+              </span>
+              <span className="tj-act-text">
                 <span className="d-only">Indicar experiência musical</span>
                 <span className="m-only">Indicar experiência</span>
-              </PortalLink>
-            </div>
+              </span>
+              <Icon name="arrow_forward" size={18} className="tj-act-go" />
+            </PortalLink>
           </div>
-          {(supports.length > 0 || indications.length > 0) && (
-            <div className="lp-journey-status d-only">
-              {supports.length > 0 && (
-                <span className="lp-status-pill is-orange">
-                  <span className="lp-dot" aria-hidden />
-                  {supports.length === 1
-                    ? "1 pedido de apoio em acompanhamento"
-                    : `${supports.length} pedidos de apoio em acompanhamento`}
-                </span>
-              )}
-              {indications.length > 0 && (
-                <span className="lp-status-pill is-blue">
-                  <Icon name="theater_comedy" size={14} />
-                  {indications.length === 1
-                    ? "1 experiência indicada"
-                    : `${indications.length} experiências indicadas`}
-                </span>
-              )}
-            </div>
-          )}
         </div>
-        <div id="journey-lesson-picker">
-          {choosing && (
-            <div className="lp-picker">
-              <h2 className="lp-block-heading">
-                <Icon name="event_available" size={20} />
-                Qual aula deseja registrar?
-              </h2>
-              <ul className="lp-journey-list">
-                {choices.map((o) => (
-                  <li key={o.id}>
-                    <span className="lp-journey-list-text">
-                      <strong>
-                        {dateLabel(o.date)} · {o.time}
-                      </strong>
-                      <small>
-                        {o.name} · {o.state}
-                      </small>
-                    </span>
-                    <PortalLink
-                      screen={o.substitute ? "P-10" : "P-04"}
-                      params={{ j: p.id, o: o.id }}
-                      className="lp-link"
-                    >
-                      Abrir registro
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  </li>
-                ))}
-              </ul>
-              {!choices.length && (
-                <Empty>Nenhuma ocorrência disponível. Confira a agenda.</Empty>
-              )}
-            </div>
-          )}
+        <div className="tv-welcome-art" aria-hidden>
+          <span className="tv-welcome-halo" />
+          <img
+            className="tv-art-s"
+            src="/marca/marca-s.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-dots"
+            src="/marca/marca-pontos.png"
+            alt=""
+            width="640"
+            height="640"
+          />
+          <img
+            className="tv-art-star"
+            src="/marca/marca-estrela.png"
+            alt=""
+            width="640"
+            height="640"
+          />
         </div>
-      </section>
+      </header>
 
-      {supports.length > 0 && (
-        <PortalLink
-          screen="P-06"
-          params={{ j: p.id, s: supports[0].id }}
-          className="lp-support-banner m-only"
-        >
-          <Icon name="pending" size={20} />
-          <span>
-            <strong>
-              {supports.length === 1
-                ? "Pedido de apoio em acompanhamento"
-                : `${supports.length} pedidos de apoio em acompanhamento`}
-            </strong>
-            <small>
-              {actor(supports[0]) === "Aguardando professor"
+      <div id="journey-lesson-picker">
+        {choosing && (
+          <section
+            className="tv-card tj-picker"
+            aria-labelledby="tj-picker-title"
+          >
+            <div className="tv-card-head">
+              <div>
+                <h2 id="tj-picker-title">Qual aula deseja registrar?</h2>
+                <p className="tv-card-sub">
+                  Aulas de {firstName}, da mais recente para a mais antiga.
+                </p>
+              </div>
+            </div>
+            <ul className="tj-picker-list">
+              {choices.map((o) => (
+                <li key={o.id}>
+                  <span className="tj-picker-text">
+                    <strong>
+                      {dateLabel(o.date)} · {o.time}
+                    </strong>
+                    <small>
+                      {o.name} · {o.state}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="tv-btn tv-btn-ghost"
+                    aria-haspopup="dialog"
+                    onClick={() =>
+                      lessonModal.open({ j: p.id, o: o.id, substitution: !!o.substitute })
+                    }
+                  >
+                    Abrir registro
+                    <Icon name="arrow_forward" size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!choices.length && (
+              <Empty>Nenhuma ocorrência disponível. Confira a agenda.</Empty>
+            )}
+          </section>
+        )}
+      </div>
+
+      <section className="tv-kpis" aria-label="Resumo da jornada">
+        <a className="tv-kpi" href="#journey-history">
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="history_edu" size={22} />
+          </span>
+          <span className="tv-kpi-value">{lessonCount}</span>
+          <span className="tv-kpi-label">
+            {lessonCount === 1 ? "Aula registrada" : "Aulas registradas"}
+          </span>
+          <span className="tv-kpi-note">
+            {latest ? "Última em " + dateLabel(latest.date) : "Nenhuma ainda"}
+          </span>
+        </a>
+        {supports.length > 0 ? (
+          <PortalLink
+            screen="P-06"
+            params={{ j: p.id, s: supports[0].id }}
+            className="tv-kpi tone-coral"
+          >
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="support_agent" size={22} />
+            </span>
+            <span className="tv-kpi-value">{supports.length}</span>
+            <span className="tv-kpi-label">
+              {supports.length === 1 ? "Pedido de apoio" : "Pedidos de apoio"}
+            </span>
+            <span className="tv-kpi-note">
+              {supports[0].ator === "Aguardando professor"
                 ? mine
-                  ? "Há um retorno da coordenação para você"
+                  ? "Há um retorno para você"
                   : "Aguardando o professor titular"
                 : "Com a coordenação pedagógica"}
-            </small>
+            </span>
+          </PortalLink>
+        ) : (
+          <div className="tv-kpi tone-coral">
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="support_agent" size={22} />
+            </span>
+            <span className="tv-kpi-value">0</span>
+            <span className="tv-kpi-label">Pedidos de apoio</span>
+            <span className="tv-kpi-note">Nenhum em acompanhamento</span>
+          </div>
+        )}
+        <PortalLink
+          screen="P-07"
+          params={{ j: p.id }}
+          className="tv-kpi tone-yellow"
+        >
+          <span className="tv-kpi-icon" aria-hidden>
+            <Icon name="theater_comedy" size={22} />
           </span>
+          <span className="tv-kpi-value">{indications.length}</span>
+          <span className="tv-kpi-label">
+            {indications.length === 1
+              ? "Experiência indicada"
+              : "Experiências indicadas"}
+          </span>
+          <span className="tv-kpi-note">Vivência musical</span>
         </PortalLink>
-      )}
+        {next ? (
+          <button
+            type="button"
+            className="tv-kpi tone-soft"
+            aria-haspopup="dialog"
+            onClick={() => planModal.open({ j: p.id, o: next.id })}
+          >
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="event_note" size={22} />
+            </span>
+            <span className="tv-kpi-value">
+              {dateLabel(next.date).slice(0, 5)}
+            </span>
+            <span className="tv-kpi-label">Próxima aula</span>
+            <span className="tv-kpi-note">
+              {next.time} ·{" "}
+              {next.planned ? "Planejada" : "Sem planejamento"}
+            </span>
+          </button>
+        ) : (
+          <div className="tv-kpi tone-soft">
+            <span className="tv-kpi-icon" aria-hidden>
+              <Icon name="event_note" size={22} />
+            </span>
+            <span className="tv-kpi-value">—</span>
+            <span className="tv-kpi-label">Próxima aula</span>
+            <span className="tv-kpi-note">Nenhuma aula futura</span>
+          </div>
+        )}
+      </section>
 
       <div className="lp-journey-grid">
         <div className="lp-journey-main">
-          <section
-            className="lp-journey-card lp-last"
-            aria-labelledby="last-title"
-          >
-            <div className="lp-last-head">
-              <div>
-                <span className="lp-side-eyebrow is-blue d-only">
-                  <Icon name="history_edu" size={16} />
-                  Continuidade pedagógica
-                </span>
-                <h2 id="last-title">
-                  <Icon name="history_edu" size={20} className="m-only" />
-                  {latest ? (
-                    <>
-                      <span className="d-only">
-                        Última aula registrada · {longDate(latest.date)}
-                      </span>
-                      <span className="m-only">
-                        Última aula · {dateLabel(latest.date)}
-                      </span>
-                    </>
-                  ) : (
-                    "Ainda não há aula registrada"
-                  )}
-                </h2>
-              </div>
-              {latest && (
-                <span className="lp-soft-chip d-only">
-                  {weekdayOf(latest.date)}
-                </span>
-              )}
-            </div>
-            {latest ? (
-              <>
-                <div className="lp-last-box">
-                  <span className="lp-box-label">
-                    <Icon name="target" size={18} className="d-only" />
-                    Trabalho realizado
-                  </span>
-                  <p>{latest.work}</p>
-                </div>
-                <div className="lp-last-box is-continuity">
-                  <span className="lp-box-label">
-                    <Icon name="directions" size={20} className="d-only" />
-                    <Icon name="lightbulb" size={18} className="m-only" />
-                    Continuidade para o próximo encontro
-                  </span>
-                  <p>{latest.next || "Sem continuidade registrada"}</p>
-                  <span className="lp-last-foot d-only">
-                    <span>Registrado por {latest.author}</span>
-                    <span>{dateLabel(latest.date)}</span>
-                  </span>
-                </div>
-                <div className="lp-last-links">
-                  <a className="lp-link" href="#journey-history">
-                    Ver histórico de aulas
-                  </a>
-                  <PortalLink
-                    screen={
-                      latest.focus === "Aula de substituição" ? "P-10" : "P-04"
-                    }
-                    params={{ j: p.id, o: latest.occurrence }}
-                    className="lp-link"
-                  >
-                    Consultar registro completo
-                    <Icon name="arrow_forward" size={16} />
-                  </PortalLink>
-                </div>
-              </>
-            ) : (
-              <p className="lp-muted">
-                Os registros de aula aparecem aqui depois de salvos.
-              </p>
-            )}
-          </section>
+          <JourneyTimeline
+            personId={p.id}
+            firstName={p.name.split(" ")[0]}
+            latest={latest}
+            records={registrosDaJornada(j, p.id)}
+            marcos={j.milestones}
+            next={next}
+            plan={next?.planned ? { objective: "" } : undefined}
+            onChanged={j.reler}
+          />
+        </div>
 
-          {singular?.active && (
+        <aside className="lp-journey-side" aria-label="Contexto da jornada">
+          {singular && (
             <section className="lp-journey-card lp-side-card lp-singular">
               <div className="lp-side-row">
                 <span className="lp-side-eyebrow is-green">
@@ -781,12 +792,12 @@ export function Journey({
               </div>
               <h2>Acompanhamento Singular</h2>
               <p className="lp-side-meta">
-                {ROLE_CONDUCTOR}: {singular.responsible} · próxima revisão{" "}
-                {dateLabel(singular.review)}
+                {ROLE_CONDUCTOR}: {singular.responsavel} · próxima revisão{" "}
+                {singular.revisao ? dateLabel(singular.revisao) : "—"}
               </p>
               <p className="lp-singular-focus lp-clamp-2">
                 <span className="lp-box-label">Foco</span>
-                {singular.focus}
+                {singular.foco}
               </p>
               <details className="lp-more">
                 <summary>
@@ -794,11 +805,11 @@ export function Journey({
                   <Icon name="expand_more" size={18} />
                 </summary>
                 <div className="lp-side-body">
-                  {singular.level && (
+                  {singular.nivel && (
                     <div className="lp-side-box">
                       <span className="lp-box-label">Nível de suporte</span>
                       <p>
-                        {singular.level}
+                        {singular.nivel}
                         {/* VC-08 (SIN-F): no Nível 3 há um só titular, depois
                             da troca pela C-14; nos Níveis 1 e 2, o professor
                             especializado orienta o titular. */}
@@ -812,40 +823,14 @@ export function Journey({
                       Orientações para a aula
                     </span>
                     <ul>
-                      {(Array.isArray(singular.plan)
-                        ? singular.plan
-                        : String(singular.plan).split("\n")
-                      ).map((line, i) => (
+                      {singular.estrategias.map((line, i) => (
                         <li key={i}>{line}</li>
                       ))}
                     </ul>
                   </div>
-                  {/* B2.7: só pelo identificador do pedido vinculado; sem
-                      vínculo gravado, nenhum pedido é escolhido por coincidência. */}
-                  {singular.supportId && (
-                    <PortalLink
-                      screen="P-06"
-                      params={{ j: p.id, s: singular.supportId }}
-                      className="lp-link"
-                    >
-                      Conversa com a coordenação
-                      <Icon name="arrow_forward" size={16} />
-                    </PortalLink>
-                  )}
-                  <Disclosure title="Histórico das orientações">
-                    {versions(singular).map((v, i) => (
-                      <div key={i} className="topic">
-                        <strong>
-                          Versão {str(v.version)} · {str(v.responsible)}
-                        </strong>
-                        <p>
-                          {Array.isArray(v.plan)
-                            ? strings(v.plan).join("\n")
-                            : str(v.plan)}
-                        </p>
-                      </div>
-                    ))}
-                  </Disclosure>
+                  {/* F2: o servidor expõe ao professor só a versão vigente
+                      compartilhada (sem campos restritos nem pedido vinculado). */}
+                  <p className="lp-side-note">{singular.situacao}</p>
                 </div>
               </details>
             </section>
@@ -857,12 +842,9 @@ export function Journey({
             date={moment?.date}
             author={moment?.author}
             blocks={momentBlocks}
+            canReview={mine}
+            onChanged={j.reler}
           />
-
-          <JourneyHistoryTabs personId={p.id} />
-        </div>
-
-        <aside className="lp-journey-side" aria-label="Contexto da jornada">
           <section className="lp-journey-card lp-side-card lp-map-card">
             <span className="lp-side-eyebrow is-blue">
               <Icon name="hub" size={16} />
@@ -880,21 +862,21 @@ export function Journey({
                   <>
                     <span className="lp-box-label">Última observação</span>
                     <p>
-                      {str(evolutions[0].reference)} ·{" "}
-                      {dateLabel(str(evolutions[0].date))}
+                      {evolutions[0].referencia} ·{" "}
+                      {dateLabel(evolutions[0].data)}
                     </p>
                   </>
                 ) : (
                   <p>Ainda sem observação registrada.</p>
                 )
-              ) : map?.contents ? (
+              ) : map && map.versao > 0 ? (
                 <>
                   <span className="lp-box-label">
                     Última leitura registrada
                   </span>
                   <p>
-                    Versão {str(map.version) || "1"}
-                    {map.date ? " · " + dateLabel(str(map.date)) : ""}
+                    Versão {map.versaoConteudo}
+                    {map.data ? " · " + dateLabel(map.data) : ""}
                   </p>
                 </>
               ) : (
@@ -913,7 +895,11 @@ export function Journey({
             </PortalLink>
           </section>
 
-          <Guidance person={p} variant="card" />
+          <GuidanceCardServidor
+            jornadaId={p.id}
+            orientacoes={j.orientacoes}
+            referencia={{ im: ref.im, nucleus: ref.nucleus, text: ref.text }}
+          />
 
           {supports.length > 0 && (
             <section className="lp-journey-card lp-side-card lp-support-card d-only">
@@ -924,20 +910,20 @@ export function Journey({
                 </span>
               </div>
               {supports.map((r) => {
-                const last = r.log.filter((l) => !l.internal).at(-1);
+                const last = r.historico.at(-1);
                 return (
                   <article className="lp-side-box" key={r.id}>
                     <div className="lp-side-row">
-                      <strong className="lp-support-kind">{r.kind}</strong>
-                      <span className="lp-new-tag is-soft">{r.state}</span>
+                      <strong className="lp-support-kind">{r.assunto}</strong>
+                      <span className="lp-new-tag is-soft">{r.situacao}</span>
                     </div>
-                    {last && <p>{last.text}</p>}
+                    {last && <p>{last.texto}</p>}
                     <div className="lp-side-row lp-side-foot">
                       <span>
-                        {last ? "Atualizado em " + dateLabel(last.at) : ""}
+                        {last ? "Atualizado em " + dateLabel(last.registradoEm) : ""}
                       </span>
                       <span className="is-orange">
-                        {actor(r) === "Aguardando professor"
+                        {r.ator === "Aguardando professor"
                           ? mine
                             ? "Aguarda seu retorno"
                             : "Aguarda o professor titular"
@@ -966,18 +952,18 @@ export function Journey({
               </span>
               <h2>Experiências indicadas</h2>
               {indications.map((r) => (
-                <article className="lp-side-box lp-exp-item" key={str(r.id)}>
+                <article className="lp-side-box lp-exp-item" key={r.id}>
                   <span className="lp-exp-icon" aria-hidden>
                     <Icon name="theater_comedy" size={20} />
                   </span>
                   <span>
-                    <strong>{str(r.type)}</strong>
+                    <strong>{r.tipo}</strong>
                     <small>
-                      Indicação de {str(r.author) || "autoria não informada"}
+                      Indicação de {r.autorNome || "autoria não informada"}
                     </small>
-                    {str(r.participation) && (
+                    {r.situacao && (
                       <span className="lp-exp-state">
-                        {str(r.participation)}
+                        {r.situacao}
                       </span>
                     )}
                   </span>
@@ -993,9 +979,10 @@ export function Journey({
               </PortalLink>
             </section>
           )}
-          <NextLessonCompact personId={p.id} />
         </aside>
       </div>
+      {lessonModal.modal}
+      {planModal.modal}
     </div>
   );
 }
@@ -1006,12 +993,17 @@ function MomentCard({
   date,
   author,
   blocks,
+  canReview,
+  onChanged,
 }: {
   personId: string;
   version?: number;
   date?: string;
   author?: string;
   blocks: { label: string; values: string[] }[];
+  /** Titular da jornada: revisa aqui mesmo, em modal (a P-05 segue aberta). */
+  canReview: boolean;
+  onChanged?: () => void;
 }) {
   // Aberto no computador; recolhido no celular (referência mobile).
   const [open, setOpen] = useState(true);
@@ -1020,7 +1012,31 @@ function MomentCard({
       if (window.matchMedia("(max-width: 850px)").matches) setOpen(false);
     } catch {}
   }, []);
+  const [reviewing, setReviewing] = useState(false);
   const [first, ...rest] = blocks;
+  const actions = (
+    <div className="tj-moment-actions">
+      {canReview && (
+        <button
+          type="button"
+          className="tv-btn tj-moment-review"
+          aria-haspopup="dialog"
+          onClick={() => setReviewing(true)}
+        >
+          <Icon name="edit_note" size={18} />
+          {first ? "Revisar Momento Atual" : "Registrar Momento Atual"}
+        </button>
+      )}
+      <PortalLink
+        screen="P-05"
+        params={{ j: personId }}
+        className="tv-btn tv-btn-ghost"
+      >
+        <Icon name="manage_history" size={18} />
+        Versões e registros
+      </PortalLink>
+    </div>
+  );
   return (
     <section
       className="lp-journey-card lp-moment"
@@ -1078,14 +1094,7 @@ function MomentCard({
               </div>
               <div className="lp-moment-foot">
                 {author && <small>{author}</small>}
-                <PortalLink
-                  screen="P-05"
-                  params={{ j: personId }}
-                  className="lp-link"
-                >
-                  Consultar / revisar Momento Atual
-                  <Icon name="arrow_forward" size={16} />
-                </PortalLink>
+                {actions}
               </div>
             </>
           )}
@@ -1095,63 +1104,14 @@ function MomentCard({
           <p className="lp-muted">
             Momento Atual ainda não registrado nesta Jornada.
           </p>
-          <PortalLink
-            screen="P-05"
-            params={{ j: personId }}
-            className="lp-link"
-          >
-            Consultar / revisar Momento Atual
-            <Icon name="arrow_forward" size={16} />
-          </PortalLink>
+          {actions}
         </div>
+      )}
+      {reviewing && (
+        <MomentReview personId={personId} onClose={() => setReviewing(false)} onChanged={onChanged} />
       )}
     </section>
   );
 }
 
 /** Próxima aula (P-19) em forma compacta: mesma ocorrência, estado e acesso. */
-function NextLessonCompact({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const next = plannable(state, personId)[0];
-  if (!next) return null;
-  const plan = planFor(state, next.id);
-  return (
-    <section
-      className="lp-journey-card lp-next-lesson"
-      aria-labelledby="next-lesson-title"
-    >
-      <span className="lp-next-icon" aria-hidden>
-        <Icon name="event_note" size={20} />
-      </span>
-      <span className="lp-next-text">
-        <span id="next-lesson-title" className="ds-label">
-          Próxima aula
-        </span>
-        <strong>
-          {dateLabel(next.date)} · {next.time} ·{" "}
-          {next.kind === "Individual" ? "Individual" : next.name}
-        </strong>
-        <small>
-          {plan ? (
-            <>
-              <span className="lp-plan-state is-planned">Planejada</span>{" "}
-              {str(plan.objective)}
-            </>
-          ) : (
-            <>
-              <span className="lp-plan-state">Sem planejamento</span> Opcional.
-            </>
-          )}
-        </small>
-      </span>
-      <PortalLink
-        screen="P-19"
-        params={{ j: personId, o: next.id, g: next.group }}
-        className="lp-link lp-next-link"
-      >
-        {plan ? "Consultar planejamento" : "Planejar esta aula"}
-        <Icon name="arrow_forward" size={16} />
-      </PortalLink>
-    </section>
-  );
-}

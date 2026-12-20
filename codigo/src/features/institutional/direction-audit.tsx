@@ -14,15 +14,52 @@
  * VT-19 (D-PD-06; EN-32): abaixo da consulta, o bloco "Eventos do Singular e
  * da C-03" lista os eventos referenciais da auditoria central (ato, data,
  * autoria e origem, sem conteúdo), com o caminho para a tela de origem. É
- * composição dentro da D-04, sem tela nova; a lista e o detalhe aprovados
- * não mudam.
+ * composição dentro da D-04, sem tela nova.
+ *
+ * Layout leve (09/12/2026, pedido do usuário): lista em linhas finas
+ * agrupadas por dia e detalhe em propriedades (rótulo · valor), sem cartões
+ * numerados. Mesmas informações e regras de antes.
+ *
+ * F2 (10/12/2026): `GET /api/direcao/auditoria/` (só a Direção). Registros
+ * versionados da Direção (decisões da D-02 e configurações da D-05), lidos
+ * das próprias tabelas e montados pela mesma `auditEntries`; eventos da
+ * auditoria central do servidor, só referenciais (ato, autoria, data). O
+ * bloco VT-19 lê os eventos do pedido de apoio e do Singular da mesma fonte.
  */
-import { useRef, useState } from "react";
-import { usePortal } from "@/infrastructure/portal-provider";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { DatePicker } from "@/components/molecules/date-picker";
+import { AdjustFilters } from "@/components/molecules/adjust-filters";
+import { ScreenHero } from "./screen-hero";
+import { useRef, useState, type ReactNode } from "react";
+import { useLeitura } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
+import { EsperaServidor } from "@/features/professor/servidor";
+import { today } from "@/domain/records";
+import {
+  eventoCentral,
+  eventoComoEntrada,
+  registrosDaAuditoria,
+  type AuditoriaServidor,
+} from "@/domain/direcao-servidor";
+import type { CentralAuditEvent } from "@/domain/central-audit";
+import type { PortalState, Support } from "@/domain/models";
+import { SegmentedBar } from "@/components/organisms/charts";
+import {
+  byDay,
+  ChartCard,
+  kindColor,
+  screenName,
+  withoutCodes,
+  Kpi,
+  Fact as Prop,
+  SectionHead,
+  SheetTitle,
+  timeLabel,
+} from "./direction-light";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { dateLabel } from "@/domain/selectors";
-import { obj, str, today } from "@/domain/records";
+import { obj, str } from "@/domain/records";
 import {
   auditEntries,
   changedFields,
@@ -53,9 +90,199 @@ const fold = (t: string) =>
 const sourceLabel = (e: AuditEntry) =>
   e.source === "registro" ? "Registro institucional" : "Evento pedagógico";
 
+const NOTICE =
+  "Consulta dos registros versionados da Direção e dos eventos da auditoria central do servidor (ato, autoria e data, sem conteúdo). Nada é gravado nesta tela.";
+const SOURCES: [Source, string][] = [
+  ["", "Todas as fontes"],
+  ["registro", "Registros institucionais"],
+  ["evento", "Eventos pedagógicos"],
+];
+/**
+ * Nomes em português dos campos gravados com nome interno em inglês (ex.:
+ * publicações do mural). Campos já em português aparecem como estão.
+ */
+const FIELD_LABELS: Record<string, string> = {
+  action: "Ação",
+  audience: "Público",
+  category: "Categoria",
+  comment: "Comentário",
+  cta: "Texto do botão",
+  date: "Data",
+  deadline: "Prazo",
+  decision: "Decisão",
+  description: "Descrição",
+  destination: "Destino do botão",
+  edition: "Edição",
+  end: "Término",
+  focus: "Foco",
+  group: "Grupo",
+  image: "Imagem",
+  justification: "Justificativa",
+  kind: "Tipo",
+  link: "Link",
+  name: "Nome",
+  next: "Próximo passo",
+  note: "Observação",
+  nucleus: "Núcleo",
+  objective: "Objetivo",
+  order: "Ordem de exibição",
+  other: "Outro",
+  owner: "Responsável",
+  period: "Período",
+  person: "Pessoa",
+  place: "Local",
+  priority: "Prioridade",
+  reason: "Motivo",
+  role: "Papel",
+  scope: "Escopo",
+  start: "Início",
+  status: "Situação",
+  summary: "Resumo",
+  support: "Apoio",
+  text: "Texto",
+  time: "Horário",
+  title: "Título",
+  type: "Tipo",
+};
+const fieldLabel = (k: string) => FIELD_LABELS[k] || k;
+/** Ícone de cada tipo de registro (linha do tempo da lista). */
+const KIND_ICON: Record<string, string> = {
+  "Publicação do mural": "campaign",
+  "Decisão institucional": "gavel",
+  "Concessão extraordinária": "key",
+  "Ocorrência institucional": "report",
+  Impedimento: "block",
+  "Configuração institucional": "settings",
+  "Conferência administrativa": "fact_check",
+  "Registro técnico": "build",
+  "Registro de formação": "school",
+  Acesso: "login",
+  "Encaminhamento institucional": "forward",
+};
+const kindIcon = (k: string) => KIND_ICON[k] || "music_note";
+/**
+ * Título próprio do registro (ex.: "Recital Larmonia 2026"), para as linhas
+ * não ficarem iguais. Só de registro com conteúdo exibível e campo não
+ * restrito: formação e restritos nunca aparecem na lista.
+ */
+const ownTitle = (e: AuditEntry) => {
+  if (e.source !== "registro" || e.origin.content === "metadata") return "";
+  for (const k of ["title", "Título"])
+    if (!e.origin.restrictedFields.includes(k) && str(e.record[k]))
+      return str(e.record[k]);
+  return "";
+};
+/** Cor da linha: a categoria do registro (ex.: Recital), senão o tipo. */
+const entryColor = (e: AuditEntry) =>
+  kindColor(
+    str(e.record?.category) || str(e.record?.Categoria) || e.origin.kind,
+  );
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+type KindRow = {
+  label: string;
+  value: number;
+  current: number;
+  previous: number;
+  events: number;
+  noAuthor: number;
+  last: string;
+};
+/** Resumo por tipo: total, versões, eventos, sem autoria e último carimbo. */
+function kindSummary(all: AuditEntry[]): KindRow[] {
+  const map = new Map<string, KindRow>();
+  for (const e of all) {
+    const k = e.origin.kind;
+    const r = map.get(k) || {
+      label: k,
+      value: 0,
+      current: 0,
+      previous: 0,
+      events: 0,
+      noAuthor: 0,
+      last: "",
+    };
+    r.value++;
+    if (e.source === "evento") r.events++;
+    else if (e.isCurrent) r.current++;
+    else r.previous++;
+    if (!e.author) r.noAuthor++;
+    if (e.at > r.last) r.last = e.at;
+    map.set(k, r);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.value - a.value || a.label.localeCompare(b.label),
+  );
+}
+
+/** Tipos visíveis antes de "Ver todos": o cartão para num tamanho padrão. */
+const KIND_LIMIT = 5;
+
+/**
+ * Registros por tipo: a altura acompanha o número de tipos (um tipo, uma
+ * linha) até o tamanho padrão; cada linha traz a parte do total e o resumo
+ * de versões, eventos, autoria e último registro.
+ */
+function KindList({ rows, total }: { rows: KindRow[]; total: number }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, KIND_LIMIT);
+  const rest = rows.length - KIND_LIMIT;
+  return (
+    <div className="au-kinds">
+      <ul>
+        {shown.map((r) => {
+          const parts = [
+            r.current && plural(r.current, "vigente", "vigentes"),
+            r.previous &&
+              plural(r.previous, "versão anterior", "versões anteriores"),
+            r.events && plural(r.events, "evento", "eventos"),
+            r.noAuthor && `${r.noAuthor} sem autoria`,
+            r.last && `último em ${dateLabel(r.last)}`,
+          ].filter(Boolean);
+          return (
+            <li
+              key={r.label}
+              className="au-kind"
+              data-kc={kindColor(r.label)}
+              style={{ ["--f" as string]: total ? r.value / total : 0 }}
+            >
+              <span className="au-kind-top">
+                <strong>
+                  <span className="au-dot" aria-hidden />
+                  {r.label}
+                </strong>
+                <span className="au-kind-n">
+                  {r.value}
+                  <small> de {total}</small>
+                </span>
+              </span>
+              <span className="au-kind-track" aria-hidden>
+                <span className="au-kind-bar" />
+              </span>
+              <span className="au-kind-meta">{parts.join(" · ")}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {rest > 0 && (
+        <button
+          type="button"
+          className="au-kinds-more"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Mostrar menos" : `Ver mais ${plural(rest, "tipo", "tipos")}`}
+          <Icon name={all ? "expand_less" : "expand_more"} size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function DirectionAudit() {
-  const { state } = usePortal();
-  const all = auditEntries(state);
+  const leitura = useLeitura<AuditoriaServidor>("/api/direcao/auditoria/");
+  const hoje = useHojeServidor()?.iso ?? today;
   const [selected, setSelected] = useState("");
   const [source, setSource] = useState<Source>("");
   const [kind, setKind] = useState("");
@@ -63,6 +290,22 @@ export function DirectionAudit() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const detailRef = useRef<HTMLDivElement>(null);
+  const espera = EsperaServidor({
+    leituras: [leitura],
+    title: "Auditoria Institucional",
+    label: "Carregando a auditoria",
+    profile: "direcao",
+  });
+  if (espera) return espera;
+  const dados = leitura.dados!;
+  const { institutional, supports } = registrosDaAuditoria(dados);
+  const all = [
+    ...auditEntries({ supports, institutional, events: [] } as unknown as PortalState),
+    ...dados.eventos.map(eventoComoEntrada),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const central = dados.eventos
+    .map(eventoCentral)
+    .filter((e): e is CentralAuditEvent => !!e);
 
   const kinds = [...new Set(all.map((e) => e.origin.kind))].sort();
   const q = fold(query.trim());
@@ -86,66 +329,172 @@ export function DirectionAudit() {
     requestAnimationFrame(() => {
       const el = detailRef.current;
       if (!el) return;
-      if (window.matchMedia("(max-width: 850px)").matches)
+      el.scrollTop = 0;
+      if (window.matchMedia("(max-width: 1150px)").matches)
         el.scrollIntoView({ block: "start" });
       el.focus({ preventScroll: true });
     });
   };
 
-  return (
-    <div className="dg-page dz-page">
-      <header className="di-hero">
-        <p className="di-eyebrow">
-          <span className="di-chip di-chip--primary">
-            <Icon name="policy" size={14} />
-            <span>Direção · Registros e decisões</span>
-          </span>
-          <span className="di-chip di-chip--neutral">
-            <Icon name="info" size={14} />
-            <span>Demonstração sem autenticação</span>
-          </span>
-        </p>
-        <h1 id="page-title" tabIndex={-1}>
-          Auditoria Institucional
-        </h1>
-        <p className="di-intro">
-          Rastreabilidade das decisões e dos registros que sustentam a
-          continuidade institucional.
-        </p>
-      </header>
-      <p className="di-notice">
-        <Icon name="shield" size={18} />
-        <span>
-          Consulta demonstrativa dos registros disponíveis no Portal. A
-          auditoria institucional efetiva dependerá de autenticação, autorização
-          e registro no servidor.
-        </span>
-      </p>
+  // Leitura de relance: só contagens das duas fontes existentes.
+  const records = all.filter((e) => e.source === "registro");
+  const previous = records.filter((e) => !e.isCurrent).length;
+  const events = all.length - records.length;
+  const noAuthor = all.filter((e) => !e.author).length;
+  const byKind = kindSummary(all);
 
-      <section className="dz-memory" aria-label="Memória e responsabilidade">
-        <div>
-          <p className="dz-memory-title">
-            <Icon name="history_edu" size={18} />
-            Memória e responsabilidade institucional
-          </p>
-          <p>
-            Os registros ajudam a compreender decisões, preservar contextos e
-            acompanhar a continuidade dos processos da Larmonia. Não são
-            instrumento de avaliação individual.
-          </p>
-        </div>
-        <blockquote>
-          <Icon name="music_note" size={20} />
-          <span>
-            A música é o meio. O desenvolvimento humano é o propósito.
-          </span>
-        </blockquote>
+  return (
+    <div className="dg-page dz-page dv">
+      <ScreenHero
+        className="di-screen-hero dv-hero"
+        title="Auditoria Institucional"
+        lead="Rastreabilidade das decisões e dos registros que sustentam a continuidade institucional. Não é instrumento de avaliação individual."
+      >
+        <p className="dv-hero-period">
+          <Icon name="policy" size={16} />
+          <span>Direção · Registros e decisões</span>
+        </p>
+        <p className="dv-hero-note">
+          <Icon name="shield" size={16} />
+          <span>{NOTICE}</span>
+        </p>
+      </ScreenHero>
+
+      <section className="dv-kpis" aria-label="Resumo dos registros">
+        <Kpi
+          icon="description"
+          tone="blue"
+          value={records.length}
+          label="Registros institucionais"
+          note={plural(
+            records.length - previous,
+            "versão vigente",
+            "versões vigentes",
+          )}
+        />
+        <Kpi
+          icon="history"
+          tone="green"
+          value={previous}
+          label={
+            previous === 1
+              ? "Versão anterior preservada"
+              : "Versões anteriores preservadas"
+          }
+          note="Cada alteração gera nova versão"
+        />
+        <Kpi
+          icon="music_note"
+          tone="yellow"
+          value={events}
+          label={events === 1 ? "Evento pedagógico" : "Eventos pedagógicos"}
+          note="Registros simples, sem versões"
+        />
+        <Kpi
+          icon="person_off"
+          tone="coral"
+          value={noAuthor}
+          label="Sem autoria registrada"
+          note="Mostrados sem nome atribuído"
+        />
       </section>
 
-      <div className="dg-layout">
-        <section className="dg-list" aria-label="Registros">
-          <div className="dg-filters">
-            <label className="dg-search">
+      <section className="dv-section" aria-labelledby="dz-charts">
+        <SectionHead
+          id="dz-charts"
+          icon="bar_chart"
+          tone="blue"
+          title="O que foi registrado"
+        />
+        <div className="dv-charts is-wide au-charts">
+          <ChartCard
+            id="dz-ch-kind"
+            tone="blue"
+            title="Registros por tipo"
+            sub={`${plural(all.length, "registro", "registros")} em ${plural(byKind.length, "tipo", "tipos")}`}
+          >
+            {byKind.length ? (
+              <KindList rows={byKind} total={all.length} />
+            ) : (
+              <p className="dv-chart-empty">Nenhum registro ainda.</p>
+            )}
+          </ChartCard>
+          <ChartCard
+            id="dz-ch-source"
+            tone="yellow"
+            title="Fonte, versão e autoria"
+            sub={plural(all.length, "registro", "registros")}
+          >
+            {all.length ? (
+              <div className="dv-chart-split">
+                <div className="dv-chart-part">
+                  <h4>Fonte e versão</h4>
+                  <SegmentedBar
+                    percent={false}
+                    caption="Registros por fonte e versão"
+                    data={[
+                      {
+                        key: "vigente",
+                        label: "Versão vigente",
+                        value: records.length - previous,
+                      },
+                      {
+                        key: "anterior",
+                        label: "Versão anterior",
+                        value: previous,
+                      },
+                      {
+                        key: "evento",
+                        label: "Evento pedagógico",
+                        value: events,
+                      },
+                    ]}
+                  />
+                </div>
+                <div className="dv-chart-part">
+                  <h4>Autoria</h4>
+                  <SegmentedBar
+                    percent={false}
+                    caption="Registros com e sem autoria registrada"
+                    data={[
+                      {
+                        key: "comautor",
+                        label: "Com autoria",
+                        value: all.length - noAuthor,
+                      },
+                      {
+                        key: "semautor",
+                        label: "Sem autoria",
+                        value: noAuthor,
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="dv-chart-empty">Nenhum registro ainda.</p>
+            )}
+          </ChartCard>
+        </div>
+      </section>
+
+      <section
+        className="dv-board au-board tone-blue"
+        aria-labelledby="dz-list-title"
+      >
+        <div className="dv-board-head au-head">
+          <div className="au-head-row">
+            <SectionHead
+              id="dz-list-title"
+              icon="manage_search"
+              tone="blue"
+              title="Registros"
+              count={rows.length}
+              countLabel="registros"
+            />
+          </div>
+          <div className="au-tools ct-adjust-host">
+            <label className="dg-search au-search">
               <Icon name="search" size={20} />
               <span className="visually-hidden">
                 Buscar por registro, origem, Jornada ou autoria
@@ -157,140 +506,243 @@ export function DirectionAudit() {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <div className="dg-chips" role="group" aria-label="Fonte">
-              {(
-                [
-                  ["", "Todos"],
-                  ["registro", "Registros institucionais"],
-                  ["evento", "Eventos pedagógicos"],
-                ] as [Source, string][]
-              ).map(([k, label]) => (
-                <button
-                  key={k || "todos"}
-                  type="button"
-                  className="dg-chip"
-                  aria-pressed={source === k}
-                  onClick={() => setSource(k)}
-                >
-                  {label} ({count(k)})
-                </button>
-              ))}
-            </div>
-            <label className="dg-select">
-              <span>Tipo</span>
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="">Todos</option>
-                {kinds.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
-            <div className="dz-dates">
+            <AdjustFilters id="dau-adjust">
+              <Dropdown
+                label="Fonte"
+                icon="tune"
+                value={source}
+                allValue=""
+                onChange={(k) => setSource(k as Source)}
+                options={SOURCES.map(([k, label]) => ({
+                  value: k,
+                  label: `${label} (${count(k)})`,
+                }))}
+              />
+              <Dropdown
+                label="Tipo"
+                icon="filter_list"
+                value={kind}
+                allValue=""
+                onChange={setKind}
+                options={[
+                  { value: "", label: "Todos os tipos" },
+                  ...kinds.map((x) => ({ value: x, label: x })),
+                ]}
+              />
+            </AdjustFilters>
+            <div className="au-dates" role="group" aria-label="Período">
               <label>
                 <span>De</span>
-                <input
-                  type="date"
+                <DatePicker
+                  label="De"
                   value={from}
-                  onChange={(e) => setFrom(e.target.value)}
+                  onChange={setFrom}
+                  placeholder="Qualquer data"
+                  clearable
+                  reference={hoje}
+                  referenceLabel="Hoje"
                 />
               </label>
               <label>
                 <span>Até</span>
-                <input
-                  type="date"
+                <DatePicker
+                  label="Até"
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={setTo}
+                  placeholder="Qualquer data"
+                  clearable
+                  reference={hoje}
+                  referenceLabel="Hoje"
                 />
               </label>
             </div>
-            <p className="dg-cut-note">
-              Datas dos carimbos reais de cada registro, não da data de
-              referência ({dateLabel(today)}).
-            </p>
           </div>
-          <p className="dz-count">
+          <p className="au-count">
             {rows.length} {rows.length === 1 ? "registro" : "registros"} nesta
-            consulta
+            consulta · datas dos carimbos de cada registro
           </p>
-          {rows.length ? (
-            <ul className="dg-rows">
-              {rows.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    className="dg-row"
-                    aria-pressed={current?.id === e.id}
-                    data-entry={e.id}
-                    onClick={() => choose(e.id)}
-                  >
-                    <span className="da-row-head">
-                      <span
-                        className={`di-status ${e.source === "registro" ? "di-tone--primary" : "di-tone--tertiary"}`}
-                      >
-                        {e.origin.kind}
-                      </span>
-                      <span className="dz-row-date">{when(e.at)}</span>
-                    </span>
-                    <strong className="dg-row-title">
-                      {e.title}
-                      {e.source === "registro" && " · versão " + e.version}
-                    </strong>
-                    {e.subtitle && (
-                      <span className="da-row-scope">{e.subtitle}</span>
-                    )}
-                    <span className="da-row-foot">
-                      <span>
-                        <Icon name="person_outline" size={16} />
-                        {e.author || NO_AUTHOR}
-                      </span>
-                      <span>
-                        {e.source === "registro"
-                          ? e.isCurrent
-                            ? "Versão vigente"
-                            : "Versão anterior"
-                          : "Sem versões"}
-                      </span>
-                    </span>
-                    {current?.id === e.id && (
-                      <span className="dg-row-selected m-only">
-                        Registro selecionado · detalhes abaixo
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="dg-empty" role="status">
-              <strong>Nenhum registro nesta seleção</strong>
-              <p>
-                Não há registros ou eventos disponíveis no Portal para os
-                filtros utilizados.
-              </p>
-            </div>
-          )}
-        </section>
+        </div>
+        <div className="dg-layout dv-board-body au-body">
+          <section
+            className="dg-list au-list au-timeline"
+            aria-label="Registros"
+          >
+            {rows.length ? (
+              byDay(rows, (e) => e.at).map((g) => (
+                <div className="au-tl-day" key={g.day}>
+                  <h3 className="au-tl-date">
+                    <Icon name="calendar_today" size={14} />
+                    {g.day}
+                  </h3>
+                  <ol className="au-tl">
+                    {g.rows.map((e) => {
+                      const own = ownTitle(e);
+                      return (
+                        <li key={e.id}>
+                          <button
+                            type="button"
+                            className="au-tl-item"
+                            data-kc={entryColor(e)}
+                            aria-pressed={current?.id === e.id}
+                            data-entry={e.id}
+                            onClick={() => choose(e.id)}
+                          >
+                            <span className="au-tl-icon" aria-hidden>
+                              <Icon name={kindIcon(e.origin.kind)} size={20} />
+                            </span>
+                            <span className="au-tl-card">
+                              <span className="au-tl-top">
+                                <span className="au-tl-kind">
+                                  {own ? e.title : e.origin.kind}
+                                </span>
+                                {e.source === "registro" && e.versions > 1 && (
+                                  <span className="au-ver">
+                                    v{e.version}
+                                    {!e.isCurrent && " · anterior"}
+                                  </span>
+                                )}
+                                {timeLabel(e.at) && (
+                                  <span className="au-tl-time">
+                                    {timeLabel(e.at)}
+                                  </span>
+                                )}
+                              </span>
+                              <strong className="au-tl-title">
+                                {own || e.title}
+                              </strong>
+                              <span className="au-tl-meta">
+                                <Icon name="person_outline" size={14} />
+                                {e.subtitle && !own ? e.subtitle + " · " : ""}
+                                {e.author || NO_AUTHOR}
+                              </span>
+                            </span>
+                            {current?.id === e.id && (
+                              <span className="visually-hidden">
+                                Registro selecionado · detalhes abaixo
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              ))
+            ) : (
+              <div className="dg-empty" role="status">
+                <strong>Nenhum registro nesta seleção</strong>
+                <p>
+                  Não há registros ou eventos disponíveis no Portal para os
+                  filtros utilizados.
+                </p>
+              </div>
+            )}
+          </section>
 
-        <div
-          className="dg-detail"
-          ref={detailRef}
-          tabIndex={-1}
-          aria-label="Registro selecionado"
-        >
-          {current ? (
-            <Detail e={current} all={all} onSelect={choose} />
-          ) : (
-            <div className="dg-empty dg-empty--detail">
-              <Icon name="touch_app" size={28} />
-              <strong>Selecione um registro</strong>
-              <p>
-                Consulte sua origem, sua autoria, suas versões e seu histórico.
-              </p>
-            </div>
+          <div
+            className="dg-detail"
+            ref={detailRef}
+            tabIndex={-1}
+            aria-label="Registro selecionado"
+          >
+            {current ? (
+              <Detail
+                e={current}
+                all={all}
+                supports={supports}
+                onSelect={choose}
+              />
+            ) : (
+              <div className="dg-empty dg-empty--detail">
+                <Icon name="touch_app" size={28} />
+                <strong>Selecione um registro</strong>
+                <p>
+                  Consulte sua origem, sua autoria, suas versões e seu
+                  histórico.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <CentralAuditBlock events={central} />
+    </div>
+  );
+}
+
+/**
+ * Conteúdo registrado como prévia: categoria em etiqueta, título em
+ * destaque, descrição em parágrafo, textos longos em blocos e o restante em
+ * mini-cartões. Todos os campos aparecem uma vez, com o selo de restrito.
+ */
+function ContentDoc({
+  fields,
+  restricted,
+}: {
+  fields: [string, string][];
+  restricted: (k: string) => ReactNode;
+}) {
+  const pick = (keys: string[]) => fields.find(([k]) => keys.includes(k));
+  const cat = pick(["category", "Categoria"]);
+  const head = pick(["title", "Título"]);
+  const lead = pick(["description", "Descrição"]);
+  const used = new Set([cat, head, lead].filter(Boolean).map((f) => f![0]));
+  const rest = fields.filter(([k]) => !used.has(k));
+  const long = rest.filter(([, v]) => v.length > 70);
+  const short = rest.filter(([, v]) => v.length <= 70);
+  return (
+    <div className="au-doc">
+      {(cat || head || lead) && (
+        <div className="au-doc-head">
+          {cat && (
+            <span className="au-doc-cat">
+              <span className="visually-hidden">{fieldLabel(cat[0])}: </span>
+              {cat[1] || "Não informado"}
+              {restricted(cat[0])}
+            </span>
+          )}
+          {head && (
+            <h4 className="au-doc-title">
+              <span className="visually-hidden">{fieldLabel(head[0])}: </span>
+              {head[1] || "Não informado"}
+              {restricted(head[0])}
+            </h4>
+          )}
+          {lead && (
+            <p className="au-doc-lead">
+              <span className="visually-hidden">{fieldLabel(lead[0])}: </span>
+              {lead[1] || "Não informado"}
+              {restricted(lead[0])}
+            </p>
           )}
         </div>
-      </div>
-      <CentralAuditBlock />
+      )}
+      {long.length > 0 && (
+        <dl className="au-doc-long">
+          {long.map(([k, v]) => (
+            <div key={k}>
+              <dt>
+                {fieldLabel(k)}
+                {restricted(k)}
+              </dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {short.length > 0 && (
+        <dl className="au-doc-tiles">
+          {short.map(([k, v]) => (
+            <div key={k}>
+              <dt>
+                {fieldLabel(k)}
+                {restricted(k)}
+              </dt>
+              <dd>{v || "Não informado"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }
@@ -298,13 +750,14 @@ export function DirectionAudit() {
 function Detail({
   e,
   all,
+  supports,
   onSelect,
 }: {
   e: AuditEntry;
   all: AuditEntry[];
+  supports: Support[];
   onSelect: (id: string) => void;
 }) {
-  const { state } = usePortal();
   const o = e.origin;
   const versions = all
     .filter((x) => x.source === "registro" && x.key === e.key)
@@ -314,316 +767,264 @@ function Detail({
   const fields = recordFields(e.record);
   const support =
     e.key.startsWith("decision:") &&
-    state.supports.find((s) => s.id === e.key.slice(9));
+    supports.find((s) => s.id === e.key.slice(9));
+  const restricted = (k: string) =>
+    o.restrictedFields.includes(k) && (
+      <span className="au-restricted">
+        <Icon name="lock" size={12} />
+        Restrito à Direção
+      </span>
+    );
   return (
-    <>
-      <div className="dg-selected">
-        <span className="dg-card-icon" aria-hidden>
-          <Icon
-            name={e.source === "registro" ? "inventory_2" : "event_note"}
-            size={20}
-          />
-        </span>
-        <div>
-          <p className="dg-eyebrow">
-            {sourceLabel(e)} ·{" "}
-            {e.source === "registro"
-              ? `versão ${e.version} de ${e.versions}${e.isCurrent ? " · vigente" : ""}`
-              : "sem versões"}
+    <article className="au-sheet" data-kc={entryColor(e)}>
+      <header className="dg-selected au-sheet-head">
+        <p className="au-eyebrow">
+          <span className="au-dot" aria-hidden />
+          {sourceLabel(e)} ·{" "}
+          {e.source === "registro"
+            ? `versão ${e.version} de ${e.versions}${e.isCurrent ? " · vigente" : ""}`
+            : "sem versões"}
+        </p>
+        <h2 className="dg-selected-title">{ownTitle(e) || e.title}</h2>
+        {(ownTitle(e) || e.subtitle) && (
+          <p className="au-sub">
+            {ownTitle(e)
+              ? e.title + (e.subtitle ? " · " + e.subtitle : "")
+              : e.subtitle}
           </p>
-          <h2 className="dg-selected-title">{e.title}</h2>
-          {e.subtitle && <p className="dz-sub">{e.subtitle}</p>}
-        </div>
-      </div>
+        )}
+      </header>
 
-      <section className="dg-card" aria-label="Identificação do registro">
-        <div className="dg-card-head">
-          <span className="dg-card-icon" aria-hidden>
-            <Icon name="fingerprint" size={20} />
-          </span>
-          <h2>1. Identificação</h2>
-        </div>
-        <dl className="dg-facts">
+      <section className="au-block" aria-label="Identificação do registro">
+        <SheetTitle icon="fingerprint" tone="blue">
+          Identificação
+        </SheetTitle>
+        <dl className="au-facts">
+          <Prop icon="person_outline" tone="blue" label="Autoria">
+            {e.author || NO_AUTHOR}
+          </Prop>
+          <Prop icon="schedule" tone="yellow" label="Data e hora">
+            {when(e.at)}
+          </Prop>
           {/* B2.6: área da tela, distinta da origem institucional do ato. */}
-          <div>
-            <dt>Área do registro</dt>
-            <dd>{o.area}</dd>
-          </div>
-          <div>
-            <dt>Natureza do ato</dt>
-            <dd>
-              {e.act
-                ? (e.act.nature || "Natureza não informada") +
-                  (e.act.act !== e.act.nature ? " · " + e.act.act : "")
-                : "Não classificada nesta etapa"}
-            </dd>
-          </div>
-          <div>
-            <dt>Origem institucional</dt>
-            <dd>
-              {e.act
-                ? e.act.origin || "Origem não registrada"
-                : "Não registrada neste tipo de registro"}
-            </dd>
-          </div>
-          <div>
-            <dt>Competência exercida</dt>
-            <dd>
-              {e.act ? e.act.competence : "Não registrada neste tipo de registro"}
-            </dd>
-          </div>
-          <div>
-            <dt>Data e hora do registro</dt>
-            <dd>{when(e.at)}</dd>
-          </div>
-          <div>
-            <dt>Autor registrado</dt>
-            <dd>{e.author || NO_AUTHOR}</dd>
-          </div>
-          <div>
-            <dt>Fonte</dt>
-            <dd>
-              {e.source === "registro"
-                ? "Registro institucional versionado"
-                : "Evento pedagógico simples"}
-            </dd>
-          </div>
+          <Prop icon="folder_open" tone="green" label="Área do registro">
+            {withoutCodes(o.area)}
+          </Prop>
+          <Prop icon="gavel" tone="orange" label="Natureza do ato">
+            {e.act
+              ? (e.act.nature || "Natureza não informada") +
+                (e.act.act !== e.act.nature ? " · " + e.act.act : "")
+              : "Não classificada nesta etapa"}
+          </Prop>
+          <Prop
+            icon="account_balance"
+            tone="olive"
+            label="Origem institucional"
+          >
+            {e.act
+              ? e.act.origin || "Origem não registrada"
+              : "Não registrada neste tipo de registro"}
+          </Prop>
+          <Prop icon="verified_user" tone="coral" label="Competência exercida">
+            {e.act ? e.act.competence : "Não registrada neste tipo de registro"}
+          </Prop>
         </dl>
-        <p className="dg-muted">
+        <p className="au-note">
           <Icon name="info" size={14} />
           <span>
-            Autoria demonstrativa, gravada pelo navegador. Não é autoria
-            autenticada.
+            Autoria registrada pelo servidor, a partir da sessão autenticada.
           </span>
         </p>
       </section>
 
-      <section className="dg-card" aria-label="Conteúdo registrado">
-        <div className="dg-card-head">
-          <span className="dg-card-icon" aria-hidden>
-            <Icon name="subject" size={20} />
-          </span>
-          <h2>2. Conteúdo registrado</h2>
-        </div>
+      <section className="au-block" aria-label="Conteúdo registrado">
+        <SheetTitle icon="article" tone="green">
+          Conteúdo registrado
+        </SheetTitle>
         {o.content === "metadata" ? (
-          <p className="dg-muted">
+          <p className="au-note">
             <Icon name="lock" size={14} />
             <span>
-              Conteúdo não exibido na D-04: registro de formação ou com dado
-              pessoal. Consulte no módulo de origem, conforme o compartilhamento
-              definido lá.
+              Conteúdo não exibido na Auditoria: registro de formação ou com
+              dado pessoal. Consulte no módulo de origem, conforme o
+              compartilhamento definido lá.
             </span>
           </p>
         ) : e.source === "evento" ? (
-          <p className="dg-narrative">
-            {e.text || "Sem descrição registrada."}
-          </p>
+          <div className="au-doc">
+            <p className="au-doc-lead">
+              {e.text || "Sem descrição registrada."}
+            </p>
+          </div>
         ) : fields.length ? (
-          <dl className="dz-fields">
-            {fields.map(([k, v]) => (
-              <div
-                key={k}
-                data-restricted={o.restrictedFields.includes(k) || undefined}
-              >
-                <dt>
-                  {k}
-                  {o.restrictedFields.includes(k) && (
-                    <span className="dz-restricted">Restrito à Direção</span>
-                  )}
-                </dt>
-                <dd>{v || "Não informado"}</dd>
-              </div>
-            ))}
-          </dl>
+          <ContentDoc fields={fields} restricted={restricted} />
         ) : (
-          <p className="dg-muted">Sem campos registrados.</p>
+          <p className="au-note">Sem campos registrados.</p>
         )}
       </section>
 
-      <section className="dg-card" aria-label="Alterações e versões">
-        <div className="dg-card-head">
-          <span className="dg-card-icon" aria-hidden>
-            <Icon name="compare_arrows" size={20} />
-          </span>
-          <h2>3. Alterações e versões</h2>
-          {e.source === "registro" && (
-            <span className="dg-pill">
-              {e.versions} {e.versions === 1 ? "versão" : "versões"}
-            </span>
-          )}
-        </div>
-        {e.source === "evento" ? (
-          <p className="dg-muted">
-            Evento simples: o Portal não guarda versões nem alterações deste
-            tipo de registro.
-          </p>
-        ) : (
-          <>
-            {!Object.keys(e.previous).length ? (
-              <p className="dg-muted">
-                Registro original: não há versão anterior.
-              </p>
-            ) : o.content === "metadata" ? (
-              <p className="dg-muted">
-                {changes.length}{" "}
-                {changes.length === 1 ? "campo alterado" : "campos alterados"}{" "}
-                em relação à versão {Number(e.version) - 1}; conteúdo não
-                exibido.
-              </p>
-            ) : changes.length ? (
-              <ul className="dz-changes">
-                {changes.map((c) => (
-                  <li key={c.field}>
-                    <strong>
-                      {c.field}
-                      {o.restrictedFields.includes(c.field) && (
-                        <span className="dz-restricted">
-                          Restrito à Direção
-                        </span>
-                      )}
-                    </strong>
-                    <span className="dz-before">
-                      Antes: {c.before || "vazio"}
+      {e.source === "registro" && (
+        <section className="au-block" aria-label="Alterações e versões">
+          <SheetTitle icon="history" tone="orange">
+            Versões
+            <span className="au-badge">{e.versions}</span>
+          </SheetTitle>
+          {!Object.keys(e.previous).length ? (
+            <p className="au-note">
+              Registro original: não há versão anterior.
+            </p>
+          ) : o.content === "metadata" ? (
+            <p className="au-note">
+              {changes.length}{" "}
+              {changes.length === 1 ? "campo alterado" : "campos alterados"} em
+              relação à versão {Number(e.version) - 1}; conteúdo não exibido.
+            </p>
+          ) : changes.length ? (
+            <ul className="au-changes" aria-label="Alterações nesta versão">
+              {changes.map((c) => (
+                <li key={c.field}>
+                  <strong>
+                    {fieldLabel(c.field)}
+                    {restricted(c.field)}
+                  </strong>
+                  <span className="au-change">
+                    <span className="au-before">
+                      <span className="visually-hidden">Antes: </span>
+                      {c.before || "vazio"}
                     </span>
-                    <span className="dz-after">
-                      Depois: {c.after || "vazio"}
+                    <Icon name="arrow_forward" size={14} />
+                    <span className="au-after">
+                      <span className="visually-hidden">Depois: </span>
+                      {c.after || "vazio"}
                     </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="dg-muted">
-                Nenhum campo mudou em relação à versão anterior.
-              </p>
-            )}
-            <ol className="dg-timeline">
-              {versions.map((v) => (
-                <li
-                  key={v.id}
-                  data-kind={v.id === e.id ? "direction" : undefined}
-                >
-                  <p className="dg-tl-head">
-                    <strong>
-                      Versão {v.version}
-                      {v.isCurrent ? " · vigente" : ""}
-                      {v.version === 1 ? " · registro original" : ""}
-                    </strong>
-                    <span>{when(v.at)}</span>
-                  </p>
-                  <p className="dg-tl-author">{v.author || NO_AUTHOR}</p>
-                  {v.id !== e.id && (
-                    <button
-                      type="button"
-                      className="dz-link-button"
-                      onClick={() => onSelect(v.id)}
-                    >
-                      Consultar esta versão
-                    </button>
-                  )}
+                  </span>
                 </li>
               ))}
-            </ol>
-          </>
-        )}
-      </section>
+            </ul>
+          ) : (
+            <p className="au-note">
+              Nenhum campo mudou em relação à versão anterior.
+            </p>
+          )}
+          <ol className="au-versions">
+            {versions.map((v) => (
+              <li key={v.id} aria-current={v.id === e.id || undefined}>
+                <span className="au-v-dot" aria-hidden />
+                <span className="au-v-main">
+                  <strong>
+                    Versão {v.version}
+                    {v.isCurrent ? " · vigente" : ""}
+                    {v.version === 1 ? " · registro original" : ""}
+                  </strong>
+                  <span>
+                    {v.author || NO_AUTHOR} · {when(v.at)}
+                  </span>
+                </span>
+                {v.id === e.id ? (
+                  <span className="au-v-here">Em consulta</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="au-v-open"
+                    onClick={() => onSelect(v.id)}
+                  >
+                    Consultar esta versão
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
-      <section
-        className="dg-card"
-        aria-label="Situação atual e encaminhamentos"
-      >
-        <div className="dg-card-head">
-          <span className="dg-card-icon" aria-hidden>
-            <Icon name="event_upcoming" size={20} />
-          </span>
-          <h2>4. Situação atual e encaminhamentos</h2>
+      {e.key.startsWith("decision:") && (
+        <section
+          className="au-block"
+          aria-label="Situação atual e encaminhamentos"
+        >
+          <SheetTitle icon="flag" tone="coral">
+            Situação atual
+          </SheetTitle>
+          <dl className="au-facts">
+            <Prop icon="flag" tone="coral" label="Situação do pedido">
+              {support ? support.state : "Pedido não encontrado"}
+            </Prop>
+            <Prop
+              icon="badge"
+              tone="blue"
+              label="Responsável pela continuidade"
+            >
+              {str(vigente["Responsável pela continuidade"]) || "Não informado"}
+            </Prop>
+            <Prop icon="event" tone="yellow" label="Próxima revisão">
+              {str(vigente["Próxima revisão"])
+                ? dateLabel(str(vigente["Próxima revisão"]))
+                : "Não informada"}
+            </Prop>
+            <Prop icon="share" tone="green" label="Encaminhamento">
+              {str(vigente["Compartilhamento"]) || "Não informado"}
+            </Prop>
+          </dl>
+        </section>
+      )}
+      {e.key.startsWith("access:") && (
+        <section
+          className="au-block"
+          aria-label="Situação atual e encaminhamentos"
+        >
+          <SheetTitle icon="flag" tone="coral">
+            Situação atual
+          </SheetTitle>
+          <dl className="au-facts">
+            <Prop
+              icon="flag"
+              tone="coral"
+              label="Situação na data de referência"
+            >
+              {concessionPhase(obj(vigente))}
+            </Prop>
+            <Prop icon="date_range" tone="yellow" label="Vigência registrada">
+              {(str(vigente["Início"])
+                ? dateLabel(str(vigente["Início"]))
+                : "Início não informado") +
+                " a " +
+                (str(vigente["Expiração"])
+                  ? dateLabel(str(vigente["Expiração"]))
+                  : "término não registrado")}
+            </Prop>
+          </dl>
+        </section>
+      )}
+
+      {(o.screen || (e.source === "evento" && e.members.length === 1)) && (
+        <div className="au-links">
+          {o.screen && (
+            <PortalLink screen={o.screen} params={o.params} className="au-link">
+              <Icon name="open_in_new" size={18} />
+              <span>Consultar na tela de origem</span>
+              <small>{withoutCodes(o.area)}</small>
+            </PortalLink>
+          )}
+          {e.source === "evento" && e.members.length === 1 && (
+            <PortalLink
+              screen="C-05"
+              params={{ j: e.members[0] }}
+              className="au-link"
+            >
+              <Icon name="route" size={18} />
+              <span>Ver a Jornada em {screenName("C-05")}</span>
+              <small>Coordenação · {e.subtitle}</small>
+            </PortalLink>
+          )}
         </div>
-        {e.key.startsWith("decision:") ? (
-          <dl className="dg-facts">
-            <div>
-              <dt>Situação do pedido</dt>
-              <dd>{support ? support.state : "Pedido não encontrado"}</dd>
-            </div>
-            <div>
-              <dt>Responsável pela continuidade</dt>
-              <dd>
-                {str(vigente["Responsável pela continuidade"]) ||
-                  "Não informado"}
-              </dd>
-            </div>
-            <div>
-              <dt>Próxima revisão</dt>
-              <dd>
-                {str(vigente["Próxima revisão"])
-                  ? dateLabel(str(vigente["Próxima revisão"]))
-                  : "Não informada"}
-              </dd>
-            </div>
-            <div>
-              <dt>Encaminhamento</dt>
-              <dd>{str(vigente["Compartilhamento"]) || "Não informado"}</dd>
-            </div>
-          </dl>
-        ) : e.key.startsWith("access:") ? (
-          <dl className="dg-facts">
-            <div>
-              <dt>Situação na data de referência</dt>
-              <dd>{concessionPhase(obj(vigente))}</dd>
-            </div>
-            <div>
-              <dt>Vigência registrada</dt>
-              <dd>
-                {(str(vigente["Início"])
-                  ? dateLabel(str(vigente["Início"]))
-                  : "Início não informado") +
-                  " a " +
-                  (str(vigente["Expiração"])
-                    ? dateLabel(str(vigente["Expiração"]))
-                    : "término não registrado")}
-              </dd>
-            </div>
-          </dl>
-        ) : e.source === "registro" ? (
-          <p className="dg-muted">
-            Versão vigente: {versions[0]?.version}. Nenhum encaminhamento
-            estruturado neste tipo de registro.
-          </p>
-        ) : (
-          <p className="dg-muted">
-            Nenhum encaminhamento registrado neste tipo de evento.
-          </p>
-        )}
-        {o.screen && (
-          <PortalLink screen={o.screen} params={o.params} className="dg-link">
-            <Icon name="open_in_new" size={20} />
-            <span>
-              <strong>Consultar na tela de origem</strong>
-              <small>{o.area}</small>
-            </span>
-            <Icon name="chevron_right" size={18} />
-          </PortalLink>
-        )}
-        {e.source === "evento" && e.members.length === 1 && (
-          <PortalLink
-            screen="C-05"
-            params={{ j: e.members[0] }}
-            className="dg-link"
-          >
-            <Icon name="route" size={20} />
-            <span>
-              <strong>Jornada na Coordenação (C-05)</strong>
-              <small>{e.subtitle}</small>
-            </span>
-            <Icon name="chevron_right" size={18} />
-          </PortalLink>
-        )}
-        <p className="dg-muted">
-          <Icon name="block" size={14} />
-          <span>
-            A D-04 só consulta: não registra decisões, não altera concessões nem
-            corrige registros históricos.
-          </span>
-        </p>
-      </section>
-    </>
+      )}
+      <p className="au-note au-foot">
+        <Icon name="visibility" size={14} />
+        <span>
+          A Auditoria só consulta: não registra decisões, não altera concessões
+          nem corrige registros históricos.
+        </span>
+      </p>
+    </article>
   );
 }

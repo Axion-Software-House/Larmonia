@@ -17,7 +17,7 @@ import {
 } from "../../src/server/servicos/contas.ts";
 
 const URL_BASE = "http://localhost:3000";
-const CAMINHO = "/nova/api/auth";
+const CAMINHO = "/api/auth";
 const SENHA = "senha-ficticia-123";
 
 let db: BancoTeste;
@@ -72,7 +72,7 @@ const cabecalhos = (j: Jarro) => new Headers({ cookie: cookieDe(j) });
 /** Convite (LF-01B) e criação da primeira senha pelo link recebido. */
 async function ativar(email: string, ip: string) {
   const r = await chamar("POST", "/request-password-reset", {
-    corpo: { email, redirectTo: "/nova/login/" },
+    corpo: { email, redirectTo: "/login/" },
     ip,
   });
   assert.equal(r.status, 200);
@@ -214,7 +214,7 @@ test("LF-01B · autoatribuição recusada; decisor sem Direção recusado; chave
 test("Convite e S-04 · senha fraca recusada no servidor; senha válida cria a credencial e abre sessão", async () => {
   const ip = "10.0.2.1";
   await chamar("POST", "/request-password-reset", {
-    corpo: { email: contas.titular.email, redirectTo: "/nova/login/" },
+    corpo: { email: contas.titular.email, redirectTo: "/login/" },
     ip,
   });
   const token = new URL(caixa.ultimaPara(contas.titular.email)!.link).pathname.split("/").pop()!;
@@ -252,11 +252,11 @@ test("D1 · recuperação com resposta genérica, sem registro institucional", a
   const audAntes = (await db.admin.query(`SELECT count(*)::int n FROM auditoria`)).rows[0].n;
   const msgsAntes = caixa.mensagens().length;
   const existe = await chamar("POST", "/request-password-reset", {
-    corpo: { email: contas.outro.email, redirectTo: "/nova/login/" },
+    corpo: { email: contas.outro.email, redirectTo: "/login/" },
     ip,
   });
   const naoExiste = await chamar("POST", "/request-password-reset", {
-    corpo: { email: "ninguem@exemplo.invalid", redirectTo: "/nova/login/" },
+    corpo: { email: "ninguem@exemplo.invalid", redirectTo: "/login/" },
     ip,
   });
   assert.equal(existe.status, 200);
@@ -266,15 +266,16 @@ test("D1 · recuperação com resposta genérica, sem registro institucional", a
   assert.equal(audDepois, audAntes);
 });
 
-test("D5 · Direção sem segundo fator não opera; com TOTP, a entrada exige o código e não pode desativá-lo", async () => {
+test("D5 revogada · Direção opera sem segundo fator; o TOTP opcional exige o código na entrada e pode ser desativado", async () => {
   const ip = "10.0.4.1";
   await ativar(contas.direcao.email, ip);
   const e = await entrar(contas.direcao.email, ip);
   assert.equal(e.status, 200);
-  await assert.rejects(exigirSessao(auth, db.app, cabecalhos(e.jarro)), {
-    codigo: "E-AUT",
-    message: /segundo fator/,
-  });
+  assert.notEqual(e.json.twoFactorRedirect, true);
+  const s0 = await exigirSessao(auth, db.app, cabecalhos(e.jarro));
+  assert.deepEqual(s0.competencias, ["direcao"]);
+  assert.equal(s0.segundoFatorAtivo, false);
+
   const ativa = await chamar("POST", "/two-factor/enable", {
     corpo: { password: SENHA },
     jarro: e.jarro,
@@ -291,14 +292,7 @@ test("D5 · Direção sem segundo fator não opera; com TOTP, a entrada exige o 
   const s = await exigirSessao(auth, db.app, cabecalhos(e.jarro));
   assert.equal(s.segundoFatorAtivo, true);
 
-  const desativa = await chamar("POST", "/two-factor/disable", {
-    corpo: { password: SENHA },
-    jarro: e.jarro,
-    ip,
-  });
-  assert.equal(desativa.status, 403);
-
-  // Nova entrada: senha sozinha não abre sessão.
+  // Com o TOTP ativado, a senha sozinha não abre sessão.
   const e2 = await entrar(contas.direcao.email, "10.0.4.2");
   assert.equal(e2.status, 200);
   assert.equal(e2.json.twoFactorRedirect, true);
@@ -310,6 +304,17 @@ test("D5 · Direção sem segundo fator não opera; com TOTP, a entrada exige o 
   });
   assert.equal(ok.status, 200, JSON.stringify(ok.json));
   assert.ok(await exigirSessao(auth, db.app, cabecalhos(e2.jarro)));
+
+  // Opcional: a própria conta pode desativá-lo.
+  const desativa = await chamar("POST", "/two-factor/disable", {
+    corpo: { password: SENHA },
+    jarro: e2.jarro,
+    ip: "10.0.4.2",
+  });
+  assert.equal(desativa.status, 200, JSON.stringify(desativa.json));
+  const e3 = await entrar(contas.direcao.email, "10.0.4.3");
+  assert.notEqual(e3.json.twoFactorRedirect, true);
+  assert.ok(await exigirSessao(auth, db.app, cabecalhos(e3.jarro)));
 });
 
 test("LF-01B · bloqueio revoga as sessões na hora e impede nova entrada; versão antiga é recusada", async () => {

@@ -73,14 +73,15 @@ test("Idempotência · pedido de apoio duplicado sobre o mesmo assunto aberto é
   assert.throws(() => sup.createSupport(h.state, { ...input, kind: "  " + r.kind.toUpperCase() + " " }, "novo-2", AT), /Já existe um pedido aberto/, "comparação sem caixa e espaços");
 });
 
-test("DIVERGÊNCIA DV-08 · ESC-26 abertura de ciclo repetida cria dois ciclos idênticos", () => {
+test("DIVERGÊNCIA DV-08 · ESC-26 abertura de ciclo repetida cria dois ciclos idênticos", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   h.render("C-06", "helena-v", undefined, { novo: "1" });
   const f = h.form("cycle-create");
   const v = { kind: "Relatório semestral", name: "Ciclo repetido", deadline: "2026-09-30", audience: "Jornada selecionada", person: "Helena Duarte · Violino" };
-  const s1 = f.onSave(h.state, v);
-  const s2 = f.onSave(s1, v);
-  const iguais = s2.coordination.cycles.filter((c) => c.name === "Ciclo repetido");
+  await f.onSubmit(v);
+  await f.onSubmit(v);
+  const iguais = h.state.coordination.cycles.filter((c) => c.name === "Ciclo repetido");
   assert.equal(iguais.length, 2, "comportamento atual: sem chave de idempotência");
   assert.notEqual(iguais[0].id, iguais[1].id);
 });
@@ -115,54 +116,73 @@ test("ESC-36 · validações atuais da C-14 (sem professor, mesmo titular, vigê
   assert.throws(() => saveTransition(s1, p, base, "Coord"), /Já existe substituição/, "repetição da mesma substituição não duplica");
 });
 
-test("DIVERGÊNCIA DV-03 · ESC-36 formulário C-14 aberto antes de outra troca ainda grava sobre o estado novo", () => {
+test("DIVERGÊNCIA DV-03 · ESC-36 formulário C-14 aberto antes de outra troca confere versão no servidor e recusa com E-VER", async () => {
   const h = createHarness();
+  h.usarApiCoordenacao();
   const { personById } = h.load("src/data/catalog.ts");
   const { currentTeacher } = h.load("src/domain/people.ts");
   const p = personById("helena-v");
-  const titularLido = currentTeacher(h.state, p);
-  // Coordenador A abre a C-14 (lê o titular atual).
+  // Coordenador A abre a C-14 (lê o titular atual e versão 1).
   const telaA = c14(h);
-  // Coordenador B, em outra sessão, registra troca definitiva com vigência já iniciada.
+  // Coordenador B, em outra sessão, registra troca definitiva com vigência já iniciada (versão 1 -> 2).
   const telaB = c14(h);
-  h.state = telaB.onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
+  await telaB.onSubmit({ type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
   assert.equal(currentTeacher(h.state, p), "Prof(a) B Fictícia");
   const transicoesAntes = h.state.coordination.transitions.length;
-  // A grava com a tela antiga: nenhuma conferência de versão; a troca de B é sucedida em silêncio.
-  h.state = telaA.onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) A Fictícia", start: "2026-09-11", end: "", note: "", reason: "Sessão A" });
-  const ultima = h.state.coordination.transitions.at(-1);
-  assert.equal(h.state.coordination.transitions.length, transicoesAntes + 1, "comportamento atual: grava");
-  assert.equal(ultima.previous, "Prof(a) B Fictícia", "o anterior registrado não é o titular que A via");
-  assert.notEqual(ultima.previous, titularLido);
-  assert.equal(currentTeacher(h.state, p), "Prof(a) A Fictícia");
+  // A tenta gravar com a tela antiga (versão 1): servidor recusa com E-VER.
+  await assert.rejects(
+    () => telaA.onSubmit({ type: "Troca definitiva", teacher: "Prof(a) A Fictícia", start: "2026-09-11", end: "", note: "", reason: "Sessão A" }),
+    /mudou/,
+  );
+  assert.equal(h.state.coordination.transitions.length, transicoesAntes);
+  assert.equal(currentTeacher(h.state, p), "Prof(a) B Fictícia");
 });
 
-test("DIVERGÊNCIA DV-03 · ESC-36 substituição gravada com tela antiga após troca definitiva", () => {
+test("DIVERGÊNCIA DV-03 · ESC-36 substituição gravada com tela antiga após troca definitiva é recusada com E-VER", async () => {
   const h = createHarness();
-  const { personById } = h.load("src/data/catalog.ts");
-  const p = personById("helena-v");
+  h.usarApiCoordenacao();
   const telaA = c14(h);
-  h.state = c14(h).onSave(h.state, { type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
-  h.state = telaA.onSave(h.state, { type: "Substituição pontual", teacher: "Prof(a) C Fictícia", start: "2026-09-11", end: "2026-09-14", note: "", reason: "Sessão A" });
-  const sub = h.state.coordination.transitions.at(-1);
-  assert.equal(sub.type, "Substituição pontual");
-  assert.equal(sub.previous, "Prof(a) B Fictícia", "substitui um titular que A não viu na tela");
+  await c14(h).onSubmit({ type: "Troca definitiva", teacher: "Prof(a) B Fictícia", start: "2026-09-10", end: "", note: "", reason: "Sessão B" });
+  const transicoesAntes = h.state.coordination.transitions.length;
+  await assert.rejects(
+    () => telaA.onSubmit({ type: "Substituição pontual", teacher: "Prof(a) C Fictícia", start: "2026-09-11", end: "2026-09-14", note: "", reason: "Sessão A" }),
+    /mudou/,
+  );
+  assert.equal(h.state.coordination.transitions.length, transicoesAntes);
 });
 
 test.todo("ESPERADO DV-03 · ESC-36 a gravação da C-14 confere a versão da Jornada (titular e transições lidas) e recusa com E-VER quando mudou (camada de serviços, Fase 1)");
 test.todo("ESPERADO DV-03 · ESC-36 a conferência e a gravação ocorrem na mesma transação do servidor (sem janela entre ler o titular e gravar a transição)");
 
-test("Idempotência · ESC-18 e ESC-21 envio repetido cria dois registros (sem chave de operação)", () => {
+test("Idempotência · ESC-18 e ESC-21 envio repetido cria dois registros (sem chave de operação)", async () => {
   const h = createHarness();
-  h.render("P-14", "helena-v");
-  const issue = h.form("issue:helena-v");
+  // F2 (09/12/2026, migração autorizada pelo responsável): a P-14 grava no
+  // servidor com chave de operação. Dois envios conferidos são dois registros
+  // (chaves diferentes); a nova tentativa depois de uma falha repete a mesma
+  // chave, e o servidor devolve o resultado anterior sem gravar de novo
+  // (tests/fase1/professor-inconsistencia-orientacao.test.ts).
+  const J = "00000000-0000-4000-8000-0000000000a1";
+  h.api["/api/professor/inconsistencias/"] = { inconsistencias: [] };
+  h.render("P-14", J);
+  const issue = h.form("issue:" + J);
   const vi = { kind: "Horário", name: "Helena", description: "Conferir horário", relatedDate: "" };
-  const s1 = issue.onSave(issue.onSave(h.state, vi), vi);
-  assert.equal(s1.inconsistencies.filter((x) => x.text === "Conferir horário").length, 2, "comportamento atual (ESC-18)");
+  h.apiErrors["/api/professor/inconsistencias/"] = { codigo: "E-TMP", mensagem: "Falha temporária." };
+  await assert.rejects(issue.onSubmit(vi));
+  delete h.apiErrors["/api/professor/inconsistencias/"];
+  await issue.onSubmit(vi);
+  await issue.onSubmit(vi);
+  const chaves = h.sent.map((x) => x.corpo.chaveOperacao);
+  assert.equal(chaves[0], chaves[1], "nova tentativa depois da falha usa a mesma chave");
+  assert.notEqual(chaves[1], chaves[2], "segundo envio conferido: outra chave, outro registro (ESC-18)");
+  // F2 (11/12/2026, autorizado pelo responsável): o chamado grava no servidor
+  // (API simulada); cada envio conferido leva uma chave nova.
+  h.usarApiAtendimentoTecnico("Priscilla · Direção (demonstração)");
   h.render("S-11");
   const tech = h.form("technical-new:");
   const vt = { kind: "Navegação ou botão", screen: "P-04", occurredAt: "2026-09-14", text: "Botão sem resposta" };
-  const s2 = tech.onSave(tech.onSave(h.state, vt), vt);
+  await tech.onSubmit(vt);
+  await tech.onSubmit(vt);
+  const s2 = h.state;
   assert.equal(s2.professor.supportTickets.filter((x) => x.text === "Botão sem resposta").length, 2, "comportamento atual (ESC-21)");
 });
 test.todo("ESPERADO E-DUP · ESC-14, ESC-18, ESC-21, ESC-26 e ESC-31 aceitam chave de operação; reenvio com a mesma chave devolve o resultado anterior sem gravar (camada de serviços)");

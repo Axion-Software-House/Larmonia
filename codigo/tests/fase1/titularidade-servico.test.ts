@@ -5,7 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
+import { aulasDiarias, criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
 import {
   registrarTransicao,
   SUBSTITUICAO,
@@ -16,6 +16,11 @@ import { ErroServico } from "../../src/server/erros.ts";
 let db: BancoTeste;
 before(async () => {
   db = await criarBancoTeste();
+  // A vigência precisa de aulas previstas na agenda (ESC-36).
+  const js = [];
+  for (const ref of ["helena-v", "bruno-v", "ana-v", "caio-g", "lia-t"])
+    js.push((await jornadaPorRef(db, ref)).id);
+  await aulasDiarias(db, js, "2026-09-01", "2027-01-31");
 });
 after(async () => {
   await db?.encerrar();
@@ -47,7 +52,7 @@ test("ESC-36 servidor · troca definitiva: encerra o titular anterior, cria o no
   assert.equal(r.versao, j.versao + 1);
   const periodos = (
     await db.app.query(
-      `SELECT profissional_id, inicio::text, fim::text FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' ORDER BY inicio`,
+      `SELECT id, profissional_id, inicio::text, fim::text, motivo FROM periodo_titularidade WHERE jornada_id = $1 AND tipo = 'titular' ORDER BY inicio`,
       [j.id],
     )
   ).rows;
@@ -59,6 +64,16 @@ test("ESC-36 servidor · troca definitiva: encerra o titular anterior, cria o no
   );
   assert.equal(periodos[1].profissional_id, b);
   assert.equal(periodos[1].fim, null);
+  assert.equal(
+    periodos[1].motivo,
+    "Texto livre fictício que não pode ir para a auditoria",
+  );
+  await assert.rejects(
+    db.app.query(`UPDATE periodo_titularidade SET motivo = 'Alterado' WHERE id = $1`, [
+      periodos[1].id,
+    ]),
+    /histórico/,
+  );
   const aud = (
     await db.admin.query(`SELECT * FROM auditoria WHERE entidade_id = $1`, [
       j.id,
@@ -260,4 +275,46 @@ test("ESC-36 servidor · validações no servidor (E-VAL): mesmo titular, vigên
     registrarTransicao(db.app, coord(), { ...base, chaveOperacao: "  " }),
     codigo("E-VAL"),
   );
+});
+
+test("ESC-36 servidor · vigência precisa de aulas previstas da Jornada; aula cancelada não conta", async () => {
+  const j = (
+    await db.app.query<{ id: string; versao: number }>(
+      `SELECT j.id, j.versao FROM jornada j
+        WHERE NOT EXISTS (SELECT 1 FROM ocorrencia_participante op WHERE op.jornada_id = j.id)
+        ORDER BY j.id LIMIT 1`,
+    )
+  ).rows[0];
+  const b = await novoProf("Prof(a) Agenda Fictícia");
+  const pedido = (extra: Partial<Parameters<typeof registrarTransicao>[2]> = {}) => ({
+    jornadaId: j.id,
+    versaoEsperada: j.versao,
+    chaveOperacao: randomUUID(),
+    tipo: SUBSTITUICAO as typeof SUBSTITUICAO | typeof TROCA_DEFINITIVA,
+    profissionalId: b,
+    inicio: "2026-11-02",
+    fim: "2026-11-06" as string | undefined,
+    ...extra,
+  });
+  await assert.rejects(registrarTransicao(db.app, coord(), pedido()), codigo("E-VAL"));
+  await assert.rejects(
+    registrarTransicao(db.app, coord(), pedido({ tipo: TROCA_DEFINITIVA, fim: undefined })),
+    codigo("E-VAL"),
+  );
+  const oc = (
+    await db.admin.query<{ id: string }>(
+      `INSERT INTO ocorrencia_aula (origem, data, hora_inicio, tipo, descricao, cancelada)
+       VALUES ('portal', '2026-11-04', '10:00', 'individual', 'Aula fictícia', true) RETURNING id`,
+    )
+  ).rows[0].id;
+  await db.admin.query(`INSERT INTO ocorrencia_participante (ocorrencia_id, jornada_id) VALUES ($1, $2)`, [oc, j.id]);
+  await assert.rejects(registrarTransicao(db.app, coord(), pedido()), codigo("E-VAL"), "cancelada não conta");
+  await aulasDiarias(db, [j.id], "2026-11-05", "2026-11-05");
+  await assert.rejects(
+    registrarTransicao(db.app, coord(), pedido({ inicio: "2026-11-06", fim: "2026-11-08" })),
+    codigo("E-VAL"),
+    "fora da vigência",
+  );
+  const r = await registrarTransicao(db.app, coord(), pedido());
+  assert.equal(r.versao, j.versao + 1);
 });

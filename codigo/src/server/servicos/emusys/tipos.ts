@@ -26,14 +26,19 @@ export type Bruto = Record<string, unknown>;
 // ---------------------------------------------------------------------------
 
 /** Disciplina do contrato vigente. `disciplinaId` e `tipo` alimentam o
- * mapeamento institucional disciplina → núcleo e etapa (PDV-06); nunca por
- * nome ou idade. */
+ * mapeamento institucional disciplina → modalidade (IM1, IM2, IM3, regular ou
+ * não contemplada; PDV-06 e D-PD-25, adendo de 03/12/2026). O núcleo é
+ * classificado por matrícula, nunca pela disciplina inteira. */
 export interface DisciplinaMinimizada {
   disciplinaId: string;
   /** Modalidade informada pelo fornecedor (individual ou turma). */
   tipo: string | null;
   /** Professor da disciplina no Emusys: **indício**, nunca titularidade. */
   idProfessorIndicio: string | null;
+  /** `contrato_atual.disciplinas[].nome`: nome da disciplina, usado só na
+   * planilha do mapeamento (G-03). Ausente quando o fornecedor não informa.
+   * Não é gravado com a matrícula. */
+  nome?: string;
 }
 
 /** Responsável da matrícula: sempre o contratante (PDV-03). Nunca é
@@ -65,6 +70,10 @@ export interface MatriculaMinimizada {
    * data efetiva de encerramento (a efetiva vem só do webhook). */
   dataPrevistaUltimaAula: string | null;
   responsavel: ResponsavelFinanceiroMinimizado | null;
+  /** Data de nascimento do aluno (AAAA-MM-DD), usada **só em memória** para a
+   * classificação inicial e a referência de transição (D-PD-25, adendo de
+   * 03/12/2026). Nunca é gravada. `null` quando ausente ou inválida. */
+  nascimento: string | null;
 }
 
 export interface ProfessorMinimizado {
@@ -76,6 +85,10 @@ export interface ProfessorMinimizado {
 /** Ocorrência de aula (EN-10). O professor da aula não define titularidade. */
 export interface AulaMinimizada {
   idAluno: IdPessoaEmusys;
+  /** `id` da aula no Emusys (chave da ocorrência na agenda); `null` sem id. */
+  idAula: string | null;
+  /** `data_hora_fim`, quando informado. */
+  dataFim: string | null;
   /** `curso_id` nas aulas refere-se à disciplina (resposta oficial, item 2). */
   disciplinaId: string | null;
   /** `curso_nome` nas aulas: nome da disciplina (usado só na planilha do
@@ -113,9 +126,10 @@ export type SituacaoSincronizacao =
   | "em_reconciliacao"
   | "limitada_429";
 
-/** Webhooks de matrícula documentados (1.8.3, conferidos em 02/12/2026). Os
- * de lead, aula experimental, aula cancelada e contrato não interessam ao
- * Portal e não têm rota. */
+/** Webhooks de matrícula documentados (1.8.3, conferidos em 02/12/2026) e,
+ * desde 20/12/2026 (BC-D-04), `aula_cancelada`, que dispara a releitura da
+ * agenda da pessoa. Os de lead, aula experimental e contrato não interessam
+ * ao Portal e não têm rota. */
 export type TipoWebhook =
   | "matricula_nova"
   | "matricula_alterada"
@@ -125,4 +139,5 @@ export type TipoWebhook =
   | "matricula_excluida"
   | "matricula_aviso_previo_adicionado"
   | "matricula_aviso_previo_editado"
-  | "matricula_aviso_previo_removido";
+  | "matricula_aviso_previo_removido"
+  | "aula_cancelada";

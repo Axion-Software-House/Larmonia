@@ -50,3 +50,15 @@ S-01 e S-04 usam o servidor da F1.3 (commit `8ad17c5`, mesclado na `develop` em 
 
 Regressão visual das 13 rotas em 2 tamanhos contra a `develop` anterior: 26/26 capturas com 0% de diferença (`docs/fase1/f12-evidencias/regressao-visual-telas-acesso.json`). As capturas S-01 e S-04 ficam fora do repositório.
 - Inclusão destas telas na regressão visual (E8 v1.6, F-03).
+
+## Renovação visual com a logo oficial (06/12/2026)
+
+Pedido do responsável pelo projeto, em 06/12/2026: aplicar nas telas de acesso as cores da logo oficial (`public/logo-larmonia.jpg`), com um visual mais moderno e movimento cinematográfico sutil, e criar o favicon a partir da logo. Como S-01 e S-04 não têm referência Stitch, a renovação não diverge de tela aprovada. As demais telas não mudam.
+
+- **Cores da logo** em `tokens.css`: `--brand-logo-blue` (#5f7fba), `--brand-logo-coral` (#cd5556) e `--brand-logo-yellow` (#edcc5b), além de `--depth-brand`, `--ring-focus`, `--type-display`, `--duration-slow` e `--ease-cinema`. Os papéis Stitch existentes não mudam.
+- **Layout:** palco da marca à esquerda (símbolo da logo em camadas sobre placa clara, aurora nas cores da logo, pauta musical e pequenas estrelas) e o cartão do formulário à direita, com o fio nas três cores da logo. Em telas de até 960 px, o palco vira uma faixa no topo e o cartão sobe sobre ela. O palco é decorativo (`aria-hidden`); o nome acessível continua no logotipo do cartão.
+- **Movimento:** entrada encadeada (palco, símbolo, cartão e campos, também a cada etapa nova) e ambiente lento (aurora de 26 a 38 s, flutuação do símbolo, brilho da estrela). Tudo é desligado com `prefers-reduced-motion`.
+- **Textos do palco** ("Portal Larmonia", "Jornada Musical" e a frase de apoio) são de interface e não criam regra.
+- **Ícones:** `src/app/favicon.ico` (16, 32 e 48 px), `icon.png` (512 px) e `apple-icon.png` (180 px), pela convenção de arquivos do Next. Saem de `tools/marca/gerar_marca.py`, que também gera as camadas do símbolo em `public/marca/`. O `public/favicon.svg` antigo (letra "L") foi removido.
+- `access.css` passou a usar só tokens: os literais do arquivo (16 tamanhos de fonte, 3 cores, 2 sombras e 1 raio) saíram, e as classes sem uso (`access-alt`, `access-area(s)`, `access-demo`, `access-log`, `access-module`) foram removidas.
+- **Placeholders (06/12/2026):** todos os campos das telas de acesso têm uma instrução curta na mesma voz ("Digite seu e-mail institucional", "Digite sua senha", "Crie uma nova senha", "Repita a nova senha", "Digite os 6 números", "Digite um código de reserva", "Digite o e-mail da sua conta"). O placeholder complementa o rótulo e não o substitui. O e-mail da S-04 passou a usar o mesmo componente do login.

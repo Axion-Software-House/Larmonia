@@ -2,7 +2,7 @@
 /**
  * C-03 · Detalhe da Situação (composição Stitch final, desktop e mobile).
  *
- * Lê o MESMO registro da C-02 (`state.supports`, pelo parâmetro `s`). Nada é
+ * Lê o MESMO registro da C-02 (o pedido do servidor, pelo parâmetro `s`). Nada é
  * copiado. Blocos separados, como no domínio:
  * - Pedido original: assunto (`kind`), relato do professor (`context`) e a
  *   prioridade percebida pelo professor;
@@ -17,21 +17,22 @@
  *   entrada própria e restrita; nunca é fundida ao texto compartilhado.
  * As ações são as do domínio (`actions`); os nomes do Stitch foram mapeados
  * para elas ("Concluir caso" = Encerrar pedido; "Encaminhar" = Manter em
- * acompanhamento com responsável definido). Referência temporal: data atual,
- * como a C-02 (ver docs).
+ * acompanhamento com responsável definido). Referência temporal: hoje do
+ * servidor, como a C-02.
+ *
+ * F2: o pedido vem de `GET /api/coordenacao/apoio/{id}/` (histórico completo,
+ * com as entradas internas, no modelo do domínio); o "visto" (ESC-24) e a
+ * decisão (ESC-23) vão ao servidor, que aplica `decide()` com o histórico
+ * esperado. O Momento Atual é o vigente da Jornada no servidor.
  */
-import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { useEffect, useState } from "react";
-import { personById, momentLabels } from "@/data/catalog";
-import { registeredMoment } from "@/domain/people";
+import { useEffect, useRef, useState } from "react";
+import { momentLabels } from "@/data/catalog";
 import {
   actor,
   REOPEN_REASON,
   actions,
   closed,
-  decide,
   priorities,
-  markCoordSeen,
   PERTINENCE_REQUIRED,
   reopenCandidates,
   type Decision,
@@ -39,20 +40,32 @@ import {
 } from "@/domain/support";
 import type { LogEntry, Support } from "@/domain/models";
 import { dateLabel } from "@/domain/selectors";
+import type { SupportDoPedido } from "@/domain/coordenacao-servidor";
+import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { ConfirmDialog } from "@/components/organisms/confirm-dialog";
+import { Modal } from "@/components/organisms/modal";
 import {
-  Deadline,
   PriorityChip,
+  isLate,
   queueLabel,
   requester,
   shortDate,
   stateTone,
+  useHojeCoordenacao,
 } from "@/features/coordenacao/overview";
-import { teacherOf } from "@/features/coordenacao/directory";
+import type { Tone } from "@/features/institutional/direction-light";
+import {
+  EsperaServidor,
+  useAtuacao,
+  useMomentoDaJornada,
+  usePedidoCoordenacao,
+} from "@/features/coordenacao/servidor";
+import { usePessoaDaJornada } from "@/features/professor/servidor";
 import { ForwardingCard } from "@/features/coordenacao/forwarding-card";
 import { QueueCard } from "@/features/coordenacao/queue-card";
 import { ASSIGNMENT_LABEL } from "@/domain/support-queue";
@@ -200,14 +213,15 @@ const queueAfter = (a: string, kept = false) =>
       : "Com a Coordenação";
 
 export function SupportDetail({ supportId }: { supportId?: string }) {
-  const { state, update } = usePortal();
-  const r = state.supports.find((s) => s.id === supportId);
+  const leitura = usePedidoCoordenacao(supportId);
+  const r = leitura.pedido;
+  const { momento: moment } = useMomentoDaJornada(r?.person);
+  const { titular } = usePessoaDaJornada(r?.person);
+  const now = useHojeCoordenacao();
+  // ESC-24: o servidor marca a última entrada pública como vista pela
+  // Coordenação (novidade da C-02); não é confirmação de recebimento.
   useEffect(() => {
-    if (r) {
-      try {
-        update((s) => markCoordSeen(s, r.id));
-      } catch {}
-    }
+    if (r) void enviarApi(`/api/coordenacao/apoio/${r.id}/visto/`, {}).catch(() => {});
   }, [r?.id, r?.log.length]);
   // Só apresentação no mobile: relato resumido, contexto da Jornada e
   // histórico iniciam recolhidos, com botão para abrir. No desktop tudo fica
@@ -215,6 +229,15 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
   const [fullStory, setFullStory] = useState(false);
   const [openJourney, setOpenJourney] = useState(false);
   const [openHistory, setOpenHistory] = useState(false);
+  const espera = supportId
+    ? EsperaServidor({
+        leituras: [leitura],
+        title: "Detalhe da Situação",
+        label: "Carregando o pedido",
+        profile: "coordenacao",
+      })
+    : null;
+  if (espera) return espera;
   if (!r)
     return (
       <div className="ls-page">
@@ -227,108 +250,159 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
         </p>
       </div>
     );
-  const person = personById(r.person);
-  const teacher = requester(state, r);
+  const person = r.pessoaNome
+    ? { name: r.pessoaNome, instrument: r.descricao }
+    : undefined;
+  const teacher = requester(null, r);
   // Destinatário da orientação: quem fez o pedido ou, sem esse registro, o
   // titular atual (mesma regra de antes). A autoria exibida acima não presume
   // o titular (AUD-22); o destinatário continua sendo quem recebe.
-  const recipient =
-    r.log.find((l) => l.kind === "request")?.author ||
-    (person ? teacherOf(state, person) : teacher);
+  const recipient = r.docente || titular || teacher;
   const opened = r.log[0]?.at;
   // Fonte única: só o Momento Atual registrado; sem registro, a ausência aparece.
-  const moment = registeredMoment(state, r.person);
   const longStory = r.context.length > 220;
   const last = r.log.at(-1);
   const context = [0, 1, 3, 4].map((i) => ({
     label: momentLabels[i],
     value: moment?.values[i] || "Não registrado",
   }));
+  // Padrão leve (09/12/2026): números de relance no lugar da tabela do topo.
+  const late = isLate(r, now);
+  const stTone: Tone =
+    stateTone(r.state) === "secondary"
+      ? "coral"
+      : stateTone(r.state) === "tertiary"
+        ? "yellow"
+        : stateTone(r.state) === "outline"
+          ? "green"
+          : "blue";
+  const prTone: Tone =
+    r.coordPriority === "Urgente"
+      ? "coral"
+      : r.coordPriority === "Alta" || !r.coordPriority
+        ? "yellow"
+        : "blue";
+  const facts: {
+    label: string;
+    value: string;
+    note: string;
+    icon: string;
+    tone: Tone;
+    empty?: boolean;
+  }[] = [
+    {
+      label: "Situação",
+      value: r.state,
+      note: queueLabel(actor(r)),
+      icon: "flag",
+      tone: stTone,
+    },
+    {
+      label: "Prioridade",
+      value: r.coordPriority || "A definir",
+      note: r.coordPriority ? "Da Coordenação" : "Defina na condução",
+      icon: "priority_high",
+      tone: prTone,
+      empty: !r.coordPriority,
+    },
+    {
+      label: "Responsável",
+      value: r.responsible || "Sem responsável",
+      note: "Pelo próximo passo",
+      icon: "person",
+      tone: "blue",
+      empty: !r.responsible,
+    },
+    {
+      label: "Prazo",
+      value: r.deadline ? shortDate(r.deadline) : "Sem prazo",
+      note: late
+        ? "Prazo vencido"
+        : r.deadline
+          ? "Do próximo passo"
+          : "Defina na condução",
+      icon: "event",
+      tone: late ? "coral" : "green",
+      empty: !r.deadline,
+    },
+  ];
   return (
-    <div className="ls-page">
-      <div className="ls-topbar">
-        <PortalLink screen="C-02" className="ls-back">
-          <Icon name="arrow_back" size={18} />
-          <span className="d-only">Voltar para Central de Acompanhamento</span>
-          <span className="m-only">Voltar para Central</span>
-        </PortalLink>
-        <span className="ls-context">
-          <span className="lq-dot" aria-hidden />
-          <span className="d-only">
-            Contexto ativo: Fila: {queueLabel(actor(r))} · Pedido de apoio
-          </span>
-          <span className="m-only">{queueLabel(actor(r))}</span>
-        </span>
-      </div>
-
-      <header className="ls-header">
-        <div className="ls-header-main">
-          <p className="ls-tags">
-            <span className="lq-chip lq-chip--type">
-              <Icon name="help_center" size={14} />
-              Pedido de apoio
-            </span>
-            <span
-              className={`lq-chip ls-state-chip m-only tone-${stateTone(r.state)}`}
-            >
-              {r.state}
-            </span>
-            <PriorityChip r={r} />
-          </p>
-          <h1 id="page-title" tabIndex={-1}>
+    <div className="ls-page cd-page dv ch">
+      <ScreenHero
+        className="dv-hero ch-hero cd-hero"
+        title={
+          <>
             {person?.name || "Jornada"}
-            {person && <span className="d-only"> · {person.instrument}</span>}
-          </h1>
-          <p className="ls-byline">
-            {person && <span className="m-only">{person.instrument} ·</span>}
-            <span>
-              <Icon name="person" size={16} />
-              {teacher}
-            </span>
-            {opened && (
-              <>
-                <span aria-hidden className="d-only">
-                  •
-                </span>
-                <span>Aberto em {longDate(opened)}</span>
-              </>
+            {person && (
+              <span className="cd-hero-inst"> · {person.instrument}</span>
             )}
-          </p>
+          </>
+        }
+        lead={
+          <>
+            {teacher}
+            {opened && <> · Aberto em {longDate(opened)}</>}
+          </>
+        }
+      >
+        <p className="cd-hero-tags">
+          <span className="cd-tag tone-blue">
+            <Icon name="help_center" size={16} />
+            Pedido de apoio
+          </span>
+          <span className={`cd-tag tone-${stTone}`}>
+            <span className="cd-tag-dot" aria-hidden />
+            {queueLabel(actor(r))}
+          </span>
+          <PriorityChip r={r} />
+        </p>
+        <div className="tv-welcome-actions dv-hero-actions">
+          <PortalLink screen="C-02" className="tv-btn tv-btn-ghost">
+            <Icon name="arrow_back" size={18} />
+            <span className="d-only">Voltar para a Central</span>
+            <span className="m-only">Central</span>
+          </PortalLink>
+          <PortalLink
+            screen="C-05"
+            params={{ j: r.person }}
+            className="tv-btn tv-btn-ghost"
+          >
+            <Icon name="route" size={18} />
+            Jornada do aluno
+          </PortalLink>
         </div>
-        <dl className="ls-facts">
-          <div className="d-only">
-            <dt>Situação</dt>
-            <dd className={`lq-state tone-${stateTone(r.state)}`}>
-              <span className="lq-dot" aria-hidden />
-              {r.state}
-            </dd>
+      </ScreenHero>
+
+      <section
+        className="dv-kpis ch-kpis cd-kpis"
+        aria-label="Resumo do pedido"
+      >
+        {facts.map((f) => (
+          <div key={f.label} className={`dv-kpi cd-kpi tone-${f.tone}`}>
+            <span className="dv-kpi-icon" aria-hidden>
+              <Icon name={f.icon} size={22} />
+            </span>
+            <span className="dv-kpi-label">{f.label}</span>
+            <span className={`dv-kpi-value ${f.empty ? "is-empty" : ""}`}>
+              {f.value}
+            </span>
+            <span className="dv-kpi-note">{f.note}</span>
           </div>
-          <div>
-            <dt>Prioridade</dt>
-            <dd>
-              <span className="ls-soft">{r.coordPriority || "A definir"}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Responsável</dt>
-            <dd className={r.responsible ? "" : "is-empty"}>
-              {r.responsible || "Sem responsável definido"}
-            </dd>
-          </div>
-          <div className="ls-fact-deadline">
-            <dt>Prazo</dt>
-            <dd>
-              <Deadline r={r} />
-            </dd>
-          </div>
-        </dl>
-      </header>
+        ))}
+      </section>
 
       <div className="ls-layout">
         <div className="ls-main">
           {/* VC-06 · CT-06/CT-07: responsável pela demanda na fila compartilhada. */}
-          <QueueCard key={r.id + "-" + r.log.length} r={r} />
-          <section className="ls-card" aria-labelledby="ls-original">
+          <QueueCard
+            key={r.id + "-" + r.log.length}
+            r={r}
+            onDone={leitura.recarregar}
+          />
+          <section
+            className="ls-card cd-card tone-coral"
+            aria-labelledby="ls-original"
+          >
             <div className="ls-card-head">
               <span className="ls-card-icon" aria-hidden>
                 <Icon name="chat_bubble_outline" size={20} />
@@ -369,13 +443,23 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
             </p>
           </section>
 
-          <section className="ls-card" aria-labelledby="ls-attempts">
-            <h2 id="ls-attempts">
-              Tentativas e mediações já realizadas pelo docente
-            </h2>
-            <p className="ls-sub">
-              Estratégias aplicadas em aula antes do pedido à coordenação
-            </p>
+          <section
+            className="ls-card cd-card tone-green"
+            aria-labelledby="ls-attempts"
+          >
+            <div className="ls-card-head">
+              <span className="ls-card-icon" aria-hidden>
+                <Icon name="task_alt" size={20} />
+              </span>
+              <div>
+                <h2 id="ls-attempts">
+                  Tentativas e mediações já realizadas pelo docente
+                </h2>
+                <p>
+                  Estratégias aplicadas em aula antes do pedido à coordenação
+                </p>
+              </div>
+            </div>
             {r.strategies.length ? (
               <ul className="ls-attempts">
                 {r.strategies.map((s, i) => (
@@ -400,11 +484,18 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
           </section>
 
           <section
-            className={`ls-card ${openJourney ? "" : "is-collapsed"}`}
+            className={`ls-card cd-card tone-yellow ${openJourney ? "" : "is-collapsed"}`}
             aria-labelledby="ls-journey"
           >
-            <h2 id="ls-journey">Contexto da Jornada Musical</h2>
-            <p className="ls-sub">Síntese consultiva do Momento Atual</p>
+            <div className="ls-card-head">
+              <span className="ls-card-icon" aria-hidden>
+                <Icon name="music_note" size={20} />
+              </span>
+              <div>
+                <h2 id="ls-journey">Contexto da Jornada Musical</h2>
+                <p>Síntese consultiva do Momento Atual</p>
+              </div>
+            </div>
             <p className="ls-links">
               <PortalLink screen="C-05" params={{ j: r.person }}>
                 Consultar jornada completa
@@ -416,7 +507,8 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
               </PortalLink>
             </p>
             {!moment && (
-              <p className="ls-muted ls-moment-empty">
+              <p className="ls-muted ls-moment-empty cd-empty">
+                <Icon name="hourglass_empty" size={20} />
                 Momento Atual ainda não registrado nesta Jornada.
               </p>
             )}
@@ -450,26 +542,41 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
           </section>
 
           {/* VIS-02 (B2.2): no computador, entre o contexto e o histórico. */}
-          <ForwardingCard supportId={r.id} place="d" />
+          <ForwardingCard
+            list={r.encaminhamentos}
+            place="d"
+            closedSupport={closed(r)}
+            today={now}
+            onDone={leitura.recarregar}
+          />
           <section
-            className={`ls-card ${openHistory ? "" : "is-collapsed"}`}
+            className={`ls-card cd-card tone-blue ${openHistory ? "" : "is-collapsed"}`}
             aria-labelledby="ls-history"
           >
-            <h2 id="ls-history">Histórico da situação</h2>
+            <div className="ls-card-head">
+              <span className="ls-card-icon" aria-hidden>
+                <Icon name="history" size={20} />
+              </span>
+              <div>
+                <h2 id="ls-history">Histórico da situação</h2>
+                <p className="d-only">
+                  {r.log.length} {r.log.length === 1 ? "registro" : "registros"}{" "}
+                  · autoria e data preservadas
+                </p>
+              </div>
+            </div>
             {last && (
               <p className="ls-history-summary m-only">
                 {r.log.length} {r.log.length === 1 ? "registro" : "registros"} ·
                 último em {stamp(last.at)} · {entryLabel(last)}
               </p>
             )}
-            <p className="ls-sub">
-              {r.log.length} registros · autoria e data preservadas
-            </p>
             <ol className="ls-history" id={"ls-history-body-" + r.id}>
               {r.log.map((l, i) => (
                 <li
                   key={l.at + "-" + i}
                   className={i === r.log.length - 1 ? "is-current" : ""}
+                  data-kind={l.internal ? "internal" : l.kind || "decision"}
                 >
                   <p className="ls-history-meta">
                     <time dateTime={l.at}>{stamp(l.at)}</time>
@@ -548,12 +655,19 @@ export function SupportDetail({ supportId }: { supportId?: string }) {
             </button>
           </section>
           {/* VIS-02 (B2.2): no celular, depois do histórico e antes da condução. */}
-          <ForwardingCard supportId={r.id} place="m" />
+          <ForwardingCard
+            list={r.encaminhamentos}
+            place="m"
+            closedSupport={closed(r)}
+            today={now}
+            onDone={leitura.recarregar}
+          />
         </div>
         <DecisionForm
           key={r.id + "-" + r.log.length}
           r={r}
           teacher={recipient}
+          onDone={leitura.recarregar}
         />
       </div>
     </div>
@@ -582,9 +696,18 @@ const SUBMIT: Record<Decision, string> = {
   "Reabrir pedido": "Conferir reabertura",
 };
 
-function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
-  const { update, notice } = usePortal();
-  const { author, direction } = useActingAuthor();
+function DecisionForm({
+  r,
+  teacher,
+  onDone,
+}: {
+  r: SupportDoPedido;
+  teacher: string;
+  onDone: () => void;
+}) {
+  const { notice } = usePortal();
+  const { atuacao } = useAtuacao();
+  const chave = useRef(novaChave());
   const id = r.id;
   // A decisão tem duas partes distintas: o que é compartilhado com o professor
   // (orientação, pedido de complemento ou informação) e a justificativa
@@ -615,7 +738,8 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
   const choices = (v.pertinence || {}) as Record<string, string>;
   const kept = candidates.some((l) => choices[l.id as string] === "mantida");
   const [review, setReview] = useState(false);
-  const [expected, setExpected] = useState(r.log.length);
+  const [formOpen, setFormOpen] = useState(false);
+  const [expected, setExpected] = useState(r.historicoEsperado);
   const [error, setError] = useState("");
   const justification = v.justification || "";
   const input = {
@@ -658,10 +782,15 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
       : v.action === "Solicitar complemento"
         ? "O pedido de complemento será compartilhado com o professor no acompanhamento do pedido."
         : "Este registro será visível ao professor no acompanhamento do pedido.";
+  // Padrão leve (09/12/2026): na página fica só o resumo e o botão; o
+  // formulário abre numa janela. O formulário segue montado (rascunho e
+  // verificadores) e a janela fecha sozinha depois do registro, porque o
+  // componente é recriado quando o histórico cresce.
+  const hasDraft = !!(v.text.trim() || justification.trim() || reason.trim());
   return (
     <section className="ls-decision" aria-labelledby="ls-decision">
       <div className="ls-decision-head">
-        <span className="ls-card-icon m-only" aria-hidden>
+        <span className="ls-card-icon" aria-hidden>
           <Icon name="assignment_turned_in" size={20} />
         </span>
         <div>
@@ -671,269 +800,328 @@ function DecisionForm({ r, teacher }: { r: Support; teacher: string }) {
           </p>
         </div>
       </div>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError("");
-          if (v.priority === "A definir") {
-            setError("Defina a prioridade da coordenação.");
-            return;
-          }
-          if (orienting && !purpose) {
-            setError(PURPOSE_REQUIRED);
-            return;
-          }
-          if (reopening && !reason.trim()) {
-            setError(REOPEN_REASON);
-            return;
-          }
-          // DB26-01-f: nenhuma solicitação anterior sem escolha explícita.
-          if (candidates.some((l) => !choices[l.id as string])) {
-            setError(PERTINENCE_REQUIRED);
-            return;
-          }
-          setExpected(r.log.length);
-          setReview(true);
-        }}
-      >
-        <fieldset className="ls-actions">
-          <legend className="visually-hidden">Próximo passo</legend>
-          {options.map((o) => (
-            <label
-              key={o}
-              className={`ls-action ${o === "Cancelar pedido" ? "is-quiet" : ""}`}
-            >
-              <input
-                type="radio"
-                name={"next-" + id}
-                value={o}
-                aria-label={LABELS[o][0]}
-                checked={v.action === o}
-                onChange={() => draft.save({ ...v, action: o })}
-              />
-              <Icon name={LABELS[o][1]} size={18} />
-              <span className="d-only">{LABELS[o][0]}</span>
-              <span className="m-only" aria-hidden>
-                {LABELS[o][2]}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        <div className="ls-recipient">
-          <Icon name="send" size={18} />
-          <p>
-            <strong>Destinatário: {teacher}</strong>
-            <span>Visibilidade: {visibility}</span>
-          </p>
-        </div>
-
-        {orienting && (
-          <div className="ls-field">
-            <PurposeChoice
-              name={"purpose-" + id}
-              value={purpose}
-              legendClassName="ls-field-label"
-              onChange={(p) => draft.save({ ...v, purpose: p })}
-            />
-          </div>
+      <ul className="cd-lead">
+        <li>
+          <Icon name="inbox" size={18} />
+          <span>Fila atual</span>
+          <strong>{queueLabel(actor(r))}</strong>
+        </li>
+        <li>
+          <Icon name="school" size={18} />
+          <span>Destinatário</span>
+          <strong>{teacher}</strong>
+        </li>
+        {hasDraft && (
+          <li className="is-draft">
+            <Icon name="edit_note" size={18} />
+            <span>Rascunho</span>
+            <strong>Em andamento</strong>
+          </li>
         )}
+      </ul>
+      <button
+        type="button"
+        className="ls-submit cd-open-form"
+        onClick={() => setFormOpen(true)}
+      >
+        <Icon name={closed(r) ? "replay" : "edit_note"} size={20} />
+        {closed(r)
+          ? "Reabrir pedido"
+          : hasDraft
+            ? "Continuar condução"
+            : "Registrar condução"}
+      </button>
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        icon="assignment_turned_in"
+        eyebrow="Condução da situação"
+        title="Registrar condução"
+        lead="Selecione o próximo passo institucional e registre o direcionamento."
+        closeLabel="Fechar condução"
+        className="cd-decision-modal"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            if (v.priority === "A definir") {
+              setError("Defina a prioridade da coordenação.");
+              return;
+            }
+            if (orienting && !purpose) {
+              setError(PURPOSE_REQUIRED);
+              return;
+            }
+            if (reopening && !reason.trim()) {
+              setError(REOPEN_REASON);
+              return;
+            }
+            // DB26-01-f: nenhuma solicitação anterior sem escolha explícita.
+            if (candidates.some((l) => !choices[l.id as string])) {
+              setError(PERTINENCE_REQUIRED);
+              return;
+            }
+            setExpected(r.historicoEsperado);
+            setReview(true);
+          }}
+        >
+          <fieldset className="ls-actions">
+            <legend className="visually-hidden">Próximo passo</legend>
+            {options.map((o) => (
+              <label
+                key={o}
+                className={`ls-action ${o === "Cancelar pedido" ? "is-quiet" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name={"next-" + id}
+                  value={o}
+                  aria-label={LABELS[o][0]}
+                  checked={v.action === o}
+                  onChange={() => draft.save({ ...v, action: o })}
+                />
+                <Icon name={LABELS[o][1]} size={18} />
+                <span className="d-only">{LABELS[o][0]}</span>
+                <span className="m-only" aria-hidden>
+                  {LABELS[o][2]}
+                </span>
+              </label>
+            ))}
+          </fieldset>
 
-        {reopening && (
+          <div className="ls-recipient">
+            <Icon name="send" size={18} />
+            <p>
+              <strong>Destinatário: {teacher}</strong>
+              <span>Visibilidade: {visibility}</span>
+            </p>
+          </div>
+
+          {orienting && (
+            <div className="ls-field">
+              <PurposeChoice
+                name={"purpose-" + id}
+                value={purpose}
+                legendClassName="ls-field-label"
+                onChange={(p) => draft.save({ ...v, purpose: p })}
+              />
+            </div>
+          )}
+
+          {reopening && (
+            <div className="ls-field">
+              <label className="ls-field-label" htmlFor={"reason-" + id}>
+                Motivo da reabertura
+              </label>
+              <textarea
+                id={"reason-" + id}
+                className="ls-reason"
+                aria-describedby={"reason-help-" + id}
+                required
+                rows={3}
+                placeholder="Ex.: descreva o que mudou e por que o pedido precisa ser reaberto."
+                value={reason}
+                onChange={(e) => draft.save({ ...v, reason: e.target.value })}
+              />
+              {/* DB25-03: o motivo é compartilhável com o professor. */}
+              <small id={"reason-help-" + id}>
+                Registre por que este acompanhamento precisa ser retomado. Este
+                motivo poderá ser consultado pelo professor. Registre uma
+                justificativa adequada ao acompanhamento pedagógico, sem
+                informações restritas.
+              </small>
+            </div>
+          )}
+
+          {/* B2.6.1 · DB26-01-b: depois do motivo, antes da comunicação. */}
+          {reopening && (
+            <PertinenceChoice
+              name={"pertinence-" + id}
+              pending={candidates}
+              value={choices}
+              error={
+                error === PERTINENCE_REQUIRED &&
+                candidates.some((l) => !choices[l.id as string])
+                  ? error
+                  : ""
+              }
+              onInvalid={() => setError(PERTINENCE_REQUIRED)}
+              onChange={(ref, result) =>
+                draft.save({ ...v, pertinence: { ...choices, [ref]: result } })
+              }
+            />
+          )}
+
           <div className="ls-field">
-            <label className="ls-field-label" htmlFor={"reason-" + id}>
-              Motivo da reabertura
+            <label className="ls-field-label" htmlFor={"shared-" + id}>
+              {sharedLabel}
             </label>
             <textarea
-              id={"reason-" + id}
-              className="ls-reason"
-              aria-describedby={"reason-help-" + id}
+              id={"shared-" + id}
+              className="ls-shared"
+              aria-describedby={"shared-help-" + id}
               required
-              rows={3}
-              value={reason}
-              onChange={(e) => draft.save({ ...v, reason: e.target.value })}
+              rows={6}
+              placeholder="Ex.: escreva a orientação que o professor receberá, em linguagem clara e acolhedora."
+              value={v.text}
+              onChange={(e) => draft.save({ ...v, text: e.target.value })}
             />
-            {/* DB25-03: o motivo é compartilhável com o professor. */}
-            <small id={"reason-help-" + id}>
-              Registre por que este acompanhamento precisa ser retomado. Este
-              motivo poderá ser consultado pelo professor. Registre uma
-              justificativa adequada ao acompanhamento pedagógico, sem
-              informações restritas.
+            <small id={"shared-help-" + id}>Visível ao professor.</small>
+          </div>
+
+          <div className="ls-field">
+            <div className="ls-field-head">
+              <label className="ls-field-label" htmlFor={"justification-" + id}>
+                Justificativa institucional da decisão · opcional
+              </label>
+              <span className="ls-lock" id={"justification-lock-" + id}>
+                <Icon name="lock" size={14} />
+                Visibilidade: somente Coordenação autorizada
+              </span>
+            </div>
+            <textarea
+              id={"justification-" + id}
+              className="ls-just"
+              aria-describedby={`justification-lock-${id} justification-help-${id}`}
+              rows={4}
+              placeholder="Ex.: registre o critério da decisão para o histórico interno."
+              value={justification}
+              onChange={(e) =>
+                draft.save({ ...v, justification: e.target.value })
+              }
+            />
+            <small id={"justification-help-" + id}>
+              Fica no histórico desta decisão, com autoria e data, e não é
+              enviada ao professor.
             </small>
           </div>
-        )}
 
-        {/* B2.6.1 · DB26-01-b: depois do motivo, antes da comunicação. */}
-        {reopening && (
-          <PertinenceChoice
-            name={"pertinence-" + id}
-            pending={candidates}
-            value={choices}
-            error={
-              error === PERTINENCE_REQUIRED &&
-              candidates.some((l) => !choices[l.id as string])
-                ? error
-                : ""
-            }
-            onInvalid={() => setError(PERTINENCE_REQUIRED)}
-            onChange={(ref, result) =>
-              draft.save({ ...v, pertinence: { ...choices, [ref]: result } })
-            }
-          />
-        )}
-
-        <div className="ls-field">
-          <label className="ls-field-label" htmlFor={"shared-" + id}>
-            {sharedLabel}
-          </label>
-          <textarea
-            id={"shared-" + id}
-            className="ls-shared"
-            aria-describedby={"shared-help-" + id}
-            required
-            rows={6}
-            value={v.text}
-            onChange={(e) => draft.save({ ...v, text: e.target.value })}
-          />
-          <small id={"shared-help-" + id}>Visível ao professor.</small>
-        </div>
-
-        <div className="ls-field">
-          <div className="ls-field-head">
-            <label className="ls-field-label" htmlFor={"justification-" + id}>
-              Justificativa institucional da decisão · opcional
-            </label>
-            <span className="ls-lock" id={"justification-lock-" + id}>
-              <Icon name="lock" size={14} />
-              Visibilidade: somente Coordenação autorizada
-            </span>
-          </div>
-          <textarea
-            id={"justification-" + id}
-            className="ls-just"
-            aria-describedby={`justification-lock-${id} justification-help-${id}`}
-            rows={4}
-            value={justification}
-            onChange={(e) =>
-              draft.save({ ...v, justification: e.target.value })
-            }
-          />
-          <small id={"justification-help-" + id}>
-            Fica no histórico desta decisão, com autoria e data, e não é enviada
-            ao professor.
-          </small>
-        </div>
-
-        <label className="ls-field">
-          <span className="ls-field-label">Responsável pelo próximo passo</span>
-          <input
-            required
-            value={v.owner}
-            onChange={(e) => draft.save({ ...v, owner: e.target.value })}
-          />
-        </label>
-        <div className="ls-pair">
           <label className="ls-field">
-            <span className="ls-field-label">Prioridade da coordenação</span>
-            <select
-              value={v.priority}
-              onChange={(e) => draft.save({ ...v, priority: e.target.value })}
-            >
-              {priorities.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </label>
-          {!closing && (
-            <label className="ls-field">
-              <span className="ls-field-label">
-                {v.action === "Manter em acompanhamento"
-                  ? "Data de revisão"
-                  : "Prazo do próximo passo"}
-              </span>
-              <input
-                type="date"
-                required
-                value={v.deadline}
-                onChange={(e) => draft.save({ ...v, deadline: e.target.value })}
-              />
-            </label>
-          )}
-        </div>
-        {((error && error !== PERTINENCE_REQUIRED) || draft.error) && (
-          <p className="error" role="alert">
-            {(error !== PERTINENCE_REQUIRED && error) || draft.error}
-          </p>
-        )}
-        <button type="submit" className="ls-submit" disabled={!draft.ready}>
-          <Icon name="check_circle" size={20} />
-          {SUBMIT[action]}
-        </button>
-        <div className="ls-after">
-          <p>
-            <span>
-              Responsável: <strong>{v.owner || "A definir"}</strong>
+            <span className="ls-field-label">
+              Responsável pelo próximo passo
             </span>
+            <input
+              required
+              placeholder="Ex.: nome de quem conduz o próximo passo"
+              value={v.owner}
+              onChange={(e) => draft.save({ ...v, owner: e.target.value })}
+            />
+          </label>
+          <div className="ls-pair">
+            <label className="ls-field">
+              <span className="ls-field-label">Prioridade da coordenação</span>
+              <select
+                value={v.priority}
+                onChange={(e) => draft.save({ ...v, priority: e.target.value })}
+              >
+                {priorities.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
             {!closing && (
-              <span>
-                Prazo:{" "}
-                <strong>
-                  {v.deadline ? shortDate(v.deadline) : "A definir"}
-                </strong>
-              </span>
+              <label className="ls-field">
+                <span className="ls-field-label">
+                  {v.action === "Manter em acompanhamento"
+                    ? "Data de revisão"
+                    : "Prazo do próximo passo"}
+                </span>
+                <input
+                  type="date"
+                  required
+                  value={v.deadline}
+                  onChange={(e) =>
+                    draft.save({ ...v, deadline: e.target.value })
+                  }
+                />
+              </label>
             )}
-          </p>
-          {orienting && purpose === "info" ? (
-            <p>
-              Situação após registro: <strong>inalterada</strong> (&quot;
-              {r.state}&quot;). A orientação aparece ao professor como{" "}
-              <strong>&quot;Informativa&quot;</strong>, sem pedido de resposta.
-            </p>
-          ) : (
-            <p>
-              Situação após registro:{" "}
-              <strong>&quot;{actions[action]}&quot;</strong>, na fila{" "}
-              <strong>{queueAfter(v.action, kept)}</strong>.
-              {orienting && purpose === "reply" && (
-                <>
-                  {" "}
-                  A orientação fica{" "}
-                  <strong>&quot;Aguardando resposta&quot;</strong>.
-                </>
-              )}
-              {v.action === "Solicitar complemento" && (
-                <>
-                  {" "}
-                  O pedido de complemento fica{" "}
-                  <strong>&quot;Pendente&quot;</strong> até o envio do
-                  professor.
-                </>
-              )}
+          </div>
+          {((error && error !== PERTINENCE_REQUIRED) || draft.error) && (
+            <p className="error" role="alert">
+              {(error !== PERTINENCE_REQUIRED && error) || draft.error}
             </p>
           )}
-          <small>Rascunho guardado nesta sessão</small>
-        </div>
-      </form>
+          <button type="submit" className="ls-submit" disabled={!draft.ready}>
+            <Icon name="check_circle" size={20} />
+            {SUBMIT[action]}
+          </button>
+          <div className="ls-after">
+            <p>
+              <span>
+                Responsável: <strong>{v.owner || "A definir"}</strong>
+              </span>
+              {!closing && (
+                <span>
+                  Prazo:{" "}
+                  <strong>
+                    {v.deadline ? shortDate(v.deadline) : "A definir"}
+                  </strong>
+                </span>
+              )}
+            </p>
+            {orienting && purpose === "info" ? (
+              <p>
+                Situação após registro: <strong>inalterada</strong> (&quot;
+                {r.state}&quot;). A orientação aparece ao professor como{" "}
+                <strong>&quot;Informativa&quot;</strong>, sem pedido de
+                resposta.
+              </p>
+            ) : (
+              <p>
+                Situação após registro:{" "}
+                <strong>&quot;{actions[action]}&quot;</strong>, na fila{" "}
+                <strong>{queueAfter(v.action, kept)}</strong>.
+                {orienting && purpose === "reply" && (
+                  <>
+                    {" "}
+                    A orientação fica{" "}
+                    <strong>&quot;Aguardando resposta&quot;</strong>.
+                  </>
+                )}
+                {v.action === "Solicitar complemento" && (
+                  <>
+                    {" "}
+                    O pedido de complemento fica{" "}
+                    <strong>&quot;Pendente&quot;</strong> até o envio do
+                    professor.
+                  </>
+                )}
+              </p>
+            )}
+            <small>Rascunho guardado nesta sessão</small>
+          </div>
+        </form>
+      </Modal>
       {review && (
         <ConfirmDialog
           title="Conferir decisão"
           onClose={() => setReview(false)}
-          onConfirm={() => {
-            update((s) =>
-              decide(
-                s,
-                id,
-                input,
-                new Date().toISOString(),
-                author,
-                // Origem explícita pelo contexto de atuação (A6.2), não pelo nome do autor.
-                direction ? "direcao" : "coordenacao",
-              ),
-            );
+          onConfirm={async () => {
+            // ESC-23: o servidor aplica `decide()` com o histórico esperado;
+            // a origem vem do contexto de atuação (A6.2), não do nome.
+            await enviarApi(`/api/coordenacao/apoio/${id}/conducao/`, {
+              chaveOperacao: chave.current,
+              historicoEsperado: input.expectedLogLength,
+              acao: input.action,
+              texto: input.text,
+              justificativa: input.justification,
+              responsavel: input.owner,
+              prioridade: input.priority,
+              prazo: input.deadline,
+              ...(input.purpose ? { finalidade: input.purpose } : {}),
+              ...(input.reason !== undefined ? { motivo: input.reason } : {}),
+              ...(input.requestReply ? { solicitarResposta: true } : {}),
+              ...(input.pertinence ? { pertinencia: input.pertinence } : {}),
+              ...(atuacao ? { atuacao } : {}),
+            });
+            chave.current = novaChave();
             draft.clear();
             notice(
               "Decisão registrada. O conteúdo compartilhado está disponível para o professor.",
             );
+            onDone();
           }}
         >
           <h3>{v.action}</h3>

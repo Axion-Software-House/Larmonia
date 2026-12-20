@@ -18,14 +18,14 @@
 }
 .ds-shell--coord .ds-brand-link {
   flex: 1;
-  justify-content: space-between;
-  gap: 0.5rem;
+  justify-content: flex-start;
+  gap: 0.75rem;
 }
 .ds-shell--coord .ds-brand-text strong {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  font: var(--type-h2);
+  font: var(--type-h3);
   letter-spacing: -0.025em;
   color: var(--primary);
 }
@@ -38,6 +38,9 @@
   color: var(--on-surface-variant);
 }
 .ds-brand-pill {
+  justify-self: start;
+  width: fit-content;
+  margin-top: var(--space-2);
   padding: 0.25rem 0.5rem;
   border-radius: var(--radius-full);
   background: var(--primary-fixed);
@@ -120,15 +123,6 @@
   align-items: center;
   min-width: 0;
 }
-.ds-topbar-pill {
-  padding: 0.25rem 1rem;
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--on-surface-variant);
-  font: var(--type-label-md);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
 .ds-shell--coord .ds-topbar-actions {
   gap: 0.5rem;
 }
@@ -163,11 +157,10 @@
     letter-spacing: -0.025em;
     color: var(--primary);
   }
-  .ds-topbar-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--primary);
+  .ds-topbar-logo {
+    width: 1.5rem;
+    height: 1.5rem;
+    object-fit: contain;
   }
   .ds-topbar-brand small {
     font: var(--type-label-md);
@@ -199,24 +192,6 @@
   .ds-shell--coord .ds-sidebar-foot {
     margin-bottom: 0;
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
-  }
-  /* Navegação inferior: Início · Central · Alunos · Mais. */
-  .ds-shell--coord .ds-bottomnav-item {
-    gap: 0.25rem;
-    max-width: none;
-    height: var(--ds-bottomnav);
-  }
-  .ds-shell--coord .ds-bottomnav-item > span:last-child {
-    margin-top: 0;
-  }
-  .ds-shell--coord .ds-bottomnav-item[aria-current="page"]::before {
-    content: none;
-  }
-  .ds-shell--coord .ds-bottomnav-item[aria-current="page"],
-  .ds-shell--coord .ds-bottomnav-item[data-current="true"],
-  .ds-shell--coord .ds-bottomnav-item[aria-expanded="true"] {
-    color: var(--primary);
-    font-weight: 700;
   }
 }
 

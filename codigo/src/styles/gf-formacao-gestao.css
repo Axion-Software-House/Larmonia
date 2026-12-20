@@ -1,0 +1,305 @@
+/*
+ * F-11 · Gestão da formação MIL no padrão leve (10/12/2026), página única da
+ * Coordenação e da Direção. Reaproveita `.dv`, `.ch`, `.ct-page`, `.ca-page`
+ * e a base `.cr-page`. Classes `gf-*`. Somente tokens.
+ */
+.gf-section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* ---------- Tons ---------- */
+.gf-page :is(.gf-offer, .gf-focus) {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-blue) 12%,
+    var(--surface-lowest)
+  );
+  --tone-ink: var(--primary);
+}
+.gf-page :is(.gf-offer, .gf-focus).tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(
+    in srgb,
+    var(--brand-logo-yellow) 20%,
+    var(--surface-lowest)
+  );
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.gf-page :is(.gf-offer, .gf-focus).tone-green {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+}
+.gf-page :is(.gf-offer, .gf-focus).tone-neutral {
+  --tone: var(--outline);
+  --tone-soft: var(--surface-high);
+  --tone-ink: var(--on-surface-variant);
+}
+
+/* ---------- Catálogo ---------- */
+.gf-offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: var(--space-4);
+}
+.gf-offer {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.gf-offer:hover {
+  border-color: color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-top-color: var(--tone);
+  transform: translateY(-1px);
+}
+.gf-offer.is-selected {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+.gf-offer:has(.gf-open:focus-visible) {
+  outline: 2px solid var(--brand-logo-blue);
+  outline-offset: 2px;
+}
+.gf-offer-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.gf-offer.is-selected .gf-offer-icon {
+  background: var(--surface-lowest);
+}
+.gf-offer-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.gf-kind {
+  margin: 0;
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gf-offer h3 {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.gf-goal {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.gf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.gf-tag.is-done {
+  background: var(--success-container);
+  color: var(--success);
+}
+.gf-open {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  -webkit-tap-highlight-color: transparent;
+}
+.gf-open:focus-visible {
+  outline: none;
+}
+.gf-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Cartões de encaminhamento e validação ---------- */
+.gf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  align-items: stretch;
+  gap: var(--space-4);
+}
+.gf-page .gf-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.gf-page .gf-focus {
+  border-top: 4px solid var(--tone);
+}
+.gf-page .gf-card .cr-card-head h3 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-h3);
+}
+.gf-page .gf-focus .cr-card-icon {
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.gf-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.gf-facts > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+}
+.gf-action .gf-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gf-facts dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gf-facts dd {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+}
+.gf-meta {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.gf-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.gf-page .gf-wide {
+  justify-content: center;
+  width: 100%;
+}
+.gf-page .gf-card .topic {
+  margin: 0;
+}
+
+/* ---------- Ligações ---------- */
+.gf-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.gf-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  color: var(--primary);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+.gf-link:hover {
+  border-color: var(--brand-logo-blue);
+}
+.gf-link-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--success-container);
+  color: var(--success);
+}
+.gf-link-text {
+  display: grid;
+  flex: 1 1 0;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.gf-link-text strong {
+  color: var(--on-surface);
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.gf-link-text small {
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .gf-split,
+  .gf-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .gf-offers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gf-page .gf-card {
+    padding: var(--space-4);
+  }
+}
+
+/* Seletores (oferta, professor, participante) com nomes longos: encolhem e
+   cortam com reticências, sem alargar a página no celular (F-11, F-12). */
+.gf-page .dv-hero-actions,
+.gf-page .dv-hero-actions .ds-dropdown,
+.gf-page .gf-action .ds-dropdown {
+  min-width: 0;
+  max-width: 100%;
+}
+.gf-page .ds-dropdown-button,
+.gf-page .ds-dropdown-value {
+  min-width: 0;
+}

@@ -7,18 +7,50 @@
  * equipe administrativa, conferência/correção na origem (Atendimento/Emusys),
  * devolutiva e encerramento pela Coordenação (C-10). Não é Pedido de Apoio
  * (P-06, necessidade pedagógica) nem suporte técnico (P-15).
+ *
+ * F2 (09/12/2026): GET /api/professor/inconsistencias/ (as que o professor
+ * informou, com devolutiva e acompanhamento da C-10) e POST na mesma rota
+ * (ESC-18), com chave de operação. A Jornada vem do servidor.
  */
-import { personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
-import { author, list, stamp, str, today, uid } from "@/domain/records";
+import { useRef } from "react";
+import { list, str } from "@/domain/records";
 import { dateLabel } from "@/domain/selectors";
-import { teacherOf } from "@/features/coordenacao/directory";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { usePessoaDaJornada } from "./servidor";
 import { RecordForm } from "@/components/organisms/record-form";
-import { RecordTitle, RecordTop } from "@/components/molecules/record-layout";
+import { RecordHero } from "./record-hero";
 import { Avatar } from "@/components/molecules/ds";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import type { RecordData } from "@/domain/records";
+
+/** Inconsistência informada (GET /api/professor/inconsistencias/). */
+interface InconsistenciaServidor {
+  id: string;
+  jornadaId: string | null;
+  pessoaNome: string | null;
+  tipo: string;
+  nomeInformado: string | null;
+  dataRelacionada: string | null;
+  descricao: string;
+  situacao: string;
+  registradaEm: string;
+  devolutiva: string | null;
+  destino: string;
+  historico: { acao: string; texto: string; autorNome: string; registradaEm: string }[];
+}
+/** No formato lido pelo cartão (mesmos campos da versão anterior). */
+const comoRegistro = (i: InconsistenciaServidor): RecordData => ({
+  id: i.id,
+  name: i.nomeInformado || i.pessoaNome || "",
+  kind: i.tipo,
+  date: i.registradaEm,
+  description: i.descricao,
+  response: i.devolutiva ?? "",
+  destination: i.destino,
+  state: i.situacao,
+  history: i.historico.map((h) => ({ action: h.acao, author: h.autorNome, text: h.texto, at: h.registradaEm })),
+});
 
 const kinds = [
   "Horário",
@@ -46,7 +78,7 @@ function IssueCard({ r, open = false }: { r: RecordData; open?: boolean }) {
         <time>{dateLabel(str(r.date) || str(r.at))}</time>
       </div>
       <strong className="lp-inc-item-title">
-        {str(r.name) || personById(str(r.person))?.name || "Aluno"} ·{" "}
+        {str(r.name) || "Aluno"} ·{" "}
         {str(r.kind)}
       </strong>
       <span className="lp-inc-item-id">{protocol(str(r.id))}</span>
@@ -89,38 +121,33 @@ function IssueCard({ r, open = false }: { r: RecordData; open?: boolean }) {
 }
 
 export function IssueView({ personId }: { personId: string }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const mine = list(state.inconsistencies).filter((r) => r.author === author);
+  const j = usePessoaDaJornada(personId || undefined);
+  const p = j.person;
+  const lista = useLeitura<{ inconsistencias: InconsistenciaServidor[] }>("/api/professor/inconsistencias/");
+  const chave = useRef(novaChave());
+  const mine = (lista.dados?.inconsistencias ?? []).map(comoRegistro);
   const [last, ...older] = mine;
   const journey = p ? { j: p.id } : {};
   const nameOf = (v: Record<string, string>) =>
     v.kind === "Aluno não aparece" || !p ? v.name : p.name;
   return (
-    <div className="lp-rec lp-rec-inc ds-scope">
-      <RecordTop
+    <div className="lp-rec lp-rec-inc tpx-rec ds-scope">
+      <RecordHero
+        title="Informar inconsistência"
+        lead="Sinalize dados de cadastro, horário ou vínculo divergentes. A equipe administrativa confere e corrige na origem; você acompanha o retorno aqui."
         journey={journey}
         fallbackScreen={p ? "P-03" : "P-02"}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          ...(p
-            ? [
-                <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-                  {p.name}
-                </PortalLink>,
-              ]
-            : []),
-          <span key="t" aria-current="page">
-            Informar inconsistência
-          </span>,
-        ]}
-      />
-      <RecordTitle
-        title="Informar inconsistência"
-        icon="report"
-        lead="Sinalize dados de cadastro, horário ou vínculo divergentes. A equipe administrativa confere e corrige na origem; você acompanha o retorno aqui."
+        person={p}
+        tags={
+          <span className="tj-tag">
+            <Icon name="report" size={16} />
+            {mine.length === 0
+              ? "Nenhuma sinalização sua"
+              : mine.length === 1
+                ? "1 sinalização sua"
+                : mine.length + " sinalizações suas"}
+          </span>
+        }
       />
       <div className="lp-rec-grid lp-inc-grid">
         <div className="lp-rec-main">
@@ -140,7 +167,7 @@ export function IssueView({ personId }: { personId: string }) {
                   <span>
                     {p.instrument} · {p.nucleus}
                   </span>
-                  <small>Professor responsável: {teacherOf(state, p)}</small>
+                  {j.titular && <small>Professor responsável: {j.titular}</small>}
                 </div>
               </div>
             ) : (
@@ -179,6 +206,7 @@ export function IssueView({ personId }: { personId: string }) {
                 {
                   name: "name",
                   label: "Nome do aluno",
+                  placeholder: "Digite o nome como aparece no cadastro",
                   type: "text",
                   required: true,
                   when: (v) => v.kind === "Aluno não aparece" || !p,
@@ -192,6 +220,7 @@ export function IssueView({ personId }: { personId: string }) {
                 {
                   name: "description",
                   label: "Descreva brevemente a inconsistência",
+                  placeholder: "Ex.: o horário da aula no Portal é diferente do combinado com a secretaria.",
                   required: true,
                   help: "Informe com objetividade o que aparece no Portal e o que foi combinado, para facilitar a conferência.",
                 },
@@ -230,25 +259,19 @@ export function IssueView({ personId }: { personId: string }) {
                   Cancelar
                 </PortalLink>
               }
-              onSave={(s, v) => ({
-                ...s,
-                inconsistencies: [
-                  {
-                    ...v,
-                    name: nameOf(v),
-                    id: uid(),
-                    person: v.kind === "Aluno não aparece" ? null : personId,
-                    date: today,
-                    at: stamp(),
-                    author,
-                    destination: DESTINATION,
-                    state: "Aguardando conferência",
-                    text: v.description,
-                    issue: v.kind,
-                  },
-                  ...list(s.inconsistencies),
-                ],
-              })}
+              onSubmit={async (v) => {
+                const semJornada = v.kind === "Aluno não aparece" || !p;
+                await enviarApi("/api/professor/inconsistencias/", {
+                  chaveOperacao: chave.current,
+                  tipo: v.kind,
+                  jornadaId: semJornada ? null : personId,
+                  nomeInformado: semJornada ? nameOf(v) : null,
+                  dataRelacionada: v.relatedDate || null,
+                  descricao: v.description,
+                });
+                chave.current = novaChave();
+                lista.recarregar();
+              }}
             />
             <p className="lp-inc-foot">
               A sinalização segue para conferência e correção na origem

@@ -1,0 +1,590 @@
+/*
+ * C-06 · Ciclos Pedagógicos no padrão leve (09/12/2026), irmã de Professores
+ * e Alunos: painel com a logo, quatro números de relance, gráficos (tarefas
+ * por etapa e ciclos por tipo), lista num cartão com a linha inteira
+ * clicável, detalhe em cartões coloridos pelo tipo do ciclo e "Novo ciclo"
+ * em modal. Reaproveita `.dv`, `.ch`, `.ct-page` e as classes `ca-*`; aqui
+ * fica só o que é da C-06. Somente tokens.
+ */
+.ck-page.dv {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+}
+
+/* Cor por tipo de ciclo. */
+.ck-page .tone-blue,
+.ck-create .tone-blue {
+  --tone: var(--brand-logo-blue);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-blue) 14%, var(--surface-lowest));
+  --tone-ink: var(--primary);
+}
+.ck-page .tone-yellow,
+.ck-create .tone-yellow {
+  --tone: var(--brand-logo-yellow);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  --tone-ink: var(--on-tertiary-fixed-variant);
+}
+.ck-page .tone-coral,
+.ck-create .tone-coral {
+  --tone: var(--brand-logo-coral);
+  --tone-soft: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  --tone-ink: var(--on-error-container);
+}
+.ck-page .tone-green,
+.ck-create .tone-green {
+  --tone: var(--success);
+  --tone-soft: var(--success-container);
+  --tone-ink: var(--success);
+}
+.ck-kind-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+.ck-kind-icon--lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ck-page .tone-yellow > .ck-kind-icon--lg,
+.ck-page .tone-yellow .ck-kind-icon--lg {
+  color: var(--on-tertiary-fixed);
+}
+
+/* Barra de andamento (concluídas sobre o total). */
+.ck-progress {
+  display: block;
+  height: 0.375rem;
+  margin: var(--space-1) 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-high);
+}
+.ck-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--success);
+}
+.ck-progress--lg {
+  height: 0.625rem;
+}
+
+/* ---------- Gráficos ---------- */
+.ck-panels {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+/* ---------- Lista ---------- */
+.ck-page .ck-board {
+  padding: 0;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.ck-page .ck-row {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  transition: background var(--duration-fast) var(--ease);
+}
+.ck-page .ck-row:hover {
+  background: var(--surface-low);
+}
+.ck-page .ck-row .lr-row-main {
+  display: grid;
+  grid-column: auto;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ck-page .ck-row h2 {
+  padding-right: 0;
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.ck-page .ck-row .lk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+}
+.ck-page .ck-row .lk-mini {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.ck-page .ck-row .lr-selected,
+.ck-page .ck-row .lr-open {
+  position: static;
+  grid-column: auto;
+  justify-self: end;
+}
+
+/* ---------- Detalhe ---------- */
+.ck-page .lr-detail {
+  gap: var(--space-5);
+}
+.ck-page .ck-head {
+  gap: var(--space-4);
+  padding: 0;
+  background: linear-gradient(150deg, var(--tone-soft), var(--surface-lowest) 70%);
+}
+.ck-page .ck-head::before {
+  background: var(--tone);
+}
+.ck-head-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5) 0;
+}
+.ck-head-id {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ck-page .ck-head .lr-profile-name {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.ck-page .ck-facts {
+  margin: 0;
+}
+.ck-page .ck-facts > div {
+  border-radius: unset;
+  background: none;
+}
+.ck-page .ck-facts > div.is-late {
+  background: color-mix(in srgb, var(--brand-logo-coral) 10%, var(--surface-lowest));
+}
+.ck-page .ck-facts dt {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ck-page .ck-facts dd {
+  margin: 0;
+}
+
+/* Quadro de tarefas: quatro quadros coloridos. */
+.ck-page .ck-board-card {
+  gap: var(--space-4);
+}
+.ck-page .ck-board-card .lk-board {
+  gap: var(--space-3);
+}
+.ck-page .ck-board-card .lk-board > div {
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--tone-soft);
+}
+.ck-page .ck-board-card .lk-board dt {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  color: var(--tone-ink);
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ck-box-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ck-page .tone-yellow .ck-box-icon {
+  color: var(--on-tertiary-fixed);
+}
+.ck-page .ck-board-card .lk-board dd {
+  color: var(--on-surface);
+  font: var(--type-h1);
+  font-weight: 800;
+}
+.ck-page .ck-board-card .lk-board > div > dd.lk-board-help {
+  font: var(--type-label-md);
+  color: var(--on-surface-variant);
+}
+
+/* Jornadas vinculadas: situação colorida. */
+.ck-page .lk-status.is-waiting {
+  color: var(--on-tertiary-fixed-variant);
+}
+.ck-page .lk-status.is-review {
+  color: var(--primary);
+}
+.ck-page .lk-status.is-returned {
+  color: var(--on-error-container);
+}
+.ck-page .lk-status.is-done {
+  color: var(--success);
+}
+.ck-page .lk-status .lq-dot {
+  color: currentColor;
+}
+
+/* ---------- Novo ciclo (modal) ---------- */
+.ck-create-modal .lk-create-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  gap: var(--space-5);
+}
+.ck-create .lk-rules {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--brand-logo-blue) 6%, var(--surface-lowest));
+}
+.ck-create .lk-rules h3 {
+  margin: 0;
+  font: var(--type-body-md);
+  font-weight: 800;
+}
+.ck-create .lk-rules .lr-items {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ck-create .lk-rules .lr-items > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--surface-lowest);
+}
+.ck-create .lk-rules .ck-kind-icon {
+  width: 2rem;
+  height: 2rem;
+}
+.ck-create .lk-rules small {
+  display: block;
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+
+/* ---------- Orientações e mural ---------- */
+.ck-page .lk-extra {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ck-page .lk-complement {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-lowest);
+  box-shadow: none;
+}
+.ck-page .lk-complement::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--brand-logo-yellow);
+}
+.ck-page .lk-complement + .lk-complement::before {
+  background: var(--brand-logo-coral);
+}
+.ck-page .lk-complement > summary {
+  padding: var(--space-5);
+}
+.ck-page .lk-complement .lr-fold-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-yellow) 22%, var(--surface-lowest));
+  color: var(--on-tertiary-fixed-variant);
+}
+.ck-page .lk-complement + .lk-complement .lr-fold-icon {
+  background: color-mix(in srgb, var(--brand-logo-coral) 14%, var(--surface-lowest));
+  color: var(--on-error-container);
+}
+.ck-page .lk-complement-text strong {
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+
+/* ---------- Sem ciclos: um cartão só, grande ---------- */
+.ck-page .ck-empty-all {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: calc(var(--space-7) * 2) var(--space-6);
+  border: 1px dashed color-mix(in srgb, var(--brand-logo-blue) 40%, var(--line));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--brand-logo-blue) 8%, var(--surface-lowest)), var(--surface-lowest) 60%);
+  text-align: center;
+}
+.ck-page .ck-empty-all::before {
+  display: none;
+}
+.ck-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--brand-logo-blue) 16%, var(--surface-lowest));
+  color: var(--primary);
+  outline: 6px solid color-mix(in srgb, var(--brand-logo-blue) 7%, transparent);
+}
+.ck-page .ck-empty-all h2 {
+  margin: 0;
+  font: var(--type-h2);
+  font-weight: 800;
+}
+.ck-page .ck-empty-all p {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-md);
+}
+
+/* ---------- Publicar: orientação e mural, lado a lado ---------- */
+.ck-publish {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.ck-publish-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-5);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, var(--tone-soft), var(--surface-lowest) 75%);
+}
+.ck-publish-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.ck-publish-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ck-publish-card h3 {
+  margin: 0;
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ck-publish-card p {
+  margin: var(--space-1) 0 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ck-publish-card .tv-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+.ck-publish-card.tone-coral .tv-btn {
+  background: var(--brand-logo-coral);
+  color: var(--surface-lowest);
+}
+
+/* ---------- Mural: publicações em cartões ---------- */
+.ck-mural {
+  display: grid;
+  gap: var(--space-4);
+}
+.ck-mural-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ck-mural-tools .lr-search {
+  flex: 1 1 16rem;
+}
+.ck-mural-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+.ck-mural-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-4);
+}
+.ck-pub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--tone-soft), var(--surface-lowest) 55%);
+}
+.ck-pub::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--tone);
+}
+.ck-pub-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ck-pub-top .ck-kind-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--tone);
+  color: var(--surface-lowest);
+}
+.ck-pub.tone-yellow .ck-pub-top .ck-kind-icon {
+  color: var(--on-tertiary-fixed);
+}
+.ck-pub-cat {
+  flex: 1;
+  min-width: 0;
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.ck-pub-status {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+}
+.ck-pub h4 {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font: var(--type-body-lg);
+  font-weight: 800;
+}
+.ck-pub h4 .ds-icon {
+  color: var(--brand-logo-yellow);
+}
+.ck-pub-desc {
+  display: -webkit-box;
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.ck-pub-foot {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.ck-pub-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-label-md);
+}
+.ck-pub-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  margin-top: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--line));
+  border-radius: var(--radius-full);
+  background: var(--surface-lowest);
+  color: var(--tone-ink);
+  font: var(--type-label-md);
+  font-weight: 800;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease);
+}
+.ck-pub-edit:hover {
+  background: var(--tone-soft);
+}
+.ck-pub-edit:focus-visible,
+
+/* Formulários em modal: campos na largura toda. */
+.ck-form-modal .ds-field,
+.ck-form-modal input,
+.ck-form-modal select,
+.ck-form-modal textarea {
+  width: 100%;
+}
+
+/* ---------- Telas médias e celular ---------- */
+@media (max-width: 1150px) {
+  .ck-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 850px) {
+  .ck-publish {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ck-create-modal .lk-create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ck-page .ck-board-card .lk-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .ck-page.dv {
+    gap: var(--space-4);
+  }
+  .ck-publish-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ck-publish-card .tv-btn {
+    grid-column: 1;
+    justify-self: stretch;
+    justify-content: center;
+  }
+  .ck-page .ck-empty-all {
+    padding: var(--space-7) var(--space-4);
+  }
+  .ck-head-top {
+    padding: var(--space-5) var(--space-4) 0;
+  }
+  .ck-page .ck-board-card .lk-board > div {
+    padding: var(--space-3);
+  }
+}

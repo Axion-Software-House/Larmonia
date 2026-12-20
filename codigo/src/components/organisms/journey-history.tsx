@@ -4,6 +4,9 @@ import { Observation } from "@/features/coordenacao/misa-observation";
 import { pageSlice } from "@/domain/collections";
 import { Pagination } from "@/components/molecules/pagination";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { useLeitura } from "@/infrastructure/api-portal";
+import type { MapaNivelamentoServidor } from "@/domain/coordenacao-servidor";
+import type { AulaDaJornadaServidor } from "@/domain/professor-servidor";
 import { Disclosure, Empty, Section } from "@/components/molecules/section";
 import {
   ChartColumn,
@@ -52,9 +55,12 @@ export function RecordTopics({
 export function LessonVersionTopics({
   record,
   personId,
+  nameOf,
 }: {
   record: unknown;
   personId?: string;
+  /** Nome por Jornada quando os ids vêm do servidor (F2). */
+  nameOf?: (id: string) => string | undefined;
 }) {
   const r = obj(record);
   const members = list(r.members).filter((m) => !personId || m.id === personId);
@@ -74,7 +80,7 @@ export function LessonVersionTopics({
       )}
       {members.map((m) => (
         <div key={str(m.id)}>
-          <h3>{personById(str(m.id))?.name || "Aluno"}</h3>
+          <h3>{nameOf?.(str(m.id)) || personById(str(m.id))?.name || "Aluno"}</h3>
           <p>Participação: {str(m.presence)}</p>
           {str(m.nature) && (
             <p>
@@ -127,6 +133,96 @@ export function useJourneyRecords(
   coordination = false,
 ): JourneyRecord[] {
   const { state } = usePortal();
+  const aulasSrv = useLeitura<AulaDaJornadaServidor[]>(
+    coordination && personId ? `/api/professor/jornadas/${personId}/aulas/` : null,
+  );
+  const marcosSrv = useLeitura<
+    { id: string; titulo: string; data: string; detalhe: string }[]
+  >(coordination && personId ? `/api/professor/jornadas/${personId}/marcos/` : null);
+  const nivSrv = useLeitura<MapaNivelamentoServidor>(
+    coordination && personId ? `/api/coordenacao/nivelamento/${personId}/` : null,
+  );
+
+  if (coordination) {
+    const out: JourneyRecord[] = [];
+    for (const l of aulasSrv.dados ?? []) {
+      const presLabel = l.presenca === "presente" ? "Presente" : "Ausente";
+      out.push({
+        id: l.ocorrenciaId,
+        type: "Aulas",
+        date: l.data,
+        title: l.foco || l.trabalho || "Aula registrada",
+        author: l.autorNome,
+        body: (
+          <>
+            <p>Participação: {presLabel}</p>
+            {l.presenca === "presente" && (
+              <>
+                <div className="topic">
+                  <h3>Trabalho realizado</h3>
+                  <p>{l.trabalho}</p>
+                </div>
+                <div className="topic">
+                  <h3>Observação individual</h3>
+                  <p>{l.observacao || l.apoios || "Sem observação adicional"}</p>
+                </div>
+                <div className="topic">
+                  <h3>Continuidade</h3>
+                  <p>{l.retomar}</p>
+                </div>
+              </>
+            )}
+          </>
+        ),
+      });
+    }
+    for (const o of nivSrv.dados?.observacoesMisa ?? []) {
+      out.push({
+        id: "misa-" + o.id,
+        type: "Evolução individual",
+        date: o.data,
+        title: o.referencia || o.etapa || "Observação MISA",
+        author: o.autorNome,
+        body: (
+          <Observation
+            r={{
+              id: o.id,
+              person: personId,
+              author: o.autorNome,
+              date: o.data,
+              stage: o.etapa,
+              reference: o.referencia,
+              text: o.descricao,
+              support: o.mediacao || undefined,
+              dimensions: o.dimensoes,
+              next: o.proximoConvite || undefined,
+            }}
+          />
+        ),
+      });
+    }
+    for (const mc of marcosSrv.dados ?? []) {
+      const t = /relatório/i.test(mc.titulo)
+        ? "Relatórios"
+        : /apoio/i.test(mc.titulo)
+          ? "Apoios"
+          : /indica|experi|recital|encontro/i.test(mc.titulo)
+            ? "Experiências"
+            : /mapa|nivel/i.test(mc.titulo)
+              ? "Nivelamento"
+              : "Momento Atual";
+      out.push({
+        id: "marco-" + mc.id,
+        type: t,
+        date: mc.data,
+        title: mc.titulo,
+        author: "",
+        body: <p>{mc.detalhe}</p>,
+      });
+    }
+    return out;
+  }
+
   const rows: JourneyRecord[] = [];
   state.lessons
     .filter((l) => l.members.some((m) => m.id === personId))
@@ -350,6 +446,18 @@ export function JourneyHistory({
   coordination?: boolean;
 }) {
   const rows = useJourneyRecords(personId, coordination);
+  return <JourneyHistoryList personId={personId} rows={rows} embedded={embedded} />;
+}
+/** Lista filtrável de registros já montados (fonte: servidor, escolhida por quem chama). */
+export function JourneyHistoryList({
+  personId,
+  rows,
+  embedded = false,
+}: {
+  personId: string;
+  rows: JourneyRecord[];
+  embedded?: boolean;
+}) {
   const filter = useDraft("history:" + personId, { type: "Todos", page: 1 });
   const { type } = filter.value;
   const setType = (type: string) => filter.save({ type, page: 1 });

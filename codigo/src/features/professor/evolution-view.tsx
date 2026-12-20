@@ -9,32 +9,29 @@
  * Interação, Som, Acolhimento). Nenhuma dimensão é obrigatória. Edição só da
  * própria observação, com versão anterior preservada.
  */
+import { ScreenHero } from "@/features/institutional/screen-hero";
 import { useEffect, useState } from "react";
 import pedagogy from "@/data/pedagogy.json";
-import { personById } from "@/data/catalog";
-import { usePortal } from "@/infrastructure/portal-provider";
 import { useDraft } from "@/infrastructure/use-draft";
+import { list, str, type RecordData } from "@/domain/records";
+import { useRef } from "react";
+import { enviarApi, novaChave, useLeitura } from "@/infrastructure/api-portal";
+import { useHojeServidor } from "@/infrastructure/hora-servidor";
 import {
-  approved,
-  author,
-  list,
-  str,
-  today,
-  type RecordData,
-} from "@/domain/records";
+  observacaoComoRegistro,
+  type LeituraMomentoServidor,
+  type ObservacaoMisaServidor,
+} from "@/domain/professor-servidor";
+import { PageLoading } from "@/components/molecules/page-loading";
+import { usePessoaDaJornada } from "./servidor";
 import { dateLabel } from "@/domain/selectors";
-import { saveMisaObservation } from "@/domain/shared-rules";
-import { teacherOf } from "@/features/coordenacao/directory";
 import { RecordForm } from "@/components/organisms/record-form";
-import {
-  RecordTitle,
-  RecordTop,
-  SoftChip,
-} from "@/components/molecules/record-layout";
-import { Avatar } from "@/components/molecules/ds";
+import { SoftChip } from "@/components/molecules/record-layout";
 import { Empty } from "@/components/molecules/section";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
+import { Dropdown } from "@/components/molecules/dropdown";
+import { RecordHero } from "./record-hero";
 
 const im = pedagogy.im as Record<
   string,
@@ -123,9 +120,19 @@ export function EvolutionView({
   personId: string;
   readOnly?: boolean;
 }) {
-  const { state } = usePortal();
-  const p = personById(personId);
-  const stage = p?.nucleus.match(/IM[123]/)?.[0];
+  // F2 (09/12/2026): Jornada, observações (ESC-08) e Momento Atual do
+  // servidor; gravação por POST /api/professor/jornadas/{j}/misa/, com versão
+  // esperada e chave de operação. O uso definitivo da MISA depende da
+  // homologação da Coordenação (regra 10): sem ela, o servidor recusa.
+  const pessoa = usePessoaDaJornada(personId || undefined);
+  const obs = useLeitura<ObservacaoMisaServidor[]>(personId ? `/api/professor/jornadas/${personId}/misa/` : null);
+  const momento = useLeitura<LeituraMomentoServidor>(personId ? `/api/professor/jornadas/${personId}/momento-atual/` : null);
+  const hoje = useHojeServidor();
+  const chave = useRef(novaChave());
+  const p = pessoa.person;
+  const stage = pessoa.etapa?.match(/IM[123]/)?.[0];
+  const today = hoje?.iso || momento.dados?.dataReferencia || "";
+  const titular = pessoa.titular;
   const [editing, setEditing] = useState<string | null>(null);
   const view = useDraft("evolution-view:" + personId, { dim: "Todas" });
   // Celular: dimensões recolhidas (toque para ver), como na referência.
@@ -137,7 +144,7 @@ export function EvolutionView({
           .forEach((d) => (d.open = false));
     } catch {}
   }, []);
-  if (!p)
+  if (!personId || pessoa.leitura.codigo === "E-PERM")
     return (
       <div className="lp-rec ds-scope">
         <h1 id="page-title" tabIndex={-1}>
@@ -146,21 +153,37 @@ export function EvolutionView({
         <Empty>Jornada não encontrada.</Empty>
       </div>
     );
+  if (!p || (stage && !obs.dados && !obs.erro))
+    return (
+      <div className="lp-rec ds-scope">
+        <h1 id="page-title" tabIndex={-1}>
+          Evolução da criança
+        </h1>
+        <PageLoading label="Abrindo a evolução da criança…" />
+      </div>
+    );
   if (!stage)
     return (
       <div className="lp-rec ds-scope">
-        <RecordTitle
+        <ScreenHero
           title="Evolução da criança"
           lead="Esta Jornada não é de Iniciação Musical. A leitura do instrumento é feita no Mapa de Nivelamento."
-        />
-        <PortalLink screen="P-08" params={{ j: p.id }} className="lp-link">
-          Consultar mapa do instrumento
-          <Icon name="chevron_right" size={16} />
-        </PortalLink>
+        >
+          <div className="tv-welcome-actions">
+            <PortalLink
+              screen="P-08"
+              params={{ j: p.id }}
+              className="tv-btn tv-btn-primary"
+            >
+              Consultar mapa do instrumento
+              <Icon name="chevron_right" size={16} />
+            </PortalLink>
+          </div>
+        </ScreenHero>
       </div>
     );
   const info = im[stage];
-  const all = list(approved(state).evolution).filter((r) => r.person === p.id);
+  const all = (obs.dados ?? []).map((o) => observacaoComoRegistro(o, p.id)) as RecordData[];
   const current = all.filter((r) => r.stage === stage).sort(sortRecent);
   const earlier = all.filter((r) => r.stage !== stage).sort(sortRecent);
   const old = all.find((r) => r.id === editing);
@@ -174,71 +197,50 @@ export function EvolutionView({
   const history = current.filter(
     (r) => dim === "Todas" || dimsOf(r).includes(dim),
   );
-  const moment = state.moments[p.id];
+  const mv = momento.dados?.vigente;
+  const moment = mv ? { values: [mv.objetivo, mv.focoAtual] } : undefined;
   const observedRefs = info.refs.filter((ref) =>
     current.some((r) => r.reference === ref),
   ).length;
   return (
-    <div className="lp-rec lp-rec-evo ds-scope">
-      <RecordTop
-        journey={{ j: p.id }}
-        crumbs={[
-          <PortalLink key="a" screen="P-02">
-            Meus alunos
-          </PortalLink>,
-          <PortalLink key="j" screen="P-03" params={{ j: p.id }}>
-            {p.name}
-          </PortalLink>,
-          <span key="t" aria-current="page">
-            Evolução da criança (MISA)
-          </span>,
-        ]}
-      />
-      <RecordTitle
+    <div className="lp-rec lp-rec-evo tpx-rec ds-scope">
+      <RecordHero
         title="Evolução da criança"
         lead="Acompanhamento observacional na Iniciação Musical · MISA. Descritivo, sem níveis nem classificação."
-      />
-      <section className="lp-rec-card lp-evo-id" aria-label="Criança e etapa">
-        <Avatar name={p.name} tone="yellow" size="lg" />
-        <div className="lp-evo-id-text">
-          <div className="lp-evo-id-chips m-only">
-            <SoftChip tone="blue">Iniciação Musical · {stage}</SoftChip>
-            <SoftChip>MISA</SoftChip>
-          </div>
-          <p className="lp-evo-name">
-            <strong>{p.name}</strong>
-            {p.age ? <SoftChip>{p.age} anos</SoftChip> : null}
-          </p>
-          <p className="lp-evo-line d-only">
-            <Icon name="music_note" size={16} />
-            <span>
-              Iniciação Musical — <strong>{stage}</strong> ({info.summary} ·{" "}
-              {info.age})
+        journey={{ j: p.id }}
+        person={p}
+        tools={
+          !readOnly && (
+            <a
+              href="#evo-registrar"
+              className="tv-btn tv-btn-primary tj-tool d-only"
+              onClick={() => {
+                const box = document.getElementById("evo-registrar");
+                if (box instanceof HTMLDetailsElement) box.open = true;
+              }}
+            >
+              <Icon name="add_circle" size={18} />
+              Nova observação
+            </a>
+          )
+        }
+        tags={
+          <>
+            <span className="tj-tag">
+              <Icon name="child_care" size={16} />
+              Iniciação Musical · {stage} ({info.summary} · {info.age})
             </span>
-          </p>
-          <p className="lp-evo-line d-only">
-            <Icon name="library_music" size={16} />
-            {p.instrument}
-          </p>
-          <p className="lp-evo-line">
+            <span className="tj-tag">MISA</span>
+            {p.age ? <span className="tj-tag">{p.age} anos</span> : null}
+          </>
+        }
+        meta={
+          <span>
             <Icon name="person" size={16} />
-            {teacherOf(state, p)}
-          </p>
-        </div>
-        {!readOnly && (
-          <a
-            href="#evo-registrar"
-            className="lp-rec-primary d-only"
-            onClick={() => {
-              const box = document.getElementById("evo-registrar");
-              if (box instanceof HTMLDetailsElement) box.open = true;
-            }}
-          >
-            <Icon name="add_circle" size={20} />
-            Nova observação
-          </a>
-        )}
-      </section>
+            {titular}
+          </span>
+        }
+      />
 
       <div className="lp-rec-grid lp-evo-grid">
         <div className="lp-rec-main">
@@ -506,15 +508,20 @@ export function EvolutionView({
                       {
                         name: "text",
                         label: "Resposta observada · como se manifestou?",
+                        placeholder:
+                          "Descreva o que você observou, sem interpretar.",
                         required: true,
                       },
                       {
                         name: "support",
                         label: "Mediação ou apoio oferecido · opcional",
+                        placeholder: "Que mediação ou apoio você ofereceu?",
                       },
                       {
                         name: "next",
                         label: "Próximo convite · opcional",
+                        placeholder:
+                          "Que proposta você pretende fazer em seguida?",
                       },
                     ]}
                     actions={
@@ -526,21 +533,26 @@ export function EvolutionView({
                         Cancelar
                       </button>
                     }
-                    onSave={(s, v) =>
-                      // Regra única (DV-04): src/domain/shared-rules.ts.
-                      saveMisaObservation(s, v, {
-                        personId: p.id,
-                        stage,
-                        reference,
-                        old,
-                        author,
-                        today,
-                        dimensions: String(v.dimensions || "")
+                    onSubmit={async (v) => {
+                      // ESC-08 no servidor (mesmas regras de saveMisaObservation:
+                      // data até hoje, autoria própria, versões preservadas).
+                      await enviarApi(`/api/professor/jornadas/${p.id}/misa/`, {
+                        ...(old?.id ? { observacaoId: str(old.id) } : {}),
+                        chaveOperacao: chave.current,
+                        versaoEsperada: old ? Number(old.version) : 0,
+                        data: v.date,
+                        referencia: reference,
+                        descricao: v.text,
+                        mediacao: v.support || "",
+                        proximoConvite: v.next || "",
+                        dimensoes: String(v.dimensions || "")
                           .split(",")
                           .map((x) => x.trim())
                           .filter((x) => misa.some((m) => m.key === x)),
-                      })
-                    }
+                      });
+                      chave.current = novaChave();
+                      obs.recarregar();
+                    }}
                   />
                 </>
               )}
@@ -561,29 +573,25 @@ export function EvolutionView({
                   : current.length + " registros"}
               </SoftChip>
             </div>
-            <div
-              className="lp-pend-filters lp-evo-filters"
-              role="group"
-              aria-label="Filtrar por dimensão MISA"
-            >
-              <button
-                type="button"
-                aria-pressed={dim === "Todas"}
-                onClick={() => view.save({ dim: "Todas" })}
-              >
-                Todas ({current.length})
-              </button>
-              {misa.map((m) => (
-                <button
-                  type="button"
-                  key={m.key}
-                  aria-pressed={dim === m.key}
-                  onClick={() => view.save({ dim: m.key })}
-                >
-                  {m.key} (
-                  {current.filter((r) => dimsOf(r).includes(m.key)).length})
-                </button>
-              ))}
+            {/* Filtro por dimensão MISA em menu suspenso (09/12/2026, no
+                lugar dos botões lado a lado). */}
+            <div className="lp-evo-filters">
+              <Dropdown
+                label="Dimensão MISA"
+                icon="filter_list"
+                options={[
+                  { value: "Todas", label: "Todas", count: current.length },
+                  ...misa.map((m) => ({
+                    value: m.key,
+                    label: m.key,
+                    count: current.filter((r) => dimsOf(r).includes(m.key))
+                      .length,
+                  })),
+                ]}
+                value={dim}
+                allValue="Todas"
+                onChange={(k) => view.save({ dim: k })}
+              />
             </div>
             {history.length ? (
               <ol className="lp-evo-list">
@@ -637,7 +645,7 @@ export function EvolutionView({
                           ))}
                         </details>
                       )}
-                      {r.author === author && !readOnly && (
+                      {r.author === titular && !readOnly && (
                         <a
                           href="#evo-registrar"
                           className="lp-link"
