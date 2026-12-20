@@ -87,6 +87,8 @@ interface SessaoLida {
 export function useAtuacao(): {
   atuacao?: "coordenacao" | "direcao";
   direcao: boolean;
+  /** Competência real de Direção na sessão (não o modo de navegação). */
+  competenciaDirecao: boolean;
   /** Nome da conta da sessão (para mostrar quem assume ou responde). */
   nome?: string;
   profissionalId?: string;
@@ -100,6 +102,7 @@ export function useAtuacao(): {
   return {
     atuacao: ambas ? (direction ? "direcao" : "coordenacao") : undefined,
     direcao,
+    competenciaDirecao: c.includes("direcao"),
     nome: sessao.dados?.nome ?? undefined,
     profissionalId: sessao.dados?.profissionalId,
     nucleosVigentes: sessao.dados?.nucleosVigentes ?? [],
@@ -234,6 +237,13 @@ export function useApresentacoesRecital(edicaoId?: string) {
 /** C-13 · ofertas de Encontros e Sessões nos núcleos da sessão. */
 export function useOfertasCoordenacao() {
   return useLeitura<OfertaResumoServidor[]>("/api/coordenacao/ofertas/");
+}
+
+/** C-13 · tipos de oferta que a sessão pode usar (ativos; a Direção vê todos). */
+export function useTiposOferta() {
+  return useLeitura<
+    { id: string; nome: string; finalidade: string; situacao: string }[]
+  >("/api/coordenacao/tipos-oferta/");
 }
 
 /** C-13 · detalhe da oferta com histórico e participações docentes. */

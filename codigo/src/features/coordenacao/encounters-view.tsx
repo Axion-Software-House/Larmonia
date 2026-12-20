@@ -42,6 +42,7 @@ import { isTestRecord } from "@/domain/people";
 import { experienceStatus, vacancies } from "@/domain/experiences";
 import {
   ENCOUNTER,
+  SESSION,
   KINDS,
   KIND_INFO,
   type Kind,
@@ -70,13 +71,19 @@ import {
   type Tone,
 } from "@/features/institutional/direction-light";
 import { AdjustPills, Pages, Pill } from "./registry-ui";
-import { AttendanceForm, OfferCreateForm, OfferManageForm } from "./offers";
+import {
+  AttendanceForm,
+  OfferCreateForm,
+  OfferManageForm,
+  OfferTypeCreateForm,
+} from "./offers";
 import { enviarApi, novaChave } from "@/infrastructure/api-portal";
 import {
   useAtuacao,
   useIndicacoesCoordenacao,
   useOfertaDetalheCoordenacao,
   useOfertasCoordenacao,
+  useTiposOferta,
 } from "./servidor";
 
 const initial = { query: "", kind: "Todos", state: "Todas", page: 1 };
@@ -120,7 +127,10 @@ const MONTHS = [
   "dez",
 ];
 const kindTag = (k: string) =>
-  k === ENCOUNTER ? "is-encounter" : "is-session";
+  k === ENCOUNTER ? "is-encounter" : k === SESSION ? "is-session" : "is-custom";
+const isFixedKind = (k: string): k is Kind =>
+  (KINDS as readonly string[]).includes(k);
+const kindLabel = (k: string) => (isFixedKind(k) ? kindPlural(k) : k);
 const pl = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const when = (o: RecordData) =>
@@ -189,6 +199,8 @@ const mapIndicacao = (x: IndicacaoGestaoServidor): RecordData => ({
 
 export function EncountersView() {
   const ofertasLeitura = useOfertasCoordenacao();
+  const tiposLeitura = useTiposOferta();
+  const { competenciaDirecao: ehDirecao } = useAtuacao();
   const indicacoesLeitura = useIndicacoesCoordenacao();
   const q = useSearchParams();
   const draft = useDraft("c13-encounters", initial);
@@ -242,6 +254,7 @@ export function EncountersView() {
     );
   });
   const [creating, setCreating] = useState(false);
+  const [creatingType, setCreatingType] = useState(false);
   const count = (st: string) =>
     offers.filter((o) => str(o.state) === st).length;
   const kpis: {
@@ -297,11 +310,24 @@ export function EncountersView() {
     tone: stateLook(st).tone,
     icon: stateLook(st).icon,
   }));
-  const kindData = KINDS.map((k, n) => ({
+  const tiposAtivos = (tiposLeitura.dados ?? [])
+    .filter((t) => t.situacao === "ativa")
+    .map((t) => t.nome);
+  const finalidades = Object.fromEntries(
+    (tiposLeitura.dados ?? []).map((t) => [t.nome, t.finalidade]),
+  );
+  const kindList: string[] = [
+    ...new Set([
+      ...KINDS,
+      ...tiposAtivos,
+      ...offers.map((o) => str(o.type)).filter(Boolean),
+    ]),
+  ];
+  const kindData = kindList.map((k, n) => ({
     key: k,
-    label: kindPlural(k),
+    label: kindLabel(k),
     value: offers.filter((o) => str(o.type) === k).length,
-    tone: (n === 0 ? "blue" : "green") as Tone,
+    tone: (["blue", "green", "coral"][n % 3]) as Tone,
   })).filter((d) => d.value > 0);
   const idx = picked ? rows.findIndex((x) => x.id === picked.id) : -1;
   return (
@@ -331,6 +357,16 @@ export function EncountersView() {
             <Icon name="add_circle" size={18} />
             <span>Nova oferta</span>
           </button>
+          {ehDirecao && (
+            <button
+              type="button"
+              className="tv-btn tv-btn-ghost"
+              onClick={() => setCreatingType(true)}
+            >
+              <Icon name="category" size={18} />
+              <span>Novo tipo de oferta</span>
+            </button>
+          )}
         </div>
       </ScreenHero>
 
@@ -345,12 +381,37 @@ export function EncountersView() {
         className="ev-modal"
       >
         <OfferCreateForm
+          tipos={
+            tiposAtivos.length
+              ? kindList.filter((k) => tiposAtivos.includes(k))
+              : ["Encontro Musical", "Sessão Musical"]
+          }
           onSaved={() => {
             setCreating(false);
             recarregarTudo();
           }}
         />
       </Modal>
+
+      {ehDirecao && (
+        <Modal
+          open={creatingType}
+          onClose={() => setCreatingType(false)}
+          icon="category"
+          eyebrow="Encontros e Sessões"
+          title="Novo tipo de oferta"
+          lead="Só a Direção cadastra tipos. A Coordenação passa a escolher entre os tipos ativos ao criar uma oferta."
+          closeLabel="Fechar novo tipo de oferta"
+          className="ev-modal"
+        >
+          <OfferTypeCreateForm
+            onSaved={() => {
+              setCreatingType(false);
+              tiposLeitura.recarregar();
+            }}
+          />
+        </Modal>
+      )}
 
       {picked ? (
         <OfferDetail
@@ -401,8 +462,13 @@ export function EncountersView() {
             className="le-kinds ev-kinds"
             aria-label="Experiências institucionais"
           >
-            {KINDS.map((k) => (
-              <KindCard key={k} kind={k} offers={offers} />
+            {kindList.map((k) => (
+              <KindCard
+                key={k}
+                kind={k}
+                offers={offers}
+                purpose={finalidades[k]}
+              />
             ))}
           </section>
 
@@ -474,9 +540,9 @@ export function EncountersView() {
                   label="Tipo de experiência"
                   icon="category"
                   value={v.kind}
-                  options={["Todos", ...KINDS].map((k) => ({
+                  options={["Todos", ...kindList].map((k) => ({
                     value: k,
-                    label: k === "Todos" ? "Todos" : kindPlural(k),
+                    label: k === "Todos" ? "Todos" : kindLabel(k),
                     count: filtered.filter(
                       (o) => k === "Todos" || str(o.type) === k,
                     ).length,
@@ -661,8 +727,16 @@ function ReaderNav({ prev, next }: { prev?: RecordData; next?: RecordData }) {
   );
 }
 
-function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
-  const info = KIND_INFO[kind];
+function KindCard({
+  kind,
+  offers,
+  purpose,
+}: {
+  kind: string;
+  offers: RecordData[];
+  purpose?: string;
+}) {
+  const info = isFixedKind(kind) ? KIND_INFO[kind] : null;
   const mine = offers.filter((o) => str(o.type) === kind);
   const [closed, setClosed] = useState(true);
   return (
@@ -671,13 +745,14 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
       data-kind-card={kind}
     >
       <p className="le-kind-head">
-        <span className={`le-kind ${kindTag(kind)}`}>{kindPlural(kind)}</span>
+        <span className={`le-kind ${kindTag(kind)}`}>{kindLabel(kind)}</span>
         <span className="lx-meta">
           {mine.length}{" "}
           {mine.length === 1 ? "oferta registrada" : "ofertas registradas"}
         </span>
       </p>
-      <p className="le-purpose">{info.purpose}</p>
+      <p className="le-purpose">{info ? info.purpose : purpose}</p>
+      {info && (
       <button
         type="button"
         className="le-kind-toggle m-only"
@@ -688,6 +763,8 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
         {closed ? "Ver regras da experiência" : "Recolher regras"}
         <Icon name={closed ? "expand_more" : "expand_less"} size={18} />
       </button>
+      )}
+      {info && (
       <div className="le-kind-body" id={"le-kind-" + kindTag(kind)}>
         <dl className="le-dl">
           <div>
@@ -718,6 +795,7 @@ function KindCard({ kind, offers }: { kind: Kind; offers: RecordData[] }) {
           </ul>
         </details>
       </div>
+      )}
     </article>
   );
 }

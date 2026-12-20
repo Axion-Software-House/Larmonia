@@ -7,7 +7,9 @@ import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
 import {
   alterarOferta,
+  criarTipoOferta,
   lerOferta,
+  listarTiposOferta,
   listarOfertas,
   proporOferta,
   publicarOferta,
@@ -109,6 +111,35 @@ test("ESC-31 · propor: competência, campos, nenhum campo financeiro e nome ún
   assert.deepEqual([o.situacao, o.fase, o.nucleos.map((x) => x.resposta)], ["Proposta", "Proposta", ["Pendente", "Pendente", "Pendente"]]);
   assert.equal((await listarOfertas(db.app, semNucleo())).length, 0);
   assert.deepEqual(await listarOfertasDoProfessor(db.app, prof(P.profN1)), [], "proposta não aparece ao professor");
+});
+
+test("BC-C-02 · tipos de oferta: só a Direção cria; Coordenação usa os ativos; ofertas antigas seguem válidas", async () => {
+  // Coordenação não cria tipo; professor também não.
+  await assert.rejects(criarTipoOferta(db.app, coordA(), { nome: "Oficina X", finalidade: "f" }), { codigo: "E-PERM" });
+  await assert.rejects(criarTipoOferta(db.app, prof(P.profN1), { nome: "Oficina X", finalidade: "f" }), { codigo: "E-PERM" });
+  // Validação e duplicidade (sem diferenciar maiúsculas).
+  await assert.rejects(criarTipoOferta(db.app, direcao(), { nome: "  ", finalidade: "f" }), { codigo: "E-VAL" });
+  await assert.rejects(criarTipoOferta(db.app, direcao(), { nome: "x", finalidade: "" }), { codigo: "E-VAL" });
+  await assert.rejects(criarTipoOferta(db.app, direcao(), { nome: "encontro MUSICAL", finalidade: "f" }), { codigo: "E-VAL" });
+  // Tipo inexistente é recusado antes de existir.
+  await assert.rejects(proporOferta(db.app, coordA(), proposta({ tipo: "Oficina Fictícia", titulo: "Oficina A" })), { codigo: "E-VAL" });
+  // Direção cria; a Coordenação passa a listar e a usar.
+  const { tipoId } = await criarTipoOferta(db.app, direcao(), { nome: "Oficina Fictícia", finalidade: "Finalidade fictícia" });
+  assert.ok(tipoId);
+  const tipos = await listarTiposOferta(db.app, coordA());
+  assert.deepEqual(
+    tipos.map((t) => t.nome).sort(),
+    ["Encontro Musical", "Oficina Fictícia", "Sessão Musical"],
+  );
+  await assert.rejects(listarTiposOferta(db.app, prof(P.profN1)), { codigo: "E-PERM" });
+  const nova = await proporOferta(db.app, coordA(), proposta({ tipo: "Oficina Fictícia", titulo: "Oficina B" }));
+  assert.equal((await lerOferta(db.app, coordA(), nova.ofertaId)).tipo, "Oficina Fictícia");
+  // Ofertas dos tipos antigos continuam válidas.
+  const antiga = await proporOferta(db.app, coordA(), proposta({ tipo: "Sessão Musical", titulo: "Sessão antiga" }));
+  assert.equal((await lerOferta(db.app, coordA(), antiga.ofertaId)).tipo, "Sessão Musical");
+  // Auditoria da criação.
+  const aud = await db.admin.query(`SELECT 1 FROM auditoria WHERE operacao = 'oferta.tipo-criar' AND entidade_id = $1`, [tipoId]);
+  assert.equal(aud.rowCount, 1);
 });
 
 test("ESC-75 · CT-16: uma resposta por núcleo, com autoria; quem chega depois recebe a existente", async () => {

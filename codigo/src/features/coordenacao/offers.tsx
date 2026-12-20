@@ -18,7 +18,14 @@ const CHOOSE_ACCESS = "Selecione a condição";
  * "Proposta": só é publicada, para os núcleos que confirmarem (CT-16), pela
  * ação de publicação na C-13. Indicação não vira inscrição.
  */
-export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
+export function OfferCreateForm({
+  onSaved,
+  tipos = ["Encontro Musical", "Sessão Musical"],
+}: {
+  onSaved?: () => void;
+  /** Tipos ativos vindos do servidor (cadastrados pela Direção). */
+  tipos?: string[];
+}) {
   const { atuacao } = useAtuacao();
   return (
     <RecordForm
@@ -34,7 +41,7 @@ export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
         {
           name: "type",
           label: "Tipo de oferta",
-          options: ["Encontro Musical", "Sessão Musical"],
+          options: tipos,
           required: true,
         },
         { name: "objective", label: "Objetivo", required: true },
@@ -80,8 +87,8 @@ export function OfferCreateForm({ onSaved }: { onSaved?: () => void }) {
         },
       ]}
       onSubmit={async (v) => {
-        if (!["Encontro Musical", "Sessão Musical"].includes(v.type))
-          throw Error("Escolha Encontro Musical ou Sessão Musical.");
+        if (!tipos.includes(v.type))
+          throw Error("Escolha um tipo disponível, como Encontro Musical ou Sessão Musical.");
         const nuclei = (v.nuclei || "")
           .split(",")
           .map((x) => x.trim())
@@ -230,6 +237,31 @@ export function AttendanceForm({
           presenca: v.attendance,
           observacao: v.note,
           atuacao: atuacao || undefined,
+        });
+      }}
+    />
+  );
+}
+
+/** Cadastro de tipo de oferta (só Direção; o servidor recusa os demais). */
+export function OfferTypeCreateForm({ onSaved }: { onSaved?: () => void }) {
+  return (
+    <RecordForm
+      id="offer-type-create"
+      onSaved={onSaved}
+      fields={[
+        { name: "name", label: "Nome do tipo", type: "text", required: true },
+        {
+          name: "purpose",
+          label: "Finalidade",
+          help: "Para que serve este tipo de oferta. A Coordenação escolhe entre os tipos ativos ao criar uma oferta.",
+          required: true,
+        },
+      ]}
+      onSubmit={async (v) => {
+        await enviarApi("/api/coordenacao/tipos-oferta/", {
+          nome: v.name,
+          finalidade: v.purpose,
         });
       }}
     />

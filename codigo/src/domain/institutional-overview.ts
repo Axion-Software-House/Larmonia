@@ -374,7 +374,10 @@ export interface OfferLine {
 /** Ofertas da C-13 por tipo: futuras (não canceladas) e já ocorridas. */
 export function offerSummary(state: PortalState): OfferLine[] {
   const offers = offersOf(state).filter((o) => str(o.state) !== "Cancelada");
-  return [ENCOUNTER, SESSION].map((kind) => {
+  const outros = [...new Set(offers.map((o) => str(o.type)))].filter(
+    (k) => k && k !== ENCOUNTER && k !== SESSION,
+  );
+  return [ENCOUNTER, SESSION, ...outros].map((kind) => {
     const mine = offers.filter((o) => str(o.type) === kind);
     const upcoming = mine
       .filter((o) => str(o.date) >= today)

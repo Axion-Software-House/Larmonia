@@ -1,0 +1,5 @@
+# Decisão: tipos de oferta em Encontros e Sessões (C-13)
+
+- **Quem decidiu:** responsável técnico (João Marcello), em 20/12/2026, a partir do pedido dos usuários. Vale como autorização para o item BC-C-02 (inclui mudança de schema).
+- **O que muda:** a Direção cadastra tipos novos de oferta (nome e finalidade) na C-13, pela ação "Novo tipo de oferta". A Coordenação escolhe entre os tipos ativos ao criar uma oferta e não cria tipo (o servidor responde 403). Nova tabela `tipo_oferta` (migração `20261225120000_tipos_de_oferta`), com "Encontro Musical" e "Sessão Musical" como semente; `oferta.tipo` passa a referenciar `tipo_oferta.nome` no lugar do CHECK fixo. Criação de tipo vai para a auditoria (`oferta.tipo-criar`). Nome único, sem diferenciar maiúsculas.
+- **O que não muda:** as ofertas existentes (nomes iguais, continuam válidas); as regras institucionais de Encontro e Sessão (`KIND_INFO`); tipos novos mostram só a finalidade cadastrada, sem regras inventadas. As indicações de alunos (P-07/C-09) continuam com os tipos fixos: oferta de tipo novo ainda não recebe indicação. Não há inativação de tipo pela tela (a coluna `situacao` já existe para isso).

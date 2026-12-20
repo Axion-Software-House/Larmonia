@@ -56,6 +56,7 @@ model Profissional {
   acoesInconsistencia   InconsistenciaAcao[]  @relation("InconsistenciaAcaoAutor")
   singularVersoes       SingularVersao[]      @relation("SingularAutor")
   ofertasCriadas        Oferta[]              @relation("OfertaCriador")
+  tiposOfertaCriados    TipoOferta[]          @relation("TipoOfertaCriador")
   respostasNucleo       OfertaNucleo[]        @relation("OfertaNucleoRespondente")
   historicoOfertas      OfertaHistorico[]     @relation("OfertaHistoricoAutor")
   participacoes         ParticipacaoDocente[] @relation("ParticipacaoProfessor")
@@ -1062,12 +1063,29 @@ model Oferta {
   criadaEm        DateTime          @default(now()) @map("criada_em") @db.Timestamptz(3)
   atualizadaEm    DateTime          @default(now()) @map("atualizada_em") @db.Timestamptz(3)
   criador         Profissional      @relation("OfertaCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  tipoOferta      TipoOferta        @relation(fields: [tipo], references: [nome], onDelete: Restrict, onUpdate: Restrict)
   datas           OfertaData[]
   nucleos         OfertaNucleo[]
   historico       OfertaHistorico[]
   indicacoes      IndicacaoExperiencia[]
 
   @@map("oferta")
+}
+
+/// Tipos de oferta de Encontros e Sessões (C-13); só a Direção cadastra.
+model TipoOferta {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String        @unique
+  finalidade String
+  /// ativa | inativa
+  situacao   String        @default("ativa")
+  criadoPor  String?       @map("criado_por") @db.Uuid
+  versao     Int           @default(1)
+  criadoEm   DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+  criador    Profissional? @relation("TipoOfertaCriador", fields: [criadoPor], references: [id], onDelete: Restrict)
+  ofertas    Oferta[]
+
+  @@map("tipo_oferta")
 }
 
 model OfertaData {
