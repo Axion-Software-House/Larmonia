@@ -109,7 +109,9 @@ ok(d.includes('href="/coordenacao/inicio/?acting=direcao"') || d.includes("/coor
 ok(d.includes("Acessar Coordenação") && d.includes("Mantém a autoria da Direção"), "rótulo e aviso da transição");
 ok(d.includes("/direcao/d-05/"), "D-05 preservada no menu");
 ok(!d.includes("/professor/"), "Direção não assume Professor");
-ok(d.includes("Priscilla · Direção (demonstração)"), "pessoa demonstrativa da Direção");
+// BC-X-05 (20/12/2026, autorizado pelo responsável): rótulo neutro, sem pessoa de demonstração.
+const dPessoa = d.slice(d.indexOf('class="ds-person')).slice(0, 800);
+ok(dPessoa.includes("Direção") && !dPessoa.includes("demonstração"), "barra lateral da Direção sem pessoa de demonstração");
 pathname = "/coordenacao/inicio/";
 sessaoTeste = { autenticado: true, competencias: ["coordenacao"] };
 const c = shell("coordenacao", "C-01");

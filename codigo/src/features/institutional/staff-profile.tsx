@@ -44,7 +44,7 @@ const STAFF: Profile[] = ["direcao", "coordenacao", "atendimento", "tecnico"];
 const IDENTITY: Record<string, { name: string; role: string; about: string }> =
   {
     direcao: {
-      name: "Priscilla · Direção (demonstração)",
+      name: "Direção",
       role: "Direção",
       about:
         "Governança institucional. Ao acessar a Coordenação, a autoria continua registrada como Direção.",

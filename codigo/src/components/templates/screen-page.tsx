@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { people, occurrences } from "@/data/catalog";
 import { usePortal } from "@/infrastructure/portal-provider";
+import { useLeitura } from "@/infrastructure/api-portal";
 import { PortalShell } from "./portal-shell";
 import { NotificationsBell } from "@/features/institutional/notifications-bell";
 import { ProfessorHome, Students } from "@/features/professor/overview";
@@ -35,7 +36,7 @@ import { LoginScreen, RecoveryScreen } from "@/features/access/access";
 import { screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
 const titles: Record<string, string> = {
-  "P-01": "Olá, Prof(a) Marina.",
+  "P-01": "Olá!",
   "P-02": "Meus alunos",
   "P-03": "Jornada do aluno",
   "P-06": "Pedido de apoio",
@@ -76,6 +77,9 @@ export function ScreenPage({ screen }: { screen: string }) {
   const legacyGuidance = screen === "P-17";
   if (legacyGuidance) screen = "P-03";
   const { state, update } = usePortal();
+  const sessaoNome = useLeitura<{ nome?: string | null }>("/api/sessao/").dados?.nome;
+  const primeiroNome = (sessaoNome || "").trim().split(/\s+/)[0] || "";
+  const saudacao = primeiroNome ? `Olá, ${primeiroNome}.` : titles["P-01"];
   const j = q.get("j") || state.person;
   const s = q.get("s") || undefined;
   const occurrence = q.get("o");
@@ -236,7 +240,7 @@ export function ScreenPage({ screen }: { screen: string }) {
       }
     >
       {screen === "P-01" ? (
-        <ProfessorHome title={titles["P-01"]} />
+        <ProfessorHome title={saudacao} />
       ) : screen === "P-02" ? (
         <Students />
       ) : screen === "P-18" ? (

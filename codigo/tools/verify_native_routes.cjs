@@ -176,7 +176,10 @@ console.log('MODALIDADES: nove instrumentos + núcleo Base Musical: cinco nívei
 const directionAuthor='Priscilla · Direção (demonstração)';
 assert(render('D-01').includes('/coordenacao/inicio/?acting=direcao'));
 let directionHtml=render('C-01','',undefined,{acting:'direcao'});
-assert(directionHtml.includes(directionAuthor));
+// BC-X-05 (20/12/2026, autorizado pelo responsável): sem nome na sessão, a barra
+// lateral mostra o rótulo neutro da área, nunca a pessoa de demonstração.
+const directionPerson=directionHtml.slice(directionHtml.indexOf('class="ds-person')).slice(0,800);
+assert(directionHtml.includes('class="ds-person')&&directionPerson.includes('Direção')&&!directionPerson.includes('demonstração'));
 assert(directionHtml.includes('/coordenacao/pedidos/?acting=direcao'));
 assert(directionHtml.includes('Voltar à Direção'));
 const supportDomain=load('src/domain/support.ts');
@@ -196,7 +199,9 @@ const opsIssue = state.inconsistencies[0];
 assert(opsIssue);
 const opsHtml = render('A-01','',undefined,{acting:'direcao'});
 assert(opsHtml.includes('Voltar à Direção'));
-assert(opsHtml.includes(directionAuthor));
+// BC-X-05: na A-01 aberta pela Direção, a barra lateral também usa o rótulo neutro.
+const opsPerson=opsHtml.slice(opsHtml.indexOf('class="ds-person')).slice(0,800);
+assert(opsHtml.includes('class="ds-person')&&opsPerson.includes('Direção')&&!opsPerson.includes('demonstração'));
 f=forms.find(f=>f.id.startsWith('institutional:ops:'+opsIssue.id+':'));
 assert(f);
 const oldOps = state.institutional?.['ops:'+opsIssue.id];

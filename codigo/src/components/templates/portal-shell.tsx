@@ -58,7 +58,7 @@ import { hrefFor } from "@/domain/navigation";
 import { areaEntries, screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
 import type { Profile } from "@/domain/models";
-import { today } from "@/domain/records";
+import { semesterLabel, today } from "@/domain/records";
 
 type NavItem = readonly [string, string, string | LucideIcon];
 type NavGroup = { label: string; items: readonly NavItem[] };
@@ -126,7 +126,6 @@ const coordinationNavDirection: readonly NavGroup[] = [
 /** Item de menu que representa a tela atual (C-03 pertence à Central). */
 const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
 /** Período letivo da data de referência do portal (sem seletor funcional). */
-const periodLabel = `${Number(today.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${today.slice(0, 4)}`;
 /** Ícones distintos por tela (padrão Stitch); só aparência. */
 const screenIcons: Record<string, LucideIcon> = {
   "D-01": Landmark,
@@ -516,10 +515,10 @@ export function PortalShell({
   // (renderização sem navegador), o rótulo anterior.
   const personName = nomeSessao
     ? nomeSessao
-    : acting.direction
-      ? "Priscilla · Direção (demonstração)"
-      : profile === "professor"
-        ? "Marina Alves"
+    : profile === "professor"
+      ? "Professor(a)"
+      : acting.direction
+        ? "Direção"
         : area.name;
   const personRole = acting.direction
     ? area.name
@@ -537,8 +536,8 @@ export function PortalShell({
         .join("")
         .toUpperCase()
     : profile === "professor"
-      ? "MA"
-      : area.name.slice(0, 2).toUpperCase();
+      ? "PR"
+      : (acting.direction ? "Direção" : area.name).slice(0, 2).toUpperCase();
   const glyph = (icon: string | LucideIcon, size = 20) => {
     if (typeof icon === "string") return <Icon name={icon} size={size} />;
     const Lucide = icon;
@@ -732,7 +731,7 @@ export function PortalShell({
             <>
               <span className="ds-period">
                 <Icon name="calendar_today" size={18} />
-                <span>{periodLabel}</span>
+                <span>{semesterLabel(today)}</span>
               </span>
               <PortalLink
                 screen="F-11"
