@@ -31,6 +31,7 @@ import { listarOfertas } from "../coordenacao/ofertas.ts";
 import { listarEdicoes } from "../coordenacao/recital-edicoes.ts";
 import { listarSingular } from "../coordenacao/singular.ts";
 import { resumoExcecoesNivelamento } from "../nivelamento.ts";
+import { JORNADA_ATIVA_SQL } from "../jornada-ativa.ts";
 import { hoje } from "../professor/comum.ts";
 import { carregarEncaminhamentos } from "./decisoes.ts";
 import { listarSituacoes } from "./situacoes.ts";
@@ -65,11 +66,13 @@ export async function lerVisaoInstitucional(db: pg.Pool, sessao: SessaoPortal) {
 
   // Panorama vigente.
   const jornadas = (
-    await db.query<{ pessoa_id: string; descricao: string; com_titular: boolean }>(
+    await db.query<{ pessoa_id: string; descricao: string; com_titular: boolean; ficticia: boolean }>(
       `SELECT j.pessoa_id, j.descricao,
               EXISTS (SELECT 1 FROM periodo_titularidade pt WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
-                         AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)) AS com_titular
-         FROM jornada j`,
+                         AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())) AS com_titular,
+              j.referencia_prototipo IS NOT NULL AS ficticia
+         FROM jornada j
+        WHERE ${JORNADA_ATIVA_SQL("j")}`,
     )
   ).rows;
   const porModalidade = new Map<string, number>();
@@ -77,7 +80,7 @@ export async function lerVisaoInstitucional(db: pg.Pool, sessao: SessaoPortal) {
   const panorama = {
     journeys: jornadas.length,
     persons: new Set(jornadas.map((j) => j.pessoa_id)).size,
-    testRecords: 0,
+    testRecords: jornadas.filter((j) => j.ficticia).length,
     modalities: [...porModalidade.keys()].sort((a, b) => a.localeCompare(b, "pt-BR")),
     withTeacher: jornadas.filter((j) => j.com_titular).length,
     byModality: [...porModalidade.entries()]
@@ -207,11 +210,11 @@ export async function lerVisaoInstitucional(db: pg.Pool, sessao: SessaoPortal) {
               pe.nome AS pessoa, j.descricao,
               (SELECT x.nome_exibicao FROM periodo_titularidade t JOIN profissional x ON x.id = t.profissional_id
                 WHERE t.jornada_id = pt.jornada_id AND t.tipo = 'titular' AND t.id <> pt.id
-                  AND t.inicio <= current_date AND (t.fim IS NULL OR t.fim >= current_date) LIMIT 1) AS titular
+                  AND t.inicio <= larmonia_hoje() AND (t.fim IS NULL OR t.fim >= larmonia_hoje()) LIMIT 1) AS titular
          FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
          JOIN jornada j ON j.id = pt.jornada_id JOIN pessoa pe ON pe.id = j.pessoa_id
-        WHERE (pt.tipo = 'titular' AND pt.inicio > current_date)
-           OR (pt.tipo = 'substituicao' AND (pt.fim IS NULL OR pt.fim >= current_date))`,
+        WHERE (pt.tipo = 'titular' AND pt.inicio > larmonia_hoje())
+           OR (pt.tipo = 'substituicao' AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()))`,
     )
   ).rows;
   for (const t of periodos) {
