@@ -23,6 +23,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { limparCacheLeituras } from "@/infrastructure/api-portal";
 import { PageLoading } from "@/components/molecules/page-loading";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -377,7 +378,10 @@ function Login({ voltar }: { voltar?: string }) {
     if (!senha) return setError("Informe sua senha.");
     void executar(async () => {
       try {
-        if ((await entrar(emailLido.trim(), senha)) === "codigo") {
+        const resultadoEntrada = await entrar(emailLido.trim(), senha);
+        // BC-X-02: nada lido antes da entrada vale para a nova sessão.
+        limparCacheLeituras();
+        if (resultadoEntrada === "codigo") {
           setPassword("");
           return mudar("codigo");
         }

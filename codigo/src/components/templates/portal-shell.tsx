@@ -1,6 +1,6 @@
 "use client";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { useLeitura } from "@/infrastructure/api-portal";
+import { limparCacheLeituras, useLeitura } from "@/infrastructure/api-portal";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRoutePosition } from "@/infrastructure/use-route-position";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -457,6 +457,7 @@ export function PortalShell({
     try {
       await sair();
     } catch {}
+    limparCacheLeituras();
     try {
       sessionStorage.removeItem("larmonia-next-trail");
     } catch {}
