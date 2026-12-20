@@ -23,7 +23,8 @@ const apiStub={
 const apiCoord=require('./api-simulada-coordenacao.cjs').criarApiCoordenacao({load,getState:()=>state,setState:x=>{state=x},autor:'Priscilla · Direção (demonstração)',getParams:()=>params});
 function apiItem(s){const SP=load('src/domain/support.ts'),Q=load('src/domain/support-queue.ts'),{personById}=load('src/data/catalog.ts');const pe=personById(s.person);
  return {id:s.id,jornadaId:s.person,pessoaNome:pe?.name||'',descricao:pe?.instrument||'',nucleoId:'',nucleoNome:pe?.nucleus||'',assunto:s.kind,prioridadeProfessor:s.priority,prioridadeCoordenacao:s.coordPriority||null,situacao:s.state,responsavel:s.responsible||null,docente:s.log.find(l=>l.kind==='request')?.author||null,ator:SP.actor(s),fila:Q.queueStatus(s),responsavelPrincipal:s.holder?{id:s.holder.id,nome:s.holder.name}:null,novidade:'',prazo:s.deadline||null,criadoEm:s.log[0]?.at||'',encaminhamento:null,podeAssumir:false,historicoEsperado:s.log.length};}
-function apiLer(p){if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);const d=apiDir.ler(p);if(d!==undefined)return d;const c=apiCoord.ler(p);if(c!==undefined)return c;const at=apiAT.ler(p);if(at!==undefined)return at;const fo=apiFor.ler(p);if(fo!==undefined)return fo;if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};return undefined;}
+/* BC-X-01 (20/12/2026, autorizado pelo responsável): sessão fixada por trecho, para separar conta de Coordenação e conta de Direção. */let sessaoTeste=null;
+function apiLer(p){if(p==='/api/sessao/'&&sessaoTeste)return sessaoTeste;if(p==='/api/coordenacao/apoio/')return state.supports.map(apiItem);const d=apiDir.ler(p);if(d!==undefined)return d;const c=apiCoord.ler(p);if(c!==undefined)return c;const at=apiAT.ler(p);if(at!==undefined)return at;const fo=apiFor.ler(p);if(fo!==undefined)return fo;if(p==='/api/sessao/')return {autenticado:true,competencias:['coordenacao']};return undefined;}
 const {ScreenPage}=load('src/components/templates/screen-page.tsx');
 const {screenRoutes}=load('src/domain/navigation.ts');
 function render(screen,j='helena-v',o,extra={}){forms=[];params=new URLSearchParams({...j?{j}:{},...(o?{o}:{}),...extra});pathname=screenRoutes[screen];return renderToStaticMarkup(React.createElement(ScreenPage,{screen}));}
@@ -255,8 +256,14 @@ if(planningOptions.length){
  assert.equal(planning.planFor({...state,professor:{...state.professor,plans:{[slot.id]:{author:'Outro professor'}}}},slot.id),undefined);
 }
 console.log('MURAL: período Brasília, público, retirada, destino e histórico; P19: planejamento e conflito verificados sem navegador.');
+sessaoTeste={autenticado:true,competencias:['coordenacao']};
 const coordinatorMenu=render('C-01','',undefined,{});
 assert(!coordinatorMenu.includes('/direcao/'),'Coordenação não deve oferecer navegação para Direção');
+// BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral mesmo sem acting=direcao no endereço.
+sessaoTeste={autenticado:true,competencias:['direcao']};
+const directionInCoordination=render('C-01','',undefined,{});
+assert(directionInCoordination.includes('Voltar para a Direção')&&directionInCoordination.includes('/direcao/d-01/'),'Conta da Direção deve ver "Voltar para a Direção" na barra lateral da Coordenação');
+sessaoTeste=null;
 const directorMenu=render('D-01','',undefined,{});
 assert(directorMenu.includes('/coordenacao/inicio/'));
 assert(directorMenu.includes('/tecnico/t-01/'));

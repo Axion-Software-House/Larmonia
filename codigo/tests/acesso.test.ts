@@ -58,11 +58,13 @@ test("BC-X-01: a barra lateral da Coordenação oferece 'Voltar para a Direção
     shell,
     /label: "Acesso à Direção",\s*items: \[\["D-01", "Voltar para a Direção", ArrowLeftRight\]\]/,
   );
-  // Só entra no menu da Coordenação quando quem navega é a Direção.
+  // Só entra no menu da Coordenação quando quem navega é a Direção: pelo
+  // endereço (acting=direcao) ou pela competência da conta na sessão.
   assert.match(
     shell,
-    /profile === "coordenacao"\s*\?\s*acting\.direction\s*\?\s*coordinationNavDirection\s*:\s*coordinationNav/,
+    /profile === "coordenacao"\s*\?\s*acting\.direction \|\| contaDirecao\s*\?\s*coordinationNavDirection\s*:\s*coordinationNav/,
   );
+  assert.match(shell, /contaDirecao = !!sessao\.dados\?\.competencias\?\.includes\("direcao"\)/);
 });
 
 test("BC-X-02: cache de leituras nunca mostra dado de outro caminho e respeita gravações", async () => {

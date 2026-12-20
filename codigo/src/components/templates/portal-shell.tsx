@@ -298,7 +298,14 @@ export function PortalShell({
 }) {
   const acting = useActingAuthor();
   // F2: nome da própria conta, lido da sessão do servidor.
-  const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
+  const sessao = useLeitura<{
+    autenticado: boolean;
+    nome?: string | null;
+    competencias?: string[];
+  }>("/api/sessao/");
+  // BC-X-01: a conta da Direção vê "Voltar para a Direção" na Coordenação
+  // por qualquer caminho, não só quando o endereço traz `acting=direcao`.
+  const contaDirecao = !!sessao.dados?.competencias?.includes("direcao");
   // Contador da C-02 no menu da Direção: fila do servidor (11/12/2026), não o estado de demonstração.
   const filaC02 = useLeitura<{ ator: string }[]>(profile === "direcao" ? "/api/coordenacao/apoio/" : null);
   const nomeSessao = sessao.dados?.nome || "";
@@ -494,7 +501,7 @@ export function PortalShell({
     profile === "professor"
       ? professor
       : profile === "coordenacao"
-        ? acting.direction
+        ? acting.direction || contaDirecao
           ? coordinationNavDirection
           : coordinationNav
         : profile === "direcao"
