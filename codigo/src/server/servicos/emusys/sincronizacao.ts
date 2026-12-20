@@ -31,6 +31,7 @@ import {
   type AtorSincronizacao,
   type ResultadoCadastros,
 } from "./criacao-automatica.ts";
+import { sincronizarSubstituicoes, type ResultadoSubstituicoes } from "./substituicoes.ts";
 import type {
   AulaMinimizada,
   MatriculaMinimizada,
@@ -49,6 +50,8 @@ export interface ResultadoExecucao {
   divergencias: number;
   /** BC-D-02: cadastros criados/atualizados ao fim da releitura. */
   cadastros?: ResultadoCadastros;
+  /** BC-C-05: substituições reconhecidas pela agenda ao fim da releitura. */
+  substituicoes?: ResultadoSubstituicoes;
 }
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
@@ -176,18 +179,32 @@ export async function executarReconciliacao(
         [execucaoId, matriculas.length, divergencias.length],
       );
     });
+    // BC-C-05: depois da agenda gravada. Falha aqui não perde a releitura.
+    let substituicoes: ResultadoSubstituicoes | undefined;
+    let falhaSubstituicoes: unknown;
+    if (aulasLidas.size && op.criarCadastros !== false)
+      try {
+        substituicoes = await sincronizarSubstituicoes(db, aulasLidas, matriculas, op.ator);
+      } catch (e) {
+        falhaSubstituicoes = e;
+      }
     await auditarExecucao(db, execucaoId, {
       situacao: "em_dia",
       matriculasLidas: matriculas.length,
       divergencias: divergencias.length,
+      ...(substituicoes
+        ? { substituicoes: { registradas: substituicoes.registradas, desfeitas: substituicoes.desfeitas } }
+        : {}),
     });
     if (falhaCadastros) throw falhaCadastros;
+    if (falhaSubstituicoes) throw falhaSubstituicoes;
     return {
       execucaoId,
       situacao: "em_dia",
       matriculasLidas: matriculas.length,
       divergencias: divergencias.length,
       cadastros,
+      substituicoes,
     };
   } catch (e) {
     const situacao =
@@ -206,7 +223,7 @@ export async function executarReconciliacao(
  * vínculo. Sem vínculo: nada é gravado, salvo a baixa da marcação de um
  * webhook, que vira divergência `evento_sem_vinculo`.
  */
-async function gravarMatricula(
+export async function gravarMatricula(
   tx: Parameters<Parameters<typeof transacao>[1]>[0],
   m: MatriculaMinimizada,
 ): Promise<DivergenciaRegistro | null> {

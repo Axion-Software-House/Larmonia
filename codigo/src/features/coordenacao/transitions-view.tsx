@@ -17,7 +17,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { occurrences } from "@/data/catalog";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { enviarApi, novaChave } from "@/infrastructure/api-portal";
+import { enviarApi, limparCacheLeituras, novaChave } from "@/infrastructure/api-portal";
 import { useDraft } from "@/infrastructure/use-draft";
 import { pageSlice, searchText } from "@/domain/collections";
 import { dateLabel } from "@/domain/selectors";
@@ -325,6 +325,7 @@ export function TransitionsView() {
           t={picked}
           all={all}
           refToday={refToday}
+          recarregar={transLeitura.recarregar}
           nav={
             <ReaderNav
               prev={idx > 0 ? rows[idx - 1] : undefined}
@@ -483,6 +484,7 @@ export function TransitionsView() {
                       <div className="sw-row-main">
                         <p className={`sw-kind ${kindTag(t.tipo)}`}>
                           {kindLabel(t.tipo)}
+                          {t.origem === "emusys" ? " · Emusys" : ""}
                         </p>
                         <h3>
                           {from} <span aria-hidden>→</span>
@@ -657,13 +659,34 @@ function TransitionDetail({
   t,
   all,
   refToday,
+  recarregar,
   nav,
 }: {
   t: TransicaoCoordenacaoServidor;
   all: TransicaoCoordenacaoServidor[];
   refToday: string;
+  recarregar: () => void;
   nav: ReactNode;
 }) {
+  const [desfazendo, setDesfazendo] = useState(false);
+  const [erroDesfazer, setErroDesfazer] = useState("");
+  /** BC-C-05: desfaz a substituição que a sincronização do Emusys registrou. */
+  const desfazer = async () => {
+    setDesfazendo(true);
+    setErroDesfazer("");
+    try {
+      await enviarApi(`/api/coordenacao/transicoes/${t.id}/cancelar/`, {
+        chaveOperacao: novaChave(),
+        versaoEsperada: t.jornadaVersao,
+      });
+      limparCacheLeituras();
+      recarregar();
+    } catch (e) {
+      setErroDesfazer(e instanceof Error ? e.message : "Não foi possível desfazer agora.");
+    } finally {
+      setDesfazendo(false);
+    }
+  };
   const detalheLeitura = useJornadaDetalheCoordenacao(t.jornadaId);
   const momentoLeitura = useMomentoDaJornada(t.jornadaId);
   const detalhe = detalheLeitura.dados;
@@ -701,15 +724,36 @@ function TransitionDetail({
             {initials(t.pessoaNome)}
           </span>
           <div className="ca-sheet-id">
-            <p className="cr-kicker">{kindLabel(t.tipo)}</p>
+            <p className="cr-kicker">
+              {kindLabel(t.tipo)}
+              {t.origem === "emusys" ? " · Emusys" : ""}
+            </p>
             <h2 id="lw-title" className="lr-profile-name">
               {t.pessoaNome} · {t.descricao}
             </h2>
             <p className="ca-sheet-sub">
               {t.nucleoNome} · registrada em{" "}
               {d(t.registradoEm.slice(0, 10)) || "data não registrada"}
-              {t.registradoPorNome ? " por " + t.registradoPorNome : ""}
+              {t.origem === "emusys"
+                ? " · origem Emusys"
+                : t.registradoPorNome
+                  ? " por " + t.registradoPorNome
+                  : ""}
             </p>
+            {t.origem === "emusys" && !isDef && (
+              <p className="ca-row-chips">
+                <button
+                  type="button"
+                  className="tv-btn tv-btn-ghost"
+                  onClick={desfazer}
+                  disabled={desfazendo}
+                >
+                  <Icon name="undo" size={16} />
+                  <span>Desfazer substituição do Emusys</span>
+                </button>
+                {erroDesfazer && <span role="alert">{erroDesfazer}</span>}
+              </p>
+            )}
             <p className="ca-row-chips">
               <span className={`sw-pill tone-${lk.tone}`}>
                 <Icon name={lk.icon} size={14} />
@@ -989,8 +1033,10 @@ function TransitionDetail({
                     </span>
                   </p>
                   <p className="ls-history-author">
-                    {h.registradoPorNome || "Autoria não registrada"} ·
-                    registrada em{" "}
+                    {h.origem === "emusys"
+                      ? "Emusys"
+                      : h.registradoPorNome || "Autoria não registrada"}{" "}
+                    · registrada em{" "}
                     {d(h.registradoEm.slice(0, 10)) || "data não registrada"}
                   </p>
                   <p className="lk-decision-line">

@@ -160,6 +160,7 @@ export async function listarProfessoresCoordenacao(
          JOIN jornada j ON j.id = pt.jornada_id
          JOIN pessoa pe ON pe.id = j.pessoa_id
         WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND pt.tipo IN ('titular', 'substituicao')
           AND (
             pt.tipo = 'substituicao'
             OR EXISTS (

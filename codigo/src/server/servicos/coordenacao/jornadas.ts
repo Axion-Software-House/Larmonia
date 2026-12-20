@@ -242,7 +242,7 @@ export async function detalharJornadaCoordenacao(
          FROM periodo_titularidade pt
          JOIN profissional pr ON pr.id = pt.profissional_id
          JOIN profissional reg ON reg.id = pt.registrado_por
-        WHERE pt.jornada_id = $1
+        WHERE pt.jornada_id = $1 AND pt.tipo IN ('titular', 'substituicao')
         ORDER BY pt.inicio ASC, pt.registrado_em ASC`,
       [jornadaId],
     )

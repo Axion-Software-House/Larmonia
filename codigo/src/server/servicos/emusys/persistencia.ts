@@ -138,6 +138,8 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 export function aplicarEfeitoWebhook(db: pg.Pool) {
   return (efeito: EfeitoWebhook) =>
     transacao(db, async (tx) => {
+      // `aula_cancelada` não marca matrícula: a releitura da agenda é feita depois da resposta.
+      if (efeito.tipo === "conferir_aula") return;
       const dataEfetiva =
         efeito.tipo === "encerramento_administrativo" &&
         efeito.dataEfetivaUltimaAula &&

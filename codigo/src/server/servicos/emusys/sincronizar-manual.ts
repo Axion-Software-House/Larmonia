@@ -21,11 +21,11 @@ import {
 import type { ConectorEmusys } from "./cliente.ts";
 import { reprocessarEventosPendentes } from "./execucao-http.ts";
 import { executarReconciliacao } from "./sincronizacao.ts";
+import { CHAVE_TRAVA } from "./trava.ts";
 
 export const INTERVALO_MINIMO_MINUTOS = 15;
 /** Execução "em_reconciliacao" mais velha que isto é tida como abandonada. */
 export const EXECUCAO_ABANDONADA_MINUTOS = 10;
-const CHAVE_TRAVA = 7_204_021;
 const OPERACAO = "conector.emusys.sincronizacao";
 
 export type OrigemSincronizacao = "manual" | "automatica";

@@ -35,6 +35,7 @@ model Profissional {
   criadoEm              DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
   periodos              PeriodoTitularidade[]  @relation("PeriodoProfissional")
   periodosRegistrados   PeriodoTitularidade[]  @relation("PeriodoRegistradoPor")
+  periodosCancelados    PeriodoTitularidade[]  @relation("PeriodoCanceladoPor")
   atribuicoes           AtribuicaoNucleo[]     @relation("AtribuicaoProfissional")
   atribuicoesDecididas  AtribuicaoNucleo[]     @relation("AtribuicaoDecididoPor")
   conta                 Conta?
@@ -183,11 +184,17 @@ model PeriodoTitularidade {
   inicio         DateTime     @db.Date
   fim            DateTime?    @db.Date
   motivo         String?
+  origem         String?
+  origemRef      String?      @map("origem_ref")
+  canceladaEm    DateTime?    @map("cancelada_em") @db.Timestamptz(3)
+  canceladaPor   String?      @map("cancelada_por") @db.Uuid
+  canceladaMotivo String?     @map("cancelada_motivo")
   registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
   registradoPor  String       @map("registrado_por") @db.Uuid
   jornada        Jornada      @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
   profissional   Profissional @relation("PeriodoProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
   autor          Profissional @relation("PeriodoRegistradoPor", fields: [registradoPor], references: [id], onDelete: Restrict)
+  canceladoPor   Profissional? @relation("PeriodoCanceladoPor", fields: [canceladaPor], references: [id], onDelete: Restrict)
 
   @@index([jornadaId])
   @@map("periodo_titularidade")
@@ -1994,4 +2001,11 @@ model FormacaoAnexo {
 
   @@index([registroId])
   @@map("formacao_anexo")
+}
+
+model CarimboConector {
+  chave String   @id
+  em    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("carimbo_conector")
 }
