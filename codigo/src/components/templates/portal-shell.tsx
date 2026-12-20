@@ -113,14 +113,15 @@ const coordinationNav = [
 ] as const;
 /**
  * BC-X-01 (20/12/2026): a Direção navegando a Coordenação volta pela barra
- * lateral, no mesmo formato do grupo "Acesso à Coordenação" do menu dela.
+ * lateral, no mesmo formato do grupo "Acesso à Coordenação" do menu dela, no
+ * topo do menu (visível sem rolar). Substitui o aviso que ficava no topo da página.
  */
 const coordinationNavDirection: readonly NavGroup[] = [
-  ...coordinationNav,
   {
     label: "Acesso à Direção",
-    items: [["D-01", "Voltar para a Direção", ArrowLeftRight]],
+    items: [["D-01", "Voltar à Direção", ArrowLeftRight]],
   },
+  ...coordinationNav,
 ];
 /** Item de menu que representa a tela atual (C-03 pertence à Central). */
 const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
@@ -203,8 +204,8 @@ const extraIcons: Record<string, LucideIcon> = {
  * telas D vêm do catálogo funcional; D-05 continua no menu, sem incorporação
  * visual nesta fase. "Acessar Coordenação" abre a C-01 com `acting=direcao`
  * (PortalLink): é acesso entre ambientes, não troca de pessoa, de
- * titularidade nem de autoria. O retorno é o aviso "Voltar à Direção" do
- * shell da Coordenação, que não foi alterado.
+ * titularidade nem de autoria. O retorno é o grupo "Acesso à Direção" no topo
+ * da barra lateral da Coordenação (BC-X-01, 20/12/2026).
  */
 const dTitle = (id: string) => catalog.find((s) => s.id === id)?.title || id;
 const directionNav: readonly NavGroup[] = [
@@ -923,12 +924,6 @@ export function PortalShell({
                 {screen} · {title}
               </span>
             </div>
-          )}
-          {acting.direction && profile === "coordenacao" && (
-            <p className="callout neutral">
-              Você está na Área da Coordenação como Direção.{" "}
-              <PortalLink screen="D-01">Voltar à Direção</PortalLink>
-            </p>
           )}
           {/* Área Técnica e Conferência administrativa abrem com o menu da
               Direção: sem aviso no topo (09/12/2026); a A-01 traz "Voltar à

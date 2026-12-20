@@ -117,6 +117,6 @@ ok(!c.includes("/direcao/") && !c.includes("Acessar Coordenação"), "shell da C
 // BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral.
 sessaoTeste = { autenticado: true, competencias: ["direcao"] };
 const cd = shell("coordenacao", "C-01");
-ok(cd.includes("Voltar para a Direção") && cd.includes("/direcao/d-01/") && !cd.includes("Acessar Coordenação"), "conta da Direção volta pela barra lateral da Coordenação");
+ok(cd.includes("Voltar à Direção") && cd.includes("/direcao/d-01/") && !cd.includes("Acessar Coordenação"), "conta da Direção volta pela barra lateral da Coordenação");
 sessaoTeste = null;
 console.log(`D-01: ${n} verificações (base, estado em memória e shell da Direção).`);

@@ -262,7 +262,7 @@ assert(!coordinatorMenu.includes('/direcao/'),'Coordenação não deve oferecer 
 // BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral mesmo sem acting=direcao no endereço.
 sessaoTeste={autenticado:true,competencias:['direcao']};
 const directionInCoordination=render('C-01','',undefined,{});
-assert(directionInCoordination.includes('Voltar para a Direção')&&directionInCoordination.includes('/direcao/d-01/'),'Conta da Direção deve ver "Voltar para a Direção" na barra lateral da Coordenação');
+assert(directionInCoordination.includes('Voltar à Direção')&&directionInCoordination.includes('/direcao/d-01/'),'Conta da Direção deve ver "Voltar à Direção" na barra lateral da Coordenação');
 sessaoTeste=null;
 const directorMenu=render('D-01','',undefined,{});
 assert(directorMenu.includes('/coordenacao/inicio/'));

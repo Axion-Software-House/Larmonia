@@ -50,13 +50,13 @@ test("S-01 · depois da entrada só volta para endereço interno do Portal", () 
     assert.equal(destinoAposEntrada(v), null, String(v));
 });
 
-test("BC-X-01: a barra lateral da Coordenação oferece 'Voltar para a Direção' só com acting da Direção", async () => {
+test("BC-X-01: o topo da barra lateral da Coordenação oferece 'Voltar à Direção' só para a Direção", async () => {
   const { readFileSync } = await import("node:fs");
   const shell = readFileSync("src/components/templates/portal-shell.tsx", "utf8");
-  // Grupo próprio na barra lateral, no formato do "Acesso à Coordenação".
+  // Primeiro grupo da barra lateral, no formato do "Acesso à Coordenação".
   assert.match(
     shell,
-    /label: "Acesso à Direção",\s*items: \[\["D-01", "Voltar para a Direção", ArrowLeftRight\]\]/,
+    /coordinationNavDirection: readonly NavGroup\[\] = \[\s*\{\s*label: "Acesso à Direção",\s*items: \[\["D-01", "Voltar à Direção", ArrowLeftRight\]\],\s*\},\s*\.\.\.coordinationNav,/,
   );
   // Só entra no menu da Coordenação quando quem navega é a Direção: pelo
   // endereço (acting=direcao) ou pela competência da conta na sessão.
