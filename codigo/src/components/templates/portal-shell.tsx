@@ -111,6 +111,17 @@ const coordinationNav = [
     ],
   },
 ] as const;
+/**
+ * BC-X-01 (20/12/2026): a Direção navegando a Coordenação volta pela barra
+ * lateral, no mesmo formato do grupo "Acesso à Coordenação" do menu dela.
+ */
+const coordinationNavDirection: readonly NavGroup[] = [
+  ...coordinationNav,
+  {
+    label: "Acesso à Direção",
+    items: [["D-01", "Voltar para a Direção", ArrowLeftRight]],
+  },
+];
 /** Item de menu que representa a tela atual (C-03 pertence à Central). */
 const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
 /** Período letivo da data de referência do portal (sem seletor funcional). */
@@ -483,7 +494,9 @@ export function PortalShell({
     profile === "professor"
       ? professor
       : profile === "coordenacao"
-        ? coordinationNav
+        ? acting.direction
+          ? coordinationNavDirection
+          : coordinationNav
         : profile === "direcao"
           ? directionNav
           : extended;

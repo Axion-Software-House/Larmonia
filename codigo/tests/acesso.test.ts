@@ -50,6 +50,21 @@ test("S-01 · depois da entrada só volta para endereço interno do Portal", () 
     assert.equal(destinoAposEntrada(v), null, String(v));
 });
 
+test("BC-X-01: a barra lateral da Coordenação oferece 'Voltar para a Direção' só com acting da Direção", async () => {
+  const { readFileSync } = await import("node:fs");
+  const shell = readFileSync("src/components/templates/portal-shell.tsx", "utf8");
+  // Grupo próprio na barra lateral, no formato do "Acesso à Coordenação".
+  assert.match(
+    shell,
+    /label: "Acesso à Direção",\s*items: \[\["D-01", "Voltar para a Direção", ArrowLeftRight\]\]/,
+  );
+  // Só entra no menu da Coordenação quando quem navega é a Direção.
+  assert.match(
+    shell,
+    /profile === "coordenacao"\s*\?\s*acting\.direction\s*\?\s*coordinationNavDirection\s*:\s*coordinationNav/,
+  );
+});
+
 test("BC-X-02: cache de leituras nunca mostra dado de outro caminho e respeita gravações", async () => {
   const { criarCacheLeituras, estadoLeitura } = await import("../src/infrastructure/cache-leituras.ts");
   const c = criarCacheLeituras();
