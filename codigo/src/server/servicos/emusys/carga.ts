@@ -313,7 +313,7 @@ export async function executarCarga(
 
     const mapa = await mapeamentosVigentes(tx);
     const dataReferencia = (
-      await tx.query<{ d: string }>(`SELECT current_date::text AS d`)
+      await tx.query<{ d: string }>(`SELECT larmonia_hoje()::text AS d`)
     ).rows[0].d;
     const r: ResultadoCarga = {
       repetida: false,
@@ -328,132 +328,11 @@ export async function executarCarga(
       alertasClassificacao: 0,
       dataReferencia,
     };
-    const semMapa = new Set<string>();
-    const profissionais = new Map<string, string>();
-    const pessoas = new Map<string, string>();
-
-    const profissional = async (idExterno: string) => {
-      const memo = profissionais.get(idExterno);
-      if (memo) return memo;
-      const v = await tx.query<{ profissional_id: string }>(
-        `SELECT profissional_id FROM vinculo_integracao WHERE tipo = 'profissional' AND id_externo = $1`,
-        [idExterno],
-      );
-      let idp = v.rows[0]?.profissional_id;
-      if (!idp) {
-        idp = (
-          await tx.query<{ id: string }>(
-            `INSERT INTO profissional (nome_exibicao) VALUES ($1) RETURNING id`,
-            [nomesProf.get(idExterno)?.trim() || `Professor(a) Emusys ${idExterno}`],
-          )
-        ).rows[0].id;
-        await tx.query(
-          `INSERT INTO vinculo_integracao (tipo, id_externo, profissional_id) VALUES ('profissional', $1, $2)`,
-          [idExterno, idp],
-        );
-        r.profissionaisCriados++;
-      }
-      profissionais.set(idExterno, idp);
-      return idp;
-    };
-
-    const pessoa = async (m: MatriculaMinimizada) => {
-      const memo = pessoas.get(m.idPessoa);
-      if (memo) return memo;
-      const v = await tx.query<{ pessoa_id: string }>(
-        `SELECT pessoa_id FROM vinculo_integracao WHERE tipo = 'pessoa' AND id_externo = $1`,
-        [m.idPessoa],
-      );
-      let idp = v.rows[0]?.pessoa_id;
-      if (!idp) {
-        idp = (
-          await tx.query<{ id: string }>(
-            `INSERT INTO pessoa (nome) VALUES ($1) RETURNING id`,
-            [m.nomeAluno?.trim() || `Aluno(a) Emusys ${m.idPessoa}`],
-          )
-        ).rows[0].id;
-        await tx.query(
-          `INSERT INTO vinculo_integracao (tipo, id_externo, pessoa_id) VALUES ('pessoa', $1, $2)`,
-          [m.idPessoa, idp],
-        );
-        r.pessoasCriadas++;
-      }
-      pessoas.set(m.idPessoa, idp);
-      return idp;
-    };
-
-    for (const m of matriculas)
-      for (const d of m.disciplinas) {
-        const modalidade =
-          mapa.get(chaveDisciplina(d.disciplinaId, d.tipo)) ??
-          mapa.get(chaveDisciplina(d.disciplinaId, null));
-        if (!modalidade) {
-          semMapa.add(chaveDisciplina(d.disciplinaId, d.tipo));
-          continue;
-        }
-        // Jornada já existente: a classificação vigente é do Portal; nada muda.
-        const existente = await tx.query(
-          `SELECT 1 FROM jornada j
-             JOIN vinculo_integracao v ON v.pessoa_id = j.pessoa_id AND v.tipo = 'pessoa'
-            WHERE v.id_externo = $1 AND j.disciplina_emusys_id = $2`,
-          [m.idPessoa, d.disciplinaId],
-        );
-        if (existente.rowCount) continue;
-        const c = classificarMatricula({
-          modalidade,
-          nascimento: m.nascimento,
-          referencia: dataReferencia,
-        });
-        if (!c.classificada) {
-          r.classificacoesPendentes++;
-          await registrarDivergencia(tx, {
-            tipo: "classificacao_curricular_pendente",
-            idPessoa: m.idPessoa,
-            disciplinaId: d.disciplinaId,
-            motivo: c.motivo,
-          });
-          continue;
-        }
-        const pessoaId = await pessoa(m);
-        const j = await tx.query<{ id: string }>(
-          `INSERT INTO jornada (pessoa_id, nucleo_id, descricao, etapa, disciplina_emusys_id)
-           VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-          [
-            pessoaId,
-            c.nucleoId,
-            nomes[d.disciplinaId]?.trim() || `Disciplina ${d.disciplinaId}`,
-            c.etapa,
-            d.disciplinaId,
-          ],
-        );
-        r.jornadasCriadas++;
-        await tx.query(
-          `INSERT INTO vigencia_curricular (jornada_id, tipo, nucleo_id, etapa, data_referencia,
-             decidido_por, decidido_em, inicio, aplicada_em)
-           VALUES ($1, 'classificacao_inicial', $2, $3, $4::date, $5, $4::date, $4::date, now())`,
-          [j.rows[0].id, c.nucleoId, c.etapa, dataReferencia, p.decididoPor],
-        );
-        for (const alerta of c.alertas) {
-          r.alertasClassificacao++;
-          await registrarDivergencia(tx, {
-            tipo: "classificacao_curricular_alerta",
-            idPessoa: m.idPessoa,
-            disciplinaId: d.disciplinaId,
-            jornadaId: j.rows[0].id,
-            alerta,
-          });
-        }
-        if (!d.idProfessorIndicio) {
-          r.jornadasSemProfessor++;
-          continue;
-        }
-        await tx.query(
-          `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, registrado_por)
-           VALUES ($1, $2, 'titular', current_date, $3)`,
-          [j.rows[0].id, await profissional(d.idProfessorIndicio), p.decididoPor],
-        );
-        r.titularesRegistrados++;
-      }
+    const { semMapa } = await criarFaltantes(
+      tx,
+      { matriculas, nomesProf, nomes, mapa, dataReferencia, decididoPor: p.decididoPor },
+      r,
+    );
     r.disciplinasSemMapeamento = semMapa.size;
 
     await tx.query(
@@ -488,9 +367,193 @@ async function mapeamentosVigentes(tx: Executor) {
   }>(
     `SELECT disciplina_id, tipo, modalidade FROM mapeamento_disciplina
       WHERE modalidade IS NOT NULL
-        AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)`,
+        AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje())`,
   );
   return new Map(
     m.rows.map((x) => [chaveDisciplina(x.disciplina_id, x.tipo), x.modalidade]),
   );
+}
+
+export interface JornadaExistente {
+  jornadaId: string;
+  m: MatriculaMinimizada;
+  d: MatriculaMinimizada["disciplinas"][number];
+}
+
+export interface EntradaCriacao {
+  matriculas: MatriculaMinimizada[];
+  nomesProf: Map<string, string | null>;
+  /** Descrição da Jornada por disciplina; sem ela, "Disciplina <id>". */
+  nomes: Record<string, string>;
+  mapa: Map<string, Modalidade>;
+  dataReferencia: string;
+  /** Direção que responde pelo registro (vigência e titular proposto). */
+  decididoPor: string;
+}
+
+export type ContagemCriacao = Pick<
+  ResultadoCarga,
+  | "profissionaisCriados"
+  | "pessoasCriadas"
+  | "jornadasCriadas"
+  | "titularesRegistrados"
+  | "jornadasSemProfessor"
+  | "classificacoesPendentes"
+  | "alertasClassificacao"
+>;
+
+/**
+ * Cria o que falta (Profissional, Pessoa, vínculos, Jornada, vigência inicial
+ * e titular proposto) com as regras da carga inicial. Compartilhada pela
+ * carga manual (G-03) e pela sincronização automática (BC-D-02). Idempotente;
+ * não altera Jornada existente (devolvida em `existentes`). Disciplina sem
+ * mapeamento vai em `semMapa` (chave `disciplina|tipo`).
+ */
+export async function criarFaltantes(
+  tx: Executor,
+  e: EntradaCriacao,
+  r: ContagemCriacao,
+) {
+  const semMapa = new Set<string>();
+  const existentes: JornadaExistente[] = [];
+  const profissionais = new Map<string, string>();
+  const pessoas = new Map<string, string>();
+
+  const profissional = async (idExterno: string) => {
+    const memo = profissionais.get(idExterno);
+    if (memo) return memo;
+    const idp = await garantirProfissional(tx, idExterno, e.nomesProf.get(idExterno), r);
+    profissionais.set(idExterno, idp);
+    return idp;
+  };
+
+  const pessoa = async (m: MatriculaMinimizada) => {
+    const memo = pessoas.get(m.idPessoa);
+    if (memo) return memo;
+    const v = await tx.query<{ pessoa_id: string }>(
+      `SELECT pessoa_id FROM vinculo_integracao WHERE tipo = 'pessoa' AND id_externo = $1`,
+      [m.idPessoa],
+    );
+    let idp = v.rows[0]?.pessoa_id;
+    if (!idp) {
+      idp = (
+        await tx.query<{ id: string }>(
+          `INSERT INTO pessoa (nome) VALUES ($1) RETURNING id`,
+          [m.nomeAluno?.trim() || `Aluno(a) Emusys ${m.idPessoa}`],
+        )
+      ).rows[0].id;
+      await tx.query(
+        `INSERT INTO vinculo_integracao (tipo, id_externo, pessoa_id) VALUES ('pessoa', $1, $2)`,
+        [m.idPessoa, idp],
+      );
+      r.pessoasCriadas++;
+    }
+    pessoas.set(m.idPessoa, idp);
+    return idp;
+  };
+
+  for (const m of e.matriculas)
+    for (const d of m.disciplinas) {
+      const modalidade =
+        e.mapa.get(chaveDisciplina(d.disciplinaId, d.tipo)) ??
+        e.mapa.get(chaveDisciplina(d.disciplinaId, null));
+      if (!modalidade) {
+        semMapa.add(chaveDisciplina(d.disciplinaId, d.tipo));
+        continue;
+      }
+      // Jornada já existente: a classificação vigente é do Portal; nada muda.
+      const existente = await tx.query<{ id: string }>(
+        `SELECT j.id FROM jornada j
+           JOIN vinculo_integracao v ON v.pessoa_id = j.pessoa_id AND v.tipo = 'pessoa'
+          WHERE v.id_externo = $1 AND j.disciplina_emusys_id = $2`,
+        [m.idPessoa, d.disciplinaId],
+      );
+      if (existente.rowCount) {
+        existentes.push({ jornadaId: existente.rows[0].id, m, d });
+        continue;
+      }
+      const c = classificarMatricula({
+        modalidade,
+        nascimento: m.nascimento,
+        referencia: e.dataReferencia,
+      });
+      if (!c.classificada) {
+        r.classificacoesPendentes++;
+        await registrarDivergencia(tx, {
+          tipo: "classificacao_curricular_pendente",
+          idPessoa: m.idPessoa,
+          disciplinaId: d.disciplinaId,
+          motivo: c.motivo,
+        });
+        continue;
+      }
+      const pessoaId = await pessoa(m);
+      const j = await tx.query<{ id: string }>(
+        `INSERT INTO jornada (pessoa_id, nucleo_id, descricao, etapa, disciplina_emusys_id)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [
+          pessoaId,
+          c.nucleoId,
+          e.nomes[d.disciplinaId]?.trim() || `Disciplina ${d.disciplinaId}`,
+          c.etapa,
+          d.disciplinaId,
+        ],
+      );
+      r.jornadasCriadas++;
+      await tx.query(
+        `INSERT INTO vigencia_curricular (jornada_id, tipo, nucleo_id, etapa, data_referencia,
+           decidido_por, decidido_em, inicio, aplicada_em)
+         VALUES ($1, 'classificacao_inicial', $2, $3, $4::date, $5, $4::date, $4::date, now())`,
+        [j.rows[0].id, c.nucleoId, c.etapa, e.dataReferencia, e.decididoPor],
+      );
+      for (const alerta of c.alertas) {
+        r.alertasClassificacao++;
+        await registrarDivergencia(tx, {
+          tipo: "classificacao_curricular_alerta",
+          idPessoa: m.idPessoa,
+          disciplinaId: d.disciplinaId,
+          jornadaId: j.rows[0].id,
+          alerta,
+        });
+      }
+      if (!d.idProfessorIndicio) {
+        r.jornadasSemProfessor++;
+        continue;
+      }
+      await tx.query(
+        `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, registrado_por)
+         VALUES ($1, $2, 'titular', larmonia_hoje(), $3)`,
+        [j.rows[0].id, await profissional(d.idProfessorIndicio), e.decididoPor],
+      );
+      r.titularesRegistrados++;
+    }
+  return { semMapa, existentes };
+}
+
+export { chaveDisciplina, mapeamentosVigentes };
+
+/** Profissional ligado ao professor do Emusys; cria (com o vínculo EN-34) se faltar. */
+export async function garantirProfissional(
+  tx: Executor,
+  idExterno: string,
+  nome: string | null | undefined,
+  r?: Pick<ContagemCriacao, "profissionaisCriados">,
+): Promise<string> {
+  const v = await tx.query<{ profissional_id: string }>(
+    `SELECT profissional_id FROM vinculo_integracao WHERE tipo = 'profissional' AND id_externo = $1`,
+    [idExterno],
+  );
+  if (v.rows[0]) return v.rows[0].profissional_id;
+  const idp = (
+    await tx.query<{ id: string }>(
+      `INSERT INTO profissional (nome_exibicao) VALUES ($1) RETURNING id`,
+      [nome?.trim() || `Professor(a) Emusys ${idExterno}`],
+    )
+  ).rows[0].id;
+  await tx.query(
+    `INSERT INTO vinculo_integracao (tipo, id_externo, profissional_id) VALUES ('profissional', $1, $2)`,
+    [idExterno, idp],
+  );
+  if (r) r.profissionaisCriados++;
+  return idp;
 }

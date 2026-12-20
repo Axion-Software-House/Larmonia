@@ -42,6 +42,9 @@ export interface PedidoTransicao {
   inicio: string; // AAAA-MM-DD
   fim?: string; // obrigatório na substituição
   motivo?: string; // não vai para a auditoria (texto livre)
+  /** Origem externa (ex.: "emusys"): a troca já aconteceu na fonte, então a
+   * exigência de aulas previstas na agenda do Portal não se aplica. */
+  origemExterna?: string;
 }
 
 export interface ResultadoTransicao {
@@ -65,7 +68,9 @@ export async function registrarTransicaoAutorizada(
   p: PedidoTransicao,
 ): Promise<ResultadoTransicao> {
   await autorizarEscritaJornada(db, sessao, p.jornadaId, "gestao");
-  return registrarTransicao(db, atorDaSessao(sessao), p);
+  // `origemExterna` é só da sincronização do Emusys; pela via autorizada é descartada.
+  const { origemExterna: _descartada, ...pedido } = p;
+  return registrarTransicao(db, atorDaSessao(sessao), pedido);
 }
 
 export async function registrarTransicao(
@@ -151,6 +156,7 @@ export async function registrarTransicao(
         JSON.stringify({
           periodo: novo.rows[0].id,
           tipo: def ? "troca-definitiva" : "substituicao",
+          ...(p.origemExterna ? { origem: p.origemExterna } : {}),
         }),
       ],
     );
@@ -217,6 +223,7 @@ async function validar(tx: Executor, p: PedidoTransicao) {
         "Há troca definitiva posterior a esta data. Uma nova troca não reescreve a linha do tempo.",
       );
   }
+  if (p.origemExterna) return;
   const aulas = await tx.query(
     `SELECT 1 FROM ocorrencia_aula o JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
       WHERE op.jornada_id = $1 AND NOT o.cancelada

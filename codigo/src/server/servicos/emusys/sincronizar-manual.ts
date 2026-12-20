@@ -137,6 +137,7 @@ export async function sincronizarAgora(
       await reprocessarEventosPendentes(db);
       const r = await executarReconciliacao(db, conector ?? criarConectorAutorizado(env), {
         incluirAulas: true,
+        ator: { contaId: sessao.contaId, profissionalId: sessao.profissionalId },
       });
       await db.query(
         `SELECT registrar_auditoria($1, $2, 'execucao_conector', $3, NULL, NULL, 'A', $4)`,
