@@ -100,7 +100,7 @@ export async function abrirCiclo(
         await tx.query<{ id: string }>(
           `SELECT DISTINCT j.id FROM jornada j JOIN periodo_titularidade pt ON pt.jornada_id = j.id
             WHERE j.nucleo_id = ANY($1) AND pt.tipo = 'titular'
-              AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+              AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
               AND ($2::text <> 'Revisão do mapa' OR COALESCE(j.etapa, '') !~ '^IM[123]$')
               AND ($3::text IS NULL OR j.id::text = $3)
             ORDER BY j.id`,
@@ -193,7 +193,7 @@ async function lerCicloInterno(db: Executor, id: string, meus: string[] | null):
               pe.nome AS pessoa_nome, j.nucleo_id, j.descricao,
               (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
                 WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
-                  AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+                  AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
                 ORDER BY pt.inicio DESC LIMIT 1) AS titular_nome
          FROM ciclo_tarefa t JOIN jornada j ON j.id = t.jornada_id JOIN pessoa pe ON pe.id = j.pessoa_id
         WHERE t.ciclo_id = $1 AND ($2::text[] IS NULL OR j.nucleo_id = ANY($2))

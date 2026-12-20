@@ -45,7 +45,7 @@ export async function registrarProfissional(
     const direcao = await tx.query(
       `SELECT 1 FROM competencia_conta k JOIN conta c ON c.id = k.conta_id
         WHERE k.competencia = 'direcao' AND c.situacao = 'ativa'
-          AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)
+          AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())
         LIMIT 1`,
     );
     const cargaInicial = !direcao.rowCount;

@@ -126,6 +126,9 @@ const im = (etapa: string | null | undefined) => /^IM[123]$/.test(etapa ?? "");
 // Leituras
 // ---------------------------------------------------------------------------
 
+/** Resposta que não é lista conta como sem itens, nunca como exceção. */
+const lista = <T,>(x: T[] | null | undefined): T[] => (Array.isArray(x) ? x : []);
+
 export function useJornadaServidor(jornadaId: string) {
   const hoje = useHojeServidor();
   const base = `/api/professor/jornadas/${jornadaId}/`;
@@ -162,7 +165,7 @@ export function useJornadaServidor(jornadaId: string) {
         age: 0,
       }
     : undefined;
-  const lessons: Lesson[] = (aulas.dados ?? []).map((a) => aulaDaJornadaComoLesson(a, jornadaId));
+  const lessons: Lesson[] = lista(aulas.dados).map((a) => aulaDaJornadaComoLesson(a, jornadaId));
   const moment = momento.dados?.vigente ? momentoComoMoment(momento.dados.vigente) : undefined;
   const momentHistory = (momento.dados?.historico ?? []).map(momentoComoMoment);
   const rows: Occurrence[] = agenda.aulas;
@@ -177,7 +180,7 @@ export function useJornadaServidor(jornadaId: string) {
         o.date >= ref,
     )
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-  const milestones: MarcoDaJornada[] = (marcos.dados ?? []).map((m) => ({
+  const milestones: MarcoDaJornada[] = lista(marcos.dados).map((m) => ({
     id: m.id,
     date: m.registradoEm,
     author: m.autorNome,
@@ -203,15 +206,15 @@ export function useJornadaServidor(jornadaId: string) {
     moment,
     momentHistory,
     singular: singular.dados?.ativo ? singular.dados : null,
-    apoios: (apoios.dados ?? []).filter((x) => x.ator !== "Encerrados"),
-    todosApoios: apoios.dados ?? [],
+    apoios: lista(apoios.dados).filter((x) => x.ator !== "Encerrados"),
+    todosApoios: lista(apoios.dados),
     /** Os mesmos pedidos no modelo `Support` (regras de exibição do domínio). */
-    supports: (apoios.dados ?? []).map(pedidoComoSupport),
+    supports: lista(apoios.dados).map(pedidoComoSupport),
     /** Outras Jornadas da mesma pessoa na carteira (pelo identificador, nunca pelo nome). */
     jornadasDaPessoa: (jornadas.dados?.jornadas ?? []).filter((x) => d && x.pessoaId === d.pessoaId),
-    indicacoes: (indicacoes.dados ?? []).filter((x) => x.jornadaId === jornadaId),
+    indicacoes: lista(indicacoes.dados).filter((x) => x.jornadaId === jornadaId),
     mapa: mapa.dados,
-    observacoes: obs.dados ?? [],
+    observacoes: lista(obs.dados),
     relatorio: relatorio.dados,
     milestones,
     orientacoes,
@@ -325,7 +328,7 @@ export function registrosDaJornada(j: JornadaServidor, jornadaId: string): Journ
         </>
       ),
     });
-  for (const v of j.relatorio?.versoes ?? [])
+  for (const v of lista(j.relatorio?.versoes))
     out.push({
       id: "report" + v.versaoConteudo,
       type: "Relatórios",

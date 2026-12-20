@@ -1,6 +1,6 @@
 "use client";
 import { useActingAuthor } from "@/infrastructure/use-acting-author";
-import { useLeitura } from "@/infrastructure/api-portal";
+import { limparCacheLeituras, useLeitura } from "@/infrastructure/api-portal";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRoutePosition } from "@/infrastructure/use-route-position";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -58,7 +58,7 @@ import { hrefFor } from "@/domain/navigation";
 import { areaEntries, screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
 import type { Profile } from "@/domain/models";
-import { today } from "@/domain/records";
+import { semesterLabel, today } from "@/domain/records";
 
 type NavItem = readonly [string, string, string | LucideIcon];
 type NavGroup = { label: string; items: readonly NavItem[] };
@@ -111,10 +111,21 @@ const coordinationNav = [
     ],
   },
 ] as const;
+/**
+ * BC-X-01 (20/12/2026): a Direção navegando a Coordenação volta pela barra
+ * lateral, no mesmo formato do grupo "Acesso à Coordenação" do menu dela, no
+ * topo do menu (visível sem rolar). Substitui o aviso que ficava no topo da página.
+ */
+const coordinationNavDirection: readonly NavGroup[] = [
+  {
+    label: "Acesso à Direção",
+    items: [["D-01", "Voltar à Direção", ArrowLeftRight]],
+  },
+  ...coordinationNav,
+];
 /** Item de menu que representa a tela atual (C-03 pertence à Central). */
 const navTarget = (screen: string) => (screen === "C-03" ? "C-02" : screen);
 /** Período letivo da data de referência do portal (sem seletor funcional). */
-const periodLabel = `${Number(today.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${today.slice(0, 4)}`;
 /** Ícones distintos por tela (padrão Stitch); só aparência. */
 const screenIcons: Record<string, LucideIcon> = {
   "D-01": Landmark,
@@ -192,8 +203,8 @@ const extraIcons: Record<string, LucideIcon> = {
  * telas D vêm do catálogo funcional; D-05 continua no menu, sem incorporação
  * visual nesta fase. "Acessar Coordenação" abre a C-01 com `acting=direcao`
  * (PortalLink): é acesso entre ambientes, não troca de pessoa, de
- * titularidade nem de autoria. O retorno é o aviso "Voltar à Direção" do
- * shell da Coordenação, que não foi alterado.
+ * titularidade nem de autoria. O retorno é o grupo "Acesso à Direção" no topo
+ * da barra lateral da Coordenação (BC-X-01, 20/12/2026).
  */
 const dTitle = (id: string) => catalog.find((s) => s.id === id)?.title || id;
 const directionNav: readonly NavGroup[] = [
@@ -287,7 +298,14 @@ export function PortalShell({
 }) {
   const acting = useActingAuthor();
   // F2: nome da própria conta, lido da sessão do servidor.
-  const sessao = useLeitura<{ autenticado: boolean; nome?: string | null }>("/api/sessao/");
+  const sessao = useLeitura<{
+    autenticado: boolean;
+    nome?: string | null;
+    competencias?: string[];
+  }>("/api/sessao/");
+  // BC-X-01: a conta da Direção vê "Voltar para a Direção" na Coordenação
+  // por qualquer caminho, não só quando o endereço traz `acting=direcao`.
+  const contaDirecao = !!sessao.dados?.competencias?.includes("direcao");
   // Contador da C-02 no menu da Direção: fila do servidor (11/12/2026), não o estado de demonstração.
   const filaC02 = useLeitura<{ ator: string }[]>(profile === "direcao" ? "/api/coordenacao/apoio/" : null);
   const nomeSessao = sessao.dados?.nome || "";
@@ -457,6 +475,7 @@ export function PortalShell({
     try {
       await sair();
     } catch {}
+    limparCacheLeituras();
     try {
       sessionStorage.removeItem("larmonia-next-trail");
     } catch {}
@@ -482,7 +501,9 @@ export function PortalShell({
     profile === "professor"
       ? professor
       : profile === "coordenacao"
-        ? coordinationNav
+        ? acting.direction || contaDirecao
+          ? coordinationNavDirection
+          : coordinationNav
         : profile === "direcao"
           ? directionNav
           : extended;
@@ -494,10 +515,10 @@ export function PortalShell({
   // (renderização sem navegador), o rótulo anterior.
   const personName = nomeSessao
     ? nomeSessao
-    : acting.direction
-      ? "Priscilla · Direção (demonstração)"
-      : profile === "professor"
-        ? "Marina Alves"
+    : profile === "professor"
+      ? "Professor(a)"
+      : acting.direction
+        ? "Direção"
         : area.name;
   const personRole = acting.direction
     ? area.name
@@ -515,8 +536,8 @@ export function PortalShell({
         .join("")
         .toUpperCase()
     : profile === "professor"
-      ? "MA"
-      : area.name.slice(0, 2).toUpperCase();
+      ? "PR"
+      : (acting.direction ? "Direção" : area.name).slice(0, 2).toUpperCase();
   const glyph = (icon: string | LucideIcon, size = 20) => {
     if (typeof icon === "string") return <Icon name={icon} size={size} />;
     const Lucide = icon;
@@ -710,7 +731,7 @@ export function PortalShell({
             <>
               <span className="ds-period">
                 <Icon name="calendar_today" size={18} />
-                <span>{periodLabel}</span>
+                <span>{semesterLabel(today)}</span>
               </span>
               <PortalLink
                 screen="F-11"
@@ -902,12 +923,6 @@ export function PortalShell({
                 {screen} · {title}
               </span>
             </div>
-          )}
-          {acting.direction && profile === "coordenacao" && (
-            <p className="callout neutral">
-              Você está na Área da Coordenação como Direção.{" "}
-              <PortalLink screen="D-01">Voltar à Direção</PortalLink>
-            </p>
           )}
           {/* Área Técnica e Conferência administrativa abrem com o menu da
               Direção: sem aviso no topo (09/12/2026); a A-01 traz "Voltar à

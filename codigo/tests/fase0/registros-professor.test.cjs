@@ -314,7 +314,9 @@ test("CT-19 · retificação: autorizar, enviar nova versão, pedir ajuste e apr
   assert.equal(rr.reportStateLabel(r), "Retificado");
   assert.equal(rr.reportStateLabel({ state: "Em análise" }), "Em revisão");
   assert.equal(rr.reportStateLabel({ state: "Devolvido para ajuste" }), "Ajustes solicitados");
-  assert.equal(rr.reportStateLabel(undefined), "Em elaboração");
+  assert.equal(rr.reportStateLabel(undefined), "Não iniciado");
+  // Registro com conteúdo e sem estado é rascunho do professor: "Em elaboração", não "Não iniciado".
+  assert.equal(rr.reportStateLabel({ values: { b1: "texto" } }), "Em elaboração");
 });
 
 test("ESC-05 · C-07 decisão: ajuste exige comentário; aprovação congela; só em análise", async () => {

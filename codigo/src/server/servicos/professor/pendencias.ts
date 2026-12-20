@@ -73,7 +73,7 @@ export async function listarPendencias(
                     AND pt.inicio <= o.data AND (pt.fim IS NULL OR pt.fim >= o.data)
                   ORDER BY pt.tipo = 'substituicao' DESC, pt.inicio DESC LIMIT 1) AS tipo
            FROM ocorrencia_aula o JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
-          WHERE o.data <= current_date AND NOT o.cancelada
+          WHERE o.data <= larmonia_hoje() AND NOT o.cancelada
             AND NOT EXISTS (SELECT 1 FROM registro_aula ra WHERE ra.ocorrencia_id = o.id))
        SELECT DISTINCT ON (r.ocorrencia_id) r.ocorrencia_id AS id, r.data::text AS data, r.jornada_id,
               pe.nome AS pessoa,

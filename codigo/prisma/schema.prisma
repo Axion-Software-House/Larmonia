@@ -35,6 +35,7 @@ model Profissional {
   criadoEm              DateTime               @default(now()) @map("criado_em") @db.Timestamptz(3)
   periodos              PeriodoTitularidade[]  @relation("PeriodoProfissional")
   periodosRegistrados   PeriodoTitularidade[]  @relation("PeriodoRegistradoPor")
+  periodosCancelados    PeriodoTitularidade[]  @relation("PeriodoCanceladoPor")
   atribuicoes           AtribuicaoNucleo[]     @relation("AtribuicaoProfissional")
   atribuicoesDecididas  AtribuicaoNucleo[]     @relation("AtribuicaoDecididoPor")
   conta                 Conta?
@@ -56,6 +57,7 @@ model Profissional {
   acoesInconsistencia   InconsistenciaAcao[]  @relation("InconsistenciaAcaoAutor")
   singularVersoes       SingularVersao[]      @relation("SingularAutor")
   ofertasCriadas        Oferta[]              @relation("OfertaCriador")
+  tiposOfertaCriados    TipoOferta[]          @relation("TipoOfertaCriador")
   respostasNucleo       OfertaNucleo[]        @relation("OfertaNucleoRespondente")
   historicoOfertas      OfertaHistorico[]     @relation("OfertaHistoricoAutor")
   participacoes         ParticipacaoDocente[] @relation("ParticipacaoProfessor")
@@ -182,11 +184,17 @@ model PeriodoTitularidade {
   inicio         DateTime     @db.Date
   fim            DateTime?    @db.Date
   motivo         String?
+  origem         String?
+  origemRef      String?      @map("origem_ref")
+  canceladaEm    DateTime?    @map("cancelada_em") @db.Timestamptz(3)
+  canceladaPor   String?      @map("cancelada_por") @db.Uuid
+  canceladaMotivo String?     @map("cancelada_motivo")
   registradoEm   DateTime     @default(now()) @map("registrado_em") @db.Timestamptz(3)
   registradoPor  String       @map("registrado_por") @db.Uuid
   jornada        Jornada      @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
   profissional   Profissional @relation("PeriodoProfissional", fields: [profissionalId], references: [id], onDelete: Restrict)
   autor          Profissional @relation("PeriodoRegistradoPor", fields: [registradoPor], references: [id], onDelete: Restrict)
+  canceladoPor   Profissional? @relation("PeriodoCanceladoPor", fields: [canceladaPor], references: [id], onDelete: Restrict)
 
   @@index([jornadaId])
   @@map("periodo_titularidade")
@@ -1062,12 +1070,29 @@ model Oferta {
   criadaEm        DateTime          @default(now()) @map("criada_em") @db.Timestamptz(3)
   atualizadaEm    DateTime          @default(now()) @map("atualizada_em") @db.Timestamptz(3)
   criador         Profissional      @relation("OfertaCriador", fields: [criadaPor], references: [id], onDelete: Restrict)
+  tipoOferta      TipoOferta        @relation(fields: [tipo], references: [nome], onDelete: Restrict, onUpdate: Restrict)
   datas           OfertaData[]
   nucleos         OfertaNucleo[]
   historico       OfertaHistorico[]
   indicacoes      IndicacaoExperiencia[]
 
   @@map("oferta")
+}
+
+/// Tipos de oferta de Encontros e Sessões (C-13); só a Direção cadastra.
+model TipoOferta {
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nome       String        @unique
+  finalidade String
+  /// ativa | inativa
+  situacao   String        @default("ativa")
+  criadoPor  String?       @map("criado_por") @db.Uuid
+  versao     Int           @default(1)
+  criadoEm   DateTime      @default(now()) @map("criado_em") @db.Timestamptz(3)
+  criador    Profissional? @relation("TipoOfertaCriador", fields: [criadoPor], references: [id], onDelete: Restrict)
+  ofertas    Oferta[]
+
+  @@map("tipo_oferta")
 }
 
 model OfertaData {
@@ -1206,7 +1231,7 @@ model IndicacaoExperiencia {
   cuidados            String?
   funcaoBanda         String?                         @map("funcao_banda")
   autorId             String                          @map("autor_id") @db.Uuid
-  data                DateTime                        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data                DateTime                        @default(dbgenerated("larmonia_hoje()")) @db.Date
   decisao             String                          @default("Em análise")
   disponibilidade     String?
   motivoEspera        String?                         @map("motivo_espera")
@@ -1314,7 +1339,7 @@ model ApresentacaoRealizacao {
   apresentacaoId String                               @id @map("apresentacao_id") @db.Uuid
   texto          String
   autorId        String                               @map("autor_id") @db.Uuid
-  data           DateTime                             @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime                             @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime                             @default(now()) @map("registrado_em") @db.Timestamptz(3)
   apresentacao   ApresentacaoRecital                  @relation(fields: [apresentacaoId], references: [id], onDelete: Restrict)
   autor          Profissional                         @relation("RealizacaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
@@ -1363,7 +1388,7 @@ model RelatorioVersao {
   blocos         String[]
   retificacao    Boolean            @default(false)
   autorId        String             @map("autor_id") @db.Uuid
-  data           DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime           @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime           @default(now()) @map("registrado_em") @db.Timestamptz(3)
   relatorio      RelatorioSemestral @relation(fields: [relatorioId], references: [id], onDelete: Restrict)
   autor          Profissional       @relation("RelatorioVersaoAutor", fields: [autorId], references: [id], onDelete: Restrict)
@@ -1538,7 +1563,7 @@ model MapaVersao {
   notas          Json            @default("{}")
   revisados      Json            @default("{}")
   autorId        String          @map("autor_id") @db.Uuid
-  data           DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data           DateTime        @default(dbgenerated("larmonia_hoje()")) @db.Date
   registradoEm   DateTime        @default(now()) @map("registrado_em") @db.Timestamptz(3)
   mapa           MapaNivelamento @relation(fields: [mapaId], references: [id], onDelete: Restrict)
   matriz         MatrizMil       @relation(fields: [matrizId], references: [id], onDelete: Restrict)
@@ -1976,4 +2001,11 @@ model FormacaoAnexo {
 
   @@index([registroId])
   @@map("formacao_anexo")
+}
+
+model CarimboConector {
+  chave String   @id
+  em    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("carimbo_conector")
 }

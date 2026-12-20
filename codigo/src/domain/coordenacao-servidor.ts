@@ -985,6 +985,7 @@ export interface TransicaoCoordenacaoServidor {
   motivo: string | null;
   registradoPorNome: string;
   registradoEm: string;
+  origem: "emusys" | null;
   aulasNoPeriodo: {
     id: string;
     data: string;

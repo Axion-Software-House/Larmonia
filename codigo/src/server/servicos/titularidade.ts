@@ -42,6 +42,11 @@ export interface PedidoTransicao {
   inicio: string; // AAAA-MM-DD
   fim?: string; // obrigatório na substituição
   motivo?: string; // não vai para a auditoria (texto livre)
+  /** Origem externa (ex.: "emusys"): a troca já aconteceu na fonte, então a
+   * exigência de aulas previstas na agenda do Portal não se aplica. */
+  origemExterna?: string;
+  /** Referência na origem externa (ex.: id da aula no Emusys). */
+  origemRef?: string;
 }
 
 export interface ResultadoTransicao {
@@ -65,7 +70,9 @@ export async function registrarTransicaoAutorizada(
   p: PedidoTransicao,
 ): Promise<ResultadoTransicao> {
   await autorizarEscritaJornada(db, sessao, p.jornadaId, "gestao");
-  return registrarTransicao(db, atorDaSessao(sessao), p);
+  // `origemExterna` e `origemRef` são só da sincronização do Emusys; pela via autorizada são descartadas.
+  const { origemExterna: _descartada, origemRef: _ref, ...pedido } = p;
+  return registrarTransicao(db, atorDaSessao(sessao), pedido);
 }
 
 export async function registrarTransicao(
@@ -123,8 +130,8 @@ export async function registrarTransicao(
         );
     }
     const novo = await tx.query<{ id: string }>(
-      `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, fim, motivo, registrado_por)
-       VALUES ($1, $2, $3, $4::date, $5::date, $6, $7) RETURNING id`,
+      `INSERT INTO periodo_titularidade (jornada_id, profissional_id, tipo, inicio, fim, motivo, registrado_por, origem, origem_ref)
+       VALUES ($1, $2, $3, $4::date, $5::date, $6, $7, $8, $9) RETURNING id`,
       [
         p.jornadaId,
         p.profissionalId,
@@ -133,6 +140,8 @@ export async function registrarTransicao(
         def ? null : p.fim,
         p.motivo?.trim() || null,
         ator.profissionalId,
+        p.origemExterna ?? null,
+        p.origemRef ?? null,
       ],
     );
     const nova = versao + 1;
@@ -151,6 +160,7 @@ export async function registrarTransicao(
         JSON.stringify({
           periodo: novo.rows[0].id,
           tipo: def ? "troca-definitiva" : "substituicao",
+          ...(p.origemExterna ? { origem: p.origemExterna } : {}),
         }),
       ],
     );
@@ -217,6 +227,7 @@ async function validar(tx: Executor, p: PedidoTransicao) {
         "Há troca definitiva posterior a esta data. Uma nova troca não reescreve a linha do tempo.",
       );
   }
+  if (p.origemExterna) return;
   const aulas = await tx.query(
     `SELECT 1 FROM ocorrencia_aula o JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
       WHERE op.jornada_id = $1 AND NOT o.cancelada
@@ -226,4 +237,120 @@ async function validar(tx: Executor, p: PedidoTransicao) {
   );
   if (!aulas.rowCount)
     throw erro("E-VAL", "Informe vigência válida com aulas previstas.");
+}
+
+// ---------------------------------------------------------------------------
+// BC-C-05 · Desfazer substituição de origem Emusys (sem apagar histórico)
+// ---------------------------------------------------------------------------
+
+const OPERACAO_CANCELAR = "titularidade.cancelar-substituicao";
+
+export interface PedidoCancelarSubstituicao {
+  periodoId: string;
+  /** Versão da Jornada exibida na tela (a sincronização não informa). */
+  versaoEsperada?: number;
+  chaveOperacao?: string;
+  /** Código curto do motivo, sem texto livre: vai para a auditoria. */
+  motivo: "coordenacao" | "aula_cancelada" | "professor_da_aula_mudou";
+}
+
+export interface ResultadoCancelamento {
+  periodoId: string;
+  jornadaId: string;
+  versao: number;
+  repetida: boolean;
+}
+
+/**
+ * Porta da Coordenação (C-14): Direção ou Coordenação com o núcleo da Jornada.
+ * Só desfaz substituição que veio do Emusys; a registrada à mão não é desfeita
+ * por esta operação.
+ */
+export async function cancelarSubstituicaoAutorizada(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  p: Omit<PedidoCancelarSubstituicao, "motivo">,
+): Promise<ResultadoCancelamento> {
+  const r = await db.query<{ jornada_id: string }>(
+    `SELECT jornada_id FROM periodo_titularidade WHERE id::text = $1`,
+    [p.periodoId],
+  );
+  if (!r.rowCount) throw erro("E-VAL", "Substituição não encontrada.");
+  await autorizarEscritaJornada(db, sessao, r.rows[0].jornada_id, "gestao");
+  return cancelarSubstituicaoEmusys(db, atorDaSessao(sessao), {
+    ...p,
+    motivo: "coordenacao",
+  });
+}
+
+/**
+ * Cancela uma substituição de origem Emusys: o período fica no histórico com
+ * o tipo `substituicao_cancelada` (data, hora e autor), a versão da Jornada
+ * sobe e a auditoria registra a origem. Período já cancelado: devolve
+ * `repetida`. Substituição sem origem Emusys (registrada à mão): E-VAL.
+ */
+export async function cancelarSubstituicaoEmusys(
+  db: pg.Pool,
+  ator: Ator,
+  p: PedidoCancelarSubstituicao,
+): Promise<ResultadoCancelamento> {
+  return transacao(db, async (tx) => {
+    if (p.chaveOperacao?.trim()) {
+      const anterior = await tx.query<{ operacao: string; ator_id: string; resultado: ResultadoCancelamento }>(
+        `SELECT operacao, ator_id, resultado FROM chave_operacao WHERE chave = $1`,
+        [p.chaveOperacao],
+      );
+      if (anterior.rowCount) {
+        const a = anterior.rows[0];
+        if (a.operacao !== OPERACAO_CANCELAR || a.ator_id !== ator.profissionalId)
+          throw erro("E-DUP", "Chave de operação já usada em outra operação.");
+        return { ...a.resultado, repetida: true };
+      }
+    }
+    const achado = await tx.query<{ jornada_id: string }>(
+      `SELECT jornada_id FROM periodo_titularidade WHERE id::text = $1`,
+      [p.periodoId],
+    );
+    if (!achado.rowCount) throw erro("E-VAL", "Substituição não encontrada.");
+    const jornadaId = achado.rows[0].jornada_id;
+    const j = await tx.query<{ versao: number }>(`SELECT versao FROM jornada WHERE id = $1 FOR UPDATE`, [jornadaId]);
+    const versao = j.rows[0].versao;
+    const per = (
+      await tx.query<{ tipo: string; origem: string | null }>(
+        `SELECT tipo, origem FROM periodo_titularidade WHERE id::text = $1 FOR UPDATE`,
+        [p.periodoId],
+      )
+    ).rows[0];
+    if (per.tipo === "substituicao_cancelada")
+      return { periodoId: p.periodoId, jornadaId, versao, repetida: true };
+    if (per.tipo !== "substituicao" || per.origem !== "emusys")
+      throw erro("E-VAL", "Só a substituição vinda do Emusys pode ser desfeita aqui.");
+    if (p.versaoEsperada !== undefined && versao !== p.versaoEsperada)
+      throw erro("E-VER", "A Jornada mudou depois da leitura. Reabra a tela para conferir a situação atual.");
+    await tx.query(
+      `UPDATE periodo_titularidade SET tipo = 'substituicao_cancelada', cancelada_em = now(), cancelada_por = $2,
+            cancelada_motivo = $3
+        WHERE id::text = $1`,
+      [p.periodoId, ator.profissionalId, p.motivo],
+    );
+    const nova = versao + 1;
+    await tx.query(`UPDATE jornada SET versao = $2, atualizado_em = now() WHERE id = $1`, [jornadaId, nova]);
+    await tx.query(`SELECT registrar_auditoria($1, $2, 'jornada', $3, $4, $5, 'B', $6)`, [
+      ator.profissionalId,
+      OPERACAO_CANCELAR,
+      jornadaId,
+      versao,
+      nova,
+      JSON.stringify({ periodo: p.periodoId, tipo: "substituicao-cancelada", origem: per.origem, motivo: p.motivo }),
+    ]);
+    const resultado: ResultadoCancelamento = { periodoId: p.periodoId, jornadaId, versao: nova, repetida: false };
+    if (p.chaveOperacao?.trim())
+      await tx.query(`INSERT INTO chave_operacao (chave, operacao, ator_id, resultado) VALUES ($1, $2, $3, $4)`, [
+        p.chaveOperacao,
+        OPERACAO_CANCELAR,
+        ator.profissionalId,
+        JSON.stringify(resultado),
+      ]);
+    return resultado;
+  });
 }

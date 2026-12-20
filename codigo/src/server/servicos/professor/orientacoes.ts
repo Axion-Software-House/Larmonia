@@ -95,7 +95,7 @@ export async function registrarLeituraOrientacao(
     ? await db.query(
         `SELECT 1 FROM periodo_titularidade
           WHERE jornada_id = $1 AND profissional_id = $2 AND tipo IN ('titular', 'substituicao')
-            AND inicio <= current_date AND (fim IS NULL OR fim >= current_date) LIMIT 1`,
+            AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje()) LIMIT 1`,
         [p?.jornadaId, sessao.profissionalId],
       )
     : { rowCount: 0 };

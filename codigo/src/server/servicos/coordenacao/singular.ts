@@ -603,7 +603,7 @@ export async function registrarDecisaoSingular(
           `INSERT INTO singular_versao (jornada_id, versao, ativo, decisao, nivel, especialista, foco,
              estrategias, responsavel, revisao, pedido_id, origem, situacao_antes, situacao_depois, desde, autor_id)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::date, $11, $12, $13, $14,
-             COALESCE($15::date, current_date), $16) RETURNING id`,
+             COALESCE($15::date, larmonia_hoje()), $16) RETURNING id`,
           [
             p.jornadaId,
             versao,

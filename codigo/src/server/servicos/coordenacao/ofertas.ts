@@ -322,6 +322,58 @@ export async function lerOferta(db: pg.Pool, sessao: SessaoPortal, id: string): 
 }
 
 // ---------------------------------------------------------------------------
+// Tipos de oferta (BC-C-02): só a Direção cadastra; a Coordenação usa os ativos.
+// ---------------------------------------------------------------------------
+
+export interface TipoOferta {
+  id: string;
+  nome: string;
+  finalidade: string;
+  situacao: string;
+}
+
+/** Tipos que a sessão pode usar: a Direção vê todos; a Coordenação, os ativos. */
+export async function listarTiposOferta(db: pg.Pool, sessao: SessaoPortal): Promise<TipoOferta[]> {
+  garantirSessaoApta(sessao);
+  const direcao = temCompetencia(sessao, "direcao");
+  if (!direcao && !temCompetencia(sessao, "coordenacao")) throw erro("E-PERM", NEGADO);
+  return (
+    await db.query<TipoOferta>(
+      `SELECT id, nome, finalidade, situacao FROM tipo_oferta
+        WHERE $1 OR situacao = 'ativa' ORDER BY criado_em, nome`,
+      [direcao],
+    )
+  ).rows;
+}
+
+export async function criarTipoOferta(
+  db: pg.Pool,
+  sessao: SessaoPortal,
+  p: { nome: string; finalidade: string },
+): Promise<{ tipoId: string }> {
+  garantirSessaoApta(sessao);
+  if (!temCompetencia(sessao, "direcao")) throw erro("E-PERM", NEGADO);
+  const nome = textoObrigatorio(p?.nome, "Informe o nome do tipo de oferta.");
+  const finalidade = textoObrigatorio(p?.finalidade, "Informe a finalidade do tipo de oferta.");
+  return transacao(db, async (tx) => {
+    await tx.query(`SELECT pg_advisory_xact_lock(hashtext('tipo_oferta'))`);
+    const igual = await tx.query(`SELECT 1 FROM tipo_oferta WHERE lower(btrim(nome)) = lower($1)`, [nome]);
+    if (igual.rowCount) throw erro("E-VAL", "Já existe um tipo de oferta com esse nome.");
+    const id = (
+      await tx.query<{ id: string }>(
+        `INSERT INTO tipo_oferta (nome, finalidade, criado_por) VALUES ($1, $2, $3) RETURNING id`,
+        [nome, finalidade, sessao.profissionalId],
+      )
+    ).rows[0].id;
+    await tx.query(`SELECT registrar_auditoria($1, 'oferta.tipo-criar', 'tipo_oferta', $2, NULL, 1, 'B', $3)`, [
+      sessao.profissionalId,
+      id,
+      JSON.stringify({ nome }),
+    ]);
+    return { tipoId: id };
+  });
+}
+
 // ESC-31 · Propor
 // ---------------------------------------------------------------------------
 
@@ -361,8 +413,7 @@ export async function proporOferta(
   p: PedidoOferta,
 ): Promise<{ ofertaId: string; versao: number; repetida: boolean }> {
   garantirSessaoApta(sessao);
-  if (!TIPOS_OFERTA.includes(p?.tipo as (typeof TIPOS_OFERTA)[number]))
-    throw erro("E-VAL", "Escolha Encontro Musical ou Sessão Musical.");
+  if (typeof p?.tipo !== "string" || !p.tipo.trim()) throw erro("E-VAL", "Escolha o tipo de oferta.");
   const titulo = textoObrigatorio(p.titulo, "Informe o nome da oferta.");
   const objetivo = textoObrigatorio(p.objetivo, "Informe o objetivo.");
   const publico = textoObrigatorio(p.publico, "Informe o público e os critérios.");
@@ -379,6 +430,8 @@ export async function proporOferta(
     comChaveOperacao(tx, p.chaveOperacao, "oferta.esc-31", ator, async () => {
       // P-R2: qualquer coordenador com atribuição vigente, inclusive com núcleos fora dela.
       const origem = escolherAtuacao(sessao, (await nucleosVigentes(tx, ator)).length > 0, p.atuacao);
+      const tipoAtivo = await tx.query(`SELECT 1 FROM tipo_oferta WHERE nome = $1 AND situacao = 'ativa'`, [p.tipo]);
+      if (!tipoAtivo.rowCount) throw erro("E-VAL", "Escolha um tipo de oferta cadastrado e ativo.");
       const existentes = (await tx.query(`SELECT id FROM nucleo_formacao WHERE id = ANY($1)`, [nucleos])).rowCount;
       if (existentes !== nucleos.length) throw erro("E-VAL", "Escolha ao menos um núcleo participante.");
       await tx.query(`SELECT pg_advisory_xact_lock(hashtext('oferta|' || $1))`, [titulo]);

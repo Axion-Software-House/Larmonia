@@ -5,9 +5,10 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { criarBancoTeste, jornadaPorRef, type BancoTeste } from "./banco.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
+import { listarMarcos } from "../../src/server/servicos/nivelamento.ts";
 import { lerRegistroAula, registrarAula } from "../../src/server/servicos/professor/registro-aula.ts";
 import { lerPlanejamento, registrarPlanejamento } from "../../src/server/servicos/professor/planejamento.ts";
-import { listarAulasDaJornada } from "../../src/server/servicos/professor/jornadas.ts";
+import { detalharJornada, listarAulasDaJornada } from "../../src/server/servicos/professor/jornadas.ts";
 
 let db: BancoTeste;
 let P: Record<string, string>;
@@ -189,4 +190,14 @@ test("P-03/P-05/P-13 · aulas da Jornada: só a participação desta Jornada, fi
   const desde = await listarAulasDaJornada(db.app, sessao(P.titular), HELENA, await dia(-2));
   assert.ok(!desde.some((x) => x.ocorrenciaId === o), "filtro desde a data");
   await assert.rejects(listarAulasDaJornada(db.app, sessao(P.outro), HELENA), { codigo: "E-PERM" });
+});
+
+test("BC-P-01 · histórico da Jornada vem do servidor: titular lê, professor alheio recebe E-PERM", async () => {
+  const d = await detalharJornada(db.app, sessao(P.titular), HELENA);
+  assert.equal(d.id, HELENA);
+  assert.ok(Array.isArray(await listarAulasDaJornada(db.app, sessao(P.titular), HELENA)));
+  assert.ok(Array.isArray(await listarMarcos(db.app, sessao(P.titular), HELENA)));
+  await assert.rejects(detalharJornada(db.app, sessao(P.outro), HELENA), { codigo: "E-PERM" });
+  await assert.rejects(listarAulasDaJornada(db.app, sessao(P.outro), HELENA), { codigo: "E-PERM" });
+  await assert.rejects(listarMarcos(db.app, sessao(P.outro), HELENA), { codigo: "E-PERM" });
 });

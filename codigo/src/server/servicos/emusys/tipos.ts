@@ -126,9 +126,10 @@ export type SituacaoSincronizacao =
   | "em_reconciliacao"
   | "limitada_429";
 
-/** Webhooks de matrícula documentados (1.8.3, conferidos em 02/12/2026). Os
- * de lead, aula experimental, aula cancelada e contrato não interessam ao
- * Portal e não têm rota. */
+/** Webhooks de matrícula documentados (1.8.3, conferidos em 02/12/2026) e,
+ * desde 20/12/2026 (BC-D-04), `aula_cancelada`, que dispara a releitura da
+ * agenda da pessoa. Os de lead, aula experimental e contrato não interessam
+ * ao Portal e não têm rota. */
 export type TipoWebhook =
   | "matricula_nova"
   | "matricula_alterada"
@@ -138,4 +139,5 @@ export type TipoWebhook =
   | "matricula_excluida"
   | "matricula_aviso_previo_adicionado"
   | "matricula_aviso_previo_editado"
-  | "matricula_aviso_previo_removido";
+  | "matricula_aviso_previo_removido"
+  | "aula_cancelada";

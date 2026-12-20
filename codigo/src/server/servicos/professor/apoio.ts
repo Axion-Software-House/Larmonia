@@ -50,7 +50,7 @@ async function professorVigente(db: Executor, sessao: SessaoPortal, jornadaId: s
   const r = await db.query(
     `SELECT 1 FROM periodo_titularidade
       WHERE jornada_id = $1 AND profissional_id = $2 AND tipo IN ('titular', 'substituicao')
-        AND inicio <= current_date AND (fim IS NULL OR fim >= current_date) LIMIT 1`,
+        AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje()) LIMIT 1`,
     [jornadaId, sessao.profissionalId],
   );
   return (r.rowCount ?? 0) > 0;
@@ -157,7 +157,7 @@ export async function listarPedidos(
         WHERE EXISTS (SELECT 1 FROM periodo_titularidade pt
                        WHERE pt.jornada_id = pa.jornada_id AND pt.profissional_id = $1
                          AND pt.tipo IN ('titular', 'substituicao')
-                         AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date))
+                         AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()))
           AND ($2::uuid IS NULL OR pa.jornada_id = $2)
         ORDER BY pa.criado_em DESC, pa.id`,
       [sessao.profissionalId, jornadaId ?? null],

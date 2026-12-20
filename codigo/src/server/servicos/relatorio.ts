@@ -20,6 +20,7 @@
  *   aprovada, sem data futura; aprovar não é entregar.
  */
 import type pg from "pg";
+import { JORNADA_ATIVA_SQL } from "./jornada-ativa.ts";
 import { autorizarLeituraCategoria, garantirSessaoApta, temCompetencia } from "../autorizacao/politica.ts";
 import { transacao, type Executor } from "../db/conexao.ts";
 import { erro } from "../erros.ts";
@@ -88,7 +89,7 @@ async function retificacaoPendente(db: Executor, relatorioId: string) {
 
 /** Situação na fila da C-07 (mesma regra de `domain/cycles.ts`, `reportStatus`). */
 export async function situacaoNaFila(db: Executor, r: Linha | undefined): Promise<string> {
-  if (!r) return "Em elaboração";
+  if (!r) return "Não iniciado";
   const rotulo = ROTULO[r.situacao] ?? r.situacao;
   if (await retificacaoPendente(db, r.id)) return rotulo + " · retificação solicitada";
   if (!congelado(r.situacao)) return rotulo;
@@ -156,8 +157,8 @@ export async function lerRelatorio(db: pg.Pool, sessao: SessaoPortal, jornadaId:
       descricao: meta?.descricao,
       nucleoNome: meta?.nucleoNome,
       titularNome: meta?.titularNome ?? null,
-      situacao: "Em elaboração",
-      situacaoNaFila: "Em elaboração",
+      situacao: "Não iniciado",
+      situacaoNaFila: "Não iniciado",
       etapaRetificacao: null,
       versao: 0,
       versaoConteudo: 0,
@@ -543,7 +544,7 @@ export async function listarRelatorios(
             pe.nome AS pessoa_nome,
             (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
               WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
-                AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+                AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
               ORDER BY pt.inicio DESC LIMIT 1) AS titular_nome,
             r.situacao, r.versao_conteudo, r.etapa_retificacao, r.bloco_ajuste,
             r.pedido_ajuste, r.versao,
@@ -565,9 +566,10 @@ export async function listarRelatorios(
           ORDER BY registrado_em DESC, id DESC LIMIT 1
        ) ent ON true
       WHERE ($3 OR r.id IS NOT NULL)
+        AND ${JORNADA_ATIVA_SQL("j")}
         AND ($1 OR j.nucleo_id IN (SELECT nucleo_id FROM atribuicao_nucleo
-                                   WHERE profissional_id = $2 AND inicio <= current_date
-                                     AND (fim IS NULL OR fim >= current_date)))
+                                   WHERE profissional_id = $2 AND inicio <= larmonia_hoje()
+                                     AND (fim IS NULL OR fim >= larmonia_hoje())))
       ORDER BY r.atualizado_em DESC NULLS LAST, pe.nome, j.id`,
     [direcao, sessao.profissionalId, incluirSemEnvio],
   );
@@ -593,7 +595,7 @@ export async function listarRelatorios(
       nucleoNome: x.nucleo_nome,
       descricao: x.descricao,
       titularNome: x.titular_nome,
-      situacao: x.situacao ? (ROTULO[x.situacao] ?? x.situacao) : "Em elaboração",
+      situacao: x.situacao ? (ROTULO[x.situacao] ?? x.situacao) : "Não iniciado",
       situacaoNaFila: await situacaoNaFila(db, linha),
       versaoConteudo: x.versao_conteudo ?? 0,
       versao: x.versao ?? 0,

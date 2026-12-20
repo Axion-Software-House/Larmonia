@@ -54,6 +54,9 @@ test("Migrações aplicam do zero, registram como o Prisma e não reaplicam", as
       "20261222120000_atendimento_tecnico",
       "20261223120000_formacao_mil",
       "20261224120000_formacao_ministrante_anexos",
+      "20261225120000_tipos_de_oferta",
+      "20261226120000_dia_de_fortaleza",
+      "20261227120000_substituicao_emusys",
     ],
   );
   for (const x of r.rows) {

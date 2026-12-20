@@ -179,7 +179,7 @@ export const CONSULTA_INDICACAO = `
          n.nome AS "nucleoNome", j.descricao,
          (SELECT pr.nome_exibicao FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
            WHERE pt.jornada_id = j.id AND pt.tipo = 'titular'
-             AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+             AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
            ORDER BY pt.inicio DESC LIMIT 1) AS "titularNome",
          i.tipo, i.outra,
          i.referencia, i.edicao_id AS "edicaoId", e.nome AS "edicaoNome", i.leitura, i.contribuicao, i.evidencias,
@@ -251,7 +251,7 @@ export async function listarMinhasIndicacoes(
     `${CONSULTA_INDICACAO}
       WHERE EXISTS (SELECT 1 FROM periodo_titularidade pt
                      WHERE pt.jornada_id = i.jornada_id AND pt.profissional_id = $1 AND pt.tipo = 'titular'
-                       AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date))
+                       AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()))
       ORDER BY i.criada_em DESC, i.id`,
     [sessao.profissionalId],
   );

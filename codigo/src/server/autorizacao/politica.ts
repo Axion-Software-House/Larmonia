@@ -9,7 +9,7 @@
  *
  * Regras invariáveis:
  * - Identidade e competências vêm exclusivamente de `SessaoPortal` (nunca de parâmetros do cliente).
- * - Datas de vigência são comparadas com `current_date` do servidor PostgreSQL.
+ * - Datas de vigência são comparadas com `larmonia_hoje()` do servidor PostgreSQL.
  * - Falha de sessão/MFA -> E-AUT; falha de permissão -> E-PERM com mensagem neutra.
  */
 import type { Executor } from "../db/conexao.ts";
@@ -68,8 +68,8 @@ export async function professorVigenteNaJornada(
       WHERE jornada_id = $1
         AND profissional_id = $2
         AND tipo IN ('titular', 'substituicao')
-        AND inicio <= current_date
-        AND (fim IS NULL OR fim >= current_date)
+        AND inicio <= larmonia_hoje()
+        AND (fim IS NULL OR fim >= larmonia_hoje())
       LIMIT 1`,
     [jornadaId, profissionalId],
   );
@@ -89,8 +89,8 @@ export async function possuiConcessaoVigente(
         AND situacao = 'Ativo'
         AND aprovado_por IS NOT NULL
         AND encerrada_em IS NULL
-        AND inicio <= current_date
-        AND fim >= current_date
+        AND inicio <= larmonia_hoje()
+        AND fim >= larmonia_hoje()
       LIMIT 1`,
     [profissionalId, escopo],
   );
@@ -131,8 +131,8 @@ export async function possuiAcionamentoVigente(
         AND a.ativo = true
         AND s.estado = 'acionada'
         AND i.estado = 'vigente'
-        AND i.inicio <= current_date
-        AND i.fim >= current_date
+        AND i.inicio <= larmonia_hoje()
+        AND i.fim >= larmonia_hoje()
       LIMIT 1`,
     [situacaoId, profissionalId],
   );
@@ -402,8 +402,8 @@ export async function listarJornadasAutorizadas(
          JOIN pessoa p ON p.id = j.pessoa_id
          JOIN atribuicao_nucleo a ON a.nucleo_id = j.nucleo_id
         WHERE a.profissional_id = $1
-          AND a.inicio <= current_date
-          AND (a.fim IS NULL OR a.fim >= current_date)
+          AND a.inicio <= larmonia_hoje()
+          AND (a.fim IS NULL OR a.fim >= larmonia_hoje())
           AND ($2::text IS NULL OR p.nome ILIKE $2)
         ORDER BY p.nome, j.id`,
       [sessao.profissionalId, termo],
@@ -420,8 +420,8 @@ export async function listarJornadasAutorizadas(
          JOIN periodo_titularidade pt ON pt.jornada_id = j.id
         WHERE pt.profissional_id = $1
           AND pt.tipo IN ('titular', 'substituicao')
-          AND pt.inicio <= current_date
-          AND (pt.fim IS NULL OR pt.fim >= current_date)
+          AND pt.inicio <= larmonia_hoje()
+          AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
           AND ($2::text IS NULL OR p.nome ILIKE $2)
         ORDER BY p.nome, j.id`,
       [sessao.profissionalId, termo],

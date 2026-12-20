@@ -60,7 +60,8 @@ after(async () => {
 });
 
 test("ESC-04 e ESC-05 · envio em cinco blocos, ajuste por bloco e aprovação", async () => {
-  assert.equal((await lerRelatorio(db.app, professor(), J.id)).situacao, "Em elaboração");
+  // Sem relatório gravado a situação derivada é "Não iniciado"; "Em elaboração" é só rascunho salvo.
+  assert.equal((await lerRelatorio(db.app, professor(), J.id)).situacao, "Não iniciado");
   const enviar = (s: SessaoPortal, versaoEsperada: number, blocos = BLOCOS) =>
     enviarRelatorio(db.app, s, { jornadaId: J.id, chaveOperacao: chave(), versaoEsperada, blocos });
   await assert.rejects(enviar(professor(), 0, ["a", "", "c", "d", ""]), { codigo: "E-VAL" });

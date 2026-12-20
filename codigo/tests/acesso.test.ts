@@ -49,3 +49,63 @@ test("S-01 · depois da entrada só volta para endereço interno do Portal", () 
   for (const v of [undefined, "", "https://exemplo.test/", "//exemplo.test/", "/\\exemplo.test", "/login/?voltar=/x", "direcao/d-01/"])
     assert.equal(destinoAposEntrada(v), null, String(v));
 });
+
+test("BC-X-01: o topo da barra lateral da Coordenação oferece 'Voltar à Direção' só para a Direção", async () => {
+  const { readFileSync } = await import("node:fs");
+  const shell = readFileSync("src/components/templates/portal-shell.tsx", "utf8");
+  // Primeiro grupo da barra lateral, no formato do "Acesso à Coordenação".
+  assert.match(
+    shell,
+    /coordinationNavDirection: readonly NavGroup\[\] = \[\s*\{\s*label: "Acesso à Direção",\s*items: \[\["D-01", "Voltar à Direção", ArrowLeftRight\]\],\s*\},\s*\.\.\.coordinationNav,/,
+  );
+  // Só entra no menu da Coordenação quando quem navega é a Direção: pelo
+  // endereço (acting=direcao) ou pela competência da conta na sessão.
+  assert.match(
+    shell,
+    /profile === "coordenacao"\s*\?\s*acting\.direction \|\| contaDirecao\s*\?\s*coordinationNavDirection\s*:\s*coordinationNav/,
+  );
+  assert.match(shell, /contaDirecao = !!sessao\.dados\?\.competencias\?\.includes\("direcao"\)/);
+});
+
+test("BC-X-02: cache de leituras nunca mostra dado de outro caminho e respeita gravações", async () => {
+  const { criarCacheLeituras, estadoLeitura } = await import("../src/infrastructure/cache-leituras.ts");
+  const c = criarCacheLeituras();
+  c.gravar("/api/a", "A", c.geracao());
+  c.gravar("/api/b", "B", c.geracao());
+  // leitura anterior era do caminho A; a tela trocou para B (com cache)
+  assert.deepEqual(estadoLeitura("/api/b", { caminho: "/api/a", dados: "A" }, "/api/a", c), { dados: "B", carregando: false });
+  // troca para caminho sem cache: mantém o anterior, com carregando
+  assert.deepEqual(estadoLeitura("/api/z", { caminho: "/api/a", dados: "A" }, "/api/a", c), { dados: "A", carregando: true });
+  // resposta de outro caminho nunca vira dado do atual: com a leitura do novo caminho, vale ela
+  assert.deepEqual(estadoLeitura("/api/z", { caminho: "/api/z", dados: "Z" }, "/api/z", c), { dados: "Z", carregando: false });
+  // "Tentar de novo" / releitura: a tentativa zera `concluido`, a tela volta a carregando
+  assert.deepEqual(estadoLeitura("/api/z", undefined, null, c), { dados: undefined, carregando: true });
+  // falha concluída (erro mostrado): não fica girando
+  assert.deepEqual(estadoLeitura("/api/z", undefined, "/api/z", c), { dados: undefined, carregando: false });
+  // gravação invalida; GET iniciado antes dela é descartado
+  const antes = c.geracao();
+  c.limpar();
+  assert.equal(c.ler("/api/a"), undefined);
+  assert.equal(c.gravar("/api/a", "velho", antes), false);
+  assert.equal(c.ler("/api/a"), undefined);
+  // validade
+  let t = 0;
+  const v = criarCacheLeituras(() => t, 100);
+  v.gravar("/x", 1, v.geracao());
+  t = 101;
+  assert.equal(v.ler("/x"), undefined);
+});
+
+test("BC-X-02: saída, entrada e gravações limpam o cache", () => {
+  const api = readFileSync("src/infrastructure/api-portal.ts", "utf8");
+  assert.match(api, /finally \{[^}]*limparCacheLeituras\(\)/);
+  const shell = readFileSync("src/components/templates/portal-shell.tsx", "utf8");
+  assert.match(shell, /await sair\(\);\s*\} catch \{\}\s*limparCacheLeituras\(\)/);
+  assert.match(readFileSync("src/features/access/access.tsx", "utf8"), /await entrar\(.*\);\s*\/\/ BC-X-02[^]*?limparCacheLeituras\(\)/);
+});
+
+test("BC-X-02: o efeito zera `concluido` a cada tentativa e não conclui GET descartado", () => {
+  const api = readFileSync("src/infrastructure/api-portal.ts", "utf8");
+  assert.match(api, /setConcluido\(null\)/);
+  assert.match(api, /!ctl\.signal\.aborted && !descartada\) setConcluido/);
+});

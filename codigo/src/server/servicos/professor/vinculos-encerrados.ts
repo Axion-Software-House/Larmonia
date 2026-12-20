@@ -45,12 +45,12 @@ export async function listarVinculosEncerrados(
                   AND p2.profissional_id <> pt.profissional_id AND p2.inicio > pt.inicio
                 ORDER BY p2.inicio LIMIT 1) novo ON true
         WHERE pt.profissional_id = $1 AND pt.tipo = 'titular'
-          AND pt.fim IS NOT NULL AND pt.fim < current_date
+          AND pt.fim IS NOT NULL AND pt.fim < larmonia_hoje()
           AND NOT EXISTS (
                 SELECT 1 FROM periodo_titularidade v
                  WHERE v.jornada_id = pt.jornada_id AND v.profissional_id = $1
                    AND v.tipo IN ('titular', 'substituicao')
-                   AND v.inicio <= current_date AND (v.fim IS NULL OR v.fim >= current_date))
+                   AND v.inicio <= larmonia_hoje() AND (v.fim IS NULL OR v.fim >= larmonia_hoje()))
         ORDER BY pt.jornada_id, pt.fim DESC`,
       [sessao.profissionalId],
     )

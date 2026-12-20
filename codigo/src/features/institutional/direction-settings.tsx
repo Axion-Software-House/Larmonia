@@ -6,7 +6,7 @@
  * a apresentação muda. Regras vigentes em mini-cartões, histórico com o que
  * mudou em cada versão e formulário em seções; a conferência mostra o que
  * muda em relação à versão vigente (catálogo D-05: "comparar alterações
- * antes de confirmar"). Valores de demonstração não são regras aprovadas.
+ * antes de confirmar"). Valores padrão não são regras aprovadas.
  *
  * F2 (10/12/2026): versões lidas de `GET /api/direcao/configuracoes/` e nova
  * versão por `POST` (ESC-43), com a versão esperada; a apresentação não muda.
@@ -66,7 +66,7 @@ const SECTIONS: Record<string, FormSection> = {
   },
   [G_WHY]: { title: G_WHY, number: 4 },
 };
-/** Valores de demonstração (não são regras aprovadas). */
+/** Valores padrão do Portal (não são regras aprovadas). */
 const DEMO: Values = {
   "Revisão da jornada": "Mensal",
   "Aprovador de relatório": "Coordenação",
@@ -168,7 +168,7 @@ export function DirectionSettings() {
           tone="blue"
           value={saved ? str(record.version) : "—"}
           label="Versão vigente"
-          note={saved ? "Versão vigente no Portal" : "Valores de demonstração"}
+          note={saved ? "Versão vigente no Portal" : "Valores padrão · ainda não personalizados"}
         />
         <Kpi
           icon="history"
@@ -225,7 +225,7 @@ export function DirectionSettings() {
               <p className="au-note ds-demo" role="note">
                 <Icon name="science" size={14} />
                 <span>
-                  Valores de demonstração: não são novas regras aprovadas.
+                  Valores padrão do Portal, ainda não personalizados: não são novas regras aprovadas.
                   Nenhuma versão foi registrada no Portal.
                 </span>
               </p>
@@ -307,7 +307,7 @@ export function DirectionSettings() {
             {versions.length ? (
               <ol className="au-versions">
                 {versions.map((r, i) => {
-                  // A primeira versão compara com os valores de demonstração.
+                  // A primeira versão compara com os valores padrão.
                   const diff = changed(r.previous ? obj(r.previous) : DEMO, r);
                   return (
                     <li key={i} aria-current={i === 0 || undefined}>

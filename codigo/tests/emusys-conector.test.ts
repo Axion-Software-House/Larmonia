@@ -137,6 +137,11 @@ const ENTRADAS_PERMITIDAS: Record<string, string[]> = {
   "src/app/api/integracao/divergencias/route.ts": [
     "@/server/servicos/emusys/divergencias",
   ],
+  // 20/12/2026, a pedido do responsável pelo projeto (BC-D-01): sincronização
+  // sob demanda pela Direção e pela Coordenação, mesma reconciliação do cron.
+  "src/app/api/integracao/emusys/sincronizar/route.ts": [
+    "@/server/servicos/emusys/sincronizar-manual",
+  ],
 };
 
 test("INT-01 · fora da pasta, só as rotas permitidas importam o conector, e só pelas fachadas", () => {

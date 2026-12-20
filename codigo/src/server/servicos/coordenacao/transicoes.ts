@@ -25,6 +25,8 @@ export interface TransicaoCoordenacaoItem {
   motivo: string | null;
   registradoPorNome: string;
   registradoEm: string;
+  /** "emusys" quando a sincronização registrou (BC-C-05); nulo se foi no Portal. */
+  origem: "emusys" | null;
   aulasNoPeriodo: {
     id: string;
     data: string;
@@ -62,6 +64,7 @@ export async function listarTransicoesCoordenacao(
       motivo: string | null;
       registradoPorNome: string;
       registradoEm: string;
+      origem: string | null;
     }>(
       `SELECT pt.id, pt.jornada_id AS "jornadaId", j.versao AS "jornadaVersao",
               j.pessoa_id AS "pessoaId", pe.nome AS "pessoaNome",
@@ -69,7 +72,7 @@ export async function listarTransicoesCoordenacao(
               pt.tipo AS "tipoRaw",
               ant.profissional_id AS "professorAnteriorId", ant.nome_exibicao AS "professorAnteriorNome",
               pt.profissional_id AS "professorNovoId", novo.nome_exibicao AS "professorNovoNome",
-              pt.inicio::text AS inicio, pt.fim::text AS fim, pt.motivo,
+              pt.inicio::text AS inicio, pt.fim::text AS fim, pt.motivo, pt.origem,
               reg.nome_exibicao AS "registradoPorNome",
               to_char(pt.registrado_em AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "registradoEm"
          FROM periodo_titularidade pt
@@ -86,6 +89,7 @@ export async function listarTransicoesCoordenacao(
             ORDER BY p2.inicio DESC, p2.registrado_em DESC LIMIT 1
          ) ant ON true
         WHERE ($1::text[] IS NULL OR j.nucleo_id = ANY($1))
+          AND pt.tipo IN ('titular', 'substituicao')
           AND (
             pt.tipo = 'substituicao'
             OR EXISTS (
@@ -151,6 +155,7 @@ export async function listarTransicoesCoordenacao(
       motivo: r.motivo,
       registradoPorNome: r.registradoPorNome,
       registradoEm: r.registradoEm,
+      origem: r.origem === "emusys" ? "emusys" : null,
       aulasNoPeriodo,
     });
   }

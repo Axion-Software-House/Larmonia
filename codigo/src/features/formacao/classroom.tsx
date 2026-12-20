@@ -29,7 +29,6 @@ import { useActingAuthor } from "@/infrastructure/use-acting-author";
 import { dateLabel } from "@/domain/selectors";
 import {
   classFor,
-  formationClasses,
   topicsFor,
   type FormationClass,
   type FormationMaterial,
@@ -59,14 +58,12 @@ function useOffers(): { offers: Offer[]; records: Records } {
 }
 
 /**
- * Turma da oferta. As ofertas de demonstração do protótipo mantêm os
- * materiais de `demo-formacao.ts`; as ofertas do banco usam só os arquivos
- * que o ministrante anexou ao material da oferta (F-12), sem conteúdo de
- * demonstração.
+ * Turma da oferta. Toda oferta vem do servidor e usa só os arquivos que o
+ * ministrante anexou ao material da oferta (F-12), mesmo que o id coincida
+ * com o de `formationClasses`: nenhum vídeo/material de demonstração.
  */
 function classOf(offer: Offer, index: number, anexos: AnexoFormacaoServidor[]): FormationClass {
   const base = classFor(offer.id, offer.name, index);
-  if (formationClasses[offer.id]) return base;
   return {
     ...base,
     materials: anexos

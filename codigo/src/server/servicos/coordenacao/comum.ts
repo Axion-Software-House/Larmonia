@@ -87,9 +87,9 @@ export async function contasCoordenacao(db: Executor): Promise<CoordinationAccou
        FROM profissional p
        JOIN conta c ON c.profissional_id = p.id AND c.situacao = 'ativa'
        JOIN competencia_conta k ON k.conta_id = c.id AND k.competencia = 'coordenacao'
-        AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)
+        AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())
        JOIN atribuicao_nucleo a ON a.profissional_id = p.id
-        AND a.inicio <= current_date AND (a.fim IS NULL OR a.fim >= current_date)
+        AND a.inicio <= larmonia_hoje() AND (a.fim IS NULL OR a.fim >= larmonia_hoje())
       GROUP BY p.id
       ORDER BY p.nome_exibicao, p.id`,
   );

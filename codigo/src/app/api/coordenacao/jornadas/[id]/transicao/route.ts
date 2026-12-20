@@ -19,7 +19,10 @@ export async function POST(r: Request, ctx: Ctx) {
   return comSessao(r, async (db, sessao) => {
     const c = await corpoJson(r);
     return registrarTransicaoAutorizada(db, sessao, {
-      ...(c as unknown as PedidoTransicao),
+      tipo: c.tipo as PedidoTransicao["tipo"],
+      inicio: String(c.inicio ?? ""),
+      fim: c.fim === undefined || c.fim === null ? undefined : String(c.fim),
+      motivo: c.motivo === undefined || c.motivo === null ? undefined : String(c.motivo),
       jornadaId: idValido(id),
       chaveOperacao: String(c.chaveOperacao ?? ""),
       versaoEsperada: Number(c.versaoEsperada),

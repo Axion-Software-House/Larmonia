@@ -346,7 +346,7 @@ export async function listarApresentacoes(db: pg.Pool, sessao: SessaoPortal, edi
         AND ($2 OR EXISTS (SELECT 1 FROM jornada j WHERE j.id = ANY(a.participantes) AND j.nucleo_id = ANY($3))
              OR ($4 AND EXISTS (SELECT 1 FROM periodo_titularidade pt WHERE pt.jornada_id = ANY(a.participantes)
                      AND pt.profissional_id = $5 AND pt.tipo = 'titular'
-                     AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date))))
+                     AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()))))
       ORDER BY e.nome DESC, a.criada_em, a.id`,
     [edicaoId ?? null, direcao, nucleos, professor, sessao.profissionalId],
   );

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
+import { serverReferenceDate } from "@/domain/records";
+import { ReferenciaTemporal } from "@/infrastructure/referencia-temporal";
 import { PortalProvider } from "@/infrastructure/portal-provider";
 import "@fontsource-variable/nunito-sans";
 import "@fontsource/material-symbols-outlined/400.css";
@@ -94,11 +97,16 @@ export const metadata: Metadata = {
   // Ícones pela convenção de arquivos do Next: src/app/favicon.ico, icon.png
   // e apple-icon.png (símbolo da logo, tools/marca/gerar_marca.py).
 };
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // A data de hoje vem do relógio do servidor a cada requisição (nunca do build).
+  await connection();
+  const hoje = serverReferenceDate();
   return (
     <html lang="pt-BR">
       <body>
-        <PortalProvider>{children}</PortalProvider>
+        <ReferenciaTemporal iso={hoje}>
+          <PortalProvider>{children}</PortalProvider>
+        </ReferenciaTemporal>
       </body>
     </html>
   );

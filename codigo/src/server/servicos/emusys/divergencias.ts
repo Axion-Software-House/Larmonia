@@ -63,7 +63,7 @@ export async function listarDivergencias(
             SELECT 1 FROM jornada j
               JOIN atribuicao_nucleo a ON a.nucleo_id = j.nucleo_id
              WHERE j.pessoa_id = v.pessoa_id AND a.profissional_id = $2
-               AND a.inicio <= current_date AND (a.fim IS NULL OR a.fim >= current_date))))
+               AND a.inicio <= larmonia_hoje() AND (a.fim IS NULL OR a.fim >= larmonia_hoje()))))
       ORDER BY d.detectada_em, d.id`,
     [direcao, sessao.profissionalId],
   );

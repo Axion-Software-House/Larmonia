@@ -28,7 +28,7 @@ import { ENCOUNTER, SESSION, offersOf } from "./encounters";
 import type { Person, PortalState, Support } from "./models";
 import { currentTeacher, groupPeople, isTestRecord } from "./people";
 import { EDITIONS, RECITAL } from "./recital";
-import { list, obj, str, today, type RecordData } from "./records";
+import { list, obj, semesterLabel, str, today, type RecordData } from "./records";
 import { actor, closed } from "./support";
 import { eventLabel, forwardings } from "./forwarding";
 import {
@@ -46,8 +46,7 @@ import {
 } from "./attribution-pending";
 
 /** Período letivo da data de referência (mesma convenção da C-01). */
-export const periodOf = (date: string = today) =>
-  `${Number(date.slice(5, 7)) > 6 ? 2 : 1}º semestre · ${date.slice(0, 4)}`;
+export const periodOf = (date: string = today) => semesterLabel(date);
 
 const institutional = (state: PortalState) => obj(state.institutional);
 
@@ -374,7 +373,10 @@ export interface OfferLine {
 /** Ofertas da C-13 por tipo: futuras (não canceladas) e já ocorridas. */
 export function offerSummary(state: PortalState): OfferLine[] {
   const offers = offersOf(state).filter((o) => str(o.state) !== "Cancelada");
-  return [ENCOUNTER, SESSION].map((kind) => {
+  const outros = [...new Set(offers.map((o) => str(o.type)))].filter(
+    (k) => k && k !== ENCOUNTER && k !== SESSION,
+  );
+  return [ENCOUNTER, SESSION, ...outros].map((kind) => {
     const mine = offers.filter((o) => str(o.type) === kind);
     const upcoming = mine
       .filter((o) => str(o.date) >= today)

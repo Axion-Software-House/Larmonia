@@ -42,6 +42,10 @@ Valores só no painel da Vercel, colocados pela gestão técnica. Nunca no repos
 
 **Não configurar:** `DATABASE_URL_MIGRACAO` (migrações rodam fora da Vercel, pela gestão técnica), as do Emusys (`LARMONIA_EMUSYS_*`) e as `NEXT_PUBLIC_SUPABASE_*` (o Portal não usa a API do Supabase).
 
+**Nunca definir em produção:** `PORTAL_DATA_REFERENCIA` (BC-X-04, 20/12/2026). Ela fixa a
+data de referência do Portal para testes e conferências; na Vercel, congelaria a data e o
+semestre de produção.
+
 ## Migrações
 
 Rodam pela gestão técnica, antes do deploy que precisar delas: `prisma migrate deploy` com `DATABASE_URL_MIGRACAO` (session pooler, 5432). Para o Prisma, os parâmetros de TLS são `sslmode=require&sslcert=<CA>&sslaccept=strict`. Ver `tools/banco-gerenciado.mjs` (`ensaio` antes, `conferir` depois).

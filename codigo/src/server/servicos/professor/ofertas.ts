@@ -30,7 +30,7 @@ export async function nucleosDoProfessor(db: Executor, profissionalId: string): 
     await db.query<{ nucleo_id: string }>(
       `SELECT DISTINCT j.nucleo_id FROM periodo_titularidade pt JOIN jornada j ON j.id = pt.jornada_id
         WHERE pt.profissional_id = $1 AND pt.tipo IN ('titular', 'substituicao')
-          AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)`,
+          AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())`,
       [profissionalId],
     )
   ).rows.map((x) => x.nucleo_id);

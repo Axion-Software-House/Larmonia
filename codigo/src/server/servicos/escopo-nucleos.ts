@@ -22,8 +22,8 @@ export async function nucleosVigentes(
   const r = await db.query<{ nucleo_id: string }>(
     `SELECT DISTINCT nucleo_id FROM atribuicao_nucleo
       WHERE profissional_id = $1
-        AND inicio <= COALESCE($2::date, current_date)
-        AND (fim IS NULL OR fim >= COALESCE($2::date, current_date))
+        AND inicio <= COALESCE($2::date, larmonia_hoje())
+        AND (fim IS NULL OR fim >= COALESCE($2::date, larmonia_hoje()))
       ORDER BY nucleo_id`,
     [profissionalId, data ?? null],
   );
@@ -41,8 +41,8 @@ export async function jornadaNoEscopoDoCoordenador(
     `SELECT 1 FROM jornada j
        JOIN atribuicao_nucleo a ON a.nucleo_id = j.nucleo_id
       WHERE j.id = $2 AND a.profissional_id = $1
-        AND a.inicio <= COALESCE($3::date, current_date)
-        AND (a.fim IS NULL OR a.fim >= COALESCE($3::date, current_date))`,
+        AND a.inicio <= COALESCE($3::date, larmonia_hoje())
+        AND (a.fim IS NULL OR a.fim >= COALESCE($3::date, larmonia_hoje()))`,
     [profissionalId, jornadaId, data ?? null],
   );
   return (r.rowCount ?? 0) > 0;

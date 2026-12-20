@@ -1,3 +1,4 @@
+let sessaoTeste = null;
 // D-01 Visão Institucional: leituras de domain/institutional-overview.ts e a
 // tela renderizada em React (sem navegador), com a base e com um estado em
 // memória (pedido de prioridade alta, pedido vencido, troca definitiva
@@ -42,7 +43,8 @@ function load(file) {
 }
 const api = require("./api-simulada-direcao.cjs").criarApiDirecao({ load, getState: () => state, setState: (x) => { state = x; }, autor: "Priscilla · Direção (demonstração)" });
 const apiPortal = {
-  useLeitura: (p) => ({ dados: p ? api.ler(p) : undefined, erro: "", carregando: false, recarregar() {} }),
+  // BC-X-01 (20/12/2026, autorizado pelo responsável): sessão fixada por trecho.
+  useLeitura: (p) => ({ dados: p ? (p === "/api/sessao/" && sessaoTeste ? sessaoTeste : api.ler(p)) : undefined, erro: "", carregando: false, recarregar() {} }),
   lerApi: async (p) => api.ler(p),
   enviarApi: async () => { throw Error("D-01 não grava"); },
   novaChave: () => "chave-verificador",
@@ -107,8 +109,16 @@ ok(d.includes('href="/coordenacao/inicio/?acting=direcao"') || d.includes("/coor
 ok(d.includes("Acessar Coordenação") && d.includes("Mantém a autoria da Direção"), "rótulo e aviso da transição");
 ok(d.includes("/direcao/d-05/"), "D-05 preservada no menu");
 ok(!d.includes("/professor/"), "Direção não assume Professor");
-ok(d.includes("Priscilla · Direção (demonstração)"), "pessoa demonstrativa da Direção");
+// BC-X-05 (20/12/2026, autorizado pelo responsável): rótulo neutro, sem pessoa de demonstração.
+const dPessoa = d.slice(d.indexOf('class="ds-person')).slice(0, 800);
+ok(dPessoa.includes("Direção") && !dPessoa.includes("demonstração"), "barra lateral da Direção sem pessoa de demonstração");
 pathname = "/coordenacao/inicio/";
+sessaoTeste = { autenticado: true, competencias: ["coordenacao"] };
 const c = shell("coordenacao", "C-01");
 ok(!c.includes("/direcao/") && !c.includes("Acessar Coordenação"), "shell da Coordenação sem Direção");
+// BC-X-01: a conta da Direção, na Coordenação, volta pela barra lateral.
+sessaoTeste = { autenticado: true, competencias: ["direcao"] };
+const cd = shell("coordenacao", "C-01");
+ok(cd.includes("Voltar à Direção") && cd.includes("/direcao/d-01/") && !cd.includes("Acessar Coordenação"), "conta da Direção volta pela barra lateral da Coordenação");
+sessaoTeste = null;
 console.log(`D-01: ${n} verificações (base, estado em memória e shell da Direção).`);

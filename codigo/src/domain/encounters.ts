@@ -75,9 +75,8 @@ export const KIND_INFO: Record<
 };
 
 export const offersOf = (state: PortalState) =>
-  list(obj(state.coordination).offers).filter((o) =>
-    (KINDS as readonly string[]).includes(str(o.type)),
-  );
+  // Tipos cadastrados pela Direção (BC-C-02) também contam: toda oferta com tipo.
+  list(obj(state.coordination).offers).filter((o) => !!str(o.type));
 export const kindIndications = (state: PortalState) =>
   list(state.indications).filter((i) =>
     (KINDS as readonly string[]).includes(str(i.type)),

@@ -98,7 +98,7 @@ export async function conferirDecisor(
   const direcao = await tx.query<{ profissional_id: string }>(
     `SELECT c.profissional_id FROM competencia_conta k JOIN conta c ON c.id = k.conta_id
       WHERE k.competencia = 'direcao' AND c.situacao = 'ativa'
-        AND k.inicio <= current_date AND (k.fim IS NULL OR k.fim >= current_date)`,
+        AND k.inicio <= larmonia_hoje() AND (k.fim IS NULL OR k.fim >= larmonia_hoje())`,
   );
   if (direcao.rows.some((r) => r.profissional_id === decididoPor))
     return { cargaInicial: false };
@@ -219,7 +219,7 @@ export async function criarConta(db: pg.Pool, p: PedidoLF01B, n: NovaConta) {
     for (const k of competencias)
       await tx.query(
         `INSERT INTO competencia_conta (conta_id, competencia, decidido_por, inicio)
-         VALUES ($1, $2, $3, current_date)`,
+         VALUES ($1, $2, $3, larmonia_hoje())`,
         [contaId, k, p.decididoPor],
       );
     await auditar(tx, p, "conta.lf-01b.criar", contaId, null, 1, {
@@ -258,8 +258,8 @@ export async function alterarSituacao(
     ]);
     if (m.situacao === "encerrada")
       await tx.query(
-        `UPDATE competencia_conta SET fim = current_date - 1
-          WHERE conta_id = $1 AND fim IS NULL AND inicio <= current_date`,
+        `UPDATE competencia_conta SET fim = larmonia_hoje() - 1
+          WHERE conta_id = $1 AND fim IS NULL AND inicio <= larmonia_hoje()`,
         [m.contaId],
       );
     if (m.situacao !== "ativa") await revogarSessoes(tx, m.contaId);
@@ -299,7 +299,7 @@ export async function atribuirCompetencia(
       throw erro("E-VAL", "A conta já tem esta competência em vigor.");
     await tx.query(
       `INSERT INTO competencia_conta (conta_id, competencia, decidido_por, inicio)
-       VALUES ($1, $2, $3, current_date)`,
+       VALUES ($1, $2, $3, larmonia_hoje())`,
       [m.contaId, m.competencia, p.decididoPor],
     );
     const versao = await avancarVersao(tx, m.contaId, conta.versao);
@@ -330,8 +330,8 @@ export async function encerrarCompetencia(
     // Fim = ontem: deixa de valer na hora (fim é o último dia de vigência).
     // Concedida hoje, fica com fim = inicio - 1, isto é, anulada.
     const r = await tx.query(
-      `UPDATE competencia_conta SET fim = current_date - 1
-        WHERE conta_id = $1 AND competencia = $2 AND fim IS NULL AND inicio <= current_date`,
+      `UPDATE competencia_conta SET fim = larmonia_hoje() - 1
+        WHERE conta_id = $1 AND competencia = $2 AND fim IS NULL AND inicio <= larmonia_hoje()`,
       [m.contaId, m.competencia],
     );
     if (!r.rowCount)

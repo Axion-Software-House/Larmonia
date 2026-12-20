@@ -446,6 +446,18 @@ export function JourneyHistory({
   coordination?: boolean;
 }) {
   const rows = useJourneyRecords(personId, coordination);
+  return <JourneyHistoryList personId={personId} rows={rows} embedded={embedded} />;
+}
+/** Lista filtrável de registros já montados (fonte: servidor, escolhida por quem chama). */
+export function JourneyHistoryList({
+  personId,
+  rows,
+  embedded = false,
+}: {
+  personId: string;
+  rows: JourneyRecord[];
+  embedded?: boolean;
+}) {
   const filter = useDraft("history:" + personId, { type: "Todos", page: 1 });
   const { type } = filter.value;
   const setType = (type: string) => filter.save({ type, page: 1 });

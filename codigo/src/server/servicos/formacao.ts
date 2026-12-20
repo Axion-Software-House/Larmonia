@@ -298,12 +298,12 @@ export async function professoresNoEscopo(db: Executor, sessao: SessaoPortal): P
           WHERE EXISTS (
                   SELECT 1 FROM conta ct
                     JOIN competencia_conta cc ON cc.conta_id = ct.id AND cc.competencia = 'professor'
-                     AND cc.inicio <= current_date AND (cc.fim IS NULL OR cc.fim >= current_date)
+                     AND cc.inicio <= larmonia_hoje() AND (cc.fim IS NULL OR cc.fim >= larmonia_hoje())
                    WHERE ct.profissional_id = p.id)
              OR EXISTS (
                   SELECT 1 FROM periodo_titularidade pt
                    WHERE pt.profissional_id = p.id AND pt.tipo IN ('titular', 'substituicao')
-                     AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date))
+                     AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje()))
           ORDER BY nome, p.id`,
       )
     ).rows;
@@ -317,7 +317,7 @@ export async function professoresNoEscopo(db: Executor, sessao: SessaoPortal): P
            JOIN profissional p ON p.id = pt.profissional_id
           WHERE j.nucleo_id = ANY($1::text[])
             AND pt.tipo IN ('titular', 'substituicao')
-            AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+            AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
           ORDER BY nome, p.id`,
         [nucleos],
       )

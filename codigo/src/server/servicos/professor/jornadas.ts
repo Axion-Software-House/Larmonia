@@ -49,7 +49,7 @@ export async function listarMinhasJornadas(
             CASE WHEN bool_or(pt.tipo = 'titular') THEN 'titular' ELSE 'substituicao' END AS papel,
             COALESCE(m.versao, 0) AS "momentoVersao",
             m.proxima_revisao::text AS "proximaRevisao",
-            (m.versao IS NULL OR m.proxima_revisao <= current_date) AS "revisaoPendente"
+            (m.versao IS NULL OR m.proxima_revisao <= larmonia_hoje()) AS "revisaoPendente"
        FROM jornada j
        JOIN pessoa p ON p.id = j.pessoa_id
        JOIN nucleo_formacao n ON n.id = j.nucleo_id
@@ -59,7 +59,7 @@ export async function listarMinhasJornadas(
           WHERE jornada_id = j.id ORDER BY versao DESC LIMIT 1) m ON true
       WHERE pt.profissional_id = $1
         AND pt.tipo IN ('titular', 'substituicao')
-        AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+        AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
       GROUP BY j.id, p.id, n.id, m.versao, m.proxima_revisao
       ORDER BY p.nome, j.descricao, j.id`,
     [sessao.profissionalId],
@@ -103,7 +103,7 @@ export async function detalharJornada(
       `SELECT pt.profissional_id AS "profissionalId", pr.nome_exibicao AS nome, pt.inicio::text AS desde
          FROM periodo_titularidade pt JOIN profissional pr ON pr.id = pt.profissional_id
         WHERE pt.jornada_id = $1 AND pt.tipo = 'titular'
-          AND pt.inicio <= current_date AND (pt.fim IS NULL OR pt.fim >= current_date)
+          AND pt.inicio <= larmonia_hoje() AND (pt.fim IS NULL OR pt.fim >= larmonia_hoje())
         LIMIT 1`,
       [jornadaId],
     )
@@ -112,7 +112,7 @@ export async function detalharJornada(
     await db.query<{ tipo: "titular" | "substituicao" }>(
       `SELECT tipo FROM periodo_titularidade
         WHERE jornada_id = $1 AND profissional_id = $2 AND tipo IN ('titular', 'substituicao')
-          AND inicio <= current_date AND (fim IS NULL OR fim >= current_date)
+          AND inicio <= larmonia_hoje() AND (fim IS NULL OR fim >= larmonia_hoje())
         ORDER BY tipo = 'titular' DESC LIMIT 1`,
       [jornadaId, sessao.profissionalId],
     )

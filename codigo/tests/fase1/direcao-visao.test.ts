@@ -96,3 +96,22 @@ test("F2 · D-01: só a Direção; panorama, atenção, decisões e encaminhamen
     ["Encontro Musical", "Sessão Musical"],
   );
 });
+
+test("BC-D-03 · D-01: Jornada com matrícula Emusys inativa não conta; fictícia sem Emusys conta", async () => {
+  const antes = await lerVisaoInstitucional(db.app, direcao());
+  const r = (await db.admin.query(`SELECT id, pessoa_id FROM jornada WHERE id = $1`, [J.id])).rows[0];
+  await db.admin.query(`UPDATE jornada SET disciplina_emusys_id = '9001' WHERE id = $1`, [J.id]);
+  // Sem matrícula correspondente: fictícia continua contando.
+  assert.equal((await lerVisaoInstitucional(db.app, direcao())).panorama.journeys, antes.panorama.journeys);
+  const vin = (await db.admin.query(
+    `INSERT INTO vinculo_integracao (tipo, id_externo, pessoa_id) VALUES ('pessoa', 'bcd03', $1) RETURNING id`, [r.pessoa_id])).rows[0].id;
+  await db.admin.query(
+    `INSERT INTO matricula_emusys (id_matricula_emusys, vinculo_id, status, disciplinas)
+     VALUES ('bcd03-m', $1, 'inativa', '[{"disciplinaId":"9001"}]'::jsonb)`, [vin]);
+  const v = await lerVisaoInstitucional(db.app, direcao());
+  assert.equal(v.panorama.journeys, antes.panorama.journeys - 1);
+  assert.equal(v.panorama.byModality.reduce((t, x) => t + x.value, 0), v.panorama.journeys);
+  assert.equal(v.panorama.testRecords, antes.panorama.testRecords - 1);
+  await db.admin.query(`UPDATE matricula_emusys SET status = 'ativa' WHERE id_matricula_emusys = 'bcd03-m'`);
+  assert.equal((await lerVisaoInstitucional(db.app, direcao())).panorama.journeys, antes.panorama.journeys);
+});

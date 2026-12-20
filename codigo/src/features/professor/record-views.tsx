@@ -30,9 +30,10 @@ import {
   useRecordBack,
 } from "@/components/molecules/record-layout";
 import {
-  JourneyHistory,
+  JourneyHistoryList,
   LessonVersionTopics,
 } from "@/components/organisms/journey-history";
+import { registrosDaJornada, useJornadaServidor } from "./jornada-servidor";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Modal } from "@/components/organisms/modal";
@@ -725,6 +726,14 @@ export function MomentReviewModal({
   );
 }
 
+/** P-05 · histórico da própria Jornada, lido do servidor (mesma fonte da P-03/P-13). */
+function HistoricoDaJornadaServidor({ personId }: { personId: string }) {
+  const j = useJornadaServidor(personId);
+  if (j.detalhe.erro && !j.detalhe.dados)
+    return <p className="pz-muted">Não foi possível carregar os registros desta jornada.</p>;
+  if (!j.person) return <p className="pz-muted">Carregando registros…</p>;
+  return <JourneyHistoryList personId={personId} rows={registrosDaJornada(j, personId)} />;
+}
 export function MomentRecordView({
   person: p,
   old,
@@ -751,6 +760,7 @@ export function MomentRecordView({
 }) {
   const draftKey = "larmonia-next-draft:moment:" + p.id;
   const [revising, setRevising] = useState(false);
+  const [historicoAberto, setHistoricoAberto] = useState(false);
   useEffect(() => {
     // Um rascunho em andamento reabre a revisão.
     try {
@@ -905,13 +915,16 @@ export function MomentRecordView({
             ) : (
               <p className="pz-muted">Nenhuma aula registrada desde a última revisão.</p>
             )}
-            <details className="pz-more">
+            <details
+              className="pz-more"
+              onToggle={(e) => setHistoricoAberto((e.currentTarget as HTMLDetailsElement).open)}
+            >
               <summary>
                 Todos os registros da jornada
                 <Icon name="expand_more" size={18} className="pz-chev" />
               </summary>
               <div className="lp-rec-topics pz-version-body">
-                <JourneyHistory personId={p.id} />
+                {historicoAberto && <HistoricoDaJornadaServidor personId={p.id} />}
               </div>
             </details>
             <PortalLink screen="P-13" params={{ j: p.id }} className="pz-btn pz-wide">
