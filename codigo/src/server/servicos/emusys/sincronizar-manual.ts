@@ -3,8 +3,9 @@
  * Coordenação). Reaproveita os passos do cron (vigências, eventos pendentes,
  * reconciliação), sempre SOMENTE LEITURA no Emusys.
  *
- * - Nunca duas ao mesmo tempo: trava de sessão no banco + execução em curso
- *   registrada em `execucao_conector`.
+ * - Nunca duas ao mesmo tempo: trava com prazo em `carimbo_conector`
+ *   (`trava.ts`) + execução em curso registrada em `execucao_conector`.
+ *   Nenhuma conexão fica reservada: funciona com pool de uma conexão.
  * - `origem: "automatica"` (ao abrir a tela) respeita o intervalo mínimo;
  *   `origem: "manual"` (botão) pode forçar.
  * - Sem ativação do conector: estado "inativa", sem erro.
@@ -21,7 +22,7 @@ import {
 import type { ConectorEmusys } from "./cliente.ts";
 import { reprocessarEventosPendentes } from "./execucao-http.ts";
 import { executarReconciliacao } from "./sincronizacao.ts";
-import { CHAVE_TRAVA } from "./trava.ts";
+import { soltarTrava, tentarTrava } from "./trava.ts";
 
 export const INTERVALO_MINIMO_MINUTOS = 15;
 /** Execução "em_reconciliacao" mais velha que isto é tida como abandonada. */
@@ -122,13 +123,10 @@ export async function sincronizarAgora(
   exigirDirecaoOuCoordenacao(sessao);
   if (!conector && !situacaoAtivacao(env).ativo) return { estado: "inativa" };
 
-  const cliente = await db.connect();
+  const ficha = await tentarTrava(db);
   try {
-    const trava = (
-      await cliente.query<{ ok: boolean }>(`SELECT pg_try_advisory_lock($1) AS ok`, [CHAVE_TRAVA])
-    ).rows[0].ok;
     const antes = await estadoSincronizacao(db, env);
-    if (!trava || antes.emAndamento)
+    if (!ficha || antes.emAndamento)
       return { estado: "em_andamento", ultima: antes.ultima };
     if (origem === "automatica" && !antes.deveSincronizar)
       return { estado: "recente", ultima: antes.ultima };
@@ -156,9 +154,6 @@ export async function sincronizarAgora(
       throw erro("E-TMP", "Não foi possível sincronizar com o Emusys agora.");
     }
   } finally {
-    await cliente
-      .query(`SELECT pg_advisory_unlock($1)`, [CHAVE_TRAVA])
-      .catch(() => undefined);
-    cliente.release();
+    if (ficha) await soltarTrava(db, ficha).catch(() => undefined);
   }
 }
