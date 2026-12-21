@@ -351,6 +351,22 @@ export function TransitionsView() {
             ))}
           </section>
 
+          {/* BC-C-05: origem das substituições, a pedido da Coordenação (20/12/2026). */}
+          <p className="cr-note sw-emusys">
+            <span className="cr-note-icon" aria-hidden>
+              <Icon name="sync" size={18} />
+            </span>
+            <span>
+              <strong>As substituições vêm do Emusys.</strong> Quando um
+              professor assume a aula de outro na agenda do Emusys, a
+              substituição chega ao Portal sozinha na sincronização e aparece
+              aqui marcada como &ldquo;Emusys&rdquo;. As trocas de professor
+              feitas no Emusys também chegam sozinhas. Se a substituição não
+              passou pelo Emusys, registre-a pelo Portal em &ldquo;Nova
+              transição&rdquo;.
+            </span>
+          </p>
+
           <p className="cr-note sw-principle">
             <span className="cr-note-icon" aria-hidden>
               <Icon name="info" size={18} />
