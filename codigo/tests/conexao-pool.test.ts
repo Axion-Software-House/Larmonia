@@ -25,3 +25,22 @@ test("pool · recusa valor inválido com E-TMP", () => {
       v,
     );
 });
+
+test("conexão · CA do banco gerenciado vem do código, com verificação completa", async () => {
+  const { configuracaoConexao } = await import("../src/server/db/conexao.ts");
+  const { CA_SUPABASE_2021 } = await import("../src/server/db/ca-supabase.ts");
+  const c = configuracaoConexao(
+    "postgresql://u:s@exemplo.invalid:6543/postgres?sslmode=verify-full&sslrootcert=certs/supabase-prod-ca-2021.crt&pgbouncer=true",
+  );
+  assert.deepEqual(c.ssl, { ca: CA_SUPABASE_2021, rejectUnauthorized: true });
+  assert.ok(!c.connectionString?.includes("sslrootcert"));
+  assert.ok(!c.connectionString?.includes("sslmode"));
+  assert.ok(c.connectionString?.includes("pgbouncer=true"));
+  assert.match(CA_SUPABASE_2021, /^-----BEGIN CERTIFICATE-----\n[\s\S]+\n-----END CERTIFICATE-----\n$/);
+});
+
+test("conexão · outras URLs (banco local) seguem sem mudança", async () => {
+  const { configuracaoConexao } = await import("../src/server/db/conexao.ts");
+  const url = "postgresql://u:s@localhost:5432/larmonia";
+  assert.deepEqual(configuracaoConexao(url), { connectionString: url });
+});

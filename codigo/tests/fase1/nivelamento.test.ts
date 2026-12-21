@@ -11,6 +11,7 @@ import { publicarMatriz } from "../../src/server/servicos/matrizes.ts";
 import {
   EXCECAO_INCOMPLETA,
   lerMapa,
+  listarNivelamentos,
   orientarLeitura,
   registrarMapa,
   REVISAO_COMPLETA,
@@ -249,4 +250,10 @@ test("ESC-25 · orientação de leitura no pedido \"Leitura pedagógica\", com f
   await assert.rejects(orientar({ finalidade: "info" }), { codigo: "E-VER" }, "pedido aberto: confere o histórico");
   const segundo = await orientar({ finalidade: "info", historicoEsperado: visto.historicoEsperado });
   assert.equal(segundo.pedidoId, pedidoId, "mesmo pedido aberto");
+});
+
+test("C-09 · listagem com Jornada MISA (IM1–IM3): lê as observações sem erro de coluna", async () => {
+  assert.ok(IM, "a base fictícia precisa de uma Jornada IM");
+  const r = await listarNivelamentos(db.app, sessao(P.direcao, ["direcao"]));
+  assert.ok(r.misa.some((m) => m.jornadaId === IM));
 });
