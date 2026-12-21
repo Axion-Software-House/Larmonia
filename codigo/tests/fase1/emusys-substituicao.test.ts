@@ -9,7 +9,7 @@ import { criarSimulador, TOKEN_SINTETICO } from "../fixtures/emusys-simulador.ts
 import { criarConectorEmusys, type ConectorEmusys } from "../../src/server/servicos/emusys/cliente.ts";
 import { mapearDisciplina } from "../../src/server/servicos/emusys/configuracao.ts";
 import { executarReconciliacao } from "../../src/server/servicos/emusys/sincronizacao.ts";
-import { limparLeituraGuardada, sincronizarPessoaDoGatilho } from "../../src/server/servicos/emusys/sincronia-pessoa.ts";
+import { CARIMBO, limparLeituraGuardada, sincronizarPessoaDoGatilho } from "../../src/server/servicos/emusys/sincronia-pessoa.ts";
 import { processarWebhook } from "../../src/server/servicos/emusys/webhook-http.ts";
 import {
   executarAgendada,
@@ -395,7 +395,7 @@ test("BC-D-04 · três webhooks seguidos fazem uma única leitura completa; matr
   assert.equal(k.pessoas, 1);
   assert.equal(c.leituras, 1);
   // Vencido o intervalo (carimbo antigo), o evento desconhecido faz uma leitura e é dado como ausente.
-  await db.admin.query(`UPDATE carimbo_conector SET em = now() - interval '2 minutes'`);
+  await db.admin.query(`UPDATE carimbo_conector SET em = now() - interval '2 minutes' WHERE chave = $1`, [CARIMBO]);
   limparLeituraGuardada();
   const aus = await sincronizarPessoaDoGatilho(db.app, espiao, { idMatricula: "99999", recebidoEm: await msDoBanco() });
   assert.equal(aus.situacao, "matricula_ausente");
@@ -423,7 +423,7 @@ test("BC-C-05 · substituto A → B → A na mesma aula: A volta a ter cobertura
 
 test("BC-D-04 · matrícula nova dentro do intervalo espera o carimbo vencer e é cadastrada na hora", async () => {
   limparLeituraGuardada();
-  await db.admin.query(`UPDATE carimbo_conector SET em = now()`);
+  await db.admin.query(`UPDATE carimbo_conector SET em = now() WHERE chave = $1`, [CARIMBO]);
   MATRICULAS.push(mat(9106, 816, 301));
   const { c, espiao } = contador();
   const antes = (await q(`SELECT count(*)::int AS n FROM jornada`))[0].n;

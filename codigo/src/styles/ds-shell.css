@@ -1117,6 +1117,30 @@ html,
     transition: none;
   }
 }
+/* BC-D-01 · Sincronização com o Emusys no menu (ícone ao lado do item). */
+.ds-nav-sync:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.ds-nav-sync.is-girando:disabled {
+  opacity: 1;
+}
+.ds-nav-sync.is-erro {
+  color: var(--brand-logo-yellow);
+}
+@keyframes ds-sync-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ds-nav-sync.is-girando .ds-icon {
+  animation: ds-sync-giro var(--duration-slow) linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-nav-sync.is-girando .ds-icon {
+    animation: none;
+  }
+}
 /* Sub-links fechados continuam no HTML, ocultos (o display:flex acima
    venceria o atributo hidden). */
 .ds-nav-sub[hidden] {
