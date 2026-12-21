@@ -35,7 +35,7 @@ export const ESPERA_MAXIMA_MS = 120_000;
 export const ORCAMENTO_TOTAL_MS = 270_000;
 /** Uma leitura completa de matrículas por intervalo, para toda a escola (carimbo no banco). */
 export const INTERVALO_LEITURA_SEGUNDOS = 60;
-const CARIMBO = "leitura-matriculas-webhook";
+export const CARIMBO = "leitura-matriculas-webhook";
 
 export type Gatilho = (
   | { idMatricula: string }

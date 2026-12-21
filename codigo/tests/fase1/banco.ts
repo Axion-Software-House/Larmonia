@@ -5,7 +5,7 @@
 // (ver .env.example). Os papéis são criados se ainda não existirem.
 import pg from "pg";
 import { randomBytes } from "node:crypto";
-import { opcoesPool } from "../../src/server/db/conexao.ts";
+import { FUSO_BANCO, opcoesPool } from "../../src/server/db/conexao.ts";
 // @ts-expect-error módulo .mjs sem tipos
 import { aplicarMigracoes } from "../../tools/migracoes.mjs";
 // @ts-expect-error módulo .mjs sem tipos
@@ -69,7 +69,13 @@ export async function criarBancoTeste(): Promise<BancoTeste> {
   await raiz.query(`GRANT larmonia_auditoria TO larmonia_migracao`);
   await raiz.query(`CREATE DATABASE ${nome} OWNER larmonia_migracao`);
   await raiz.end();
-  const admin = new pg.Client({ connectionString: comBanco(adminUrl, nome) });
+  // Fuso de Fortaleza, como o Portal (`larmonia_hoje()`): as cargas dos testes
+  // usam `current_date`, que no banco em UTC já é o dia seguinte entre 21h e
+  // 24h de Fortaleza, e as atribuições "de hoje" nasciam no futuro.
+  const admin = new pg.Client({
+    connectionString: comBanco(adminUrl, nome),
+    options: `-c timezone=${FUSO_BANCO}`,
+  });
   await admin.connect();
   const urlMigracao = comBanco(adminUrl, nome, "larmonia_migracao", senhaMig);
   const urlApp = comBanco(adminUrl, nome, "larmonia_app", senhaApp);

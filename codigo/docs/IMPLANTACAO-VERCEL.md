@@ -9,14 +9,15 @@ Em 02/12/2026 o desenvolvedor responsável informou que a Direção autorizou um
 - **Projeto na Vercel:** separado, só de testes. Usa o domínio `*.vercel.app` do projeto, que fica público para o cliente acessar.
 - **Dados:** nenhum dado pessoal real (C-02: banco fora do Brasil, análise jurídica pendente).
 - **Emusys:** continua travado, sem nenhuma variável `LARMONIA_EMUSYS_*`.
-- **Envio:** a CLI usa o `.vercelignore`, que impede o envio do `.env` local.
+- **Envio:** desde 20/12/2026 o projeto está ligado ao repositório `Axion-Software-House/Larmonia` (Root Directory `codigo`). Cada merge na `main` publica em produção sozinho, e cada PR ganha um deploy de prévia. Publicar sem passar pela `main` só em emergência, pela CLI a partir de cópia limpa da tag (`git archive <tag> codigo`), que usa o `.vercelignore` e não envia o `.env` local.
+- **Autor dos commits:** no plano atual, a Vercel bloqueia o deploy ("commit author doesn't have permission") quando quem fez o commit não é membro do projeto. Isso já aconteceu em 12/12/2026. Se acontecer, adicionar a pessoa ao projeto na Vercel, ou mesclar pela conta que é dona dele.
 
 ## O que o código já resolve
 
 | Ponto | Como está |
 | --- | --- |
 | Build | `npm run build` roda `prisma generate` antes do `next build`. O cliente do Prisma (`src/server/db/prisma/`) não é versionado |
-| TLS do banco | A CA pública do Supabase está em `certs/supabase-prod-ca-2021.crt` (Supabase Root 2021 CA; SHA-256 `80:70:25:AD:…:CA:FA`, válida até 26/04/2031). O `next.config.ts` inclui `certs/**` no pacote do servidor (`outputFileTracingIncludes`). As URLs usam `sslmode=verify-full&sslrootcert=certs/supabase-prod-ca-2021.crt`, caminho relativo à raiz do app |
+| TLS do banco | A CA pública do Supabase está em `certs/supabase-prod-ca-2021.crt` (Supabase Root 2021 CA; SHA-256 `80:70:25:AD:…:CA:FA`, válida até 26/04/2031). As URLs usam `sslmode=verify-full&sslrootcert=certs/supabase-prod-ca-2021.crt`, caminho relativo à raiz do app. Em execução, o Portal não lê esse arquivo: o mesmo conteúdo está embutido em `src/server/db/certificados.ts` (o teste `tests/conexao-pool.test.ts` exige que os dois sejam idênticos), e `opcoesPool` passa a CA pela opção `ssl` com verificação do nome do servidor. Motivo (hotfix 0.6.1): o Proxy (`src/proxy.ts`) roda numa função própria, e o `outputFileTracingIncludes` do `next.config.ts` só leva `certs/**` às rotas de `app/`; sem a CA embutida, toda tela voltava ao login com ENOENT. Trocar a CA exige atualizar o arquivo e o módulo juntos |
 | Raiz do domínio | `/` abre o acesso (`/login/`). Desde 06/12/2026 o Portal não usa mais `/nova`: endereços antigos de tela redirecionam (307) para o caminho sem `/nova`, e `/nova/api/...` é reescrito para `/api/...` durante a transição |
 | Emusys | Continua travado: sem as variáveis do INT-01, o conector não existe e a rota de webhooks responde 404 |
 
@@ -27,7 +28,8 @@ Conferido localmente em 02/12/2026: build com o certificado no pacote, redirecio
 - **Root Directory:** `codigo`.
 - **Framework:** Next.js (detectado). Build e start padrão (`npm run build`).
 - **Node:** 22 ou mais recente (`engines`).
-- **Região das funções:** a mesma do banco. Hoje o banco está em `us-west-2`, e a região mais próxima na Vercel é `pdx1` (Portland). Se o banco for recriado em São Paulo, usar `gru1`.
+- **Região das funções:** a mesma do banco. Hoje o banco está em `us-west-2`, e a região mais próxima na Vercel é `pdx1` (Portland), fixada em `vercel.json` (`regions`) desde o hotfix 0.6.2. Sem isso, as funções rodavam em `gru1` (São Paulo) e cada consulta cruzava o continente. Se o banco for recriado em São Paulo, trocar para `gru1`.
+- **Pool:** `LARMONIA_DB_POOL_MAX=1`. Nenhum serviço pode reservar uma conexão e, com ela presa, pedir outra ao mesmo pool: com uma conexão só, isso espera para sempre. Foi o defeito da trava do Emusys (hotfix 0.6.2), coberto pelo teste "pool de uma conexão" em `tests/fase1/emusys-sincronizar.test.ts`.
 
 ## Variáveis de ambiente (Production)
 

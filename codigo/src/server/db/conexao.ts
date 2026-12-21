@@ -12,7 +12,7 @@
  */
 import pg from "pg";
 import { erro } from "../erros.ts";
-import { CA_SUPABASE_2021, NOME_ARQUIVO_CA_SUPABASE } from "./ca-supabase.ts";
+import { CERTIFICADOS_EMBUTIDOS } from "./certificados.ts";
 
 export interface Executor {
   query<T extends pg.QueryResultRow = pg.QueryResultRow>(
@@ -36,30 +36,6 @@ export function tamanhoPool(valor = process.env.LARMONIA_DB_POOL_MAX): number {
   if (!Number.isInteger(n) || n < 1 || n > 50)
     throw erro("E-TMP", "LARMONIA_DB_POOL_MAX deve ser inteiro de 1 a 50.");
   return n;
-}
-
-/**
- * Configuração do `pg` a partir da URL. Quando a URL aponta, em
- * `sslrootcert`, para a CA pública do banco gerenciado, a CA vem do código
- * (ca-supabase.ts) em vez do arquivo: o Proxy do Next roda num pacote sem a
- * pasta certs/. A verificação continua completa (cadeia e nome do servidor),
- * como em `sslmode=verify-full`. Qualquer outra URL segue sem mudança.
- */
-export function configuracaoConexao(url: string): pg.PoolConfig {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return { connectionString: url };
-  }
-  const raiz = u.searchParams.get("sslrootcert") ?? "";
-  if (raiz.split(/[\\/]/).pop() !== NOME_ARQUIVO_CA_SUPABASE) return { connectionString: url };
-  u.searchParams.delete("sslrootcert");
-  u.searchParams.delete("sslmode");
-  return {
-    connectionString: u.toString(),
-    ssl: { ca: CA_SUPABASE_2021, rejectUnauthorized: true },
-  };
 }
 
 /**
@@ -87,8 +63,41 @@ export function opcoesPool(url: string): pg.PoolConfig {
     /* URL inválida: o pg acusa depois */
   }
   const viaPooler = porta === "6543" || /pooler/i.test(host);
-  const base = configuracaoConexao(url);
+  const tls = tlsEmbutido(url);
+  const base: pg.PoolConfig = tls
+    ? { connectionString: tls.url, ssl: tls.ssl }
+    : { connectionString: url };
   return viaPooler ? base : { ...base, options: `-c timezone=${FUSO_BANCO}` };
+}
+
+/**
+ * `sslmode=verify-full` com `sslrootcert` de uma CA embutida
+ * (`certificados.ts`): tira os dois parâmetros da URL e passa a CA pela
+ * opção `ssl`, com verificação da cadeia e do nome do servidor (o `pg` usa o
+ * host como `servername`), o mesmo que `verify-full`. Os parâmetros têm de
+ * sair da URL porque o `pg` deixa a URL prevalecer sobre as opções e leria o
+ * arquivo. Qualquer outra URL segue intacta, e o `pg` a trata como antes.
+ */
+function tlsEmbutido(
+  url: string,
+): { url: string; ssl: { ca: string; rejectUnauthorized: true } } | undefined {
+  const i = url.indexOf("?");
+  if (i < 0) return undefined;
+  const consulta = url.slice(i + 1);
+  const params = new URLSearchParams(consulta);
+  const raiz = params.get("sslrootcert");
+  if (params.get("sslmode") !== "verify-full" || !raiz) return undefined;
+  const ca = CERTIFICADOS_EMBUTIDOS[raiz.replace(/^\.\//, "")];
+  if (!ca) return undefined;
+  // Remove pelo texto, sem remontar a URL: usuário e senha ficam byte a byte.
+  const resto = consulta.split("&").filter((par) => {
+    const chave = decodeURIComponent(par.split("=")[0] ?? "");
+    return chave !== "sslmode" && chave !== "sslrootcert";
+  });
+  return {
+    url: url.slice(0, i) + (resto.length ? `?${resto.join("&")}` : ""),
+    ssl: { ca, rejectUnauthorized: true },
+  };
 }
 
 /** Pool da aplicação, com o papel `larmonia_app` (DATABASE_URL). */

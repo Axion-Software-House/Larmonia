@@ -6,6 +6,15 @@ import { criarSimulador, TOKEN_SINTETICO } from "../fixtures/emusys-simulador.ts
 import { criarConectorEmusys } from "../../src/server/servicos/emusys/cliente.ts";
 import { sincronizarAgora, estadoSincronizacao, validarOrigem } from "../../src/server/servicos/emusys/sincronizar-manual.ts";
 import type { SessaoPortal } from "../../src/server/identidade/sessao.ts";
+import pg from "pg";
+import { opcoesPool } from "../../src/server/db/conexao.ts";
+import {
+  CHAVE_TRAVA,
+  VALIDADE_TRAVA_SEGUNDOS,
+  comTrava,
+  soltarTrava,
+  tentarTrava,
+} from "../../src/server/servicos/emusys/trava.ts";
 
 let db: BancoTeste;
 const sessao = (competencias: SessaoPortal["competencias"]): SessaoPortal => ({
@@ -80,4 +89,49 @@ test("validação: origem diferente de manual/automatica (inclusive ausente) é 
   assert.equal(validarOrigem("automatica"), "automatica");
   for (const v of [undefined, null, "", "Manual", "agendada", 1])
     assert.throws(() => validarOrigem(v), (e: { codigo?: string }) => e.codigo === "E-VAL");
+});
+
+// Hotfix 0.6.2: produção usa LARMONIA_DB_POOL_MAX=1. A trava antiga reservava a
+// única conexão e a sincronização esperava por ela mesma até a Vercel cortar.
+test("pool de uma conexão (produção): sincroniza, recusa a simultânea e a trava não fica presa", { timeout: 60_000 }, async () => {
+  const unico = new pg.Pool({ ...opcoesPool(db.urlApp), max: 1 });
+  try {
+    const s = sessao(["direcao"]);
+    assert.equal((await sincronizarAgora(unico, ATIVO, s, "manual", conector())).estado, "concluida");
+    const e = await estadoSincronizacao(unico, ATIVO);
+    assert.equal(e.ultima?.origem, "manual");
+    assert.equal(e.emAndamento, false);
+    // Uma em curso (porta fechada): a segunda, pelo mesmo pool, vê em_andamento sem travar.
+    let abrir!: () => void;
+    const porta = new Promise<void>((r) => (abrir = r));
+    const primeira = sincronizarAgora(unico, ATIVO, s, "manual", conector(porta));
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal((await sincronizarAgora(unico, ATIVO, s, "manual", conector())).estado, "em_andamento");
+    abrir();
+    assert.equal((await primeira).estado, "concluida");
+    // Solta ao terminar: a próxima obtém a trava.
+    const r = await comTrava(unico, async () => "ok");
+    assert.deepEqual(r, { obtida: true, valor: "ok" });
+  } finally {
+    await unico.end();
+  }
+});
+
+test("trava com prazo: vencida, outra execução obtém; a antiga não solta a nova", async () => {
+  const antiga = await tentarTrava(db.app);
+  assert.ok(antiga);
+  assert.equal(await tentarTrava(db.app), null);
+  // Simula uma função cortada pela Vercel: a trava passa do prazo sem ser solta.
+  await db.admin.query(
+    `UPDATE carimbo_conector SET em = now() - make_interval(secs => $1::int + 1) WHERE chave = $2`,
+    [VALIDADE_TRAVA_SEGUNDOS, CHAVE_TRAVA],
+  );
+  const nova = await tentarTrava(db.app);
+  assert.ok(nova);
+  await soltarTrava(db.app, antiga!);
+  assert.equal(await tentarTrava(db.app), null, "a ficha vencida não pode soltar a trava nova");
+  await soltarTrava(db.app, nova!);
+  const depois = await tentarTrava(db.app);
+  assert.ok(depois);
+  await soltarTrava(db.app, depois!);
 });

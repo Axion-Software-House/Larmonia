@@ -53,7 +53,9 @@ import {
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { Button } from "@/components/atoms/button";
+import { SyncButton } from "@/components/molecules/sync-button";
 import { sair } from "@/infrastructure/acesso-cliente";
+import { useSincronizacaoEmusys } from "@/infrastructure/use-sincronizacao-emusys";
 import { hrefFor } from "@/domain/navigation";
 import { areaEntries, screenProfile } from "@/domain/areas";
 import catalog from "@/data/screen-catalog.json";
@@ -308,6 +310,11 @@ export function PortalShell({
   const contaDirecao = !!sessao.dados?.competencias?.includes("direcao");
   // Contador da C-02 no menu da Direção: fila do servidor (11/12/2026), não o estado de demonstração.
   const filaC02 = useLeitura<{ ator: string }[]>(profile === "direcao" ? "/api/coordenacao/apoio/" : null);
+  // BC-D-01: sincronização com o Emusys no menu, ao lado de "Governança de
+  // acessos" (Direção) e de "Visão Geral" (Coordenação), a pedido da Direção
+  // (20/12/2026). Sincroniza sozinha ao abrir; o ícone força.
+  const ancoraSync = profile === "direcao" ? "D-03" : profile === "coordenacao" ? "C-01" : null;
+  const sync = useSincronizacaoEmusys(ancoraSync !== null);
   const nomeSessao = sessao.dados?.nome || "";
   const [menu, setMenu] = useState(false);
   const [saindo, setSaindo] = useState(false);
@@ -661,6 +668,24 @@ export function PortalShell({
                         >
                           <Icon name="expand_more" size={20} />
                         </button>
+                      </div>
+                    ) : id === ancoraSync ? (
+                      <div className="ds-nav-row ds-nav-row-sync">
+                        <PortalLink
+                          screen={id}
+                          className="ds-nav-item"
+                          current={isCurrent(id)}
+                          title={compacto ? label : undefined}
+                        >
+                          {glyph(icon)}
+                          <span>{label}</span>
+                        </PortalLink>
+                        <SyncButton
+                          fase={sync.fase}
+                          ultima={sync.ultima}
+                          aviso={sync.aviso}
+                          onSync={sync.sincronizar}
+                        />
                       </div>
                     ) : (
                     <PortalLink

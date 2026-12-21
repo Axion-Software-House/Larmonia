@@ -1,16 +1,22 @@
 /**
- * CA pública do banco gerenciado (Supabase Root 2021 CA; SHA-256
- * 80:70:25:AD:…:CA:FA, válida até 26/04/2031), cópia de
- * certs/supabase-prod-ca-2021.crt.
+ * Certificados de autoridade (CA) públicos do banco gerenciado, embutidos no
+ * código do servidor.
  *
- * Fica também no código porque o Proxy do Next 16 roda num pacote próprio na
- * Vercel, onde `outputFileTracingIncludes` não leva a pasta certs/: ler o
- * arquivo pelo `sslrootcert` da URL falhava com ENOENT antes de cada tela.
- * Não é segredo (certificado público de autoridade).
+ * As URLs do banco apontam a CA por arquivo (`sslrootcert=certs/...`), e o
+ * driver `pg` lê esse arquivo a cada conexão nova, relativo à pasta de
+ * execução. Na Vercel, o Proxy (`src/proxy.ts`) roda numa função própria, e o
+ * `outputFileTracingIncludes` do Next só vale para rotas de `app/` e
+ * `pages/`: o arquivo não chega ao Proxy, e toda tela falhava com ENOENT ao
+ * ler a sessão (hotfix 0.6.1). Com o conteúdo aqui, a conexão não depende
+ * de arquivo em tempo de execução.
+ *
+ * Conteúdo público, idêntico a `certs/supabase-prod-ca-2021.crt` (o teste
+ * `tests/conexao-pool.test.ts` compara os dois). Supabase Root 2021 CA,
+ * SHA-256 80:70:25:AD:…:CA:FA, válida até 26/04/2031.
  */
-export const NOME_ARQUIVO_CA_SUPABASE = "supabase-prod-ca-2021.crt";
-
-export const CA_SUPABASE_2021 = `-----BEGIN CERTIFICATE-----
+export const CERTIFICADOS_EMBUTIDOS: Readonly<Record<string, string>> = {
+  "certs/supabase-prod-ca-2021.crt": `
+-----BEGIN CERTIFICATE-----
 MIIDxDCCAqygAwIBAgIUbLxMod62P2ktCiAkxnKJwtE9VPYwDQYJKoZIhvcNAQEL
 BQAwazELMAkGA1UEBhMCVVMxEDAOBgNVBAgMB0RlbHdhcmUxEzARBgNVBAcMCk5l
 dyBDYXN0bGUxFTATBgNVBAoMDFN1cGFiYXNlIEluYzEeMBwGA1UEAwwVU3VwYWJh
@@ -33,4 +39,5 @@ Cea13BX2ZgJc7Au30vihLhub52De4P/4gonKsNHYdbWjg7OWKwNv/zitGDVDB9Y2
 CMTyZKG3XEu5Ghl1LEnI3QmEKsqaCLv12BnVjbkSeZsMnevJPs1Ye6TjjJwdik5P
 o/bKiIz+Fq8=
 -----END CERTIFICATE-----
-`;
+`.trimStart(),
+};
