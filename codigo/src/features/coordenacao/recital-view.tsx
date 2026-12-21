@@ -61,7 +61,9 @@ import {
 
 const initial = {
   query: "",
-  edition: "Recital Larmonia 2026",
+  // Sem edição fixa: a edição em foco vem das edições registradas no servidor
+  // (ou das indicações). Vazio = a mais recente.
+  edition: "",
   reading: "Todos",
   nucleus: "Todos",
   instrument: "Todas",
@@ -156,8 +158,9 @@ const ORDER = [
 
 const RECITAL_TIPO = "Recital / apresentação";
 const readingOfInd = (i: IndicacaoGestaoServidor) => i.leitura || "Não avaliado";
-const editionOfInd = (i: IndicacaoGestaoServidor) =>
-  i.edicao || "Recital Larmonia 2026";
+/** Indicação de Recital sem edição vinculada no servidor. */
+const SEM_EDICAO = "Sem edição definida";
+const editionOfInd = (i: IndicacaoGestaoServidor) => i.edicao || SEM_EDICAO;
 
 export function RecitalView() {
   const q = useSearchParams();
@@ -172,13 +175,19 @@ export function RecitalView() {
   );
   const todasApresentacoes = apresentacoesLeitura.dados ?? [];
   const picked = all.find((i) => i.id === (q.get("item-experiences") || ""));
-  const edition = picked ? editionOfInd(picked) : v.edition;
   const editions = uniq([
     ...edicoesLista.map((e) => e.nome),
     ...all.map(editionOfInd),
   ])
     .sort()
     .reverse();
+  // Edição escolhida, se ainda existir; senão a mais recente; sem nenhuma
+  // edição nem indicação, vazio ("Nenhuma edição registrada").
+  const edition = picked
+    ? editionOfInd(picked)
+    : editions.includes(v.edition)
+      ? v.edition
+      : (editions[0] ?? "");
   const infoResumo = edicoesLista.find((e) => e.nome === edition);
   const infoDetalheLeitura = useEdicaoRecitalCoordenacao(infoResumo?.id);
   const detalheIndicacaoLeitura = useIndicacaoCoordenacao(picked?.id);
@@ -379,7 +388,8 @@ export function RecitalView() {
         <p className="dv-hero-period">
           <Icon name="theater_comedy" size={16} />
           <span>
-            {edition} · {plural(inEdition.length, "indicação", "indicações")}
+            {edition || "Nenhuma edição registrada"} ·{" "}
+            {plural(inEdition.length, "indicação", "indicações")}
           </span>
         </p>
         <div className="tv-welcome-actions dv-hero-actions">
@@ -407,7 +417,7 @@ export function RecitalView() {
         <div className="rc-edition-id">
           <p className="cr-kicker">Edição em foco</p>
           <h2>
-            {edition}
+            {edition || "Nenhuma edição registrada"}
             {info && (
               <span
                 className={`rc-edition-state is-${info.situacao === "Encerrada" ? "closed" : info.situacao === "Realizada" ? "done" : "open"}`}
@@ -417,9 +427,11 @@ export function RecitalView() {
             )}
           </h2>
           <p className="rc-edition-meta">
-            {info && (info.periodo || info.local)
-              ? `${[info.periodo, info.local].filter(Boolean).join(" · ")} · até 3 minutos por canção`
-              : "Edição sem datas registradas no Portal · até 3 minutos por canção"}
+            {!edition
+              ? "Crie a edição em Gerenciar edições para receber indicações e apresentações."
+              : info && (info.periodo || info.local)
+                ? `${[info.periodo, info.local].filter(Boolean).join(" · ")} · até 3 minutos por canção`
+                : "Edição sem datas registradas no Portal · até 3 minutos por canção"}
           </p>
         </div>
         <div className="rc-edition-actions">

@@ -17,6 +17,11 @@
 //                  (planilha do G-03 preenchida; uma operação por linha com
 //                  modalidade, chave K:<disciplina>:<tipo>)
 //   ligar-jornada  --chave K --decisor PROF --jornada ID --disciplina D [--pedido REF]
+//   conferir-sem-mapeamento --arquivo CSV [--chave K --decisor PROF] [--pedido REF] [--simular]
+//                  (CSV = planilha ATUAL do G-03, lista das disciplinas com
+//                  matrícula ativa; confere as divergências "disciplina sem
+//                  mapeamento" de matrícula inativa ou disciplina já mapeada.
+//                  --simular só conta, sem gravar)
 //   reconciliar    [--aulas]
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -27,6 +32,8 @@ import {
   situacaoAtivacao,
 } from "../src/server/servicos/emusys/ativacao.ts";
 import {
+  conferirDivergenciasSemMapeamento,
+  contarDivergenciasSemMapeamento,
   ligarJornadaDisciplina,
   mapearDisciplina,
   vincular,
@@ -50,10 +57,19 @@ const { positionals, values: o } = parseArgs({
     modalidade: texto,
     jornada: texto,
     aulas: { type: "boolean" },
+    simular: { type: "boolean" },
   },
 });
 
 const acao = positionals[0];
+
+/** Coluna disciplina_id da planilha do G-03 (separador ;). */
+const disciplinasDaPlanilha = (csv: string) => {
+  const [cabecalho, ...linhas] = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  const i = (cabecalho ?? "").split(";").indexOf("disciplina_id");
+  if (i < 0) throw new ErroServico("E-VAL", "Planilha sem a coluna disciplina_id.");
+  return linhas.map((l) => l.split(";")[i]?.trim()).filter(Boolean) as string[];
+};
 const pedido = () => ({
   chaveOperacao: String(o.chave ?? ""),
   decididoPor: String(o.decisor ?? ""),
@@ -100,6 +116,11 @@ async function executar(): Promise<unknown> {
         jornadaId: String(o.jornada ?? ""),
         disciplinaId: String(o.disciplina ?? ""),
       });
+    case "conferir-sem-mapeamento": {
+      const disciplinasAtivas = disciplinasDaPlanilha(readFileSync(String(o.arquivo ?? ""), "utf8"));
+      if (o.simular) return contarDivergenciasSemMapeamento(poolAplicacao(), disciplinasAtivas);
+      return conferirDivergenciasSemMapeamento(poolAplicacao(), pedido(), { disciplinasAtivas });
+    }
     case "reconciliar":
       // Recusa (E-PERM) se o conector não estiver ativado.
       return executarReconciliacao(poolAplicacao(), criarConectorAutorizado(), {

@@ -40,3 +40,14 @@ test("CT-11 · edição fixa anterior continua visível e passa a ser gravada na
   assert.ok(!saved.legacy);
   assert.equal(ed.editionsOf(s).filter((e) => e.name === "Recital Larmonia 2026").length, 1, "sem duplicar");
 });
+
+test("C-12 · sem edição registrada no servidor: nenhuma edição fixa de demonstração", () => {
+  const h = createHarness();
+  h.api["/api/coordenacao/recital/edicoes/"] = [];
+  h.api["/api/coordenacao/indicacoes/"] = [];
+  h.api["/api/recital/apresentacoes/"] = [];
+  const html = h.render("C-12", "");
+  assert.match(html, /Nenhuma edição registrada/);
+  assert.match(html, /Gerenciar edições/);
+  assert.ok(!html.includes("Recital Larmonia 2026"), "sem o nome fixo do protótipo");
+});

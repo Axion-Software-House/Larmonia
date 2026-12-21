@@ -57,6 +57,32 @@ export async function matrizVigente(db: Executor, instrumento: string): Promise<
   );
 }
 
+/**
+ * Instrumento da matriz a partir da disciplina da Jornada. A carga do Emusys
+ * grava como descrição o nome da disciplina ("Piano Individual", "Canto
+ * Individual"), e as matrizes conferidas são publicadas pelo instrumento
+ * ("Piano", "Canto"). Só o sufixo de modalidade individual sai; o resto do
+ * nome fica como está.
+ */
+export function instrumentoDaDisciplina(descricao: string): string {
+  return descricao
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/ (individual|ind\.?)$/i, "")
+    .trim();
+}
+
+/** Matriz vigente para a Jornada: primeiro pelo nome exato da disciplina,
+ * depois pelo instrumento (`instrumentoDaDisciplina`). */
+export async function matrizDaJornada(db: Executor, descricao: string): Promise<MatrizPublicada | null> {
+  const exata = await matrizVigente(db, descricao);
+  if (exata) return exata;
+  const instrumento = instrumentoDaDisciplina(descricao);
+  return instrumento && instrumento.toLowerCase() !== descricao.trim().toLowerCase()
+    ? matrizVigente(db, instrumento)
+    : null;
+}
+
 export async function publicarMatriz(
   db: pg.Pool,
   p: PedidoLF01B,

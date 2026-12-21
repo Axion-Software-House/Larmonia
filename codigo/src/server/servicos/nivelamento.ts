@@ -29,7 +29,7 @@ import type { SessaoPortal } from "../identidade/sessao.ts";
 import { carregarPedido, estadoDominio, gravarConducao, gravarEntradasNovas } from "./apoio/pedido-db.ts";
 import { atuacaoNoNucleo, NEGADO, nucleosDaGestao } from "./coordenacao/comum.ts";
 import { listarObservacoesMisa, type ObservacaoMisaLida } from "./professor/misa.ts";
-import { matrizVigente, type MatrizPublicada } from "./matrizes.ts";
+import { matrizDaJornada, type MatrizPublicada } from "./matrizes.ts";
 import { comChaveOperacao, exigirTitularVigente, hoje, registrarEvento, textoObrigatorio } from "./professor/comum.ts";
 
 export const LEITURAS = ["Em desenvolvimento", "Alcançado", "Consolidado"] as const;
@@ -224,7 +224,7 @@ export async function lerMapa(db: pg.Pool, sessao: SessaoPortal, jornadaId: stri
     )
   ).rows[0]!;
   const misa = ehMisa(meta.etapa);
-  const matriz = misa ? null : await matrizVigente(db, meta.descricao);
+  const matriz = misa ? null : await matrizDaJornada(db, meta.descricao);
   const m = await mapaAtual(db, jornadaId);
   const v = m ? await versaoVigente(db, m.id) : undefined;
   const pedidoAbertoRow = (
@@ -386,7 +386,7 @@ export async function listarNivelamentos(
                SELECT data, dimensoes FROM observacao_misa_versao WHERE observacao_id = om.id ORDER BY versao DESC LIMIT 1
              ) v ON true
             WHERE om.jornada_id = $1
-            ORDER BY v.data DESC, om.registrado_em DESC`,
+            ORDER BY v.data DESC, om.criada_em DESC`,
           [j.id],
         )
       ).rows;
@@ -485,7 +485,7 @@ export async function registrarMapa(
       const j = (await jornada(tx, p.jornadaId))!;
       if (ehMisa(j.etapa))
         throw erro("E-VAL", "A Iniciação Musical (MISA) não usa os cinco níveis instrumentais. Registre na Evolução da criança.");
-      const matriz = await matrizVigente(tx, j.descricao);
+      const matriz = await matrizDaJornada(tx, j.descricao);
       if (!matriz) throw erro("E-VAL", "A matriz desta modalidade ainda não está carregada.");
       const m = await mapaAtual(tx, p.jornadaId, true);
       if ((m?.versao ?? 0) !== p.versaoEsperada)
