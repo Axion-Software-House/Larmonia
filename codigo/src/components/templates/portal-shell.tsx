@@ -670,7 +670,7 @@ export function PortalShell({
                         </button>
                       </div>
                     ) : id === ancoraSync ? (
-                      <div className="ds-nav-row">
+                      <div className="ds-nav-row ds-nav-row-sync">
                         <PortalLink
                           screen={id}
                           className="ds-nav-item"
