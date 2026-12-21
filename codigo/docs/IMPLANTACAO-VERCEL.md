@@ -28,7 +28,8 @@ Conferido localmente em 02/12/2026: build com o certificado no pacote, redirecio
 - **Root Directory:** `codigo`.
 - **Framework:** Next.js (detectado). Build e start padrão (`npm run build`).
 - **Node:** 22 ou mais recente (`engines`).
-- **Região das funções:** a mesma do banco. Hoje o banco está em `us-west-2`, e a região mais próxima na Vercel é `pdx1` (Portland). Se o banco for recriado em São Paulo, usar `gru1`.
+- **Região das funções:** a mesma do banco. Hoje o banco está em `us-west-2`, e a região mais próxima na Vercel é `pdx1` (Portland), fixada em `vercel.json` (`regions`) desde o hotfix 0.6.2. Sem isso, as funções rodavam em `gru1` (São Paulo) e cada consulta cruzava o continente. Se o banco for recriado em São Paulo, trocar para `gru1`.
+- **Pool:** `LARMONIA_DB_POOL_MAX=1`. Nenhum serviço pode reservar uma conexão e, com ela presa, pedir outra ao mesmo pool: com uma conexão só, isso espera para sempre. Foi o defeito da trava do Emusys (hotfix 0.6.2), coberto pelo teste "pool de uma conexão" em `tests/fase1/emusys-sincronizar.test.ts`.
 
 ## Variáveis de ambiente (Production)
 
