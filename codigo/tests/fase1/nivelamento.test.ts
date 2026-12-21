@@ -257,3 +257,14 @@ test("C-09 · listagem com Jornada MISA (IM1–IM3): lê as observações sem er
   const r = await listarNivelamentos(db.app, sessao(P.direcao, ["direcao"]));
   assert.ok(r.misa.some((m) => m.jornadaId === IM));
 });
+
+test("P-08 · disciplina do Emusys com sufixo \"Individual\" lê a matriz publicada pelo instrumento", async () => {
+  await db.admin.query(`UPDATE jornada SET descricao = $2 WHERE id = $1`, [J.id, `${J.descricao} Individual`]);
+  try {
+    const r = await lerMapa(db.app, professor(), J.id);
+    assert.ok(r.matriz, "a matriz do instrumento é encontrada");
+    assert.equal(r.matriz!.instrumento, J.descricao);
+  } finally {
+    await db.admin.query(`UPDATE jornada SET descricao = $2 WHERE id = $1`, [J.id, J.descricao]);
+  }
+});
