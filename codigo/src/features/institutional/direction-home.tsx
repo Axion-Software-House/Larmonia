@@ -32,7 +32,6 @@ import {
   RankedBars,
   SegmentedBar,
 } from "@/components/organisms/charts";
-import { EmusysSync } from "./emusys-sync";
 import { PortalLink } from "@/components/atoms/portal-link";
 import { Icon } from "@/components/atoms/icon";
 import { dateLabel } from "@/domain/selectors";
@@ -202,7 +201,6 @@ export function DirectionHome() {
             Governança de acessos
           </PortalLink>
         </div>
-        <EmusysSync />
       </ScreenHero>
 
       <section className="dv-kpis is-3" aria-labelledby="di-panorama">

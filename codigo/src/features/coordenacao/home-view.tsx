@@ -26,7 +26,6 @@ import {
   type CalendarMark,
 } from "@/components/organisms/charts";
 import { ScreenHero } from "@/features/institutional/screen-hero";
-import { EmusysSync } from "@/features/institutional/emusys-sync";
 import {
   ChartCard,
   Kpi,
@@ -419,7 +418,6 @@ export function CoordinationHome() {
             Ciclos
           </PortalLink>
         </div>
-        <EmusysSync />
       </ScreenHero>
 
       <section className="dv-kpis ch-kpis" aria-labelledby="ch-summary">
