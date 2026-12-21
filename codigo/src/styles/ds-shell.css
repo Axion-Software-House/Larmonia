@@ -1118,6 +1118,14 @@ html,
   }
 }
 /* BC-D-01 · Sincronização com o Emusys no menu (ícone ao lado do item). */
+/* O ícone ocupa a ponta da linha: o nome do item quebra em duas linhas em vez
+   de passar por baixo dele ("Governança de acessos", 20/12/2026). */
+.portal-shell.ds-shell .ds-nav-row-sync > .ds-nav-item > span:not(.ds-icon) {
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.25;
+}
 .ds-nav-sync:disabled {
   cursor: default;
   opacity: 0.6;
