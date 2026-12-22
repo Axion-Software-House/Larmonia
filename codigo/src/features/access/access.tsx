@@ -19,6 +19,7 @@ import {
   Suspense,
   useEffect,
   useState,
+  useTransition,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -58,6 +59,7 @@ import {
   usarCodigoReserva,
   verificarCodigo,
   type NovoSegundoFator,
+  type SituacaoSessao,
 } from "@/infrastructure/acesso-cliente";
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -338,13 +340,21 @@ function Login({ voltar }: { voltar?: string }) {
   const [novo, setNovo] = useState<NovoSegundoFator | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Acesso aceito: o formulário sai na hora e dá lugar ao carregamento do
+  // portal até a área abrir. `navegando` termina junto com a navegação; se o
+  // servidor devolver a pessoa ao acesso, o formulário reaparece.
+  const [entrando, setEntrando] = useState(false);
+  const [navegando, iniciarNavegacao] = useTransition();
   useFocoNoTitulo(etapa);
 
-  const irParaArea = async () => {
-    const s = await situacaoSessao();
+  const irParaArea = async (lida?: SituacaoSessao) => {
+    setEntrando(true);
+    const s = lida ?? (await situacaoSessao());
     if (!s.autenticado) throw new ErroAcesso("Entre novamente para continuar.");
-    router.push(
-      destinoAposEntrada(voltar) ?? hrefFor(telaInicial(s.competencias ?? [])),
+    iniciarNavegacao(() =>
+      router.push(
+        destinoAposEntrada(voltar) ?? hrefFor(telaInicial(s.competencias ?? [])),
+      ),
     );
   };
   const executar = async (fn: () => Promise<void>) => {
@@ -356,6 +366,7 @@ function Login({ voltar }: { voltar?: string }) {
       setError(mensagemDe(e));
     } finally {
       setBusy(false);
+      setEntrando(false);
     }
   };
   const mudar = (e: EtapaEntrada) => {
@@ -385,6 +396,7 @@ function Login({ voltar }: { voltar?: string }) {
           setPassword("");
           return mudar("codigo");
         }
+        setEntrando(true);
         const s = await situacaoSessao();
         // D5: Direção e Coordenação ativam o segundo fator antes de operar.
         if (s.autenticado && s.segundoFatorExigido && !s.segundoFatorAtivo) {
@@ -392,10 +404,7 @@ function Login({ voltar }: { voltar?: string }) {
           setPassword("");
           return mudar("chave");
         }
-        // Senha certa: o campo fica como está até a área abrir. Limpar aqui
-        // deixava o campo obrigatório vazio e vermelho (:user-invalid)
-        // durante a navegação.
-        await irParaArea();
+        await irParaArea(s);
       } catch (e) {
         setPassword("");
         throw e;
@@ -420,6 +429,13 @@ function Login({ voltar }: { voltar?: string }) {
       mudar("codigos");
     });
   };
+
+  if (entrando || navegando)
+    return (
+      <main id="main">
+        <PageLoading label="Acesso confirmado. Abrindo o portal…" />
+      </main>
+    );
 
   if (etapa === "codigo" || etapa === "reserva") {
     const reserva = etapa === "reserva";

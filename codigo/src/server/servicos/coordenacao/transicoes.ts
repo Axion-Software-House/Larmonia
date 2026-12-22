@@ -102,6 +102,33 @@ export async function listarTransicoesCoordenacao(
     )
   ).rows;
 
+  // Aulas de todos os períodos numa só consulta (até 30 por período).
+  type Aula = TransicaoCoordenacaoItem["aulasNoPeriodo"][number];
+  const aulas = new Map<string, Aula[]>();
+  if (rows.length)
+    for (const { periodoId, ...aula } of (
+      await db.query<Aula & { periodoId: string }>(
+        `SELECT pt.id AS "periodoId", x.id, x.data::text AS data,
+                to_char(x.hora_inicio, 'HH24:MI') AS "horaInicio", x.tipo,
+                EXISTS (SELECT 1 FROM registro_aula ra WHERE ra.ocorrencia_id = x.id) AS registrada
+           FROM periodo_titularidade pt
+          CROSS JOIN LATERAL (
+            SELECT o.id, o.data, o.hora_inicio, o.tipo
+              FROM ocorrencia_aula o
+              JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
+             WHERE op.jornada_id = pt.jornada_id AND NOT o.cancelada
+               AND o.data >= pt.inicio
+               AND (pt.tipo <> 'substituicao' OR pt.fim IS NULL OR o.data <= pt.fim)
+             ORDER BY o.data, o.hora_inicio, o.id
+             LIMIT 30
+          ) x
+          WHERE pt.id = ANY($1::uuid[])
+          ORDER BY pt.id, x.data, x.hora_inicio, x.id`,
+        [rows.map((r) => r.id)],
+      )
+    ).rows)
+      aulas.set(periodoId, [...(aulas.get(periodoId) ?? []), aula]);
+
   const transicoes: TransicaoCoordenacaoItem[] = [];
   for (const r of rows) {
     const tipo = r.tipoRaw === "substituicao" ? "Substituição pontual" : "Troca definitiva";
@@ -113,27 +140,6 @@ export async function listarTransicoesCoordenacao(
     } else {
       situacao = "Efetivada";
     }
-
-    const aulasNoPeriodo = (
-      await db.query<{
-        id: string;
-        data: string;
-        horaInicio: string;
-        tipo: string;
-        registrada: boolean;
-      }>(
-        `SELECT o.id, o.data::text AS data, to_char(o.hora_inicio, 'HH24:MI') AS "horaInicio", o.tipo,
-                EXISTS (SELECT 1 FROM registro_aula ra WHERE ra.ocorrencia_id = o.id) AS registrada
-           FROM ocorrencia_aula o
-           JOIN ocorrencia_participante op ON op.ocorrencia_id = o.id
-          WHERE op.jornada_id = $1 AND NOT o.cancelada
-            AND o.data >= $2::date
-            AND ($3::date IS NULL OR o.data <= $3::date)
-          ORDER BY o.data, o.hora_inicio, o.id
-          LIMIT 30`,
-        [r.jornadaId, r.inicio, tipo === "Substituição pontual" ? r.fim : null],
-      )
-    ).rows;
 
     transicoes.push({
       id: r.id,
@@ -156,7 +162,7 @@ export async function listarTransicoesCoordenacao(
       registradoPorNome: r.registradoPorNome,
       registradoEm: r.registradoEm,
       origem: r.origem === "emusys" ? "emusys" : null,
-      aulasNoPeriodo,
+      aulasNoPeriodo: aulas.get(r.id) ?? [],
     });
   }
 

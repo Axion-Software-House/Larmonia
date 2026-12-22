@@ -62,3 +62,7 @@ Pedido do responsável pelo projeto, em 06/12/2026: aplicar nas telas de acesso 
 - **Ícones:** `src/app/favicon.ico` (16, 32 e 48 px), `icon.png` (512 px) e `apple-icon.png` (180 px), pela convenção de arquivos do Next. Saem de `tools/marca/gerar_marca.py`, que também gera as camadas do símbolo em `public/marca/`. O `public/favicon.svg` antigo (letra "L") foi removido.
 - `access.css` passou a usar só tokens: os literais do arquivo (16 tamanhos de fonte, 3 cores, 2 sombras e 1 raio) saíram, e as classes sem uso (`access-alt`, `access-area(s)`, `access-demo`, `access-log`, `access-module`) foram removidas.
 - **Placeholders (06/12/2026):** todos os campos das telas de acesso têm uma instrução curta na mesma voz ("Digite seu e-mail institucional", "Digite sua senha", "Crie uma nova senha", "Repita a nova senha", "Digite os 6 números", "Digite um código de reserva", "Digite o e-mail da sua conta"). O placeholder complementa o rótulo e não o substitui. O e-mail da S-04 passou a usar o mesmo componente do login.
+
+## Entrada imediata depois do login (22/12/2026)
+
+Pedido do responsável pelo projeto: com o login certo, a pessoa via só o formulário até a área abrir. Agora, assim que o servidor aceita o acesso (senha ou segundo fator), o formulário dá lugar ao carregamento padrão do portal (`PageLoading`), com o texto "Acesso confirmado. Abrindo o portal…". A situação da sessão passa a ser lida uma vez, e não duas. Senha errada continua no formulário, com a mensagem de erro. A sessão continua conferida no servidor antes de cada tela.

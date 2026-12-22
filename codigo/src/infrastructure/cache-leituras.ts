@@ -3,6 +3,9 @@
  * testável. Regras: cada resposta pertence ao seu caminho; uma gravação
  * invalida tudo e muda a geração, então um GET iniciado antes da gravação
  * não repovoa o cache com dado anterior a ela.
+ *
+ * Validade de 5 minutos: o guardado só aparece enquanto a tela relê o
+ * servidor (toda abertura relê), para a volta a uma tela ser imediata.
  */
 export interface CacheLeituras {
   ler<T>(caminho: string | null): T | undefined;
@@ -14,7 +17,7 @@ export interface CacheLeituras {
 
 export function criarCacheLeituras(
   agora: () => number = Date.now,
-  validadeMs = 30_000,
+  validadeMs = 5 * 60_000,
 ): CacheLeituras {
   const mapa = new Map<string, { d: unknown; t: number }>();
   let gen = 0;
