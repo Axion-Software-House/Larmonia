@@ -120,3 +120,12 @@ test("BC-X-02: leituras iguais em voo dividem um pedido; a sincronização só l
   assert.match(sync, /if \(r\.estado === "concluida"\) limparCacheLeituras\(\)/);
   assert.match(sync, /catch \{[^}]*limparCacheLeituras\(\)/);
 });
+
+test("S-01: acesso aceito troca o formulário pelo carregamento até a área abrir, com uma só leitura da sessão", () => {
+  const src = readFileSync("src/features/access/access.tsx", "utf8");
+  assert.match(src, /iniciarNavegacao\(\(\) =>\s*router\.push\(/);
+  assert.match(src, /if \(entrando \|\| navegando\)\s*return \([^]*?<PageLoading/);
+  assert.match(src, /await irParaArea\(s\)/);
+  // O carregamento só começa depois que o servidor aceita a senha.
+  assert.ok(src.indexOf("await entrar(") < src.indexOf("setEntrando(true);\n        const s ="));
+});
