@@ -8,7 +8,11 @@
  *   Direção autoriza e a gestão técnica executa. O núcleo é classificado por
  *   matrícula na carga inicial (`domain/classificacao-curricular.ts`);
  * - ligação da Jornada à disciplina do Emusys, para a conferência do indício
- *   de professor (C-10).
+ *   de professor (C-10);
+ * - conferência das divergências "disciplina sem mapeamento" que não dizem
+ *   mais respeito a matrícula ativa sem mapeamento (pedido da Direção de
+ *   12/12/2026), mantendo abertas só as de disciplina ativa ainda sem
+ *   modalidade.
  *
  * Uso real depende do ato G-03 (E8 v1.6: autorizar a configuração inicial
  * do mapeamento e a carga inicial). Toda operação, numa transação: chave de
@@ -32,7 +36,8 @@ export interface ResultadoConfiguracao {
 type Operacao =
   | "emusys.vinculo"
   | "emusys.mapeamento"
-  | "emusys.jornada-disciplina";
+  | "emusys.jornada-disciplina"
+  | "emusys.divergencias-sem-mapeamento";
 
 async function executar(
   db: pg.Pool,
@@ -43,8 +48,9 @@ async function executar(
     entidade: string;
     referencias: Record<string, unknown>;
     versoes?: [number, number];
+    contagens?: Record<string, number>;
   }>,
-): Promise<ResultadoConfiguracao> {
+): Promise<ResultadoConfiguracao & Record<string, unknown>> {
   if (!p?.chaveOperacao?.trim()) throw erro("E-VAL", "Chave de operação ausente.");
   if (!p.decididoPor) throw erro("E-VAL", "Informe quem decidiu o pedido.");
   return transacao(db, async (tx) => {
@@ -79,7 +85,7 @@ async function executar(
         }),
       ],
     );
-    const resultado: ResultadoConfiguracao = { id: r.id, repetida: false };
+    const resultado = { id: r.id, repetida: false, ...r.contagens };
     await tx.query(
       `INSERT INTO chave_operacao (chave, operacao, ator_id, resultado) VALUES ($1, $2, $3, $4)`,
       [p.chaveOperacao, operacao, p.decididoPor, JSON.stringify(resultado)],
@@ -208,6 +214,78 @@ export async function ligarJornadaDisciplina(
       entidade: "jornada",
       referencias: { disciplinaId },
       versoes: [versao, versao + 1],
+    };
+  });
+}
+
+/**
+ * Divergências "disciplina sem mapeamento" abertas que continuam valendo: a
+ * disciplina tem matrícula ativa (lista da planilha atual do G-03) e ainda não
+ * tem modalidade vigente. As demais vieram de matrícula inativa ou de
+ * disciplina já mapeada.
+ */
+const SEM_MAPEAMENTO_SUPERADA = `
+  d.situacao = 'aberta' AND d.tipo = 'disciplina_sem_mapeamento_institucional'
+  AND (
+    NOT (d.referencias->>'disciplinaId' = ANY($1::text[]))
+    OR EXISTS (
+      SELECT 1 FROM mapeamento_disciplina m
+       WHERE m.disciplina_id = d.referencias->>'disciplinaId'
+         AND m.inicio <= current_date AND (m.fim IS NULL OR m.fim >= current_date)))`;
+
+const disciplinasAtivasObrigatorias = (lista: (string | number)[]) => {
+  const ativas = [...new Set((lista ?? []).map((d) => String(d).trim()).filter(Boolean))];
+  if (!ativas.length)
+    throw erro("E-VAL", "Informe as disciplinas com matrícula ativa (planilha atual do G-03).");
+  return ativas;
+};
+
+/** Prévia, sem gravar: quantas seriam conferidas e quantas ficam abertas. */
+export async function contarDivergenciasSemMapeamento(
+  db: Executor,
+  disciplinasAtivas: (string | number)[],
+): Promise<{ conferiveis: number; mantidas: number }> {
+  const ativas = disciplinasAtivasObrigatorias(disciplinasAtivas);
+  const r = await db.query<{ conferiveis: number; total: number }>(
+    `SELECT count(*) FILTER (WHERE ${SEM_MAPEAMENTO_SUPERADA})::int AS conferiveis,
+            count(*) FILTER (WHERE d.situacao = 'aberta'
+              AND d.tipo = 'disciplina_sem_mapeamento_institucional')::int AS total
+       FROM divergencia_integracao d`,
+    [ativas],
+  );
+  return { conferiveis: r.rows[0].conferiveis, mantidas: r.rows[0].total - r.rows[0].conferiveis };
+}
+
+/**
+ * Marca como conferidas as divergências "disciplina sem mapeamento" que não
+ * dizem respeito a matrícula ativa sem mapeamento. Decisão da Direção,
+ * executada pela gestão técnica; auditoria só com contagens. Os outros tipos
+ * de divergência não são tocados.
+ */
+export async function conferirDivergenciasSemMapeamento(
+  db: pg.Pool,
+  p: PedidoLF01B,
+  a: { disciplinasAtivas: (string | number)[] },
+) {
+  const ativas = disciplinasAtivasObrigatorias(a?.disciplinasAtivas);
+  return executar(db, "emusys.divergencias-sem-mapeamento", p, async (tx) => {
+    const r = await tx.query(
+      `UPDATE divergencia_integracao d SET situacao = 'conferida'
+        WHERE ${SEM_MAPEAMENTO_SUPERADA}`,
+      [ativas],
+    );
+    const mantidas = (
+      await tx.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM divergencia_integracao
+          WHERE situacao = 'aberta' AND tipo = 'disciplina_sem_mapeamento_institucional'`,
+      )
+    ).rows[0].n;
+    const contagens = { conferidas: r.rowCount ?? 0, mantidas };
+    return {
+      id: p.chaveOperacao,
+      entidade: "divergencia_integracao",
+      referencias: { ...contagens, disciplinasAtivas: ativas.length },
+      contagens,
     };
   });
 }
