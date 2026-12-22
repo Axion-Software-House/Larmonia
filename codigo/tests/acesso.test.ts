@@ -109,3 +109,14 @@ test("BC-X-02: o efeito zera `concluido` a cada tentativa e não conclui GET des
   assert.match(api, /setConcluido\(null\)/);
   assert.match(api, /!ctl\.signal\.aborted && !descartada\) setConcluido/);
 });
+
+test("BC-X-02: leituras iguais em voo dividem um pedido; a sincronização só limpa o cache quando muda dados", async () => {
+  const api = readFileSync("src/infrastructure/api-portal.ts", "utf8");
+  // A geração na chave impede aproveitar pedido anterior a gravação ou troca de conta.
+  assert.match(api, /const chave = geracao \+ " " \+ caminho/);
+  assert.match(api, /if \(atual && !nova\) return atual/);
+  assert.match(api, /lerCompartilhado<T>\(caminho, rodada > 0\)/);
+  const sync = readFileSync("src/infrastructure/use-sincronizacao-emusys.ts", "utf8");
+  assert.match(sync, /if \(r\.estado === "concluida"\) limparCacheLeituras\(\)/);
+  assert.match(sync, /catch \{[^}]*limparCacheLeituras\(\)/);
+});

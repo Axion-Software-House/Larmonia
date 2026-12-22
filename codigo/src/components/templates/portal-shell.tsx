@@ -63,6 +63,10 @@ import type { Profile } from "@/domain/models";
 import { semesterLabel, today } from "@/domain/records";
 
 type NavItem = readonly [string, string, string | LucideIcon];
+/** Antecipa a tela inteira, como o `prefetch` do Link; o padrão traria só o `loading`. */
+const TELA_INTEIRA = { kind: "full" } as Parameters<
+  ReturnType<typeof useRouter>["prefetch"]
+>[1];
 type NavGroup = { label: string; items: readonly NavItem[] };
 /** Navegação do Professor — ícones Material Symbols do Stitch (P-01). */
 const professor = [
@@ -428,6 +432,17 @@ export function PortalShell({
       ?.focus({ preventScroll: true });
   }, [currentUrl, title]);
   useEffect(() => setPerfilAberto(false), [currentUrl]);
+  // O Next só antecipa links visíveis: os itens do fim do menu (fora da
+  // rolagem) são antecipados aqui, depois que a tela já pediu os dados dela.
+  // Repetir não pesa: o que já está no cache do Next não é pedido de novo.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      rolagemMenu.current
+        ?.querySelectorAll<HTMLAnchorElement>("a.ds-nav-item[href^='/']")
+        .forEach((a) => router.prefetch(a.getAttribute("href")!, TELA_INTEIRA));
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [currentUrl, router]);
   useEffect(() => {
     if (!perfilAberto) return;
     document

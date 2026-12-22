@@ -10,7 +10,7 @@
  * mínimo, sincroniza sozinha. O botão força.
  */
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { enviarApi, lerApi } from "./api-portal";
+import { enviarApi, lerApi, limparCacheLeituras } from "./api-portal";
 
 const CAMINHO = "/api/integracao/emusys/sincronizar/";
 const CONFERENCIA_MINIMA_MS = 60_000;
@@ -64,7 +64,10 @@ async function sincronizar(origem: "manual" | "automatica") {
   emCurso = true;
   definir({ fase: "carregando", aviso: "" });
   try {
-    const r = await enviarApi<RespostaServidor>(CAMINHO, { origem });
+    const r = await enviarApi<RespostaServidor>(CAMINHO, { origem }, { manterCache: true });
+    // Só uma sincronização concluída muda dados; as demais respostas não
+    // apagam o que as telas já leram.
+    if (r.estado === "concluida") limparCacheLeituras();
     const ultima = r.ultima !== undefined ? rotulo(r.ultima) : estado.ultima;
     if (r.estado === "inativa") definir({ fase: "inativa", ultima });
     else if (r.estado === "em_andamento")
@@ -79,6 +82,8 @@ async function sincronizar(origem: "manual" | "automatica") {
         ultima,
       });
   } catch {
+    // Pode ter gravado uma parte antes de falhar.
+    limparCacheLeituras();
     definir({ fase: "erro" });
   } finally {
     emCurso = false;
